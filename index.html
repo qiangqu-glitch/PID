@@ -428,7 +428,7 @@ res:'整定结果',rp:'参数',
 strconv:'PID 结构转换（当前选择：',strp:'结构',strkc:'Kc / 比例带 PB',strnote:'备注',
 cht:'闭环仿真曲线',ecsv:'导出仿真 CSV',epng:'导出图片 PNG',epar:'导出参数 CSV',
 hist:'📋 计算历史（最近 10 条，本地存储）',histempty:'暂无历史记录',histclr:'清空历史',
-doc:'📖 工程说明与公式',foot:'IGCC PID 整定工具 v2.0 — 仅供工程参考，请结合现场验证 | © 2026',
+doc:'📖 工程说明与公式',foot:'IGCC PID 整定工具 v2.1.3 专家版 — 仅供工程参考，请结合现场验证 | © 2026',
 err1:'所有数值必须为正数',err2:'请确认参数输入完整',
 kp:'过程增益 Kp',kc:'控制器增益 Kc',ti:'积分时间 Ti (秒)',td:'微分时间 Td (秒)',
 kpip:"积分对象增益 Kp' = Ki",
@@ -436,11 +436,13 @@ nkc:'对于FOPDT，当Ti≤T时，Lambda与SIMC的Kc相同，仅Ti不同。',
 sp:'SP (设定值)',pv:'PV',op:'OP',tl:'时间 (秒)',pvp:'SP / PV (%)',opp:'OP (%)',
 lbl:'Lambda法',sbl:'SIMC法',ctit:'闭环阶跃响应仿真',
 w_tauT_hi:'<strong>🔴 τ/T = {v} （纯滞后主导）：</strong>当 τ/T &gt; 1，对象属于 dead-time dominant，纯 PID 效果差。强烈建议采用 Smith Predictor 或 IMC-dead-time 补偿结构；如必须用 PID，请选 λ = 3τ 或更大。',
+w_tauT_mid2:'<strong>🟠 τ/T = {v} （控制困难区）：</strong>τ/T &gt; 0.5 时 PID 的 IAE 性能急剧恶化（Skogestad 2003）。λ ≥ 3τ 是此区域最低安全要求；若工艺允许应优先考虑 Smith Predictor。',
 w_tauT_mid:'<strong>🟡 τ/T = {v} （中等滞后）：</strong>建议 λ ≥ 2τ，并做好抗积分饱和设置。',
 w_tauT_lo:'<strong>🟢 τ/T = {v} （容易控制）：</strong>对象属于滞后较小、时间常数主导型，PI/PID 均可良好工作。',
 w_agg:'<strong>🟠 控制激进度预警：</strong>当前 λ = {lam}s 对应 OP 峰值估算约 {peak}×ΔSP，可能导致阀门剧烈动作。建议：① 增大 λ 至 2τ 以上；② 检查阀门响应能力（大口径控制阀慎用）。',
 w_avg:'<strong>📘 Averaging 模式说明：</strong>本模式下 Kc 较小，Ti 较大，目标是让液位缓慢漂移以平抑下游扰动，而非严控液位。如果实际工况要求严格液位控制，请切换为 IPDT 模式。',
 w_lam_sm:'<strong>🟠 λ &lt; τ 警告：</strong>λ 小于 τ 在理论上可行但鲁棒性差，多数工业场合不推荐。建议 λ ≥ τ。',
+err_lam_lt_tau:'λ 必须 ≥ τ（当前 λ={lam}s < τ={tau}s）。IMC 稳定性要求 λ ≥ τ，请增大 λ 或减小 τ。',
 w_ipdt_ki:'<strong>🔵 IPDT 提示：</strong>如果不知道 Ki，可通过阶跃测试反算：阶跃后 PV 呈线性增长阶段，Ki = 斜率 / ΔOP%.',
 o4:'二阶对象 (SOPDT)',tc2:'第二时间常数 T2 (秒)',sopdtnote:'SOPDT 采用 Skogestad 半规则简化',
 dmode:'微分实现方式',dpv1:'D on PV（推荐，无 SP 踢出）',derr:'D on Error（SP 变化时有踢出）',doff:'禁用微分（纯 PI）',
@@ -515,7 +517,7 @@ res:'Tuning Results',rp:'Parameter',
 strconv:'PID Structure Conversion (Current: ',strp:'Structure',strkc:'Kc / Prop.Band PB',strnote:'Note',
 cht:'Closed-Loop Simulation',ecsv:'Export Sim CSV',epng:'Export PNG',epar:'Export Params CSV',
 hist:'📋 Calculation History (last 10, local storage)',histempty:'No history',histclr:'Clear History',
-doc:'📖 Documentation & Formulas',foot:'IGCC PID Tuning Tool v2.0 — For reference only | © 2026',
+doc:'📖 Documentation & Formulas',foot:'IGCC PID Tuning Tool v2.1.3 Expert — For reference only | © 2026',
 err1:'All values must be positive',err2:'Please complete all inputs',
 kp:'Process Gain Kp',kc:'Controller Gain Kc',ti:'Integral Time Ti (sec)',td:'Derivative Time Td (sec)',
 kpip:"Integrator Gain Kp' = Ki",
@@ -523,11 +525,13 @@ nkc:'For FOPDT when Ti≤T, Lambda and SIMC yield the same Kc; only Ti differs.'
 sp:'SP (Setpoint)',pv:'PV',op:'OP',tl:'Time (sec)',pvp:'SP / PV (%)',opp:'OP (%)',
 lbl:'Lambda',sbl:'SIMC',ctit:'Closed-Loop Step Response',
 w_tauT_hi:'<strong>🔴 τ/T = {v} (Dead-time Dominant):</strong> When τ/T &gt; 1, object is dead-time dominant. Pure PID is suboptimal. Strongly recommend Smith Predictor or IMC-dead-time structure; if PID must be used, select λ = 3τ or larger.',
+w_tauT_mid2:'<strong>🟠 τ/T = {v} (Difficult Control Zone):</strong> τ/T &gt; 0.5 causes rapid IAE deterioration (Skogestad 2003). λ ≥ 3τ is the minimum safety requirement in this zone; Smith Predictor should be considered if process allows.',
 w_tauT_mid:'<strong>🟡 τ/T = {v} (Moderate Delay):</strong> Recommend λ ≥ 2τ, and ensure anti-windup is active.',
 w_tauT_lo:'<strong>🟢 τ/T = {v} (Easy to Control):</strong> Lag-dominant object. PI/PID works well.',
 w_agg:'<strong>🟠 Aggressiveness Alert:</strong> Current λ = {lam}s → estimated OP peak ≈ {peak}×ΔSP, may cause excessive valve action. Recommend: ① Increase λ to ≥2τ; ② Check valve response (large valves especially).',
 w_avg:'<strong>📘 Averaging Mode:</strong> Low Kc, large Ti — lets level drift slowly to smooth outflow, not for tight level control. If tight control is needed, switch to IPDT mode.',
 w_lam_sm:'<strong>🟠 λ &lt; τ Warning:</strong> λ < τ is theoretically possible but lacks robustness. Not recommended for most industrial cases. Suggest λ ≥ τ.',
+err_lam_lt_tau:'λ must be ≥ τ (current λ={lam}s < τ={tau}s). IMC stability requires λ ≥ τ. Please increase λ or decrease τ.',
 w_ipdt_ki:'<strong>🔵 IPDT Hint:</strong> If Ki unknown, calc from step test: during linear PV rise after step, Ki = slope / ΔOP%.',
 o4:'Second-Order (SOPDT)',tc2:'2nd Time Constant T2 (sec)',sopdtnote:'SOPDT reduced by Skogestad half-rule',
 dmode:'Derivative Mode',dpv1:'D on PV (recommended, no SP kick)',derr:'D on Error (SP kick)',doff:'Disable D (pure PI)',
@@ -696,7 +700,7 @@ IGCC_TPL.forEach(function(r,idx){
   else if(r.o==='ipdt')typeTag='<span class="tag tag-i">IPDT</span>';
   else if(r.o==='avg')typeTag='<span class="tag tag-a">AVG</span>';
   var tauT=(r.o==='fopdt')?(r.tau/r.T).toFixed(2):'—';
-  var meth=r.lm==='1tau'?'SIMC/λ=τ':(r.lm==='3tau'?'Lambda λ=3τ':'Lambda λ=2τ');
+  var meth=r.o==='avg'?'Averaging':(r.lm==='1tau'?'SIMC/λ=τ':(r.lm==='3tau'?'Lambda λ=3τ':'Lambda λ=2τ'));
   tr.innerHTML='<td><strong>'+r.c+'</strong></td>'+
                '<td>'+nm+'<br><small style="color:#90a4ae">'+note+'</small></td>'+
                '<td>'+typeTag+'</td>'+
@@ -751,7 +755,9 @@ document.getElementById('blk_avg').style.display=o==='avg'?'':'none';
 document.getElementById('blk_lmbd').style.display=o==='avg'?'none':'';
 }
 function lmChg(){
-var m=document.getElementById('s_lm').value,tau=pf('i_tau')||pf('i_iptau')||10;
+var m=document.getElementById('s_lm').value;
+var _obj=document.getElementById('s_obj').value;
+var tau=(_obj==='ipdt'?(pf('i_iptau')||10):(pf('i_tau')||pf('i_iptau')||10));
 var li=document.getElementById('i_lam');
 if(m==='3tau'){li.value=(3*tau).toFixed(2);li.readOnly=true}
 else if(m==='1tau'){li.value=tau.toFixed(2);li.readOnly=true}
@@ -808,6 +814,9 @@ if(obj==='fopdt'||obj==='sopdt'){
   sTc=pf('i_stc');if(isNaN(sTc)||sTc<=0)sTc=tau;
   document.getElementById('i_lam').value=lam.toFixed(2);
 
+  // Hard enforcement: λ ≥ τ (IMC stability requirement)
+  if(lam<tau){e.textContent=t('err_lam_lt_tau').replace('{lam}',lam.toFixed(2)).replace('{tau}',tau.toFixed(2));return;}
+
   // PI formulas (Lambda / SIMC)
   lKc=T/(Kp*(lam+tau)); lTi=T;
   sKc=(1/Kp)*T/(sTc+tau); sTi=Math.min(T,4*(sTc+tau));
@@ -839,6 +848,9 @@ if(obj==='fopdt'||obj==='sopdt'){
   if(lm==='3tau')lam=3*tau;else if(lm==='1tau')lam=tau;else if(lm==='2tau')lam=2*tau;else lam=pf('i_lam');
   sTc=pf('i_stc');if(isNaN(sTc)||sTc<=0)sTc=tau;
   document.getElementById('i_lam').value=lam.toFixed(2);
+
+  // Hard enforcement: λ ≥ τ (IMC stability requirement)
+  if(lam<tau){e.textContent=t('err_lam_lt_tau').replace('{lam}',lam.toFixed(2)).replace('{tau}',tau.toFixed(2));return;}
 
   lKc=(2*lam+tau)/(Ki*Math.pow(lam+tau,2)); lTi=2*lam+tau; lTd=0;
   sKc=1/(Ki*(sTc+tau)); sTi=4*(sTc+tau); sTd=0;
@@ -874,6 +886,7 @@ if(r.obj==='fopdt'){
   var ratio=r.tau/r.T;
   var rStr=ratio.toFixed(2);
   if(ratio>1.0)html+='<div class="eb">'+t('w_tauT_hi').replace('{v}',rStr)+'</div>';
+  else if(ratio>0.5)html+='<div class="wb">'+t('w_tauT_mid2').replace('{v}',rStr)+'</div>';
   else if(ratio>0.3)html+='<div class="wb">'+t('w_tauT_mid').replace('{v}',rStr)+'</div>';
   else html+='<div class="sb">'+t('w_tauT_lo').replace('{v}',rStr)+'</div>';
 
@@ -920,6 +933,17 @@ else row(t('kp'),fmt(r.Kp),fmt(r.Kp));
 row(t('kc'),fmt(r.lKc),fmt(r.sKc));
 row(t('ti'),fmt(r.lTi),fmt(r.sTi));
 row(t('td'),fmt(r.lTd),fmt(r.sTd));
+// IPDT: show theoretical Td note (Rivera 1986: Td_theory = λτ/(2λ+τ), simplified to 0 here)
+if(r.obj==='ipdt'&&r.lam>0&&r.tau>0){
+  var tdTh=r.lam*r.tau/(2*r.lam+r.tau);
+  var nb=document.createElement('tr');
+  nb.innerHTML='<td colspan="3"><div class="nb" style="margin:4px 0;font-size:.85em">'+
+    (L==='zh'?
+      '<strong>ℹ IPDT Td 说明：</strong>根据 Rivera et al.(1986) 二阶 IMC 滤波器推导，理论 Td = λτ/(2λ+τ) = <strong>'+tdTh.toFixed(2)+'s</strong>，本工具已简化为纯 PI（Td=0）。对快速回路（τ &lt; 5s）如需更精确，可手动启用 PID 并将 Td 设为此值。':
+      '<strong>ℹ IPDT Td Note:</strong> By Rivera et al.(1986) 2nd-order IMC filter derivation, theoretical Td = λτ/(2λ+τ) = <strong>'+tdTh.toFixed(2)+'s</strong>. Tool simplifies to pure PI (Td=0). For fast loops (τ &lt; 5s) requiring precision, enable PID manually and set Td to this value.'
+    )+'</div></td>';
+  b.appendChild(nb);
+}
 
 // structure conversion
 var strName={'isa':'ISA','ser':t('strconv_ser'),'par':t('strconv_par')}[r.str];
@@ -984,7 +1008,8 @@ function rand(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff-0
 
 for(var i=0;i<N;i++){
   var tN=i*dt;
-  var spV=STEP_AMP;  // 10% step at t=0
+  // Load disturbance test: SP stays at 0 to show pure regulatory performance
+  var spV=(testMode==='load')?0:STEP_AMP;
   sp[i]=spV*100;
 
   var ri=bi-dly;while(ri<0)ri+=dly+1;
@@ -1400,11 +1425,11 @@ var tauClosedInner=iLam;
 var oTauEff=coTauX+tauClosedInner;
 var oLam,oKc,oTi;
 if(coMeth==='simc'){
-  oLam=3*oTauEff;
+  oLam=oTauEff;  // SIMC τc = τ (fastest aggressive)
   oKc=(1/coKp)*coT/(oLam+oTauEff);
   oTi=Math.min(coT,4*(oLam+oTauEff));
 } else {
-  oLam=3*oTauEff;
+  oLam=3*oTauEff;  // Lambda λ = 3τ (robust)
   oKc=coT/(coKp*(oLam+oTauEff));
   oTi=coT;
 }
@@ -1461,7 +1486,12 @@ html+=t('ff_static')+':  <strong>K_ff = -Kd/Kp = '+Kff.toFixed(4)+'</strong>\n\n
 html+=t('ff_dyn')+':\n';
 html+='G_ff(s) = '+Kff.toFixed(4)+' · ('+Tlead.toFixed(2)+'s + 1) / ('+Tlag.toFixed(2)+'s + 1)';
 if(Math.abs(extraDelay)>0.01){
-  html+=' · e^(-'+extraDelay.toFixed(2)+'s)';
+  // extraDelay = taup - taud: positive = additional delay; negative = predictor (non-causal)
+  if(extraDelay>0){
+    html+=' · e^(-'+extraDelay.toFixed(2)+'s)';
+  } else {
+    html+=' · e^(+'+(-extraDelay).toFixed(2)+'s)  [非因果预测项，需 Smith 结构实现]';
+  }
 }
 html+='\n\n'+t('ff_lead')+' = '+Tlead.toFixed(2)+' s\n'+t('ff_lag')+'  = '+Tlag.toFixed(2)+' s';
 html+='\n'+t('ff_extra')+' = '+extraDelay.toFixed(2)+' s';
