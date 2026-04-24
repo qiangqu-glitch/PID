@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IGCC PID 整定工具 v0.1 专家版</title>
+<title>PID 参数整定 v0.1</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--pri:#0d47a1;--acc:#1976d2;--suc:#2e7d32;--wrn:#ef6c00;--err:#c62828;--bg:#f4f6f8;--card:#fff;--txt:#263238;--brd:#cfd8dc;--r:10px}
@@ -63,7 +63,7 @@ details{margin:8px 0}
 summary{cursor:pointer;padding:8px 12px;background:#eceff1;border-radius:6px;font-weight:600;color:var(--pri);user-select:none}
 summary:hover{background:#cfd8dc}
 details[open] summary{margin-bottom:8px}
-/* v2.1 新增样式 */
+/* v0.1 新增样式 */
 .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}
 .kpi-item{background:#f5f9ff;border:1px solid #bbdefb;border-radius:8px;padding:10px 12px;text-align:center}
 .kpi-item .v{font-size:1.2em;font-weight:700;color:var(--pri)}
@@ -97,15 +97,15 @@ details[open] summary{margin-bottom:8px}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">IGCC PID 整定工具 v2.1.3 专家版</h1>
+<h1 id="T_title">PID 参数整定 v0.1</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 </header>
 
 <div class="sbox" id="T_sym"></div>
 
-<!-- IGCC TEMPLATES -->
+<!-- PROCESS LOOP TEMPLATES -->
 <div class="card">
-<h2 id="T_tmpl">🏭 IGCC 典型回路模板（一键加载）</h2>
+<h2 id="T_tmpl">🔧 典型过程回路模板（一键加载）</h2>
 <div class="nb" id="T_tmplNote"></div>
 <details>
 <summary id="T_tmplShow">展开 / 收起 13 条典型回路</summary>
@@ -144,7 +144,7 @@ details[open] summary{margin-bottom:8px}
 <option value="par" id="T_s3">并联型 (Parallel)</option>
 </select></div>
 <div class="fg" id="fg_name"><label id="T_cname">当前回路名称（可选）</label>
-<input type="text" id="i_name" placeholder="例如：气化炉出口温度"></div>
+<input type="text" id="i_name" placeholder="例如：换热器出口温度"></div>
 </div>
 
 <!-- FOPDT / IPDT inputs -->
@@ -308,7 +308,7 @@ details[open] summary{margin-bottom:8px}
 <div class="fg"><label id="T_ci_T">时间常数 T_i (秒)</label><input type="number" id="ci_T" value="20" step="any"></div>
 <div class="fg"><label id="T_ci_tau">纯滞后 τ_i (秒)</label><input type="number" id="ci_tau" value="2" step="any"></div>
 <div class="fg"><label id="T_ci_meth">整定方法</label>
-<select id="ci_meth"><option value="simc">SIMC τc=τ (推荐快速)</option><option value="lambda">Lambda λ=3τ</option></select>
+<select id="ci_meth"><option value="simc">SIMC τc=τ (fast)</option><option value="lambda">Lambda λ=3τ (robust)</option></select>
 </div>
 </div>
 </div>
@@ -319,7 +319,7 @@ details[open] summary{margin-bottom:8px}
 <div class="fg"><label id="T_co_T">时间常数 T_o (秒)</label><input type="number" id="co_T" value="200" step="any"></div>
 <div class="fg"><label id="T_co_tau">外环额外滞后 τ_o_extra (秒)</label><input type="number" id="co_tau" value="5" step="any"></div>
 <div class="fg"><label id="T_co_meth">整定方法</label>
-<select id="co_meth"><option value="lambda">Lambda λ=3τ (推荐稳健)</option><option value="simc">SIMC τc=3τ</option></select>
+<select id="co_meth"><option value="lambda">Lambda λ=3τ (robust)</option><option value="simc">SIMC τc=3τ (fast)</option></select>
 </div>
 </div>
 </div>
@@ -378,33 +378,33 @@ details[open] summary{margin-bottom:8px}
 </div>
 
 </div>
-<footer id="T_foot">IGCC PID 整定工具 v2.1.3 专家版 — 仅供工程参考，请结合现场验证 | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v0.1 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026</footer>
 
 <script>
-/* ===== IGCC 模板数据 ===== */
-var IGCC_TPL=[
-// cat, name_zh, name_en, obj, dOP, OPR, dPV, PVR, T, tau, ki, lm_mode, sTc_factor, note_zh, note_en
-{c:'Gasification',nz:'气化炉氧煤比',ne:'Gasifier O2/Coal Ratio',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:40,tau:4,lm:'3tau',stc:1,nz2:'比值控制，建议配合前馈',ne2:'Ratio ctrl, recommend FF'},
-{c:'Gasification',nz:'气化炉出口温度',ne:'Gasifier Outlet Temp',o:'fopdt',dOP:10,OPR:100,dPV:6,PVR:100,T:120,tau:40,lm:'3tau',stc:3,nz2:'串级主回路，SOPDT近似',ne2:'Cascade master, SOPDT approx'},
-{c:'Gasification',nz:'气化炉压力',ne:'Gasifier Pressure',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:80,tau:4,lm:'1tau',stc:1,nz2:'响应要快，SIMC τc=τ',ne2:'Fast response, SIMC τc=τ'},
-{c:'Gasification',nz:'黑水闪蒸罐液位',ne:'Black Water Flash Drum Level',o:'avg',dOP:10,OPR:100,dPV:10,PVR:100,T:1,tau:8,lm:'3tau',stc:1,nz2:'平均液位整定，缓冲下游',ne2:'Averaging, buffer downstream'},
-{c:'ASU',nz:'空压机防喘振',ne:'Air Compressor Anti-surge',o:'fopdt',dOP:10,OPR:100,dPV:15,PVR:100,T:8,tau:0.5,lm:'1tau',stc:1,nz2:'响应必须快，SIMC',ne2:'Must be fast, SIMC'},
-{c:'ASU',nz:'ASU 主冷液位',ne:'ASU Main Condenser Level',o:'avg',dOP:10,OPR:100,dPV:5,PVR:100,T:1,tau:30,lm:'3tau',stc:1,nz2:'平均液位，缓冲优先',ne2:'Averaging, buffer priority'},
-{c:'ASU',nz:'ASU 精馏塔温度',ne:'ASU Column Temp',o:'fopdt',dOP:10,OPR:100,dPV:4,PVR:100,T:200,tau:100,lm:'3tau',stc:3,nz2:'τ/T=0.5，需前馈',ne2:'τ/T=0.5, FF needed'},
-{c:'ASU',nz:'ASU 氧气纯度',ne:'ASU O2 Purity',o:'fopdt',dOP:10,OPR:100,dPV:2,PVR:100,T:300,tau:240,lm:'3tau',stc:3,nz2:'dead-time dominant，慎用快速λ',ne2:'dead-time dominant, avoid fast λ'},
-{c:'Rectisol',nz:'Rectisol 吸收塔顶温',ne:'Rectisol Absorber Top Temp',o:'fopdt',dOP:10,OPR:100,dPV:5,PVR:100,T:150,tau:30,lm:'3tau',stc:3,nz2:'加 D on PV 更稳',ne2:'Add D-on-PV'},
-{c:'Rectisol',nz:'甲醇循环流量',ne:'Methanol Circulation Flow',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:20,tau:1,lm:'1tau',stc:1,nz2:'流量回路快，SIMC',ne2:'Flow loop, fast SIMC'},
-{c:'Power Island',nz:'汽机抽汽压力',ne:'Turbine Extract. Pressure',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:30,tau:1.5,lm:'1tau',stc:1,nz2:'快响应压力回路',ne2:'Fast pressure loop'},
-{c:'Power Island',nz:'锅炉汽包液位',ne:'Boiler Drum Level',o:'ipdt',dOP:10,OPR:100,dPV:3,PVR:100,T:1,tau:8,ki:0.003,lm:'3tau',stc:1,nz2:'三冲量前馈外挂，本工具只算 PID',ne2:'3-element FF external, PID only here'},
-{c:'Power Island',nz:'发电机有功功率',ne:'Generator Active Power',o:'ipdt',dOP:10,OPR:100,dPV:5,PVR:100,T:1,tau:2,ki:0.005,lm:'1tau',stc:1,nz2:'Droop 控制，积分对象',ne2:'Droop ctrl, integrating'}
+/* ===== 典型回路模板数据 ===== */
+var TEMPLATES=[
+// c=类别, nz=中文名, ne=英文名, o=对象类型, dOP,OPR,dPV,PVR=增益计算, T=时间常数, tau=滞后, ki=积分速率, lm=Lambda模式, stc=SIMC τc 倍数, nz2/ne2=备注
+{c:'Flow',nz:'液体流量',ne:'Liquid Flow',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:15,tau:1,lm:'1tau',stc:1,nz2:'快速回路，SIMC τc=τ',ne2:'Fast loop, SIMC τc=τ'},
+{c:'Flow',nz:'气体流量',ne:'Gas Flow',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:8,tau:0.5,lm:'1tau',stc:1,nz2:'响应极快，λ=τ',ne2:'Very fast response, λ=τ'},
+{c:'Pressure',nz:'管道压力',ne:'Pipeline Pressure',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:80,tau:4,lm:'1tau',stc:1,nz2:'快响应压力回路',ne2:'Fast pressure loop'},
+{c:'Pressure',nz:'容器/反应器压力',ne:'Vessel / Reactor Pressure',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:60,tau:6,lm:'3tau',stc:1,nz2:'稳健整定，λ=3τ',ne2:'Robust tuning, λ=3τ'},
+{c:'Temperature',nz:'换热器出口温度',ne:'Heat Exchanger Outlet Temp',o:'fopdt',dOP:10,OPR:100,dPV:6,PVR:100,T:120,tau:20,lm:'3tau',stc:3,nz2:'温度回路，可加 D-on-PV',ne2:'Temp loop, D-on-PV recommended'},
+{c:'Temperature',nz:'反应器温度（串级主环）',ne:'Reactor Temp (Cascade Master)',o:'fopdt',dOP:10,OPR:100,dPV:5,PVR:100,T:300,tau:30,lm:'3tau',stc:3,nz2:'串级主环，SOPDT 近似',ne2:'Cascade master, SOPDT approx'},
+{c:'Temperature',nz:'精馏塔温度',ne:'Distillation Column Temp',o:'fopdt',dOP:10,OPR:100,dPV:4,PVR:100,T:200,tau:100,lm:'3tau',stc:3,nz2:'τ/T=0.5，需前馈',ne2:'τ/T=0.5, FF needed'},
+{c:'Level',nz:'储罐液位（积分）',ne:'Tank Level (Integrating)',o:'ipdt',dOP:10,OPR:100,dPV:3,PVR:100,T:1,tau:8,ki:0.003,lm:'3tau',stc:1,nz2:'积分对象，三冲量可外挂',ne2:'Integrating, 3-element FF optional'},
+{c:'Level',nz:'缓冲罐液位（平均）',ne:'Buffer Tank Level (Averaging)',o:'avg',dOP:10,OPR:100,dPV:10,PVR:100,T:1,tau:20,lm:'3tau',stc:1,nz2:'平均液位，平抑下游扰动',ne2:'Averaging, buffer downstream flow'},
+{c:'Level',nz:'塔釜液位（平均）',ne:'Column Sump Level (Averaging)',o:'avg',dOP:10,OPR:100,dPV:5,PVR:100,T:1,tau:15,lm:'3tau',stc:1,nz2:'平均液位，缓冲优先',ne2:'Averaging, buffer priority'},
+{c:'Composition',nz:'产品成分/纯度',ne:'Product Composition / Purity',o:'fopdt',dOP:10,OPR:100,dPV:2,PVR:100,T:300,tau:240,lm:'3tau',stc:3,nz2:'dead-time dominant，慎用快速λ',ne2:'Dead-time dominant, avoid fast λ'},
+{c:'Machinery',nz:'压缩机防喘振',ne:'Compressor Anti-surge',o:'fopdt',dOP:10,OPR:100,dPV:15,PVR:100,T:8,tau:0.5,lm:'1tau',stc:1,nz2:'响应必须快，SIMC',ne2:'Must be fast, SIMC'},
+{c:'Machinery',nz:'泵差压控制',ne:'Pump Differential Pressure',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:20,tau:1,lm:'1tau',stc:1,nz2:'差压/流量快速回路',ne2:'dP / flow fast loop'}
 ];
 
 /* ===== i18n ===== */
 var L='zh';
 var TX={
-zh:{title:'IGCC PID 整定工具 v2.1.3 专家版',lang:'English',
+zh:{title:'PID 参数整定 v0.1',lang:'English',
 sym:'<strong>符号约定：</strong> T = 过程时间常数(s) · τ (tau) = 纯滞后(s) · λ (lambda) = 闭环时间常数(s) · Kp = 过程增益 · Ki = 积分速率',
-tmpl:'🏭 IGCC 典型回路模板（一键加载）',
+tmpl:'🔧 典型过程回路模板（一键加载）',
 tmplNote:'<strong>使用说明：</strong>选择你要整定的回路，点击"加载"即可自动填入典型参数并计算。这些是工业经验值，现场必须用实际阶跃测试数据修正。',
 tmplShow:'展开 / 收起 13 条典型回路',
 tcat:'装置',tloop:'回路',ttype:'对象',ttau:'τ/T',tmeth:'推荐方法',tact:'操作',tload:'加载',
@@ -418,7 +418,7 @@ ipdthg:'IPDT 直接输入积分速率 Ki',
 ipdtnote:'<strong>IPDT 说明：</strong>积分对象没有时间常数，应直接用积分速率 Ki 描述。Ki = (ΔPV/PVR) / [(ΔOP/OPR)·Δt]。例：10%OP 阶跃后，PV 以 0.5%/s 速率上升，则 Ki = 0.005。',
 ki:'积分速率 Ki（%PV/秒 / %OP）',iptau:'纯滞后 τ (秒)',kinote:'或通过阶跃测试反算',kibtn:'从 ΔPV/ΔOP/Δt 计算',
 avghg:'平均液位整定参数',
-avgnote:'<strong>Averaging Level：</strong>适用于 ASU 主冷、黑水闪蒸罐等容量罐液位。目标不是严控液位，而是平稳下游流量。公式：Kc = ΔOP_max / ΔPV_max，Ti = 4·ΔPV_max / (Ki·ΔOP_max)',
+avgnote:'<strong>Averaging Level：</strong>适用于缓冲罐、塔釜、闪蒸罐等容量罐液位。目标不是严控液位，而是平稳下游流量。公式：Kc = ΔOP_max / ΔPV_max，Ti = 4·ΔPV_max / (Ki·ΔOP_max)',
 avgki:'积分速率 Ki (%PV/秒 / %OP)',avgdpv:'允许 PV 最大偏差 (%)',avgdop:'允许 OP 最大变化 (%)',
 lmhg:'Lambda / SIMC 参数',lm:'Lambda 模式',m1:'λ = 3τ (稳健推荐)',m2:'λ = τ (最快)',m4:'λ = 2τ (平衡)',m3:'自定义',
 lv:'Lambda λ (秒)',stc:'SIMC τc (秒)',
@@ -428,7 +428,7 @@ res:'整定结果',rp:'参数',
 strconv:'PID 结构转换（当前选择：',strp:'结构',strkc:'Kc / 比例带 PB',strnote:'备注',
 cht:'闭环仿真曲线',ecsv:'导出仿真 CSV',epng:'导出图片 PNG',epar:'导出参数 CSV',
 hist:'📋 计算历史（最近 10 条，本地存储）',histempty:'暂无历史记录',histclr:'清空历史',
-doc:'📖 工程说明与公式',foot:'IGCC PID 整定工具 v2.1.3 专家版 — 仅供工程参考，请结合现场验证 | © 2026',
+doc:'📖 工程说明与公式',foot:'PID 参数整定 v0.1 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 err1:'所有数值必须为正数',err2:'请确认参数输入完整',
 kp:'过程增益 Kp',kc:'控制器增益 Kc',ti:'积分时间 Ti (秒)',td:'微分时间 Td (秒)',
 kpip:"积分对象增益 Kp' = Ki",
@@ -491,9 +491,9 @@ w_op_sat:'<strong>🟠 OP 饱和提示：</strong>当前仿真中控制输出曾
 sat_hi:'OP 上限',sat_lo:'OP 下限',sat_label:'⚠ OP 饱和区',
 strconv_base:'ISA 标准型 (理想)',strconv_ser:'串联型',strconv_par:'并联型'},
 
-en:{title:'IGCC PID Tuning Tool v2.1.3 Expert',lang:'中文',
+en:{title:'PID Tuning v0.1',lang:'中文',
 sym:'<strong>Symbols:</strong> T = time constant(s) · τ (tau) = dead time(s) · λ (lambda) = closed-loop time const(s) · Kp = process gain · Ki = integrator rate',
-tmpl:'🏭 IGCC Typical Loop Templates (One-Click Load)',
+tmpl:'🔧 Typical Process Loop Templates (One-Click Load)',
 tmplNote:'<strong>Usage:</strong> Select the loop you want to tune and click "Load" to auto-fill typical parameters and calculate. These are industry experience values; field must verify with actual step test data.',
 tmplShow:'Expand / Collapse 13 typical loops',
 tcat:'Unit',tloop:'Loop',ttype:'Type',ttau:'τ/T',tmeth:'Method',tact:'Action',tload:'Load',
@@ -507,7 +507,7 @@ ipdthg:'IPDT: Direct Input Ki',
 ipdtnote:'<strong>IPDT Note:</strong> Integrating objects have no time constant. Use integrator rate Ki directly: Ki = (ΔPV/PVR) / [(ΔOP/OPR)·Δt]. E.g. after 10%OP step, PV rises at 0.5%/s → Ki = 0.005.',
 ki:'Integrator Rate Ki (%PV/sec / %OP)',iptau:'Dead Time τ (sec)',kinote:'Or calculate from step test',kibtn:'Calc from ΔPV/ΔOP/Δt',
 avghg:'Averaging Level Parameters',
-avgnote:'<strong>Averaging Level:</strong> For surge tanks (ASU main condenser, black water flash drum). Goal is smooth outflow, not tight level control. Formula: Kc = ΔOP_max / ΔPV_max, Ti = 4·ΔPV_max / (Ki·ΔOP_max).',
+avgnote:'<strong>Averaging Level:</strong> For buffer/surge tanks (column sumps, flash drums, receiver vessels). Goal is smooth outflow, not tight level control. Formula: Kc = ΔOP_max / ΔPV_max, Ti = 4·ΔPV_max / (Ki·ΔOP_max).',
 avgki:'Integrator Rate Ki (%PV/sec / %OP)',avgdpv:'Max Allowed ΔPV (%)',avgdop:'Max Allowed ΔOP (%)',
 lmhg:'Lambda / SIMC Parameters',lm:'Lambda Mode',m1:'λ = 3τ (Robust, Recommended)',m2:'λ = τ (Fastest)',m4:'λ = 2τ (Balanced)',m3:'Custom',
 lv:'Lambda λ (sec)',stc:'SIMC τc (sec)',
@@ -517,7 +517,7 @@ res:'Tuning Results',rp:'Parameter',
 strconv:'PID Structure Conversion (Current: ',strp:'Structure',strkc:'Kc / Prop.Band PB',strnote:'Note',
 cht:'Closed-Loop Simulation',ecsv:'Export Sim CSV',epng:'Export PNG',epar:'Export Params CSV',
 hist:'📋 Calculation History (last 10, local storage)',histempty:'No history',histclr:'Clear History',
-doc:'📖 Documentation & Formulas',foot:'IGCC PID Tuning Tool v2.1.3 Expert — For reference only | © 2026',
+doc:'📖 Documentation & Formulas',foot:'PID Tuning v0.1 — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 err1:'All values must be positive',err2:'Please complete all inputs',
 kp:'Process Gain Kp',kc:'Controller Gain Kc',ti:'Integral Time Ti (sec)',td:'Derivative Time Td (sec)',
 kpip:"Integrator Gain Kp' = Ki",
@@ -652,7 +652,7 @@ document.getElementById('T_histclr').textContent=t('histclr');
 document.getElementById('T_doc').textContent=t('doc');
 document.getElementById('T_foot').textContent=t('foot');
 
-// v2.1 new labels (defensive: check existence)
+// additional labels (defensive: check existence)
 function sT(id,k,html){var e=document.getElementById(id);if(!e)return;if(html)e.innerHTML=t(k);else e.textContent=t(k);}
 sT('T_o4','o4');sT('T_tc2','tc2');sT('T_sopdtnote','sopdtnote');
 sT('T_dmode','dmode');sT('T_dpv1','dpv1');sT('T_derr','derr');sT('T_doff','doff');
@@ -672,7 +672,7 @@ sT('T_ffm_Kp','ffm_Kp');sT('T_ffm_T','ffm_T');sT('T_ffm_tau','ffm_tau');
 sT('T_ffd_Kd','ffd_Kd');sT('T_ffd_T','ffd_T');sT('T_ffd_tau','ffd_tau');
 sT('T_ffcalc','ffcalc');
 
-// v2.1.2: language switch triggers refresh of already-rendered dynamic content
+// language switch triggers refresh of already-rendered dynamic content
 if(R){
   showWarnings();
   showRes();
@@ -691,7 +691,7 @@ renderHist();
 /* ===== TEMPLATE TABLE ===== */
 function buildTmplTable(){
 var tb=document.getElementById('tmplBody');tb.innerHTML='';
-IGCC_TPL.forEach(function(r,idx){
+TEMPLATES.forEach(function(r,idx){
   var tr=document.createElement('tr');
   var nm=L==='zh'?r.nz:r.ne;
   var note=L==='zh'?r.nz2:r.ne2;
@@ -712,7 +712,7 @@ IGCC_TPL.forEach(function(r,idx){
 }
 
 function loadTpl(idx){
-var r=IGCC_TPL[idx];
+var r=TEMPLATES[idx];
 document.getElementById('s_obj').value=r.o;
 document.getElementById('i_name').value=L==='zh'?r.nz:r.ne;
 objChg();
@@ -1490,7 +1490,7 @@ if(Math.abs(extraDelay)>0.01){
   if(extraDelay>0){
     html+=' · e^(-'+extraDelay.toFixed(2)+'s)';
   } else {
-    html+=' · e^(+'+(-extraDelay).toFixed(2)+'s)  [非因果预测项，需 Smith 结构实现]';
+    html+=' · e^(+'+(-extraDelay).toFixed(2)+'s)  ['+(L==='zh'?'非因果预测项，需 Smith 结构实现':'non-causal predictor, requires Smith Predictor')+']';
   }
 }
 html+='\n\n'+t('ff_lead')+' = '+Tlead.toFixed(2)+' s\n'+t('ff_lag')+'  = '+Tlag.toFixed(2)+' s';
@@ -1727,7 +1727,7 @@ document.body.removeChild(a);URL.revokeObjectURL(u);
 }
 
 /* ===== HISTORY (localStorage) ===== */
-var HIST_KEY='igcc_pid_hist_v2';
+var HIST_KEY='pid_tune_hist_v1';
 function readHist(){
 try{var s=localStorage.getItem(HIST_KEY);return s?JSON.parse(s):[]}
 catch(e){return[]}
@@ -1841,7 +1841,7 @@ IPDT:  Kc = 1/[Ki·(τc+τ)]，Ti = 4(τc+τ)</div>
 <p><strong>4. 平均液位整定（Averaging Level，Shinskey / Bialkowski）：</strong></p>
 <div class="fm">Kc = ΔOP_max / ΔPV_max
 Ti = 4·ΔPV_max / (Ki·ΔOP_max)</div>
-<p>适用于 ASU 主冷、黑水闪蒸罐等容量罐液位——目标是平稳下游流量，而非严控液位。</p>
+<p>适用于缓冲罐、塔釜、闪蒸罐等容量罐液位——目标是平稳下游流量，而非严控液位。</p>
 
 <h3>三、λ 与 τc 选择指南</h3>
 <p><strong>λ = 3τ（稳健推荐）：</strong>适用大多数工况，Ms ≈ 1.4，性能与鲁棒性平衡。</p>
@@ -1854,11 +1854,13 @@ Ti = 4·ΔPV_max / (Ki·ΔOP_max)</div>
 <p><strong>0.3 ≤ τ/T ≤ 1.0（中等滞后）：</strong>需谨慎选择 λ，推荐 λ ≥ 2τ。</p>
 <p><strong>τ/T &gt; 1.0（纯滞后主导）：</strong>Pure PID 效果有限，考虑 Smith Predictor、IMC-dead-time 或 MPC。本工具仅给出保守 PID 参数，不能替代更高级控制结构。</p>
 
-<h3>五、IGCC 典型回路整定要点</h3>
-<p><strong>气化炉（Gasification）：</strong>氧煤比、出口温度、压力是三大关键回路。氧煤比通常配合前馈（煤浆流量前馈）；出口温度串级到氧煤比；压力响应快，用 SIMC。</p>
-<p><strong>空分装置（ASU）：</strong>主冷液位、精馏塔温度、氧纯度为核心。液位用 Averaging；温度控制 τ/T 较大，谨慎选 λ；防喘振必须快响应（λ=τ）。</p>
-<p><strong>低温甲醇洗（Rectisol）：</strong>吸收塔顶温、甲醇循环流量为主。温度对象需 D-on-PV；循环流量用 SIMC。</p>
-<p><strong>发电岛（Power Island）：</strong>汽机压力、汽包液位、有功功率。汽包液位必须配三冲量前馈（蒸汽流量、给水流量），本工具 PID 为后备回路；发电机有功是积分对象（Droop 特性）。</p>
+<h3>五、典型过程回路整定要点</h3>
+<p><strong>流量回路：</strong>τ/T 极小（通常 &lt; 0.1），首选 SIMC τc=τ 或 Lambda λ=τ。响应要快，确认阀门可用余量足够。</p>
+<p><strong>压力回路：</strong>管道压力响应快，同流量处理；容器/反应器压力时间常数较大，可用 λ=3τ 稳健整定。</p>
+<p><strong>温度回路：</strong>时间常数大（分钟量级），τ/T 在 0.1~0.5 之间常见；推荐 D-on-PV 减少阀门冲击；慢回路可适当加微分改善动态响应。如与快速执行机构串级，外环用 λ=3τ。</p>
+<p><strong>液位回路：</strong>严格控制用 IPDT 模型，积分速率 Ki 需通过阶跃测试辨识；缓冲用途用 Averaging Level 整定（Kc 小、Ti 大），以平抑下游流量波动为首要目标。</p>
+<p><strong>成分/质量回路：</strong>分析仪滞后大，τ/T 常 &gt; 0.5，属于控制困难区；λ ≥ 3τ 为最低要求；组合前馈（进料流量/组成）可大幅改善。</p>
+<p><strong>防喘振回路：</strong>响应必须极快（λ=τ 或更小），参数宜偏激进并做好联锁保护。</p>
 
 <h3>六、PID 结构转换要点</h3>
 <p>本工具默认输出 ISA 标准型参数。工业 DCS 常见三种结构：</p>
@@ -1894,17 +1896,16 @@ Supcon/中控 ECS:     PB(%)=100/Kc, I=Ti(秒), D=Td(秒)</div>
 <p>6. controlguru.com 系列在线教程.</p>
 
 <h3>十、版本说明</h3>
-<p><strong>v2.0 (第 1 轮)：</strong>IGCC 13 条典型回路模板、Averaging Level 模式、SIMC τc 独立可调、IPDT 输入语义修正（直接输入 Ki）、τ/T 三色预警、激进度预警、PID 三种结构转换、localStorage 历史记录。</p>
-<p><strong>v2.1 (第 2 轮)：</strong>新增 SOPDT 对象（Skogestad 半规则）、PID + D-on-PV（防 SP kick）、扰动抑制仿真（SP/Load/Noise 三种测试）、鲁棒性指标（Ms/GM/PM/IAE/Overshoot/Settling）、CSV 阶跃测试自动辨识（Smith 两点法）、<strong>串级整定向导（2 层）</strong>、<strong>前馈补偿分析（静态 + 动态 Lead-Lag）</strong>。</p>
+<p><strong>v0.1：</strong>13 条典型过程回路模板（流量/压力/温度/液位/成分/机械）、FOPDT/SOPDT/IPDT/Averaging Level 四种对象、Lambda 与 SIMC 双方法对比、PID 三种结构转换（ISA/Series/Parallel）、闭环仿真（SP 阶跃/负载扰动/噪声）、鲁棒性指标（Ms/GM/PM/IAE/Overshoot/Settling）、CSV 阶跃测试自动辨识（Smith 两点法）、串级整定向导（2 层）、前馈补偿分析（静态 + 动态 Lead-Lag）、localStorage 历史记录、中英文界面切换。</p>
 
-<h3>十一、v2.1 新功能使用指南</h3>
+<h3>十一、主要功能使用指南</h3>
 <p><strong>1. SOPDT 对象：</strong>适用温度/精馏塔等二阶过程。工具用 Skogestad 半规则将 SOPDT 归一化为 FOPDT：T_eff = T1 + T2/2, τ_eff = τ + T2/2，然后按 FOPDT 公式整定，并可选自动加入 Td = T2/2 消除第二阶。</p>
 <p><strong>2. D on PV vs D on Error：</strong>SP 变化时 D-on-Error 会产生 setpoint kick（阀门剧烈动作），D-on-PV 完全避免此问题。工业 DCS 默认均为 D-on-PV，本工具默认亦如此。</p>
 <p><strong>3. 扰动抑制测试：</strong>SP 阶跃测试只能看伺服性能；负载扰动测试看 regulatory 性能（更贴近实际工艺运行）；噪声测试看抗干扰能力。SIMC 法在负载扰动下通常优于 Lambda 法。</p>
 <p><strong>4. Ms 指标：</strong>最大灵敏度 Ms 是鲁棒性的黄金标准。Ms &lt; 1.4：非常保守；1.4-2.0：工程推荐；&gt; 2.0：偏激进，对模型误差敏感。下装前 Ms 应 ≤ 2.0。</p>
 <p><strong>5. CSV 辨识：</strong>从 DCS 历史导出两列（时间秒,PV%）或三列（时间,PV,OP）CSV，拖入即自动拟合 FOPDT。要求：阶跃前 ≥ 30s 稳态，阶跃后观测 ≥ 5T。拟合成功后点击"使用辨识结果"一键填入整定参数。</p>
 <p><strong>6. 串级整定：</strong>先填内环参数（快速回路如流量、压力），选方法（推荐 SIMC 快速）；再填外环参数（慢回路如温度、成分），外环的"额外滞后"指外环本身的滞后（不含内环等效）。工具自动把内环等效时间常数（约 λ_inner）加到外环总滞后里并计算外环参数，同时校验时间尺度分离 λ_outer ≥ 3·λ_inner。</p>
-<p><strong>7. 前馈补偿：</strong>需要扰动通道和主通道的传递函数（均 FOPDT 形式）。工具给出静态前馈 K_ff = -Kd/Kp，动态 Lead-Lag 补偿器 (Tp·s+1)/(Td·s+1)，并根据 τd vs τp 判断三种情形（可行 / 部分可行 / 不可行）。IGCC 典型应用：煤浆流量前馈到氧气控制、粗煤气流量前馈到吸收塔温度。</p>
+<p><strong>7. 前馈补偿：</strong>需要扰动通道和主通道的传递函数（均 FOPDT 形式）。工具给出静态前馈 K_ff = -Kd/Kp，动态 Lead-Lag 补偿器 (Tp·s+1)/(Td·s+1)，并根据 τd vs τp 判断三种情形（可行 / 部分可行 / 不可行）。典型应用：进料流量前馈到温度控制、扰动流量前馈到成分控制。</p>
 `;
 else d.innerHTML=`
 <h3>1. Lambda Tuning Principle</h3>
@@ -1928,7 +1929,7 @@ IPDT:  Kc = 1/[Ki·(τc+τ)], Ti = 4(τc+τ)</div>
 <p><strong>4. Averaging Level (Shinskey/Bialkowski):</strong></p>
 <div class="fm">Kc = ΔOP_max / ΔPV_max
 Ti = 4·ΔPV_max / (Ki·ΔOP_max)</div>
-<p>For surge tanks (ASU main condenser, black water flash drum) — smooth outflow, not tight level control.</p>
+<p>For buffer/surge tanks (column sumps, flash drums, receiver vessels) — smooth outflow, not tight level control.</p>
 
 <h3>3. λ and τc Selection Guide</h3>
 <p><strong>λ = 3τ (Robust, recommended):</strong> Ms ≈ 1.4, balanced.</p>
@@ -1941,11 +1942,13 @@ Ti = 4·ΔPV_max / (Ki·ΔOP_max)</div>
 <p><strong>0.3 ≤ τ/T ≤ 1.0 (moderate):</strong> Careful λ selection, recommend λ ≥ 2τ.</p>
 <p><strong>τ/T &gt; 1.0 (dead-time dominant):</strong> Pure PID limited, consider Smith Predictor / IMC-dead-time / MPC.</p>
 
-<h3>5. IGCC Loop Tuning Essentials</h3>
-<p><strong>Gasification:</strong> O2/coal ratio, outlet temp, pressure — three key loops. O2/coal typically with feedforward; outlet temp cascaded; pressure fast (SIMC).</p>
-<p><strong>ASU:</strong> Main condenser level, column temp, O2 purity. Level: averaging; temp: moderate τ/T, careful λ; anti-surge must be fast (λ=τ).</p>
-<p><strong>Rectisol:</strong> Absorber top temp, methanol circulation. Temp needs D-on-PV; flow uses SIMC.</p>
-<p><strong>Power Island:</strong> Turbine pressure, drum level, active power. Drum level needs 3-element feedforward; active power is integrating (droop).</p>
+<h3>5. Typical Process Loop Tuning</h3>
+<p><strong>Flow:</strong> τ/T typically &lt; 0.1 — very fast. Use SIMC τc=τ or Lambda λ=τ. Confirm adequate valve headroom.</p>
+<p><strong>Pressure:</strong> Pipe pressure: fast, treat like flow. Vessel/reactor pressure: larger T, use λ=3τ robust.</p>
+<p><strong>Temperature:</strong> Large T (minutes), τ/T often 0.1–0.5. D-on-PV recommended to reduce valve kick. Cascade outer loop: use λ=3τ.</p>
+<p><strong>Level:</strong> Tight control: use IPDT, identify Ki from step test. Buffering use: Averaging Level (small Kc, large Ti) to smooth downstream flow.</p>
+<p><strong>Composition/Quality:</strong> Large analyzer deadtime; τ/T often &gt; 0.5 (difficult zone). λ ≥ 3τ minimum; combine with feedforward (feed flow/composition) for best results.</p>
+<p><strong>Anti-surge:</strong> Must respond extremely fast (λ=τ or smaller). Bias toward aggressive tuning; ensure interlock protection.</p>
 
 <h3>6. PID Structure Conversion</h3>
 <p>Tool outputs ISA standard by default. Three common industrial structures:</p>
@@ -1981,17 +1984,16 @@ Supcon ECS:          PB(%)=100/Kc, I=Ti(sec), D=Td(sec)</div>
 <p>6. controlguru.com tutorials.</p>
 
 <h3>10. Version Notes</h3>
-<p><strong>v2.0 (Round 1):</strong> IGCC 13-loop templates, Averaging Level mode, SIMC τc independent, IPDT direct Ki input, τ/T three-color warning, aggressiveness alert, PID structure conversion, localStorage history.</p>
-<p><strong>v2.1 (Round 2):</strong> SOPDT support (Skogestad half-rule), PID + D-on-PV (no SP kick), disturbance simulation (SP/Load/Noise tests), robustness metrics (Ms/GM/PM/IAE/Overshoot/Settling), CSV step test auto-identification (Smith two-point), <strong>cascade tuning wizard (2-layer)</strong>, <strong>feedforward analysis (static + dynamic Lead-Lag)</strong>.</p>
+<p><strong>v0.1:</strong> 13 typical process loop templates (Flow/Pressure/Temperature/Level/Composition/Machinery), FOPDT/SOPDT/IPDT/Averaging Level process types, Lambda &amp; SIMC dual-method comparison, PID structure conversion (ISA/Series/Parallel), closed-loop simulation (SP step / load disturbance / noise), robustness metrics (Ms/GM/PM/IAE/Overshoot/Settling), CSV step test auto-identification (Smith two-point), cascade tuning wizard (2-layer), feedforward analysis (static + dynamic Lead-Lag), localStorage history, bilingual CN/EN interface.</p>
 
-<h3>11. v2.1 Feature Guide</h3>
+<h3>11. Feature Guide</h3>
 <p><strong>1. SOPDT:</strong> For temperature/column processes. Tool uses Skogestad half-rule: T_eff = T1 + T2/2, τ_eff = τ + T2/2, then FOPDT formulas; optional Td = T2/2 to cancel 2nd lag.</p>
 <p><strong>2. D on PV vs D on Error:</strong> D-on-Error causes setpoint kick (valve slamming) on SP changes. D-on-PV eliminates this. Industrial default is D-on-PV; tool default same.</p>
 <p><strong>3. Disturbance Testing:</strong> SP step shows servo performance; load disturbance shows regulatory (closer to actual operation); noise shows noise rejection. SIMC typically outperforms Lambda for load disturbance.</p>
 <p><strong>4. Ms Metric:</strong> Max sensitivity Ms is the robustness gold standard. Ms &lt; 1.4: very conservative; 1.4-2.0: recommended; &gt; 2.0: aggressive, model-error sensitive. Before commissioning, Ms ≤ 2.0.</p>
 <p><strong>5. CSV Identification:</strong> Export 2-col (time_sec, PV%) or 3-col (time, PV, OP) CSV from DCS, drag to drop zone → auto-fits FOPDT. Requires ≥30s pre-step steady state, ≥5T post-step observation. Click "Use Fit" to auto-populate.</p>
 <p><strong>6. Cascade Tuning:</strong> Inner loop first (fast loop: flow, pressure), recommend SIMC; outer loop (slow: temp, composition), "extra dead time" is outer's own delay (excluding inner equivalent). Tool adds inner equivalent time constant (≈λ_inner) to outer total delay and verifies time-scale separation λ_outer ≥ 3·λ_inner.</p>
-<p><strong>7. Feedforward:</strong> Requires disturbance and process channel FOPDT models. Tool outputs static K_ff = -Kd/Kp, dynamic Lead-Lag (Tp·s+1)/(Td·s+1), and judges feasibility by τd vs τp (three cases). IGCC typical: coal-slurry flow FF to O2 control; raw-gas flow FF to absorber temp.</p>
+<p><strong>7. Feedforward:</strong> Requires disturbance and process channel FOPDT models. Tool outputs static K_ff = -Kd/Kp, dynamic Lead-Lag (Tp·s+1)/(Td·s+1), and judges feasibility by τd vs τp (three cases). Typical use: feed flow FF to temperature, disturbance flow FF to composition control.</p>
 `;
 }
 
