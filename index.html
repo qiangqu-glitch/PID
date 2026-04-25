@@ -138,7 +138,7 @@ details[open] summary{margin-bottom:8px}
 <option value="avg" id="T_o3">平均液位 (Averaging)</option>
 </select></div>
 <div class="fg"><label id="T_pidstr">PID 结构</label>
-<select id="s_str">
+<select id="s_str" onchange="syncStructureView()">
 <option value="isa" id="T_s1">ISA 标准型 (理想)</option>
 <option value="ser" id="T_s2">串联型 (Series)</option>
 <option value="par" id="T_s3">并联型 (Parallel)</option>
@@ -275,10 +275,25 @@ details[open] summary{margin-bottom:8px}
 <button class="test-btn" id="T_tld" onclick="setTest('load')">负载扰动</button>
 <button class="test-btn" id="T_tns" onclick="setTest('noise')">测量噪声</button>
 </div>
+<div class="g3" style="margin:8px 0 12px">
+<div class="fg"><label id="T_mcen">Monte Carlo 包络</label>
+<select id="s_mc_enable" onchange="mcChg()">
+<option value="on" id="T_mcon">开启（推荐）</option>
+<option value="off" id="T_mcoff">关闭</option>
+</select></div>
+<div class="fg"><label id="T_mcn">Monte Carlo 样本数</label>
+<select id="s_mc_n" onchange="mcChg()">
+<option value="50">50</option>
+<option value="100" selected>100</option>
+<option value="200">200</option>
+</select></div>
+<div class="fg"><label id="T_mcspan">扰动范围</label><input type="text" id="i_mc_span" value="K/T/τ = ±20%" readonly></div>
+</div>
 <canvas id="cv"></canvas>
 <div class="leg" id="legBox"></div>
 <div class="bgrp">
 <button class="btn bs" id="T_ecsv" onclick="expCSV()">导出仿真 CSV</button>
+<button class="btn bo" id="T_emc" onclick="expMC()">导出 Monte Carlo CSV</button>
 <button class="btn bw" id="T_epng" onclick="expPNG()">导出图片 PNG</button>
 <button class="btn bv" id="T_epar" onclick="expPar()">导出参数 CSV</button>
 </div>
@@ -290,8 +305,16 @@ details[open] summary{margin-bottom:8px}
 <div class="nb" id="T_kpinote"></div>
 <h3 id="T_kpilam">Lambda 法</h3>
 <div class="kpi" id="kpiL"></div>
+<div class="sub-card">
+<h4 id="T_mclab">Lambda Monte Carlo 包络</h4>
+<div class="kpi" id="mcL"></div>
+</div>
 <h3 id="T_kpisimc">SIMC 法</h3>
 <div class="kpi" id="kpiS"></div>
+<div class="sub-card">
+<h4 id="T_mcsim">SIMC Monte Carlo 包络</h4>
+<div class="kpi" id="mcS"></div>
+</div>
 </div>
 
 <!-- CASCADE WIZARD -->
@@ -430,7 +453,7 @@ cht:'闭环仿真曲线',ecsv:'导出仿真 CSV',epng:'导出图片 PNG',epar:'�
 hist:'📋 计算历史（最近 10 条，本地存储）',histempty:'暂无历史记录',histclr:'清空历史',
 doc:'📖 工程说明与公式',foot:'PID 参数整定 v0.1 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 err1:'所有数值必须为正数',err2:'请确认参数输入完整',
-kp:'过程增益 Kp',kc:'控制器增益 Kc',ti:'积分时间 Ti (秒)',td:'微分时间 Td (秒)',
+kp:'过程增益 Kp',kc:'控制器增益 Kc',ti:'积分时间 Ti (秒)',td:'微分时间 Td (秒)',pgain:'比例增益 Kp',igain:'积分增益 Ki (1/秒)',dgain:'微分增益 Kd',
 kpip:"积分对象增益 Kp' = Ki",
 nkc:'对于FOPDT，当Ti≤T时，Lambda与SIMC的Kc相同，仅Ti不同。',
 sp:'SP (设定值)',pv:'PV',op:'OP',tl:'时间 (秒)',pvp:'SP / PV (%)',opp:'OP (%)',
@@ -452,10 +475,14 @@ ident:'🔬 CSV 阶跃测试辨识（自动拟合 FOPDT/IPDT）',
 identnote:'<strong>使用说明：</strong>导入 DCS 阶跃测试导出的 CSV 文件（两列：时间 秒, PV%；或三列：时间,PV,OP）。工具将自动拟合 FOPDT 参数 (Kp, T, τ)。建议阶跃前有 30 秒以上稳态，阶跃后观测至少 5 倍 T。',
 dropTxt:'📂 点击选择阶跃测试 CSV 文件（或拖拽到此处）<br><small style="color:#90a4ae">格式：两列（时间,PV）或三列（时间,PV,OP）；首行可为标题</small>',
 identres:'辨识结果',usefit:'使用辨识结果',
+mcen:'Monte Carlo 包络',mcon:'开启（推荐）',mcoff:'关闭',mcn:'Monte Carlo 样本数',mcspan:'扰动范围',emc:'导出 Monte Carlo CSV',
 tsp:'SP 阶跃',tld:'负载扰动',tns:'测量噪声',
 kpi:'📊 鲁棒性与性能指标',
 kpinote:'<strong>指标说明：</strong>Ms = 最大灵敏度（金标准，Ms<1.4 保守 / 1.4-2.0 可接受 / >2.0 过于激进）；GM = 增益裕度（推荐 >2）；PM = 相位裕度（推荐 >30°）；IAE = 绝对误差积分（越小越好）；Overshoot = 超调（0 最好）；Settling = 调节时间（到±2%）。',
+kpinote_load:'<strong>指标说明（负载扰动）：</strong>Ms / GM / PM 仍反映鲁棒性；IAE = 扰动后绝对误差积分；Peak Dev = 扰动后的最大偏差；Recovery = PV 回到并保持在峰值偏差 ±2% 带内所需时间。',
+kpinote_mc:'<strong>Monte Carlo 包络：</strong>对稳定对象默认对 K/T/τ 分别做 ±20% 独立扰动；对积分对象则对 Ki/τ 做 ±20% 扰动。图上的阴影带表示 100 个扰动样本下的 PV 包络，用于快速判断模型失配下的最坏偏差与恢复能力。',
 kpilam:'Lambda 法',kpisimc:'SIMC 法',
+mclab:'Lambda Monte Carlo 包络',mcsim:'SIMC Monte Carlo 包络',
 casc:'🔗 串级整定向导（2 层）',
 cascnote:'<strong>使用说明：</strong>先填入内外环各自的 FOPDT 参数，工具先整定内环，将内环闭环等效时间常数 λ_inner 作为外环的额外滞后，再整定外环。自动校验时间尺度分离规则 (λ_outer ≥ 3·λ_inner)。',
 cascshow:'展开串级向导',
@@ -472,11 +499,13 @@ ffd_Kd:'扰动增益 Kd',ffd_T:'扰动时间常数 Td_proc (秒)',ffd_tau:'扰�
 ffcalc:'计算前馈补偿器',
 srow_isa:'本工具公式输出 (ISA 理想型)',srow_ser:'常见于老式 DCS / 控制器',srow_par:'独立增益 Kp, Ki, Kd',
 srow_pi_isa:'PI: 与 ISA 等价',srow_pi_par:'Kp=Kc, Ki=Kc/Ti',
-k_ms:'Ms 最大灵敏度',k_gm:'GM 增益裕度',k_pm:'PM 相位裕度',k_iae:'IAE 绝对误差积分',k_os:'Overshoot 超调',k_st:'Settling 调节时间',
+k_ms:'Ms 最大灵敏度',k_gm:'GM 增益裕度',k_pm:'PM 相位裕度',k_iae:'IAE 绝对误差积分',k_os:'Overshoot 超调',k_st:'Settling 调节时间',k_dev:'Peak Dev 峰值偏差',k_rec:'Recovery 恢复时间',
+mc_cases:'样本数',mc_peak:'最差峰值',mc_wiae:'最差 IAE',mc_wrec:'最差恢复',mc_band:'最大包络宽度',mc_env_l:'Lambda 包络',mc_env_s:'SIMC 包络',
+mc_disabled:'Monte Carlo 已关闭',mc_noexp:'当前未开启 Monte Carlo，无法导出。',mc_file:'MonteCarlo_Envelope',
 hist_del:'删除',hist_untitled:'未命名',hist_clr_confirm:'确定清空所有历史？',
 prompt_dop:'输入 ΔOP (%)',prompt_opr:'输入 OP 量程',prompt_dpv:'输入观测时间内 ΔPV (%)',prompt_pvr:'输入 PV 量程',prompt_dt:'观测时间段 Δt (秒)',
 pleasecalc:'请先计算',
-fit_hdr:'FOPDT 拟合结果（Smith 两点法）：',fit_dpv:'ΔPV',fit_measured:'● 实测数据',fit_curve:'-- FOPDT 拟合',
+fit_hdr:'FOPDT 拟合结果（Smith 两点法）：',fit_dpv:'ΔPV',fit_measured:'● 实测数据',fit_curve:'-- FOPDT 拟合',fit_resid:'Residual 残差',fit_r2:'R²',fit_rmse:'RMSE',fit_maxres:'最大残差',fit_q_good:'拟合质量优秀，可作为整定基础。',fit_q_ok:'拟合质量一般，建议复核阶跃数据与稳态区间。',fit_q_bad:'拟合质量偏弱，建议重新做阶跃测试或改用更稳健的拟合方法。',
 fit_err_pts:'数据点不足（需 ≥ 10）',fit_err_pv:'PV 变化太小',fit_err_noop:'CSV 未含 OP 列，请输入 ΔOP (%)：',fit_err_fit:'无法拟合（PV 可能未达到稳态）',
 casc_err:'请填入所有参数（均为正数）',casc_res:'📊 整定结果',casc_layer:'层',casc_inner:'🟢 内环',casc_outer:'🔵 外环',casc_meth:'方法',
 casc_ts:'⏱ 时间尺度分离校验：',casc_sep_ok:'✅ ≥ 3，时间尺度充分分离，串级结构合理。',casc_sep_bad:'❌ &lt; 3，内外环时间尺度太接近，可能出现耦合振荡。建议：① 加快内环（减小内环 λ）；② 放慢外环（增大外环 λ）；③ 重新评估是否需要串级。',
@@ -519,7 +548,7 @@ cht:'Closed-Loop Simulation',ecsv:'Export Sim CSV',epng:'Export PNG',epar:'Expor
 hist:'📋 Calculation History (last 10, local storage)',histempty:'No history',histclr:'Clear History',
 doc:'📖 Documentation & Formulas',foot:'PID Tuning v0.1 — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 err1:'All values must be positive',err2:'Please complete all inputs',
-kp:'Process Gain Kp',kc:'Controller Gain Kc',ti:'Integral Time Ti (sec)',td:'Derivative Time Td (sec)',
+kp:'Process Gain Kp',kc:'Controller Gain Kc',ti:'Integral Time Ti (sec)',td:'Derivative Time Td (sec)',pgain:'Proportional Gain Kp',igain:'Integral Gain Ki (1/sec)',dgain:'Derivative Gain Kd',
 kpip:"Integrator Gain Kp' = Ki",
 nkc:'For FOPDT when Ti≤T, Lambda and SIMC yield the same Kc; only Ti differs.',
 sp:'SP (Setpoint)',pv:'PV',op:'OP',tl:'Time (sec)',pvp:'SP / PV (%)',opp:'OP (%)',
@@ -541,10 +570,14 @@ ident:'🔬 CSV Step Test Identification (Auto-fit FOPDT/IPDT)',
 identnote:'<strong>Usage:</strong> Import DCS step test CSV (2 cols: time_sec, PV%; or 3 cols: time, PV, OP). Tool auto-fits FOPDT (Kp, T, τ). Recommend ≥30s steady-state before step, observe ≥5T after.',
 dropTxt:'📂 Click to select step test CSV (or drag here)<br><small style="color:#90a4ae">Format: 2 cols (time, PV) or 3 cols (time, PV, OP); header row optional</small>',
 identres:'Identification Result',usefit:'Use Fit Results',
+mcen:'Monte Carlo Envelope',mcon:'On (Recommended)',mcoff:'Off',mcn:'Monte Carlo Samples',mcspan:'Perturbation Range',emc:'Export Monte Carlo CSV',
 tsp:'SP Step',tld:'Load Disturbance',tns:'Measurement Noise',
 kpi:'📊 Robustness & Performance Metrics',
 kpinote:'<strong>Metrics:</strong> Ms = Max Sensitivity (gold standard: <1.4 conservative / 1.4-2.0 acceptable / >2.0 aggressive); GM = Gain Margin (>2 recommended); PM = Phase Margin (>30° recommended); IAE = Integral Abs Error (lower=better); Overshoot (0=best); Settling = ±2% settling time.',
+kpinote_load:'<strong>Metrics (load disturbance):</strong> Ms / GM / PM still reflect robustness; IAE is post-disturbance absolute error integral; Peak Dev is the maximum excursion after the disturbance; Recovery is the time required for PV to re-enter and stay within a ±2% band of peak deviation.',
+kpinote_mc:'<strong>Monte Carlo envelope:</strong> For self-regulating objects the tool applies independent ±20% perturbations on K/T/tau; for integrating objects it perturbs Ki/tau by ±20%. The shaded band shows the PV envelope from 100 perturbed samples, giving an engineering view of worst mismatch and recovery robustness.',
 kpilam:'Lambda Method',kpisimc:'SIMC Method',
+mclab:'Lambda Monte Carlo Envelope',mcsim:'SIMC Monte Carlo Envelope',
 casc:'🔗 Cascade Tuning Wizard (2-Layer)',
 cascnote:'<strong>Usage:</strong> Fill in inner/outer loop FOPDT params. Tool first tunes inner loop, uses inner closed-loop equivalent time constant λ_inner as extra delay for outer, then tunes outer. Auto-verifies time scale separation (λ_outer ≥ 3·λ_inner).',
 cascshow:'Expand Cascade Wizard',
@@ -561,11 +594,13 @@ ffd_Kd:'Disturbance Gain Kd',ffd_T:'Dist. Time Const Td_proc (sec)',ffd_tau:'Dis
 ffcalc:'Calculate FF Compensator',
 srow_isa:'Tool baseline (ISA ideal)',srow_ser:'Common in legacy DCS / controllers',srow_par:'Independent gains Kp, Ki, Kd',
 srow_pi_isa:'PI: same as ISA',srow_pi_par:'Kp=Kc, Ki=Kc/Ti',
-k_ms:'Ms Max Sensitivity',k_gm:'GM Gain Margin',k_pm:'PM Phase Margin',k_iae:'IAE Integral Abs Error',k_os:'Overshoot',k_st:'Settling Time',
+k_ms:'Ms Max Sensitivity',k_gm:'GM Gain Margin',k_pm:'PM Phase Margin',k_iae:'IAE Integral Abs Error',k_os:'Overshoot',k_st:'Settling Time',k_dev:'Peak Deviation',k_rec:'Recovery Time',
+mc_cases:'Cases',mc_peak:'Worst Peak',mc_wiae:'Worst IAE',mc_wrec:'Worst Recovery',mc_band:'Max Envelope Width',mc_env_l:'Lambda Envelope',mc_env_s:'SIMC Envelope',
+mc_disabled:'Monte Carlo disabled',mc_noexp:'Monte Carlo is currently disabled, nothing to export.',mc_file:'MonteCarlo_Envelope',
 hist_del:'Delete',hist_untitled:'Untitled',hist_clr_confirm:'Clear all history?',
 prompt_dop:'Enter ΔOP (%)',prompt_opr:'Enter OP span',prompt_dpv:'Enter ΔPV (%) during observation',prompt_pvr:'Enter PV span',prompt_dt:'Observation time Δt (sec)',
 pleasecalc:'Please calculate first',
-fit_hdr:'FOPDT Fit Results (Smith Two-Point):',fit_dpv:'ΔPV',fit_measured:'● Measured',fit_curve:'-- FOPDT Fit',
+fit_hdr:'FOPDT Fit Results (Smith Two-Point):',fit_dpv:'ΔPV',fit_measured:'● Measured',fit_curve:'-- FOPDT Fit',fit_resid:'Residual',fit_r2:'R²',fit_rmse:'RMSE',fit_maxres:'Max Residual',fit_q_good:'Fit quality is excellent and suitable as a tuning basis.',fit_q_ok:'Fit quality is usable but the step window and steady-state sections should be reviewed.',fit_q_bad:'Fit quality is weak; re-run the step test or use a more robust identification method.',
 fit_err_pts:'Not enough data points (need ≥ 10)',fit_err_pv:'PV change too small',fit_err_noop:'CSV has no OP column, enter ΔOP (%):',fit_err_fit:'Fit failed (PV may not have reached steady state)',
 casc_err:'Please fill all parameters (positive values)',casc_res:'📊 Results',casc_layer:'Layer',casc_inner:'🟢 Inner',casc_outer:'🔵 Outer',casc_meth:'Method',
 casc_ts:'⏱ Time-Scale Separation Check:',casc_sep_ok:'✅ ≥ 3, adequate separation, cascade structure is valid.',casc_sep_bad:'❌ &lt; 3, inner/outer loops too close in time scale, risk of coupling oscillation. Suggestions: ① Speed up inner loop (decrease λ_inner); ② Slow outer loop (increase λ_outer); ③ Reconsider whether cascade is needed.',
@@ -650,7 +685,7 @@ document.getElementById('T_hist').textContent=t('hist');
 var _he=document.getElementById('T_histempty');if(_he)_he.textContent=t('histempty');
 document.getElementById('T_histclr').textContent=t('histclr');
 document.getElementById('T_doc').textContent=t('doc');
-document.getElementById('T_foot').textContent=t('foot');
+document.getElementById('T_foot').innerHTML=t('foot');
 
 // additional labels (defensive: check existence)
 function sT(id,k,html){var e=document.getElementById(id);if(!e)return;if(html)e.innerHTML=t(k);else e.textContent=t(k);}
@@ -659,8 +694,10 @@ sT('T_dmode','dmode');sT('T_dpv1','dpv1');sT('T_derr','derr');sT('T_doff','doff'
 sT('T_usepid','usepid');sT('T_pid_no','pid_no');sT('T_pid_yes','pid_yes');sT('T_dfilt','dfilt');
 sT('T_ident','ident');sT('T_identnote','identnote',true);sT('T_dropTxt','dropTxt',true);
 sT('T_identres','identres');sT('T_usefit','usefit');
+sT('T_mcen','mcen');sT('T_mcon','mcon');sT('T_mcoff','mcoff');sT('T_mcn','mcn');sT('T_mcspan','mcspan');sT('T_emc','emc');
 sT('T_tsp','tsp');sT('T_tld','tld');sT('T_tns','tns');
 sT('T_kpi','kpi');sT('T_kpinote','kpinote',true);sT('T_kpilam','kpilam');sT('T_kpisimc','kpisimc');
+sT('T_mclab','mclab');sT('T_mcsim','mcsim');
 sT('T_casc','casc');sT('T_cascnote','cascnote',true);sT('T_cascshow','cascshow');
 sT('T_cinner','cinner');sT('T_couter','couter');
 sT('T_ci_Kp','ci_Kp');sT('T_ci_T','ci_T');sT('T_ci_tau','ci_tau');sT('T_ci_meth','ci_meth');
@@ -671,6 +708,9 @@ sT('T_ffmain','ffmain');sT('T_ffdist','ffdist');
 sT('T_ffm_Kp','ffm_Kp');sT('T_ffm_T','ffm_T');sT('T_ffm_tau','ffm_tau');
 sT('T_ffd_Kd','ffd_Kd');sT('T_ffd_T','ffd_T');sT('T_ffd_tau','ffd_tau');
 sT('T_ffcalc','ffcalc');
+setStructureHeader(currentStructure());
+readMcConfig();
+updateKpiNote(TEST_MODE);
 
 // language switch triggers refresh of already-rendered dynamic content
 if(R){
@@ -678,8 +718,6 @@ if(R){
   showRes();
   if(R.obj!=='avg'&&SD){drawChart();computeMetrics();}
 }
-renderHist();
-
 // rebuild template table
 buildTmplTable();
 // rebuild doc
@@ -717,13 +755,14 @@ document.getElementById('s_obj').value=r.o;
 document.getElementById('i_name').value=L==='zh'?r.nz:r.ne;
 objChg();
 
-if(r.o==='fopdt'){
+if(r.o==='fopdt'||r.o==='sopdt'){
   document.getElementById('i_dop').value=r.dOP;
   document.getElementById('i_opr').value=r.OPR;
   document.getElementById('i_dpv').value=r.dPV;
   document.getElementById('i_pvr').value=r.PVR;
   document.getElementById('i_T').value=r.T;
   document.getElementById('i_tau').value=r.tau;
+  if(r.o==='sopdt'&&typeof r.T2!=='undefined')document.getElementById('i_T2').value=r.T2;
 } else if(r.o==='ipdt'){
   document.getElementById('i_ki').value=r.ki;
   document.getElementById('i_iptau').value=r.tau;
@@ -778,8 +817,113 @@ document.getElementById('i_ki').value=ki.toFixed(6);
 }
 
 /* ===== CORE CALC ===== */
-var R=null,SD=null,TEST_MODE='sp';
+var R=null,SD=null,MC=null,TEST_MODE='sp',MC_ENABLED=true,MC_SAMPLES=100;
 function fmt(v){if(v===0)return'0';if(!isFinite(v))return'∞';var a=Math.abs(v);if(a>=100)return v.toFixed(2);if(a>=1)return v.toFixed(4);if(a>=0.001)return v.toFixed(5);return v.toExponential(3)}
+function currentStructure(){
+var e=document.getElementById('s_str');
+var str=e?e.value:((R&&R.str)||'isa');
+if(R)R.str=str;
+return str;
+}
+function structureName(str){
+return({isa:'ISA',ser:t('strconv_ser'),par:t('strconv_par')})[str]||'ISA';
+}
+function controllerLabels(str){
+if(str==='par')return{p:t('pgain'),i:t('igain'),d:t('dgain'),pCode:'Kp',iCode:'Ki',dCode:'Kd'};
+return{p:t('kc'),i:t('ti'),d:t('td'),pCode:'Kc',iCode:'Ti',dCode:'Td'};
+}
+function convertController(kc,ti,td,str){
+if(str==='par'){
+  return{p:kc,i:(ti>0)?kc/ti:0,d:kc*td};
+}
+if(str==='ser'&&td>0){
+  var disc=Math.max(0,1-4*td/Math.max(ti,1e-12));
+  var alpha=0.5*(1+Math.sqrt(disc));
+  return{p:kc*alpha,i:ti*alpha,d:td/Math.max(alpha,1e-12)};
+}
+return{p:kc,i:ti,d:td};
+}
+function setStructureHeader(str){
+var hdr=document.getElementById('T_strconv');
+var nm=document.getElementById('T_strname');
+if(nm)nm.textContent=structureName(str);
+if(hdr&&hdr.childNodes[0])hdr.childNodes[0].textContent=t('strconv');
+}
+function syncStructureView(){
+setStructureHeader(currentStructure());
+if(R)showRes();
+}
+function updateKpiNote(mode){
+var box=document.getElementById('T_kpinote');
+if(box){
+  var base=t(mode==='load'?'kpinote_load':'kpinote');
+  box.innerHTML=base+(MC_ENABLED?('<br>'+t('kpinote_mc')):'');
+}
+}
+function readMcConfig(){
+var en=document.getElementById('s_mc_enable');
+var ns=document.getElementById('s_mc_n');
+MC_ENABLED=!en||en.value!=='off';
+var n=ns?parseInt(ns.value,10):100;
+MC_SAMPLES=(isFinite(n)&&n>0)?n:100;
+}
+function mcChg(){
+readMcConfig();
+updateKpiNote(TEST_MODE);
+if(R&&R.obj!=='avg'){
+  runSim();
+  computeMetrics();
+ }
+}
+function mcRand(seedObj){
+seedObj.v=(seedObj.v*1664525+1013904223)>>>0;
+return seedObj.v/4294967295;
+}
+function scenarioPlant(r,seedObj){
+  function scale(){return 0.8+0.4*mcRand(seedObj)}
+  var sK=scale(),sT=scale(),sTau=scale();
+  if(r.obj==='fopdt'){
+    var Traw=Math.max(0.001,(r.T_raw||r.T)*sT);
+    var tauRaw=Math.max(0.001,(r.tau_raw||r.tau)*sTau);
+    return{Kp:r.Kp*sK,T_raw:Traw,T:Traw,tau_raw:tauRaw,tau:tauRaw};
+  }
+  if(r.obj==='sopdt'){
+    var T1=Math.max(0.001,(r.T_raw||r.T)*sT);
+    var T2=Math.max(0.001,(r.T2_raw||1)*sT);
+    var tauS=Math.max(0.001,(r.tau_raw||r.tau)*sTau);
+    return{Kp:r.Kp*sK,T_raw:T1,T2_raw:T2,T:T1+T2/2,tau_raw:tauS,tau:tauS+T2/2};
+  }
+  if(r.obj==='ipdt'){
+    var tauI=Math.max(0.001,(r.tau_raw||r.tau)*sTau);
+    return{Kp:r.Kp*sK,T_raw:0,T:0,tau_raw:tauI,tau:tauI};
+  }
+  return{Kp:r.Kp,T_raw:r.T_raw||r.T,T:r.T,tau_raw:r.tau_raw||r.tau,tau:r.tau};
+}
+function buildMonteCarlo(Kc,Ti,Td,r,baseDat,seedBase){
+var nCases=MC_SAMPLES;
+var minPv=new Float64Array(baseDat.N),maxPv=new Float64Array(baseDat.N);
+for(var i=0;i<baseDat.N;i++){minPv[i]=Infinity;maxPv[i]=-Infinity}
+var worstPeak=0,worstIAE=0,worstRec=0,maxBand=0;
+var seedObj={v:seedBase>>>0};
+for(var n=0;n<nCases;n++){
+  var plant=scenarioPlant(r,seedObj);
+  var sim=simulate(Kc,Ti,Td,r,TEST_MODE,{plant:plant,grid:{dt:baseDat.dt,N:baseDat.N,horizon:baseDat.horizon,dStepT:baseDat.dStepT}});
+  var tm=computeTimeMetrics(sim);
+  if(tm.overshoot>worstPeak)worstPeak=tm.overshoot;
+  if(tm.IAE>worstIAE)worstIAE=tm.IAE;
+  if(tm.settling>worstRec)worstRec=tm.settling;
+  for(var i=0;i<baseDat.N;i++){
+    var v=sim.pv[i];
+    if(v<minPv[i])minPv[i]=v;
+    if(v>maxPv[i])maxPv[i]=v;
+  }
+}
+for(var i=0;i<baseDat.N;i++){
+  var band=maxPv[i]-minPv[i];
+  if(band>maxBand)maxBand=band;
+}
+return{n:nCases,minPv:minPv,maxPv:maxPv,worstPeak:worstPeak,worstIAE:worstIAE,worstRec:worstRec,maxBand:maxBand,mode:baseDat.testMode||TEST_MODE};
+}
 
 function calc(){
 var e=document.getElementById('errMsg');e.textContent='';
@@ -873,7 +1017,7 @@ R={obj:obj,str:str,name:name,Kp:Kp,T:T,tau:tau,lam:lam,sTc:sTc,
 showWarnings();
 showRes();
 if(obj!=='avg'){runSim();computeMetrics();}
-else{SD=null;document.getElementById('chtCard').style.display='none';document.getElementById('kpiCard').style.display='none';}
+else{SD=null;MC=null;document.getElementById('chtCard').style.display='none';document.getElementById('kpiCard').style.display='none';}
 }
 
 /* ===== WARNINGS ===== */
@@ -924,15 +1068,19 @@ w.innerHTML=html;
 function showRes(){
 var r=R,b=document.getElementById('resBody');b.innerHTML='';
 document.getElementById('resCard').style.display='';
+var curStr=currentStructure();
+var lbls=controllerLabels(curStr);
+var lOut=convertController(r.lKc,r.lTi,r.lTd,curStr);
+var sOut=convertController(r.sKc,r.sTi,r.sTd,curStr);
 
 function row(lb,lv,sv){var tr=document.createElement('tr');
 tr.innerHTML='<td><strong>'+lb+'</strong></td><td>'+lv+'</td><td>'+sv+'</td>';b.appendChild(tr)}
 
 if(r.obj==='ipdt')row(t('kpip'),fmt(r.Kp),fmt(r.Kp));
 else row(t('kp'),fmt(r.Kp),fmt(r.Kp));
-row(t('kc'),fmt(r.lKc),fmt(r.sKc));
-row(t('ti'),fmt(r.lTi),fmt(r.sTi));
-row(t('td'),fmt(r.lTd),fmt(r.sTd));
+row(lbls.p,fmt(lOut.p),fmt(sOut.p));
+row(lbls.i,fmt(lOut.i),fmt(sOut.i));
+row(lbls.d,fmt(lOut.d),fmt(sOut.d));
 // IPDT: show theoretical Td note (Rivera 1986: Td_theory = λτ/(2λ+τ), simplified to 0 here)
 if(r.obj==='ipdt'&&r.lam>0&&r.tau>0){
   var tdTh=r.lam*r.tau/(2*r.lam+r.tau);
@@ -946,9 +1094,7 @@ if(r.obj==='ipdt'&&r.lam>0&&r.tau>0){
 }
 
 // structure conversion
-var strName={'isa':'ISA','ser':t('strconv_ser'),'par':t('strconv_par')}[r.str];
-document.getElementById('T_strname').textContent=strName;
-document.getElementById('T_strconv').childNodes[0].textContent=t('strconv');
+setStructureHeader(curStr);
 
 var strB=document.getElementById('strBody');strB.innerHTML='';
 function srow(lb,kc,ti,td,note){
@@ -976,10 +1122,12 @@ if(r.obj==='fopdt'&&Math.abs(r.lKc-r.sKc)/Math.max(Math.abs(r.lKc),1e-15)<0.01){
 }
 
 /* ===== SIMULATION (with SOPDT, D-on-PV, load disturbance, noise) ===== */
-function simulate(Kc,Ti,Td,R_,testMode){
-var obj=R_.obj,Kp=R_.Kp,T=R_.T,tau=R_.tau,T2=R_.T2_raw||0,dMode=R_.dMode||'pv',dN=R_.dN||10;
+function simulate(Kc,Ti,Td,R_,testMode,opt){
+opt=opt||{};
+var plant=opt.plant||null,grid=opt.grid||null;
+var obj=R_.obj,Kp=(plant&&isFinite(plant.Kp))?plant.Kp:R_.Kp,T=(plant&&isFinite(plant.T))?plant.T:R_.T,tau=(plant&&isFinite(plant.tau))?plant.tau:R_.tau,T2=(plant&&isFinite(plant.T2_raw))?plant.T2_raw:(R_.T2_raw||0),dMode=R_.dMode||'pv',dN=R_.dN||10;
 var useSOPDT=(obj==='sopdt');
-var T1=R_.T_raw||T;
+var T1=(plant&&isFinite(plant.T_raw))?plant.T_raw:(R_.T_raw||T);
 
 // 工程上最常用的小阶跃测试：10% step
 // OP 限幅：-20% ~ +120% (贴近真实阀门余量)
@@ -987,12 +1135,12 @@ var STEP_AMP=0.10;        // 10% step
 var OP_HI=1.20;           // 120%
 var OP_LO=-0.20;          // -20%
 
-var horizon=Math.max(10*(R_.lam+tau),8*(T||20),30);
-var dt=Math.min(tau/40,(T||60)/40,0.05,horizon/4000);
-if(useSOPDT)dt=Math.min(dt,T2/20);
+var horizon=grid&&isFinite(grid.horizon)?grid.horizon:Math.max(10*(R_.lam+tau),8*(T||20),30);
+var dt=grid&&isFinite(grid.dt)?grid.dt:Math.min(tau/40,(T||60)/40,0.05,horizon/4000);
+if(!grid&&useSOPDT)dt=Math.min(dt,T2/20);
 dt=Math.max(dt,0.0002);
-var N=Math.ceil(horizon/dt);
-if(N>200000){dt=horizon/200000;N=200000}
+var N=grid&&isFinite(grid.N)?grid.N:Math.ceil(horizon/dt);
+if(!grid&&N>200000){dt=horizon/200000;N=200000}
 var dly=Math.max(1,Math.round(tau/dt));
 var buf=new Float64Array(dly+1);
 var sp=new Float64Array(N),pv=new Float64Array(N),op=new Float64Array(N);
@@ -1000,7 +1148,7 @@ var integ=0,pvSt=0,pvSt2=0,bi=0,dFilt=0,prevPV=0;
 var satCount=0;  // OP 饱和采样计数
 
 // disturbance/noise setup
-var dStepT=Math.max(horizon*0.5,5*(R_.lam+tau));
+var dStepT=grid&&isFinite(grid.dStepT)?grid.dStepT:Math.max(horizon*0.5,5*(R_.lam+tau));
 var dAmp=0.05;  // 5% OP-equivalent load disturbance (adjusted for 10% SP scale)
 var noiseAmp=(testMode==='noise')?0.002:0;  // 0.2% PV noise (appropriate for 10% scale)
 var seed=12345;
@@ -1059,7 +1207,8 @@ for(var i=0;i<N;i++){
   buf[bi]=pvSt;
 }
 return{sp:sp,pv:pv,op:op,N:N,dt:dt,horizon:horizon,
-       satPct:satCount/N*100,stepAmp:STEP_AMP*100,opHi:OP_HI*100,opLo:OP_LO*100};
+       satPct:satCount/N*100,stepAmp:STEP_AMP*100,opHi:OP_HI*100,opLo:OP_LO*100,
+       testMode:testMode,dStepT:dStepT};
 }
 
 function runSim(){
@@ -1068,11 +1217,18 @@ if(r.obj==='avg'){return}
 var sl=simulate(r.lKc,r.lTi,r.lTd,r,TEST_MODE);
 var ss=simulate(r.sKc,r.sTi,r.sTd,r,TEST_MODE);
 SD={l:sl,s:ss};
+if(MC_ENABLED){
+  MC={l:buildMonteCarlo(r.lKc,r.lTi,r.lTd,r,sl,24681357),
+      s:buildMonteCarlo(r.sKc,r.sTi,r.sTd,r,ss,97531864)};
+} else {
+  MC=null;
+}
 drawChart();
 }
 
 function setTest(m){
 TEST_MODE=m;
+updateKpiNote(m);
 var btns=document.querySelectorAll('#testBtns .test-btn');
 btns.forEach(function(b){b.classList.remove('active')});
 var id={'sp':'T_tsp','load':'T_tld','noise':'T_tns'}[m];
@@ -1128,6 +1284,8 @@ for(var i=0;i<N;i++){
 }
 var Ms=0,GM=Infinity,PM=Infinity;
 var phase180_w=-1,gain1_w=-1;
+var prevW=null,prevMag=null,prevWrap=null,prevUnwrap=null;
+var seenAbove1=false;
 for(var i=0;i<wList.length;i++){
   var w=wList[i];
   var G=processFreqResp(r.obj,r.Kp,r.T||1,r.tau,w);
@@ -1136,34 +1294,67 @@ for(var i=0;i<wList.length;i++){
   var Lre=C[0]*G[0]-C[1]*G[1];
   var Lim=C[0]*G[1]+C[1]*G[0];
   var Lmag=Math.sqrt(Lre*Lre+Lim*Lim);
-  var Lph=Math.atan2(Lim,Lre); // rad
+  var wrapPh=Math.atan2(Lim,Lre);
+  var unwrapPh=wrapPh;
+  if(prevWrap!==null){
+    var dPh=wrapPh-prevWrap;
+    if(dPh>Math.PI)dPh-=2*Math.PI;
+    else if(dPh<-Math.PI)dPh+=2*Math.PI;
+    unwrapPh=prevUnwrap+dPh;
+  }
   // S = 1/(1+L)
   var Sre=1+Lre,Sim=Lim;
   var Smag2=Sre*Sre+Sim*Sim;
   var Sinv=1/Math.sqrt(Smag2);
   if(Sinv>Ms)Ms=Sinv;
-  // PM: find w where |L|=1
-  if(gain1_w<0&&Lmag<1&&i>0){
-    gain1_w=w;
-    PM=180+Lph*180/Math.PI;
+
+  if(prevMag!==null){
+    if(prevMag>=1||Lmag>=1)seenAbove1=true;
+    if(gain1_w<0&&seenAbove1&&prevMag>=1&&Lmag<=1&&prevMag!==Lmag){
+      var fg=(1-prevMag)/(Lmag-prevMag);
+      fg=Math.max(0,Math.min(1,fg));
+      var phAtGain=prevUnwrap+fg*(unwrapPh-prevUnwrap);
+      gain1_w=Math.exp(Math.log(prevW)+fg*(Math.log(w)-Math.log(prevW)));
+      PM=180+phAtGain*180/Math.PI;
+    }
+    if(phase180_w<0&&prevUnwrap>-Math.PI&&unwrapPh<=-Math.PI&&prevUnwrap!==unwrapPh){
+      var fp=(-Math.PI-prevUnwrap)/(unwrapPh-prevUnwrap);
+      fp=Math.max(0,Math.min(1,fp));
+      var magAtPhase=prevMag+fp*(Lmag-prevMag);
+      phase180_w=Math.exp(Math.log(prevW)+fp*(Math.log(w)-Math.log(prevW)));
+      GM=(magAtPhase>0)?1/magAtPhase:Infinity;
+    }
   }
-  // GM: find w where phase=-180
-  if(phase180_w<0&&Lph<-Math.PI&&i>0){
-    phase180_w=w;
-    GM=1/Lmag;
-  }
+  prevW=w;prevMag=Lmag;prevWrap=wrapPh;prevUnwrap=unwrapPh;
 }
 return{Ms:Ms,GM:GM,PM:PM};
 }
 function computeTimeMetrics(dat){
 // IAE, Overshoot, Settling
-var sp=dat.sp,pv=dat.pv,N=dat.N,dt=dat.dt;
+var sp=dat.sp,pv=dat.pv,N=dat.N,dt=dat.dt,testMode=dat.testMode||'sp';
 var IAE=0,peak=-Infinity,settleT=-1;
 var spFinal=sp[N-1]/100;
 for(var i=0;i<N;i++){
   var e=Math.abs(sp[i]/100-pv[i]/100);
   IAE+=e*dt;
   if(pv[i]/100>peak)peak=pv[i]/100;
+}
+if(testMode==='load'){
+  var startIdx=Math.max(0,Math.min(N-1,Math.round((dat.dStepT||0)/dt)));
+  var peakDev=0,lastOut=-1;
+  for(var i=startIdx;i<N;i++){
+    var dev=Math.abs(pv[i]/100-spFinal);
+    if(dev>peakDev)peakDev=dev;
+  }
+  var band=Math.max(peakDev*0.02,0.002);
+  for(var i=startIdx;i<N;i++){
+    if(Math.abs(pv[i]/100-spFinal)>band)lastOut=i;
+  }
+  if(peakDev<1e-12)settleT=0;
+  else settleT=(lastOut<0)?0:Math.max(0,lastOut*dt-(dat.dStepT||0));
+  return{IAE:IAE,overshoot:peakDev*100,settling:settleT,mode:'load'};
+}
+for(var i=0;i<N;i++){
   // settling: within ±2% of SP
   if(Math.abs(pv[i]/100-spFinal)<0.02){
     if(settleT<0)settleT=i*dt;
@@ -1171,12 +1362,13 @@ for(var i=0;i<N;i++){
     settleT=-1; // reset if exits band
   }
 }
-var overshoot=Math.max(0,(peak-spFinal)/spFinal*100);
-return{IAE:IAE,overshoot:overshoot,settling:settleT};
+var overshoot=(Math.abs(spFinal)>1e-12)?Math.max(0,(peak-spFinal)/spFinal*100):0;
+return{IAE:IAE,overshoot:overshoot,settling:settleT,mode:'servo'};
 }
 function computeMetrics(){
 var r=R;if(!r||r.obj==='avg')return;
 document.getElementById('kpiCard').style.display='';
+updateKpiNote((SD&&SD.l&&SD.l.testMode)||TEST_MODE);
 var mL=computeMs_GM_PM(r.lKc,r.lTi,r.lTd,r);
 var mS=computeMs_GM_PM(r.sKc,r.sTi,r.sTd,r);
 var tL=computeTimeMetrics(SD.l);
@@ -1202,11 +1394,32 @@ function render(divId,m,tm){
   add('GM',t('k_gm'),m.GM,'');
   add('PM',t('k_pm'),m.PM,'°');
   add('IAE',t('k_iae'),tm.IAE,'');
-  add('OS',t('k_os'),tm.overshoot,'%');
-  add('ST',t('k_st'),tm.settling<0?Infinity:tm.settling,'s');
+  add('OS',t(tm.mode==='load'?'k_dev':'k_os'),tm.overshoot,'%');
+  add('ST',t(tm.mode==='load'?'k_rec':'k_st'),tm.settling<0?Infinity:tm.settling,'s');
 }
 render('kpiL',mL,tL);
 render('kpiS',mS,tS);
+function renderMc(divId,m){
+  var box=document.getElementById(divId);box.innerHTML='';
+  function add(lbl,val,unit){
+    var d=document.createElement('div');
+    d.className='kpi-item y';
+    var vStr=isFinite(val)?val.toFixed(unit===''?0:(unit==='s'||unit==='%'?2:3)):'∞';
+    d.innerHTML='<div class="v">'+vStr+(unit||'')+'</div><div class="k">'+lbl+'</div>';
+    box.appendChild(d);
+  }
+  if(!MC_ENABLED||!m){
+    box.innerHTML='<div class="kpi-item"><div class="v">—</div><div class="k">'+t('mc_disabled')+'</div></div>';
+    return;
+  }
+  add(t('mc_cases'),m.n,'');
+  add(t('mc_peak'),m.worstPeak,'%');
+  add(t('mc_wiae'),m.worstIAE,'');
+  add(t('mc_wrec'),m.worstRec,'s');
+  add(t('mc_band'),m.maxBand,'%');
+}
+renderMc('mcL',MC&&MC.l);
+renderMc('mcS',MC&&MC.s);
 }
 
 /* ===== CSV IDENTIFICATION (FOPDT fit using 28.3%/63.2% two-point method) ===== */
@@ -1230,7 +1443,7 @@ fitFOPDT(data);
 }
 function fitFOPDT(data){
 // data: array of [t, pv, op?]
-var t=data.map(function(r){return r[0]});
+var ts=data.map(function(r){return r[0]});
 var pv=data.map(function(r){return r[1]});
 var hasOP=data[0].length>=3;
 var op=hasOP?data.map(function(r){return r[2]}):null;
@@ -1272,22 +1485,22 @@ var Kp=dPV/dOP;
 var target283=pv0+0.283*dPV;
 var target632=pv0+0.632*dPV;
 var t283=-1,t632=-1;
-var stepT=t[stepIdx];
+var stepT=ts[stepIdx];
 for(var i=stepIdx;i<pv.length;i++){
   var fv=(dPV>0)?(pv[i]>=target283):(pv[i]<=target283);
   if(t283<0&&fv){
     // interpolate
     if(i>stepIdx){
       var f=(target283-pv[i-1])/(pv[i]-pv[i-1]);
-      t283=t[i-1]+f*(t[i]-t[i-1]);
-    } else t283=t[i];
+      t283=ts[i-1]+f*(ts[i]-ts[i-1]);
+    } else t283=ts[i];
   }
   var fv2=(dPV>0)?(pv[i]>=target632):(pv[i]<=target632);
   if(t632<0&&fv2){
     if(i>stepIdx){
       var f=(target632-pv[i-1])/(pv[i]-pv[i-1]);
-      t632=t[i-1]+f*(t[i]-t[i-1]);
-    } else t632=t[i];
+      t632=ts[i-1]+f*(ts[i]-ts[i-1]);
+    } else t632=ts[i];
     break;
   }
 }
@@ -1297,15 +1510,39 @@ var T=1.5*(t632-t283);
 var tau=t632-stepT-T;
 if(tau<0)tau=Math.max(0.01,0.5*(t283-stepT)); // fallback
 
-FIT={Kp:Kp,T:T,tau:tau,dOP:dOP,pv0:pv0,pvInf:pvInf,data:data,stepIdx:stepIdx,stepT:stepT};
+var fitPv=[],residuals=[],ssRes=0,ssTot=0,pvMean=0,maxAbsRes=0;
+for(var i=0;i<pv.length;i++)pvMean+=pv[i];
+pvMean/=Math.max(pv.length,1);
+for(var i=0;i<pv.length;i++){
+  var te=ts[i]-stepT-tau;
+  var yHat=(te<=0)?pv0:(pv0+Kp*dOP*(1-Math.exp(-te/T)));
+  var res=pv[i]-yHat;
+  fitPv.push(yHat);
+  residuals.push(res);
+  ssRes+=res*res;
+  var dMean=pv[i]-pvMean;
+  ssTot+=dMean*dMean;
+  if(Math.abs(res)>maxAbsRes)maxAbsRes=Math.abs(res);
+}
+var r2=(ssTot>1e-12)?(1-ssRes/ssTot):((ssRes<1e-12)?1:0);
+var rmse=Math.sqrt(ssRes/Math.max(pv.length,1));
+var fitClass=(r2>=0.98)?'sb':((r2>=0.95)?'wb':'eb');
+var fitQuality=(r2>=0.98)?t('fit_q_good'):((r2>=0.95)?t('fit_q_ok'):t('fit_q_bad'));
+
+FIT={Kp:Kp,T:T,tau:tau,dOP:dOP,pv0:pv0,pvInf:pvInf,data:data,stepIdx:stepIdx,stepT:stepT,
+     fitPv:fitPv,residuals:residuals,r2:r2,rmse:rmse,maxAbsRes:maxAbsRes};
 
 var msg=document.getElementById('fitMsg');
-var html='<div class="sb">';
+var html='<div class="'+fitClass+'">';
 html+='<strong>'+t('fit_hdr')+'</strong><br>';
 html+='Kp = <strong>'+Kp.toFixed(4)+'</strong> ('+t('fit_dpv')+'='+dPV.toFixed(2)+', ΔOP='+dOP.toFixed(2)+')<br>';
 html+='T = <strong>'+T.toFixed(2)+' s</strong><br>';
 html+='τ = <strong>'+tau.toFixed(2)+' s</strong><br>';
-html+='τ/T = <strong>'+(tau/T).toFixed(2)+'</strong>';
+html+='τ/T = <strong>'+(tau/T).toFixed(2)+'</strong><br>';
+html+=t('fit_r2')+' = <strong>'+r2.toFixed(4)+'</strong><br>';
+html+=t('fit_rmse')+' = <strong>'+rmse.toFixed(4)+'</strong><br>';
+html+=t('fit_maxres')+' = <strong>'+maxAbsRes.toFixed(4)+'</strong><br>';
+html+='<span>'+fitQuality+'</span>';
 html+='</div>';
 msg.innerHTML=html;
 
@@ -1316,37 +1553,58 @@ function drawFit(){
 if(!FIT)return;
 var cv=document.getElementById('fitCv');
 var W=cv.clientWidth||cv.parentElement.clientWidth||800;
-var H=300;
+var H=360;
 cv.width=W*2;cv.height=H*2;
 cv.style.width=W+'px';cv.style.height=H+'px';
 var c=cv.getContext('2d');c.scale(2,2);
 
-var ml=50,mr=20,mt=20,mb=40;
-var pw=W-ml-mr,ph=H-mt-mb;
+var ml=52,mr=22,mt=20,mb=36,gap=34;
+var pw=W-ml-mr,topH=190,resH=80;
+var topY=mt,resY=mt+topH+gap;
 c.fillStyle='#fff';c.fillRect(0,0,W,H);
 
 var d=FIT.data;
 var tMin=d[0][0],tMax=d[d.length-1][0];
 var pvVals=d.map(function(r){return r[1]});
-var pvMin=Math.min.apply(null,pvVals),pvMax=Math.max.apply(null,pvVals);
+var fitVals=FIT.fitPv||pvVals;
+var pvMin=Math.min(Math.min.apply(null,pvVals),Math.min.apply(null,fitVals));
+var pvMax=Math.max(Math.max.apply(null,pvVals),Math.max.apply(null,fitVals));
 var pvR=pvMax-pvMin||1;pvMin-=pvR*0.05;pvMax+=pvR*0.05;
+var resVals=FIT.residuals||[0];
+var resAbs=Math.max.apply(null,resVals.map(function(v){return Math.abs(v)}))||1;
+resAbs*=1.15;
 
 var xS=function(tv){return ml+(tv-tMin)/(tMax-tMin)*pw};
-var yS=function(v){return mt+ph-(v-pvMin)/(pvMax-pvMin)*ph};
+var yS=function(v){return topY+topH-(v-pvMin)/(pvMax-pvMin)*topH};
+var yR=function(v){return resY+resH/2-(v/resAbs)*(resH/2)};
 
-// grid
+// top grid
 c.strokeStyle='#eceff1';c.lineWidth=0.5;
-for(var i=0;i<=5;i++){var y=mt+ph/5*i;c.beginPath();c.moveTo(ml,y);c.lineTo(ml+pw,y);c.stroke()}
+for(var i=0;i<=5;i++){var y=topY+topH/5*i;c.beginPath();c.moveTo(ml,y);c.lineTo(ml+pw,y);c.stroke()}
+for(var i=0;i<=5;i++){var x=ml+pw/5*i;c.beginPath();c.moveTo(x,topY);c.lineTo(x,topY+topH);c.stroke()}
+
+// residual grid
+for(var i=0;i<=4;i++){var y2=resY+resH/4*i;c.beginPath();c.moveTo(ml,y2);c.lineTo(ml+pw,y2);c.stroke()}
+for(var i=0;i<=5;i++){var x2=ml+pw/5*i;c.beginPath();c.moveTo(x2,resY);c.lineTo(x2,resY+resH);c.stroke()}
 
 c.strokeStyle='#37474f';c.lineWidth=1.2;
-c.beginPath();c.moveTo(ml,mt);c.lineTo(ml,mt+ph);c.lineTo(ml+pw,mt+ph);c.stroke();
+c.beginPath();c.moveTo(ml,topY);c.lineTo(ml,topY+topH);c.lineTo(ml+pw,topY+topH);c.stroke();
+c.beginPath();c.moveTo(ml,resY);c.lineTo(ml,resY+resH);c.lineTo(ml+pw,resY+resH);c.stroke();
+c.strokeStyle='#90a4ae';c.setLineDash([4,4]);
+c.beginPath();c.moveTo(ml,yR(0));c.lineTo(ml+pw,yR(0));c.stroke();
+c.setLineDash([]);
+
 c.fillStyle='#37474f';c.font='10px sans-serif';c.textAlign='right';
-c.fillText(pvMax.toFixed(1),ml-4,mt+8);
-c.fillText(pvMin.toFixed(1),ml-4,mt+ph);
+c.fillText(pvMax.toFixed(1),ml-4,topY+8);
+c.fillText(pvMin.toFixed(1),ml-4,topY+topH);
+c.fillText(resAbs.toFixed(2),ml-4,resY+8);
+c.fillText((-resAbs).toFixed(2),ml-4,resY+resH);
 c.textAlign='center';
-c.fillText(tMin.toFixed(0),ml,mt+ph+14);
-c.fillText(tMax.toFixed(0),ml+pw,mt+ph+14);
-c.fillText('Time (s)',ml+pw/2,H-8);
+c.fillText(tMin.toFixed(0),ml,resY+resH+14);
+c.fillText(tMax.toFixed(0),ml+pw,resY+resH+14);
+c.fillText(t('tl'),ml+pw/2,H-8);
+c.save();c.translate(14,topY+topH/2);c.rotate(-Math.PI/2);c.fillStyle='#37474f';c.fillText('PV',0,0);c.restore();
+c.save();c.translate(14,resY+resH/2);c.rotate(-Math.PI/2);c.fillText(t('fit_resid'),0,0);c.restore();
 
 // raw data
 c.strokeStyle='#1565c0';c.lineWidth=1.8;c.beginPath();
@@ -1356,27 +1614,27 @@ for(var i=0;i<d.length;i++){
 }
 c.stroke();
 
-// fit overlay: simulate FOPDT from step
-var Kp=FIT.Kp,T=FIT.T,tau=FIT.tau;
+// fit overlay
 c.strokeStyle='#ef6c00';c.lineWidth=2;c.setLineDash([6,4]);c.beginPath();
-var pvSim=FIT.pv0,first=true;
-var Nsim=300,dtSim=(tMax-FIT.stepT)/Nsim;
-var dlySamp=Math.max(1,Math.round(tau/dtSim));
-var histBuf=[];for(var k=0;k<dlySamp+1;k++)histBuf.push(0);
-for(var k=0;k<Nsim;k++){
-  var tNow=FIT.stepT+k*dtSim;
-  var opIn=(k>=dlySamp)?FIT.dOP:0;
-  var dpv=dtSim*(-pvSim+FIT.pv0+Kp*opIn)/T;
-  pvSim+=dpv;
-  var x=xS(tNow),y=yS(pvSim);
-  if(first){c.moveTo(x,y);first=false}else c.lineTo(x,y);
+for(var i=0;i<d.length;i++){
+  var x=xS(d[i][0]),y=yS(FIT.fitPv[i]);
+  if(i===0)c.moveTo(x,y);else c.lineTo(x,y);
 }
 c.stroke();c.setLineDash([]);
 
+// residual plot
+c.strokeStyle='#6a1b9a';c.lineWidth=1.6;c.beginPath();
+for(var i=0;i<d.length;i++){
+  var xr=xS(d[i][0]),yr=yR(FIT.residuals[i]);
+  if(i===0)c.moveTo(xr,yr);else c.lineTo(xr,yr);
+}
+c.stroke();
+
 // legend
 c.font='11px sans-serif';c.textAlign='left';
-c.fillStyle='#1565c0';c.fillText(t('fit_measured'),ml+10,mt+14);
-c.fillStyle='#ef6c00';c.fillText(t('fit_curve'),ml+10,mt+28);
+c.fillStyle='#1565c0';c.fillText(t('fit_measured'),ml+10,topY+14);
+c.fillStyle='#ef6c00';c.fillText(t('fit_curve'),ml+10,topY+28);
+c.fillStyle='#6a1b9a';c.fillText(t('fit_resid'),ml+10,resY+14);
 }
 function useFit(){
 if(!FIT)return;
@@ -1522,6 +1780,7 @@ c.fillStyle='#fff';c.fillRect(0,0,W,H);
 
 var dl=SD.l,ds=SD.s;
 var tMax=Math.max(dl.horizon,ds.horizon);
+var mcl=MC&&MC.l?MC.l:null,mcs=MC&&MC.s?MC.s:null;
 
 // 自适应 Y 轴范围（左轴 PV/SP，右轴 OP）
 var stepAmp=dl.stepAmp||10;
@@ -1531,6 +1790,18 @@ for(var i=0;i<dl.N;i+=Math.max(1,Math.floor(dl.N/500))){
   if(dl.pv[i]<pvMin_data)pvMin_data=dl.pv[i];
   if(ds.pv[i]>pvMax_data)pvMax_data=ds.pv[i];
   if(ds.pv[i]<pvMin_data)pvMin_data=ds.pv[i];
+}
+if(mcl){
+  for(var i=0;i<mcl.minPv.length;i+=Math.max(1,Math.floor(mcl.minPv.length/500))){
+    if(mcl.maxPv[i]>pvMax_data)pvMax_data=mcl.maxPv[i];
+    if(mcl.minPv[i]<pvMin_data)pvMin_data=mcl.minPv[i];
+  }
+}
+if(mcs){
+  for(var i=0;i<mcs.minPv.length;i+=Math.max(1,Math.floor(mcs.minPv.length/500))){
+    if(mcs.maxPv[i]>pvMax_data)pvMax_data=mcs.maxPv[i];
+    if(mcs.minPv[i]<pvMin_data)pvMin_data=mcs.minPv[i];
+  }
 }
 // Left axis: PV/SP in [−2%, stepAmp×1.8]
 var pvMin=Math.min(-2,pvMin_data-1);
@@ -1612,9 +1883,31 @@ function drawLine(arr,N,dt,yFn,color,dash,lw){
   }
   c.stroke();c.setLineDash([]);
 }
+function drawBand(loArr,hiArr,N,dt,color){
+  if(!loArr||!hiArr)return;
+  c.fillStyle=color;c.beginPath();
+  var step=Math.max(1,Math.floor(N/2500));
+  var started=false;
+  for(var i=0;i<N;i+=step){
+    var x=xS(i*dt),y=yP(hiArr[i]);
+    if(!started){c.moveTo(x,y);started=true}else c.lineTo(x,y);
+  }
+  var last=N-1;
+  if((last%step)!==0)c.lineTo(xS(last*dt),yP(hiArr[last]));
+  for(var i=last;i>=0;i-=step){
+    c.lineTo(xS(i*dt),yP(loArr[i]));
+  }
+  c.closePath();c.fill();
+}
 
 // SP 参考线（黑色虚线）
 drawLine(dl.sp,dl.N,dl.dt,yP,'#37474f',[8,5],1.5);
+
+// Monte Carlo PV 包络
+if(MC_ENABLED){
+  drawBand(mcl&&mcl.minPv,mcl&&mcl.maxPv,dl.N,dl.dt,'rgba(21,101,192,0.12)');
+  drawBand(mcs&&mcs.minPv,mcs&&mcs.maxPv,ds.N,ds.dt,'rgba(46,125,50,0.12)');
+}
 
 // Lambda PV: 蓝色实线粗
 drawLine(dl.pv,dl.N,dl.dt,yP,'#1565c0',null,2.8);
@@ -1651,6 +1944,10 @@ function aL(color,tx,dashArr){
   s.appendChild(l);s.appendChild(t2);lb.appendChild(s);
 }
 aL('#37474f',t('sp'),[4,3]);
+if(MC_ENABLED){
+  aL('rgba(21,101,192,0.35)',t('mc_env_l'));
+  aL('rgba(46,125,50,0.35)',t('mc_env_s'));
+}
 aL('#1565c0',t('pv')+' '+t('lbl'));             // Lambda PV 蓝实线
 aL('#2e7d32',t('pv')+' '+t('sbl'),[4,3]);       // SIMC PV 绿虚线
 aL('#c62828',t('op')+' '+t('lbl'),[5,2]);       // Lambda OP 红点划
@@ -1691,21 +1988,45 @@ for(var i=0;i<dl.N;i+=st){
 }
 dl_file('PID_Simulation.csv',csv,'text/csv');
 }
+function expMC(){
+if(!MC_ENABLED||!MC||!SD){alert(t('mc_noexp'));return}
+var dl=SD.l,ds=SD.s,mcl=MC.l,mcs=MC.s;
+var csv='Section,Item,Lambda,SIMC\n';
+csv+='Summary,'+t('mc_cases')+','+mcl.n+','+mcs.n+'\n';
+csv+='Summary,'+t('mc_peak')+','+mcl.worstPeak.toFixed(4)+','+mcs.worstPeak.toFixed(4)+'\n';
+csv+='Summary,'+t('mc_wiae')+','+mcl.worstIAE.toFixed(6)+','+mcs.worstIAE.toFixed(6)+'\n';
+csv+='Summary,'+t('mc_wrec')+','+mcl.worstRec.toFixed(4)+','+mcs.worstRec.toFixed(4)+'\n';
+csv+='Summary,'+t('mc_band')+','+mcl.maxBand.toFixed(4)+','+mcs.maxBand.toFixed(4)+'\n';
+csv+='\nTime(s),SP(%),Lambda_MinPV(%),Lambda_MaxPV(%),SIMC_MinPV(%),SIMC_MaxPV(%)\n';
+for(var i=0;i<dl.N;i++){
+  var tN=(i*dl.dt).toFixed(4);
+  var si=Math.min(Math.round(i*dl.dt/ds.dt),ds.N-1);
+  csv+=tN+','+dl.sp[i].toFixed(2)+','+mcl.minPv[i].toFixed(4)+','+mcl.maxPv[i].toFixed(4)+','+mcs.minPv[si].toFixed(4)+','+mcs.maxPv[si].toFixed(4)+'\n';
+}
+dl_file(t('mc_file')+'_'+(R&&R.name?R.name:'loop')+'.csv',csv,'text/csv');
+}
 
 function expPar(){
-if(!R)return;var r=R;
+if(!R)return;var r=R,str=currentStructure(),lbls=controllerLabels(str);
+var lOut=convertController(r.lKc,r.lTi,r.lTd,str);
+var sOut=convertController(r.sKc,r.sTi,r.sTd,str);
 var csv='Parameter,Lambda,SIMC\n';
 csv+='LoopName,'+(r.name||'-')+','+(r.name||'-')+'\n';
 csv+='Object,'+r.obj+','+r.obj+'\n';
-csv+='Structure,'+r.str+','+r.str+'\n';
+csv+='Structure,'+structureName(str)+','+structureName(str)+'\n';
 csv+='Kp(or Ki),'+fmt(r.Kp)+','+fmt(r.Kp)+'\n';
 if(r.obj==='fopdt')csv+='T(s),'+r.T+','+r.T+'\n';
-csv+='tau(s),'+r.tau+','+r.tau+'\n';
+if(r.obj==='sopdt'){
+  csv+='T1(s),'+fmt(r.T_raw)+','+fmt(r.T_raw)+'\n';
+  csv+='T2(s),'+fmt(r.T2_raw)+','+fmt(r.T2_raw)+'\n';
+  csv+='T_eff(s),'+fmt(r.T)+','+fmt(r.T)+'\n';
+}
+csv+='tau(s),'+fmt(r.tau)+','+fmt(r.tau)+'\n';
 csv+='lambda(s),'+r.lam+',tc='+r.sTc+'\n';
-csv+='Kc,'+fmt(r.lKc)+','+fmt(r.sKc)+'\n';
-csv+='Ti(s),'+fmt(r.lTi)+','+fmt(r.sTi)+'\n';
-csv+='Td(s),'+fmt(r.lTd)+','+fmt(r.sTd)+'\n';
-csv+='PB_Lambda(%),'+(100/r.lKc).toFixed(2)+',PB_SIMC(%),'+(100/r.sKc).toFixed(2)+'\n';
+csv+=lbls.p+','+fmt(lOut.p)+','+fmt(sOut.p)+'\n';
+csv+=lbls.i+','+fmt(lOut.i)+','+fmt(sOut.i)+'\n';
+csv+=lbls.d+','+fmt(lOut.d)+','+fmt(sOut.d)+'\n';
+csv+='PB_Lambda(%),'+(lOut.p!==0?(100/lOut.p).toFixed(2):'∞')+',PB_SIMC(%),'+(sOut.p!==0?(100/sOut.p).toFixed(2):'∞')+'\n';
 dl_file('PID_Parameters_'+(r.name||'loop')+'.csv',csv,'text/csv');
 }
 
@@ -1739,21 +2060,25 @@ catch(e){console.warn('localStorage unavailable');return false}
 function saveHist(){
 if(!R){alert(t('pleasecalc'));return}
 var h=readHist();
+var curStr=currentStructure();
 var e={
   ts:new Date().toLocaleString(),
   name:R.name||t('hist_untitled'),
-  obj:R.obj,str:R.str,
+  obj:R.obj,str:curStr,
   Kp:R.Kp,T:R.T,tau:R.tau,lam:R.lam,sTc:R.sTc,
   lKc:R.lKc,lTi:R.lTi,lTd:R.lTd,
   sKc:R.sKc,sTi:R.sTi,sTd:R.sTd,
   // raw inputs for reload
   raw:{
     dop:pf('i_dop'),opr:pf('i_opr'),dpv:pf('i_dpv'),pvr:pf('i_pvr'),
-    T:pf('i_T'),tau:pf('i_tau'),
+    T:pf('i_T'),T2:pf('i_T2'),tau:pf('i_tau'),
     ki:pf('i_ki'),iptau:pf('i_iptau'),
     avgki:pf('i_avgki'),avgdpv:pf('i_avgdpv'),avgdop:pf('i_avgdop'),
     lm:document.getElementById('s_lm').value,
-    lam:pf('i_lam'),stc:pf('i_stc')
+    lam:pf('i_lam'),stc:pf('i_stc'),
+    usepid:document.getElementById('s_usepid').value,
+    dmode:document.getElementById('s_dmode').value,
+    dfilt:pf('i_dfilt')
   }
 };
 h.unshift(e);
@@ -1770,9 +2095,11 @@ if(h.length===0){
 }
 var html='';
 h.forEach(function(e,i){
+  var sumLbls=controllerLabels(e.str||'isa');
+  var sumVals=convertController(e.lKc,e.lTi,e.lTd,e.str||'isa');
   html+='<div class="hist-item">'+
     '<span onclick="loadHist('+i+')" style="flex:1"><strong>'+e.name+'</strong> · '+e.obj.toUpperCase()+
-    ' · Kc='+fmt(e.lKc)+' · Ti='+fmt(e.lTi)+'s <small style="color:#90a4ae">('+e.ts+')</small></span>'+
+    ' · '+sumLbls.pCode+'='+fmt(sumVals.p)+' · '+sumLbls.iCode+'='+fmt(sumVals.i)+(e.str==='par'?'':'s')+' <small style="color:#90a4ae">('+e.ts+')</small></span>'+
     '<span class="hist-del" onclick="delHist('+i+')" title="'+t('hist_del')+'">✕</span>'+
   '</div>';
 });
@@ -1782,16 +2109,17 @@ function loadHist(i){
 var h=readHist();var e=h[i];if(!e)return;
 document.getElementById('i_name').value=e.name;
 document.getElementById('s_obj').value=e.obj;
-document.getElementById('s_str').value=e.str;
+document.getElementById('s_str').value=e.str||'isa';
 objChg();
 if(e.raw){
-  if(e.obj==='fopdt'){
+  if(e.obj==='fopdt'||e.obj==='sopdt'){
     document.getElementById('i_dop').value=e.raw.dop;
     document.getElementById('i_opr').value=e.raw.opr;
     document.getElementById('i_dpv').value=e.raw.dpv;
     document.getElementById('i_pvr').value=e.raw.pvr;
     document.getElementById('i_T').value=e.raw.T;
     document.getElementById('i_tau').value=e.raw.tau;
+    if(e.obj==='sopdt'&&isFinite(e.raw.T2))document.getElementById('i_T2').value=e.raw.T2;
   } else if(e.obj==='ipdt'){
     document.getElementById('i_ki').value=e.raw.ki;
     document.getElementById('i_iptau').value=e.raw.iptau;
@@ -1803,6 +2131,9 @@ if(e.raw){
   document.getElementById('s_lm').value=e.raw.lm;
   document.getElementById('i_lam').value=e.raw.lam;
   document.getElementById('i_stc').value=e.raw.stc;
+  if(e.raw.usepid)document.getElementById('s_usepid').value=e.raw.usepid;
+  if(e.raw.dmode)document.getElementById('s_dmode').value=e.raw.dmode;
+  if(isFinite(e.raw.dfilt))document.getElementById('i_dfilt').value=e.raw.dfilt;
 }
 lmChg();
 calc();
