@@ -501,6 +501,7 @@ srow_isa:'本工具公式输出 (ISA 理想型)',srow_ser:'常见于老式 DCS /
 srow_pi_isa:'PI: 与 ISA 等价',srow_pi_par:'Kp=Kc, Ki=Kc/Ti',
 k_ms:'Ms 最大灵敏度',k_gm:'GM 增益裕度',k_pm:'PM 相位裕度',k_iae:'IAE 绝对误差积分',k_os:'Overshoot 超调',k_st:'Settling 调节时间',k_dev:'Peak Dev 峰值偏差',k_rec:'Recovery 恢复时间',
 mc_cases:'样本数',mc_peak:'最差峰值',mc_wiae:'最差 IAE',mc_wrec:'最差恢复',mc_band:'最大包络宽度',mc_env_l:'Lambda 包络',mc_env_s:'SIMC 包络',
+mc_ext_page:'极值发生时间点',mc_ext_metric:'指标',mc_ext_time:'时间(s)',mc_ext_value:'数值',mc_ext_maxpv:'PV 包络上沿最大值',mc_ext_minpv:'PV 包络下沿最小值',mc_ext_band:'包络宽度最大值',
 mc_disabled:'Monte Carlo 已关闭',mc_noexp:'当前未开启 Monte Carlo，无法导出。',mc_file:'MonteCarlo_Envelope',
 hist_del:'删除',hist_untitled:'未命名',hist_clr_confirm:'确定清空所有历史？',
 prompt_dop:'输入 ΔOP (%)',prompt_opr:'输入 OP 量程',prompt_dpv:'输入观测时间内 ΔPV (%)',prompt_pvr:'输入 PV 量程',prompt_dt:'观测时间段 Δt (秒)',
@@ -596,6 +597,7 @@ srow_isa:'Tool baseline (ISA ideal)',srow_ser:'Common in legacy DCS / controller
 srow_pi_isa:'PI: same as ISA',srow_pi_par:'Kp=Kc, Ki=Kc/Ti',
 k_ms:'Ms Max Sensitivity',k_gm:'GM Gain Margin',k_pm:'PM Phase Margin',k_iae:'IAE Integral Abs Error',k_os:'Overshoot',k_st:'Settling Time',k_dev:'Peak Deviation',k_rec:'Recovery Time',
 mc_cases:'Cases',mc_peak:'Worst Peak',mc_wiae:'Worst IAE',mc_wrec:'Worst Recovery',mc_band:'Max Envelope Width',mc_env_l:'Lambda Envelope',mc_env_s:'SIMC Envelope',
+mc_ext_page:'Extrema Timepoints',mc_ext_metric:'Metric',mc_ext_time:'Time(s)',mc_ext_value:'Value',mc_ext_maxpv:'Max upper PV envelope',mc_ext_minpv:'Min lower PV envelope',mc_ext_band:'Max envelope width',
 mc_disabled:'Monte Carlo disabled',mc_noexp:'Monte Carlo is currently disabled, nothing to export.',mc_file:'MonteCarlo_Envelope',
 hist_del:'Delete',hist_untitled:'Untitled',hist_clr_confirm:'Clear all history?',
 prompt_dop:'Enter ΔOP (%)',prompt_opr:'Enter OP span',prompt_dpv:'Enter ΔPV (%) during observation',prompt_pvr:'Enter PV span',prompt_dt:'Observation time Δt (sec)',
@@ -908,21 +910,51 @@ var seedObj={v:seedBase>>>0};
 for(var n=0;n<nCases;n++){
   var plant=scenarioPlant(r,seedObj);
   var sim=simulate(Kc,Ti,Td,r,TEST_MODE,{plant:plant,grid:{dt:baseDat.dt,N:baseDat.N,horizon:baseDat.horizon,dStepT:baseDat.dStepT}});
-  var tm=computeTimeMetrics(sim);
-  if(tm.overshoot>worstPeak)worstPeak=tm.overshoot;
-  if(tm.IAE>worstIAE)worstIAE=tm.IAE;
-  if(tm.settling>worstRec)worstRec=tm.settling;
-  for(var i=0;i<baseDat.N;i++){
+  var IAE=0,peak=-Infinity,settling=-1;
+  var N=baseDat.N,dt=baseDat.dt,spFinal=sim.sp[N-1]/100;
+  var lastOutServo=-1,startIdx=Math.max(0,Math.min(N-1,Math.round((sim.dStepT||0)/dt))),peakDev=0;
+  for(var i=0;i<N;i++){
+    var pvNorm=sim.pv[i]/100,spNorm=sim.sp[i]/100;
+    IAE+=Math.abs(spNorm-pvNorm)*dt;
+    if(pvNorm>peak)peak=pvNorm;
+    if(Math.abs(pvNorm-spFinal)>=0.02)lastOutServo=i;
+    if(i>=startIdx){
+      var dev=Math.abs(pvNorm-spFinal);
+      if(dev>peakDev)peakDev=dev;
+    }
     var v=sim.pv[i];
     if(v<minPv[i])minPv[i]=v;
     if(v>maxPv[i])maxPv[i]=v;
   }
+  var overshoot;
+  if((sim.testMode||TEST_MODE)==='load'){
+    var band=Math.max(peakDev*0.02,0.002),lastOutLoad=-1;
+    for(var j=startIdx;j<N;j++){
+      if(Math.abs(sim.pv[j]/100-spFinal)>band)lastOutLoad=j;
+    }
+    settling=(peakDev<1e-12)?0:((lastOutLoad<0)?0:Math.max(0,lastOutLoad*dt-(sim.dStepT||0)));
+    overshoot=peakDev*100;
+  } else {
+    if(lastOutServo<0)settling=0;
+    else if(lastOutServo>=N-1)settling=-1;
+    else settling=(lastOutServo+1)*dt;
+    overshoot=(Math.abs(spFinal)>1e-12)?Math.max(0,(peak-spFinal)/spFinal*100):0;
+  }
+  if(overshoot>worstPeak)worstPeak=overshoot;
+  if(IAE>worstIAE)worstIAE=IAE;
+  if(settling>worstRec)worstRec=settling;
 }
+var iMaxPv=0,iMinPv=0,iBand=0,maxPvPeak=-Infinity,minPvLow=Infinity;
 for(var i=0;i<baseDat.N;i++){
+  if(maxPv[i]>maxPvPeak){maxPvPeak=maxPv[i];iMaxPv=i}
+  if(minPv[i]<minPvLow){minPvLow=minPv[i];iMinPv=i}
   var band=maxPv[i]-minPv[i];
-  if(band>maxBand)maxBand=band;
+  if(band>maxBand){maxBand=band;iBand=i}
 }
-return{n:nCases,minPv:minPv,maxPv:maxPv,worstPeak:worstPeak,worstIAE:worstIAE,worstRec:worstRec,maxBand:maxBand,mode:baseDat.testMode||TEST_MODE};
+return{
+  n:nCases,minPv:minPv,maxPv:maxPv,worstPeak:worstPeak,worstIAE:worstIAE,worstRec:worstRec,maxBand:maxBand,mode:baseDat.testMode||TEST_MODE,
+  ext:{iMaxPv:iMaxPv,maxPv:maxPvPeak,iMinPv:iMinPv,minPv:minPvLow,iBand:iBand,maxBand:maxBand}
+};
 }
 
 function calc(){
@@ -2003,6 +2035,15 @@ for(var i=0;i<dl.N;i++){
   var si=Math.min(Math.round(i*dl.dt/ds.dt),ds.N-1);
   csv+=tN+','+dl.sp[i].toFixed(2)+','+mcl.minPv[i].toFixed(4)+','+mcl.maxPv[i].toFixed(4)+','+mcs.minPv[si].toFixed(4)+','+mcs.maxPv[si].toFixed(4)+'\n';
 }
+csv+='\n'+t('mc_ext_page')+',Method,'+t('mc_ext_metric')+','+t('mc_ext_time')+','+t('mc_ext_value')+'\n';
+function addExtRows(method,m,dat){
+  if(!m||!m.ext)return;
+  csv+=t('mc_ext_page')+','+method+','+t('mc_ext_maxpv')+','+(m.ext.iMaxPv*dat.dt).toFixed(4)+','+m.ext.maxPv.toFixed(4)+'\n';
+  csv+=t('mc_ext_page')+','+method+','+t('mc_ext_minpv')+','+(m.ext.iMinPv*dat.dt).toFixed(4)+','+m.ext.minPv.toFixed(4)+'\n';
+  csv+=t('mc_ext_page')+','+method+','+t('mc_ext_band')+','+(m.ext.iBand*dat.dt).toFixed(4)+','+m.ext.maxBand.toFixed(4)+'\n';
+}
+addExtRows('Lambda',mcl,dl);
+addExtRows('SIMC',mcs,ds);
 dl_file(t('mc_file')+'_'+(R&&R.name?R.name:'loop')+'.csv',csv,'text/csv');
 }
 
