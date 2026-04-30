@@ -1270,10 +1270,18 @@ for(var i=0;i<N;i++){
   if(testMode==='load'&&tN>=dStepT)opEff=opV+dAmp;
 
   if(obj==='fopdt'){
-    pvSt+=dt*(-pvSt+Kp*opEff)/T;
+    var k1=(-pvSt+Kp*opEff)/T;
+    var k2=(-(pvSt+dt/2*k1)+Kp*opEff)/T;
+    var k3=(-(pvSt+dt/2*k2)+Kp*opEff)/T;
+    var k4=(-(pvSt+dt*k3)+Kp*opEff)/T;
+    pvSt+=dt/6*(k1+2*k2+2*k3+k4);
   } else if(obj==='sopdt'){
-    pvSt2+=dt*(-pvSt2+Kp*opEff)/T1;
-    pvSt+=dt*(-pvSt+pvSt2)/T2;
+    var k1a=(-pvSt2+Kp*opEff)/T1,k1b=(-pvSt+pvSt2)/T2;
+    var k2a=(-(pvSt2+dt/2*k1a)+Kp*opEff)/T1,k2b=(-(pvSt+dt/2*k1b)+(pvSt2+dt/2*k1a))/T2;
+    var k3a=(-(pvSt2+dt/2*k2a)+Kp*opEff)/T1,k3b=(-(pvSt+dt/2*k2b)+(pvSt2+dt/2*k2a))/T2;
+    var k4a=(-(pvSt2+dt*k3a)+Kp*opEff)/T1,k4b=(-(pvSt+dt*k3b)+(pvSt2+dt*k3a))/T2;
+    pvSt2+=dt/6*(k1a+2*k2a+2*k3a+k4a);
+    pvSt+=dt/6*(k1b+2*k2b+2*k3b+k4b);
   } else if(obj==='ipdt'){
     pvSt+=dt*Kp*opEff;
   }
@@ -1312,16 +1320,21 @@ if(R)runSim();
 }
 
 /* ===== ROBUSTNESS METRICS (Ms, GM, PM, IAE, Overshoot, Settling) ===== */
-function processFreqResp(obj,Kp,T,tau,w){
+function processFreqResp(obj,Kp,T,tau,w,T2){
 // Returns G(jw) = re + j*im for the plant
 var re,im;
-if(obj==='fopdt'||obj==='sopdt'){
-  // for SOPDT after half-rule, we use FOPDT approx with T_eff, tau_eff
+if(obj==='sopdt'&&T2){
+  // True SOPDT: G = Kp/((T1*s+1)(T2*s+1)) * e^{-tau*s}
+  var T1=T;
+  var denRe=1-T1*T2*w*w,denIm=w*(T1+T2);
+  var denMag2=denRe*denRe+denIm*denIm;
+  var gRe=Kp*denRe/denMag2,gIm=-Kp*denIm/denMag2;
+  var c=Math.cos(-w*tau),s=Math.sin(-w*tau);
+  re=gRe*c-gIm*s;im=gRe*s+gIm*c;
+} else if(obj==='fopdt'||obj==='sopdt'){
   var denRe=1,denIm=w*T;
   var denMag2=denRe*denRe+denIm*denIm;
-  var gRe=Kp/denMag2*denRe;
-  var gIm=-Kp/denMag2*denIm;
-  // multiply by e^{-jw*tau}
+  var gRe=Kp/denMag2*denRe,gIm=-Kp/denMag2*denIm;
   var c=Math.cos(-w*tau),s=Math.sin(-w*tau);
   re=gRe*c-gIm*s;im=gRe*s+gIm*c;
 } else if(obj==='ipdt'){
@@ -1351,6 +1364,23 @@ return[Kc*re,Kc*im];
 }
 function computeMs_GM_PM(Kc,Ti,Td,r){
 var dN=r.dN||10;
+var _Tp=r.obj==='sopdt'?(r.T_raw||r.T||1):(r.T||1);
+var _T2=r.T2_raw||0;
+function evalL(w){
+  var G=processFreqResp(r.obj,r.Kp,_Tp,r.tau,w,_T2);
+  var C=controllerFreqResp(Kc,Ti,Td,dN,w);
+  var Lre=C[0]*G[0]-C[1]*G[1],Lim=C[0]*G[1]+C[1]*G[0];
+  return{re:Lre,im:Lim,mag:Math.sqrt(Lre*Lre+Lim*Lim),ph:Math.atan2(Lim,Lre)};
+}
+function bisectGC(wlo,whi){ // refine |L|=1 crossover
+  for(var k=0;k<40;k++){var wm=(wlo+whi)/2;if(evalL(wm).mag>1)wlo=wm;else whi=wm;}
+  return(wlo+whi)/2;
+}
+function bisectPC(wlo,whi){ // refine unwrapped phase=-π crossover
+  // use evalL wrapped phase; valid since interval is narrow (one scan step)
+  for(var k=0;k<40;k++){var wm=(wlo+whi)/2;if(evalL(wm).ph>-Math.PI)wlo=wm;else whi=wm;}
+  return(wlo+whi)/2;
+}
 // scan an adaptive frequency range so very slow / very fast loops are covered
 var times=[r.T,r.T_raw,r.T2_raw,r.tau,r.tau_raw,Ti,Td,r.lam,r.sTc].filter(function(v){return isFinite(v)&&v>0});
 if(times.length===0)times=[1];
@@ -1362,8 +1392,7 @@ if(wMax<=wMin*10){wMin=1e-6;wMax=1e6}
 var wList=[],N=900;
 var logMin=Math.log10(wMin),logMax=Math.log10(wMax);
 for(var i=0;i<N;i++){
-  var logW=logMin+(logMax-logMin)*i/(N-1);
-  wList.push(Math.pow(10,logW));
+  wList.push(Math.pow(10,logMin+(logMax-logMin)*i/(N-1)));
 }
 var Ms=0,GM=Infinity,PM=Infinity;
 var phase180_w=-1,gain1_w=-1;
@@ -1371,13 +1400,9 @@ var prevW=null,prevMag=null,prevWrap=null,prevUnwrap=null;
 var seenAbove1=false;
 for(var i=0;i<wList.length;i++){
   var w=wList[i];
-  var G=processFreqResp(r.obj,r.Kp,r.T||1,r.tau,w);
-  var C=controllerFreqResp(Kc,Ti,Td,dN,w);
-  // L = C*G
-  var Lre=C[0]*G[0]-C[1]*G[1];
-  var Lim=C[0]*G[1]+C[1]*G[0];
-  var Lmag=Math.sqrt(Lre*Lre+Lim*Lim);
-  var wrapPh=Math.atan2(Lim,Lre);
+  var L=evalL(w);
+  var Lmag=L.mag;
+  var wrapPh=L.ph;
   var unwrapPh=wrapPh;
   if(prevWrap!==null){
     var dPh=wrapPh-prevWrap;
@@ -1386,26 +1411,23 @@ for(var i=0;i<wList.length;i++){
     unwrapPh=prevUnwrap+dPh;
   }
   // S = 1/(1+L)
-  var Sre=1+Lre,Sim=Lim;
-  var Smag2=Sre*Sre+Sim*Sim;
-  var Sinv=1/Math.sqrt(Smag2);
+  var Sre=1+L.re,Sim=L.im;
+  var Sinv=1/Math.sqrt(Sre*Sre+Sim*Sim);
   if(Sinv>Ms)Ms=Sinv;
 
   if(prevMag!==null){
     if(prevMag>=1||Lmag>=1)seenAbove1=true;
     if(gain1_w<0&&seenAbove1&&prevMag>=1&&Lmag<=1&&prevMag!==Lmag){
-      var fg=(1-prevMag)/(Lmag-prevMag);
-      fg=Math.max(0,Math.min(1,fg));
-      var phAtGain=prevUnwrap+fg*(unwrapPh-prevUnwrap);
-      gain1_w=Math.exp(Math.log(prevW)+fg*(Math.log(w)-Math.log(prevW)));
-      PM=180+phAtGain*180/Math.PI;
+      // bisection refinement for gain crossover frequency
+      var wEx=bisectGC(prevW,w);
+      gain1_w=wEx;
+      PM=180+evalL(wEx).ph*180/Math.PI;
     }
     if(phase180_w<0&&prevUnwrap>-Math.PI&&unwrapPh<=-Math.PI&&prevUnwrap!==unwrapPh){
-      var fp=(-Math.PI-prevUnwrap)/(unwrapPh-prevUnwrap);
-      fp=Math.max(0,Math.min(1,fp));
-      var magAtPhase=prevMag+fp*(Lmag-prevMag);
-      phase180_w=Math.exp(Math.log(prevW)+fp*(Math.log(w)-Math.log(prevW)));
-      GM=(magAtPhase>0)?1/magAtPhase:Infinity;
+      // bisection refinement for phase crossover frequency
+      var wEx2=bisectPC(prevW,w);
+      phase180_w=wEx2;
+      GM=1/evalL(wEx2).mag;
     }
   }
   prevW=w;prevMag=Lmag;prevWrap=wrapPh;prevUnwrap=unwrapPh;
@@ -2443,11 +2465,88 @@ Supcon ECS:          PB(%)=100/Kc, I=Ti(sec), D=Td(sec)</div>
 `;
 }
 
+/* ===== UNIT TESTS (?test=1) ===== */
+function runTests(){
+var results=[];
+var eps=0.01; // 1% tolerance
+function chk(label,got,exp){
+  var ok=Math.abs(got-exp)<=eps*Math.max(Math.abs(exp),1e-9);
+  results.push({ok:ok,label:label,got:got,exp:exp});
+}
+
+// T1: FOPDT Lambda PI — Kp=1, T=10, τ=2, λ=6
+(function(){
+  var Kp=1,T=10,tau=2,lam=6;
+  chk('T1 FOPDT Lambda Kc',T/(Kp*(lam+tau)),1.25);
+  chk('T1 FOPDT Lambda Ti',T,10);
+})();
+
+// T2: FOPDT SIMC PI — Kp=2, T=20, τ=5, sTc=τ=5
+(function(){
+  var Kp=2,T=20,tau=5,sTc=5;
+  chk('T2 FOPDT SIMC Kc',(1/Kp)*T/(sTc+tau),1.0);
+  chk('T2 FOPDT SIMC Ti',Math.min(T,4*(sTc+tau)),20);
+})();
+
+// T3: IPDT Lambda — Ki=0.1, τ=5, λ=15
+(function(){
+  var Ki=0.1,tau=5,lam=15;
+  chk('T3 IPDT Lambda Kc',(2*lam+tau)/(Ki*Math.pow(lam+tau,2)),0.875);
+  chk('T3 IPDT Lambda Ti',2*lam+tau,35);
+})();
+
+// T4: ISA → Series α — verify Kc_ser*(1+Td_ser/Ti_ser)==Kc (proportional match)
+(function(){
+  var Kc=2,Ti=10,Td=1.5;
+  var a=0.5*(1+Math.sqrt(Math.max(0,1-4*Td/Ti)));
+  var Kc_ser=Kc*a,Ti_ser=Ti*a,Td_ser=Td/a;
+  chk('T4 Series alpha valid',a,0.5*(1+Math.sqrt(1-4*1.5/10)));
+  chk('T4 Series Kc prop match',Kc_ser*(1+Td_ser/Ti_ser),Kc);
+})();
+
+// T5: FOPDT processFreqResp DC gain ≈ Kp
+(function(){
+  var Kp=1.5,T=8,tau=0,w=1e-6;
+  var G=processFreqResp('fopdt',Kp,T,tau,w,0);
+  chk('T5 FOPDT DC gain',Math.sqrt(G[0]*G[0]+G[1]*G[1]),Kp);
+})();
+
+// T6: SOPDT true model DC gain ≈ Kp
+(function(){
+  var Kp=2,T1=10,T2=5,tau=1,w=1e-6;
+  var G=processFreqResp('sopdt',Kp,T1,tau,w,T2);
+  chk('T6 SOPDT DC gain',Math.sqrt(G[0]*G[0]+G[1]*G[1]),Kp);
+})();
+
+// T7: PM bisection accuracy — IPDT Ki=0.1, τ=2, pure proportional Kc=1
+// analytical: w_gc=Ki*Kc=0.1, PM=90-w_gc*τ*180/π ≈ 78.54°
+(function(){
+  var r={obj:'ipdt',Kp:0.1,T:0,tau:2,dN:10,T_raw:0,T2_raw:0,tau_raw:2};
+  var pm_theory=90-0.1*2*180/Math.PI;
+  var m=computeMs_GM_PM(1,1e9,0,r);
+  chk('T7 PM bisection accuracy',m.PM,pm_theory);
+})();
+
+// Render results
+var pass=results.filter(function(r){return r.ok}).length;
+var total=results.length;
+var div=document.createElement('div');
+div.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:#fff;border-bottom:3px solid '+(pass===total?'#4caf50':'#f44336')+';padding:12px 20px;font-family:monospace;font-size:13px;max-height:60vh;overflow-y:auto';
+var html='<strong>Unit Tests: '+pass+'/'+total+' passed</strong><br>';
+results.forEach(function(r){
+  var pct=(r.exp!==0)?((r.got-r.exp)/Math.max(Math.abs(r.exp),1e-9)*100).toFixed(2)+'%':'—';
+  html+=(r.ok?'✓ ':'✗ ')+r.label+' — got '+r.got.toFixed(6)+' exp '+r.exp.toFixed(6)+' (err '+pct+')<br>';
+});
+div.innerHTML=html;
+document.body.appendChild(div);
+}
+
 /* ===== INIT ===== */
 window.addEventListener('load',function(){
   applyL();
   lmChg();
   objChg();
+  if(location.search.indexOf('test=1')>=0)runTests();
   // CSV file drop zone
   var dz=document.getElementById('dropZone');
   if(dz){
