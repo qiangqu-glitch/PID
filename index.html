@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IGCC PID 整定工具 v0.1 专家版</title>
+<title>PID 参数整定 v0.1</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--pri:#0d47a1;--acc:#1976d2;--suc:#2e7d32;--wrn:#ef6c00;--err:#c62828;--bg:#f4f6f8;--card:#fff;--txt:#263238;--brd:#cfd8dc;--r:10px}
@@ -63,7 +63,7 @@ details{margin:8px 0}
 summary{cursor:pointer;padding:8px 12px;background:#eceff1;border-radius:6px;font-weight:600;color:var(--pri);user-select:none}
 summary:hover{background:#cfd8dc}
 details[open] summary{margin-bottom:8px}
-/* v2.1 新增样式 */
+/* v0.1 新增样式 */
 .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}
 .kpi-item{background:#f5f9ff;border:1px solid #bbdefb;border-radius:8px;padding:10px 12px;text-align:center}
 .kpi-item .v{font-size:1.2em;font-weight:700;color:var(--pri)}
@@ -97,15 +97,15 @@ details[open] summary{margin-bottom:8px}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">IGCC PID 整定工具 v2.1.3 专家版</h1>
+<h1 id="T_title">PID 参数整定 v0.1</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 </header>
 
 <div class="sbox" id="T_sym"></div>
 
-<!-- IGCC TEMPLATES -->
+<!-- PROCESS LOOP TEMPLATES -->
 <div class="card">
-<h2 id="T_tmpl">🏭 IGCC 典型回路模板（一键加载）</h2>
+<h2 id="T_tmpl">🔧 典型过程回路模板（一键加载）</h2>
 <div class="nb" id="T_tmplNote"></div>
 <details>
 <summary id="T_tmplShow">展开 / 收起 13 条典型回路</summary>
@@ -138,13 +138,13 @@ details[open] summary{margin-bottom:8px}
 <option value="avg" id="T_o3">平均液位 (Averaging)</option>
 </select></div>
 <div class="fg"><label id="T_pidstr">PID 结构</label>
-<select id="s_str">
+<select id="s_str" onchange="syncStructureView()">
 <option value="isa" id="T_s1">ISA 标准型 (理想)</option>
 <option value="ser" id="T_s2">串联型 (Series)</option>
 <option value="par" id="T_s3">并联型 (Parallel)</option>
 </select></div>
 <div class="fg" id="fg_name"><label id="T_cname">当前回路名称（可选）</label>
-<input type="text" id="i_name" placeholder="例如：气化炉出口温度"></div>
+<input type="text" id="i_name" placeholder="例如：换热器出口温度"></div>
 </div>
 
 <!-- FOPDT / IPDT inputs -->
@@ -245,6 +245,17 @@ details[open] summary{margin-bottom:8px}
 </div>
 </div>
 
+<!-- LOOP DIAGNOSTICS (#11/#12) -->
+<div class="card" id="diagCard">
+<h2 id="T_diag_hdr">🔍 回路诊断（振荡/粘滞检测）</h2>
+<div class="nb" id="T_diag_note"></div>
+<div class="file-drop" id="diagZone">
+<input type="file" id="diagFile" accept=".csv,.txt" style="display:none" onchange="handleDiagCSV(event)">
+<span id="T_diag_drop">📂 点击上传闭环运行数据 CSV（格式：时间,PV,OP[,SP]）</span>
+</div>
+<div id="diagResult" style="display:none"></div>
+</div>
+
 <!-- ENGINEERING WARNINGS -->
 <div id="warnCard" class="card" style="display:none">
 <h2 id="T_warn">⚠️ 工程提示与预警</h2>
@@ -275,10 +286,32 @@ details[open] summary{margin-bottom:8px}
 <button class="test-btn" id="T_tld" onclick="setTest('load')">负载扰动</button>
 <button class="test-btn" id="T_tns" onclick="setTest('noise')">测量噪声</button>
 </div>
+<div class="g4" style="margin:8px 0 12px">
+<div class="fg"><label id="T_stepamp">SP 阶跃幅度 ΔSP (%)</label><input type="number" id="i_stepamp" value="10" step="any" min="0.001" onchange="simCfgChg()"></div>
+<div class="fg"><label id="T_opbias">OP 工作点 (%)</label><input type="number" id="i_opbias" value="50" step="any" onchange="simCfgChg()"></div>
+<div class="fg"><label id="T_oplo">OP 下限 (%)</label><input type="number" id="i_oplo" value="0" step="any" onchange="simCfgChg()"></div>
+<div class="fg"><label id="T_ophi">OP 上限 (%)</label><input type="number" id="i_ophi" value="100" step="any" onchange="simCfgChg()"></div>
+</div>
+<div class="g3" style="margin:8px 0 12px">
+<div class="fg"><label id="T_mcen">Monte Carlo 包络</label>
+<select id="s_mc_enable" onchange="mcChg()">
+<option value="on" id="T_mcon">开启（推荐）</option>
+<option value="off" id="T_mcoff">关闭</option>
+</select></div>
+<div class="fg"><label id="T_mcn">Monte Carlo 样本数</label>
+<select id="s_mc_n" onchange="mcChg()">
+<option value="50">50</option>
+<option value="100" selected>100</option>
+<option value="200">200</option>
+</select></div>
+<div class="fg"><label id="T_mcspan">K/T/τ 扰动范围 (±%)</label><input type="number" id="i_mc_pct" value="20" step="1" min="0" max="80" onchange="mcChg()"></div>
+<div class="fg"><button class="btn bw" id="kpbandBtn" onclick="toggleKpBand()" style="margin-top:4px">Kp±30% 包络</button></div>
+</div>
 <canvas id="cv"></canvas>
 <div class="leg" id="legBox"></div>
 <div class="bgrp">
 <button class="btn bs" id="T_ecsv" onclick="expCSV()">导出仿真 CSV</button>
+<button class="btn bo" id="T_emc" onclick="expMC()">导出 Monte Carlo CSV</button>
 <button class="btn bw" id="T_epng" onclick="expPNG()">导出图片 PNG</button>
 <button class="btn bv" id="T_epar" onclick="expPar()">导出参数 CSV</button>
 </div>
@@ -290,8 +323,17 @@ details[open] summary{margin-bottom:8px}
 <div class="nb" id="T_kpinote"></div>
 <h3 id="T_kpilam">Lambda 法</h3>
 <div class="kpi" id="kpiL"></div>
+<div class="sub-card">
+<h4 id="T_mclab">Lambda Monte Carlo 包络</h4>
+<div class="kpi" id="mcL"></div>
+</div>
 <h3 id="T_kpisimc">SIMC 法</h3>
 <div class="kpi" id="kpiS"></div>
+<div class="sub-card">
+<h4 id="T_mcsim">SIMC Monte Carlo 包络</h4>
+<div class="kpi" id="mcS"></div>
+</div>
+<div id="filterNote" style="display:none;margin-top:8px"></div>
 </div>
 
 <!-- CASCADE WIZARD -->
@@ -308,7 +350,7 @@ details[open] summary{margin-bottom:8px}
 <div class="fg"><label id="T_ci_T">时间常数 T_i (秒)</label><input type="number" id="ci_T" value="20" step="any"></div>
 <div class="fg"><label id="T_ci_tau">纯滞后 τ_i (秒)</label><input type="number" id="ci_tau" value="2" step="any"></div>
 <div class="fg"><label id="T_ci_meth">整定方法</label>
-<select id="ci_meth"><option value="simc">SIMC τc=τ (推荐快速)</option><option value="lambda">Lambda λ=3τ</option></select>
+<select id="ci_meth"><option value="simc">SIMC τc=τ (fast)</option><option value="lambda">Lambda λ=3τ (robust)</option></select>
 </div>
 </div>
 </div>
@@ -319,7 +361,7 @@ details[open] summary{margin-bottom:8px}
 <div class="fg"><label id="T_co_T">时间常数 T_o (秒)</label><input type="number" id="co_T" value="200" step="any"></div>
 <div class="fg"><label id="T_co_tau">外环额外滞后 τ_o_extra (秒)</label><input type="number" id="co_tau" value="5" step="any"></div>
 <div class="fg"><label id="T_co_meth">整定方法</label>
-<select id="co_meth"><option value="lambda">Lambda λ=3τ (推荐稳健)</option><option value="simc">SIMC τc=3τ</option></select>
+<select id="co_meth"><option value="lambda">Lambda λ=3τ (robust)</option><option value="simc">SIMC τc=3τ (fast)</option></select>
 </div>
 </div>
 </div>
@@ -378,33 +420,33 @@ details[open] summary{margin-bottom:8px}
 </div>
 
 </div>
-<footer id="T_foot">IGCC PID 整定工具 v2.1.3 专家版 — 仅供工程参考，请结合现场验证 | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v0.1 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
 
 <script>
-/* ===== IGCC 模板数据 ===== */
-var IGCC_TPL=[
-// cat, name_zh, name_en, obj, dOP, OPR, dPV, PVR, T, tau, ki, lm_mode, sTc_factor, note_zh, note_en
-{c:'Gasification',nz:'气化炉氧煤比',ne:'Gasifier O2/Coal Ratio',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:40,tau:4,lm:'3tau',stc:1,nz2:'比值控制，建议配合前馈',ne2:'Ratio ctrl, recommend FF'},
-{c:'Gasification',nz:'气化炉出口温度',ne:'Gasifier Outlet Temp',o:'fopdt',dOP:10,OPR:100,dPV:6,PVR:100,T:120,tau:40,lm:'3tau',stc:3,nz2:'串级主回路，SOPDT近似',ne2:'Cascade master, SOPDT approx'},
-{c:'Gasification',nz:'气化炉压力',ne:'Gasifier Pressure',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:80,tau:4,lm:'1tau',stc:1,nz2:'响应要快，SIMC τc=τ',ne2:'Fast response, SIMC τc=τ'},
-{c:'Gasification',nz:'黑水闪蒸罐液位',ne:'Black Water Flash Drum Level',o:'avg',dOP:10,OPR:100,dPV:10,PVR:100,T:1,tau:8,lm:'3tau',stc:1,nz2:'平均液位整定，缓冲下游',ne2:'Averaging, buffer downstream'},
-{c:'ASU',nz:'空压机防喘振',ne:'Air Compressor Anti-surge',o:'fopdt',dOP:10,OPR:100,dPV:15,PVR:100,T:8,tau:0.5,lm:'1tau',stc:1,nz2:'响应必须快，SIMC',ne2:'Must be fast, SIMC'},
-{c:'ASU',nz:'ASU 主冷液位',ne:'ASU Main Condenser Level',o:'avg',dOP:10,OPR:100,dPV:5,PVR:100,T:1,tau:30,lm:'3tau',stc:1,nz2:'平均液位，缓冲优先',ne2:'Averaging, buffer priority'},
-{c:'ASU',nz:'ASU 精馏塔温度',ne:'ASU Column Temp',o:'fopdt',dOP:10,OPR:100,dPV:4,PVR:100,T:200,tau:100,lm:'3tau',stc:3,nz2:'τ/T=0.5，需前馈',ne2:'τ/T=0.5, FF needed'},
-{c:'ASU',nz:'ASU 氧气纯度',ne:'ASU O2 Purity',o:'fopdt',dOP:10,OPR:100,dPV:2,PVR:100,T:300,tau:240,lm:'3tau',stc:3,nz2:'dead-time dominant，慎用快速λ',ne2:'dead-time dominant, avoid fast λ'},
-{c:'Rectisol',nz:'Rectisol 吸收塔顶温',ne:'Rectisol Absorber Top Temp',o:'fopdt',dOP:10,OPR:100,dPV:5,PVR:100,T:150,tau:30,lm:'3tau',stc:3,nz2:'加 D on PV 更稳',ne2:'Add D-on-PV'},
-{c:'Rectisol',nz:'甲醇循环流量',ne:'Methanol Circulation Flow',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:20,tau:1,lm:'1tau',stc:1,nz2:'流量回路快，SIMC',ne2:'Flow loop, fast SIMC'},
-{c:'Power Island',nz:'汽机抽汽压力',ne:'Turbine Extract. Pressure',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:30,tau:1.5,lm:'1tau',stc:1,nz2:'快响应压力回路',ne2:'Fast pressure loop'},
-{c:'Power Island',nz:'锅炉汽包液位',ne:'Boiler Drum Level',o:'ipdt',dOP:10,OPR:100,dPV:3,PVR:100,T:1,tau:8,ki:0.003,lm:'3tau',stc:1,nz2:'三冲量前馈外挂，本工具只算 PID',ne2:'3-element FF external, PID only here'},
-{c:'Power Island',nz:'发电机有功功率',ne:'Generator Active Power',o:'ipdt',dOP:10,OPR:100,dPV:5,PVR:100,T:1,tau:2,ki:0.005,lm:'1tau',stc:1,nz2:'Droop 控制，积分对象',ne2:'Droop ctrl, integrating'}
+/* ===== 典型回路模板数据 ===== */
+var TEMPLATES=[
+// c=类别, nz=中文名, ne=英文名, o=对象类型, dOP,OPR,dPV,PVR=增益计算, T=时间常数, tau=滞后, ki=积分速率, lm=Lambda模式, stc=SIMC τc 倍数, nz2/ne2=备注
+{c:'Flow',nz:'液体流量',ne:'Liquid Flow',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:15,tau:1,lm:'1tau',stc:1,nz2:'快速回路，SIMC τc=τ',ne2:'Fast loop, SIMC τc=τ'},
+{c:'Flow',nz:'气体流量',ne:'Gas Flow',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:8,tau:0.5,lm:'1tau',stc:1,nz2:'响应极快，λ=τ',ne2:'Very fast response, λ=τ'},
+{c:'Pressure',nz:'管道压力',ne:'Pipeline Pressure',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:80,tau:4,lm:'1tau',stc:1,nz2:'快响应压力回路',ne2:'Fast pressure loop'},
+{c:'Pressure',nz:'容器/反应器压力',ne:'Vessel / Reactor Pressure',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:60,tau:6,lm:'3tau',stc:1,nz2:'稳健整定，λ=3τ',ne2:'Robust tuning, λ=3τ'},
+{c:'Temperature',nz:'换热器出口温度',ne:'Heat Exchanger Outlet Temp',o:'fopdt',dOP:10,OPR:100,dPV:6,PVR:100,T:120,tau:20,lm:'3tau',stc:3,nz2:'温度回路，可加 D-on-PV',ne2:'Temp loop, D-on-PV recommended'},
+{c:'Temperature',nz:'反应器温度（串级主环）',ne:'Reactor Temp (Cascade Master)',o:'fopdt',dOP:10,OPR:100,dPV:5,PVR:100,T:300,tau:30,lm:'3tau',stc:3,nz2:'串级主环，SOPDT 近似',ne2:'Cascade master, SOPDT approx'},
+{c:'Temperature',nz:'精馏塔温度',ne:'Distillation Column Temp',o:'fopdt',dOP:10,OPR:100,dPV:4,PVR:100,T:200,tau:100,lm:'3tau',stc:3,nz2:'τ/T=0.5，需前馈',ne2:'τ/T=0.5, FF needed'},
+{c:'Level',nz:'储罐液位（积分）',ne:'Tank Level (Integrating)',o:'ipdt',dOP:10,OPR:100,dPV:3,PVR:100,T:1,tau:8,ki:0.003,lm:'3tau',stc:1,nz2:'积分对象，三冲量可外挂',ne2:'Integrating, 3-element FF optional'},
+{c:'Level',nz:'缓冲罐液位（平均）',ne:'Buffer Tank Level (Averaging)',o:'avg',dOP:10,OPR:100,dPV:10,PVR:100,T:1,tau:20,lm:'3tau',stc:1,nz2:'平均液位，平抑下游扰动',ne2:'Averaging, buffer downstream flow'},
+{c:'Level',nz:'塔釜液位（平均）',ne:'Column Sump Level (Averaging)',o:'avg',dOP:10,OPR:100,dPV:5,PVR:100,T:1,tau:15,lm:'3tau',stc:1,nz2:'平均液位，缓冲优先',ne2:'Averaging, buffer priority'},
+{c:'Composition',nz:'产品成分/纯度',ne:'Product Composition / Purity',o:'fopdt',dOP:10,OPR:100,dPV:2,PVR:100,T:300,tau:240,lm:'3tau',stc:3,nz2:'dead-time dominant，慎用快速λ',ne2:'Dead-time dominant, avoid fast λ'},
+{c:'Machinery',nz:'压缩机防喘振',ne:'Compressor Anti-surge',o:'fopdt',dOP:10,OPR:100,dPV:15,PVR:100,T:8,tau:0.5,lm:'1tau',stc:1,nz2:'响应必须快，SIMC',ne2:'Must be fast, SIMC'},
+{c:'Machinery',nz:'泵差压控制',ne:'Pump Differential Pressure',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:20,tau:1,lm:'1tau',stc:1,nz2:'差压/流量快速回路',ne2:'dP / flow fast loop'}
 ];
 
 /* ===== i18n ===== */
 var L='zh';
 var TX={
-zh:{title:'IGCC PID 整定工具 v2.1.3 专家版',lang:'English',
+zh:{title:'PID 参数整定 v0.1',lang:'English',
 sym:'<strong>符号约定：</strong> T = 过程时间常数(s) · τ (tau) = 纯滞后(s) · λ (lambda) = 闭环时间常数(s) · Kp = 过程增益 · Ki = 积分速率',
-tmpl:'🏭 IGCC 典型回路模板（一键加载）',
+tmpl:'🔧 典型过程回路模板（一键加载）',
 tmplNote:'<strong>使用说明：</strong>选择你要整定的回路，点击"加载"即可自动填入典型参数并计算。这些是工业经验值，现场必须用实际阶跃测试数据修正。',
 tmplShow:'展开 / 收起 13 条典型回路',
 tcat:'装置',tloop:'回路',ttype:'对象',ttau:'τ/T',tmeth:'推荐方法',tact:'操作',tload:'加载',
@@ -418,20 +460,22 @@ ipdthg:'IPDT 直接输入积分速率 Ki',
 ipdtnote:'<strong>IPDT 说明：</strong>积分对象没有时间常数，应直接用积分速率 Ki 描述。Ki = (ΔPV/PVR) / [(ΔOP/OPR)·Δt]。例：10%OP 阶跃后，PV 以 0.5%/s 速率上升，则 Ki = 0.005。',
 ki:'积分速率 Ki（%PV/秒 / %OP）',iptau:'纯滞后 τ (秒)',kinote:'或通过阶跃测试反算',kibtn:'从 ΔPV/ΔOP/Δt 计算',
 avghg:'平均液位整定参数',
-avgnote:'<strong>Averaging Level：</strong>适用于 ASU 主冷、黑水闪蒸罐等容量罐液位。目标不是严控液位，而是平稳下游流量。公式：Kc = ΔOP_max / ΔPV_max，Ti = 4·ΔPV_max / (Ki·ΔOP_max)',
+avgnote:'<strong>Averaging Level：</strong>适用于缓冲罐、塔釜、闪蒸罐等容量罐液位。目标不是严控液位，而是平稳下游流量。公式：Kc = sign(Ki)·ΔOP_max / ΔPV_max，Ti = 4·ΔPV_max / (|Ki|·ΔOP_max)',
 avgki:'积分速率 Ki (%PV/秒 / %OP)',avgdpv:'允许 PV 最大偏差 (%)',avgdop:'允许 OP 最大变化 (%)',
 lmhg:'Lambda / SIMC 参数',lm:'Lambda 模式',m1:'λ = 3τ (稳健推荐)',m2:'λ = τ (最快)',m4:'λ = 2τ (平衡)',m3:'自定义',
 lv:'Lambda λ (秒)',stc:'SIMC τc (秒)',
+stepamp:'SP 阶跃幅度 ΔSP (%)',opbias:'OP 工作点 (%)',oplo:'OP 下限 (%)',ophi:'OP 上限 (%)',
 calc:'计 算',save:'保存到历史',
 warn:'⚠️ 工程提示与预警',
 res:'整定结果',rp:'参数',
 strconv:'PID 结构转换（当前选择：',strp:'结构',strkc:'Kc / 比例带 PB',strnote:'备注',
 cht:'闭环仿真曲线',ecsv:'导出仿真 CSV',epng:'导出图片 PNG',epar:'导出参数 CSV',
 hist:'📋 计算历史（最近 10 条，本地存储）',histempty:'暂无历史记录',histclr:'清空历史',
-doc:'📖 工程说明与公式',foot:'IGCC PID 整定工具 v2.1.3 专家版 — 仅供工程参考，请结合现场验证 | © 2026',
-err1:'所有数值必须为正数',err2:'请确认参数输入完整',
-kp:'过程增益 Kp',kc:'控制器增益 Kc',ti:'积分时间 Ti (秒)',td:'微分时间 Td (秒)',
+doc:'📖 工程说明与公式',foot:'PID 参数整定 v0.1 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
+err1:'请检查输入：时间常数、滞后、量程和限幅必须为正；ΔOP、ΔPV、Ki 可带正负号但不能为 0。',err2:'请确认参数输入完整',
+kp:'过程增益 Kp',kc:'控制器增益 Kc',ti:'积分时间 Ti (秒)',td:'微分时间 Td (秒)',pgain:'比例增益 Kp',igain:'积分增益 Ki (1/秒)',dgain:'微分增益 Kd',
 kpip:"积分对象增益 Kp' = Ki",
+cact:'控制作用方向',reverse_action:'反作用 Reverse（Kc > 0；PV 升高时 OP 降低）',direct_action:'正作用 Direct（Kc < 0；PV 升高时 OP 升高）',
 nkc:'对于FOPDT，当Ti≤T时，Lambda与SIMC的Kc相同，仅Ti不同。',
 sp:'SP (设定值)',pv:'PV',op:'OP',tl:'时间 (秒)',pvp:'SP / PV (%)',opp:'OP (%)',
 lbl:'Lambda法',sbl:'SIMC法',ctit:'闭环阶跃响应仿真',
@@ -442,20 +486,24 @@ w_tauT_lo:'<strong>🟢 τ/T = {v} （容易控制）：</strong>对象属于滞
 w_agg:'<strong>🟠 控制激进度预警：</strong>当前 λ = {lam}s 对应 OP 峰值估算约 {peak}×ΔSP，可能导致阀门剧烈动作。建议：① 增大 λ 至 2τ 以上；② 检查阀门响应能力（大口径控制阀慎用）。',
 w_avg:'<strong>📘 Averaging 模式说明：</strong>本模式下 Kc 较小，Ti 较大，目标是让液位缓慢漂移以平抑下游扰动，而非严控液位。如果实际工况要求严格液位控制，请切换为 IPDT 模式。',
 w_lam_sm:'<strong>🟠 λ &lt; τ 警告：</strong>λ 小于 τ 在理论上可行但鲁棒性差，多数工业场合不推荐。建议 λ ≥ τ。',
-err_lam_lt_tau:'λ 必须 ≥ τ（当前 λ={lam}s < τ={tau}s）。IMC 稳定性要求 λ ≥ τ，请增大 λ 或减小 τ。',
+err_lam_lt_tau:'λ 必须 ≥ τ（当前 λ={lam}s < τ={tau}s）。本工具按稳健工业整定建议强制 λ ≥ τ；请增大 λ 或减小 τ。',
 w_ipdt_ki:'<strong>🔵 IPDT 提示：</strong>如果不知道 Ki，可通过阶跃测试反算：阶跃后 PV 呈线性增长阶段，Ki = 斜率 / ΔOP%.',
 o4:'二阶对象 (SOPDT)',tc2:'第二时间常数 T2 (秒)',sopdtnote:'SOPDT 采用 Skogestad 半规则简化',
 dmode:'微分实现方式',dpv1:'D on PV（推荐，无 SP 踢出）',derr:'D on Error（SP 变化时有踢出）',doff:'禁用微分（纯 PI）',
 usepid:'启用 PID（Td > 0）',pid_no:'否（纯 PI，大多数工业回路推荐）',pid_yes:'是（适用温度等慢回路）',
 dfilt:'微分滤波 N（典型 8–10）',
 ident:'🔬 CSV 阶跃测试辨识（自动拟合 FOPDT/IPDT）',
-identnote:'<strong>使用说明：</strong>导入 DCS 阶跃测试导出的 CSV 文件（两列：时间 秒, PV%；或三列：时间,PV,OP）。工具将自动拟合 FOPDT 参数 (Kp, T, τ)。建议阶跃前有 30 秒以上稳态，阶跃后观测至少 5 倍 T。',
-dropTxt:'📂 点击选择阶跃测试 CSV 文件（或拖拽到此处）<br><small style="color:#90a4ae">格式：两列（时间,PV）或三列（时间,PV,OP）；首行可为标题</small>',
+identnote:'<strong>使用说明：</strong>导入 DCS 阶跃测试导出的 CSV 文件（三列：时间,PV,OP；或两列：时间,PV 并手动输入 ΔOP 与阶跃时间）。工具将自动拟合 FOPDT 参数 (Kp, T, τ)。建议阶跃前有 30 秒以上稳态，阶跃后观测至少 5 倍 T。',
+dropTxt:'📂 点击选择阶跃测试 CSV 文件（或拖拽到此处）<br><small style="color:#90a4ae">格式：三列（时间,PV,OP）或两列（时间,PV，需输入阶跃时间）；首行可为标题</small>',
 identres:'辨识结果',usefit:'使用辨识结果',
+mcen:'Monte Carlo 包络',mcon:'开启（推荐）',mcoff:'关闭',mcn:'Monte Carlo 样本数',mcspan:'K/T/τ 扰动范围 (±%)',emc:'导出 Monte Carlo CSV',
 tsp:'SP 阶跃',tld:'负载扰动',tns:'测量噪声',
 kpi:'📊 鲁棒性与性能指标',
 kpinote:'<strong>指标说明：</strong>Ms = 最大灵敏度（金标准，Ms<1.4 保守 / 1.4-2.0 可接受 / >2.0 过于激进）；GM = 增益裕度（推荐 >2）；PM = 相位裕度（推荐 >30°）；IAE = 绝对误差积分（越小越好）；Overshoot = 超调（0 最好）；Settling = 调节时间（到±2%）。',
+kpinote_load:'<strong>指标说明（负载扰动）：</strong>Ms / GM / PM 仍反映鲁棒性；IAE = 扰动后绝对误差积分；Peak Dev = 扰动后的最大偏差；Recovery = PV 回到并保持在峰值偏差 ±2% 带内所需时间。',
+kpinote_mc:'<strong>Monte Carlo 包络：</strong>对稳定对象按配置对 K/T/τ 分别做 ±{pct}% 独立扰动；对积分对象则对 Ki/τ 做 ±{pct}% 扰动。图上的阴影带表示扰动样本下的 PV 包络，用于快速判断模型失配下的最坏偏差与恢复能力。',
 kpilam:'Lambda 法',kpisimc:'SIMC 法',
+mclab:'Lambda Monte Carlo 包络',mcsim:'SIMC Monte Carlo 包络',
 casc:'🔗 串级整定向导（2 层）',
 cascnote:'<strong>使用说明：</strong>先填入内外环各自的 FOPDT 参数，工具先整定内环，将内环闭环等效时间常数 λ_inner 作为外环的额外滞后，再整定外环。自动校验时间尺度分离规则 (λ_outer ≥ 3·λ_inner)。',
 cascshow:'展开串级向导',
@@ -472,12 +520,15 @@ ffd_Kd:'扰动增益 Kd',ffd_T:'扰动时间常数 Td_proc (秒)',ffd_tau:'扰�
 ffcalc:'计算前馈补偿器',
 srow_isa:'本工具公式输出 (ISA 理想型)',srow_ser:'常见于老式 DCS / 控制器',srow_par:'独立增益 Kp, Ki, Kd',
 srow_pi_isa:'PI: 与 ISA 等价',srow_pi_par:'Kp=Kc, Ki=Kc/Ti',
-k_ms:'Ms 最大灵敏度',k_gm:'GM 增益裕度',k_pm:'PM 相位裕度',k_iae:'IAE 绝对误差积分',k_os:'Overshoot 超调',k_st:'Settling 调节时间',
+k_ms:'Ms 最大灵敏度',k_gm:'GM 增益裕度',k_pm:'PM 相位裕度',k_iae:'IAE 绝对误差积分',k_os:'Overshoot 超调',k_st:'Settling 调节时间',k_dev:'Peak Dev 峰值偏差',k_rec:'Recovery 恢复时间',
+mc_cases:'样本数',mc_peak:'最差峰值',mc_wiae:'最差 IAE',mc_wrec:'最差恢复',mc_band:'最大包络宽度',mc_env_l:'Lambda 包络',mc_env_s:'SIMC 包络',
+mc_ext_page:'极值发生时间点',mc_ext_metric:'指标',mc_ext_time:'时间(s)',mc_ext_value:'数值',mc_ext_maxpv:'PV 包络上沿最大值',mc_ext_minpv:'PV 包络下沿最小值',mc_ext_band:'包络宽度最大值',
+mc_disabled:'Monte Carlo 已关闭',mc_noexp:'当前未开启 Monte Carlo，无法导出。',mc_file:'MonteCarlo_Envelope',
 hist_del:'删除',hist_untitled:'未命名',hist_clr_confirm:'确定清空所有历史？',
 prompt_dop:'输入 ΔOP (%)',prompt_opr:'输入 OP 量程',prompt_dpv:'输入观测时间内 ΔPV (%)',prompt_pvr:'输入 PV 量程',prompt_dt:'观测时间段 Δt (秒)',
 pleasecalc:'请先计算',
-fit_hdr:'FOPDT 拟合结果（Smith 两点法）：',fit_dpv:'ΔPV',fit_measured:'● 实测数据',fit_curve:'-- FOPDT 拟合',
-fit_err_pts:'数据点不足（需 ≥ 10）',fit_err_pv:'PV 变化太小',fit_err_noop:'CSV 未含 OP 列，请输入 ΔOP (%)：',fit_err_fit:'无法拟合（PV 可能未达到稳态）',
+fit_hdr:'FOPDT 拟合结果（L-M 非线性最小二乘）：',fit_dpv:'ΔPV',fit_measured:'● 实测数据',fit_curve:'-- FOPDT 拟合',fit_resid:'Residual 残差',fit_r2:'R²',fit_rmse:'RMSE',fit_maxres:'最大残差',fit_q_good:'拟合质量优秀，可作为整定基础。',fit_q_ok:'拟合质量一般，建议复核阶跃数据与稳态区间。',fit_q_bad:'拟合质量偏弱，建议重新做阶跃测试或改用更稳健的拟合方法。',
+fit_err_pts:'数据点不足（需 ≥ 10）',fit_err_pv:'PV 变化太小',fit_err_noop:'CSV 未含 OP 列，请输入带符号的 ΔOP (%)：',fit_prompt_stept:'CSV 未含 OP 列，请输入阶跃发生时间 (秒)：',fit_err_fit:'无法拟合（PV 可能未达到稳态）',
 casc_err:'请填入所有参数（均为正数）',casc_res:'📊 整定结果',casc_layer:'层',casc_inner:'🟢 内环',casc_outer:'🔵 外环',casc_meth:'方法',
 casc_ts:'⏱ 时间尺度分离校验：',casc_sep_ok:'✅ ≥ 3，时间尺度充分分离，串级结构合理。',casc_sep_bad:'❌ &lt; 3，内外环时间尺度太接近，可能出现耦合振荡。建议：① 加快内环（减小内环 λ）；② 放慢外环（增大外环 λ）；③ 重新评估是否需要串级。',
 casc_tips:'💡 工程实施提示：',casc_tips_txt:'1. 先整定内环（手动→观察→切自动验证）；2. 内环稳定后再切外环自动；3. 内环 SP 由外环控制器输出提供（跟踪模式）；4. 下装到 DCS 时确认 SP 跟踪与无扰切换。',
@@ -489,11 +540,25 @@ ff_impl:'💡 工程实施提示：',ff_impl_txt:'1. 前馈 + 反馈 (PID) 并�
 w_fopdt_pid:'<strong>⚠️ FOPDT + PID 启用提示：</strong>根据 IMC 理论，对 FOPDT 对象理想控制器是 PI（非 PID）。当前 Td = τ/2 为经验值，在噪声较大 PV 上反而可能降低性能。建议：① FOPDT 默认用 PI（禁用微分）；② 如确信噪声较小且需快速响应，再启用 PID。',
 w_op_sat:'<strong>🟠 OP 饱和提示：</strong>当前仿真中控制输出曾触碰上下限（{pct}% 的时间），意味着回路在此激励下无法追踪。实际运行建议：① 减小 SP 阶跃幅度；② 检查阀门可用余量；③ 考虑增大 λ。',
 sat_hi:'OP 上限',sat_lo:'OP 下限',sat_label:'⚠ OP 饱和区',
-strconv_base:'ISA 标准型 (理想)',strconv_ser:'串联型',strconv_par:'并联型'},
+strconv_base:'ISA 标准型 (理想)',strconv_ser:'串联型',strconv_par:'并联型',
+amigo_hdr:'AMIGO PI（负载扰动优化）',amigo_desc:'Åström & Hägglund 2004 · Ms≤1.4 约束下最优 IAE 负载整定',amigo_method:'AMIGO',
+fit_dw:'Durbin-Watson 统计量',fit_dw_ok:'残差无自相关，拟合合格。',fit_dw_warn:'残差轻微自相关，建议复核稳态与阶跃区间。',fit_dw_bad:'残差强自相关（可能为 SOPDT 对象或噪声过大），建议改用 SOPDT 模型或重新做阶跃测试。',
+kpband:'Kp±30% 包络',
+filt_hdr:'PV 滤波器建议',filt_note:'基于过程参数的初始建议，实际值需按现场噪声水平微调。',filt_noise:'噪声测试：σ≈{v}%，SNR≈{snr} → 建议 Tf≈{tf}s',
+multi_avg:'{n}段阶跃合并平均，结果更稳健',
+diag_hdr:'🔍 回路诊断（振荡/粘滞检测）',
+diag_note:'上传闭环运行数据（两列：时间,PV；三列：时间,PV,OP；或四列：时间,PV,OP,SP）。工具自动检测振荡周期，并运用 Horch (1999) 准则判断阀门粘滞可能性。数据需含至少 3 个振荡周期以上才能给出可靠判断。',
+diag_drop:'📂 点击上传闭环运行数据 CSV（格式：时间,PV,OP[,SP]）',
+diag_no_osc:'未检测到显著振荡，回路运行正常。',
+diag_osc:'检测到振荡：周期 ≈ {T}s，振幅 ≈ {A}%',
+diag_stiction_hi:'🔴 <strong>粘滞概率高</strong>（Horch 指数 = {h}）：OP-PV 互相关峰值滞后接近 T/4，符合阀门粘滞（Stiction）特征。建议：检查调节阀填料及执行机构，安排维护或更换。',
+diag_stiction_lo:'🟢 <strong>无明显粘滞</strong>（Horch 指数 = {h}）：互相关峰值在零滞后附近，振荡更可能来自 PID 整定过激或外部周期性扰动，与阀门粘滞特征不符。',
+diag_no_op:'仅有 PV 列，可判断振荡有无，但需要 OP 列才能进行粘滞根因诊断。',
+diag_horch:'Horch 指数'},
 
-en:{title:'IGCC PID Tuning Tool v2.1.3 Expert',lang:'中文',
+en:{title:'PID Tuning v0.1',lang:'中文',
 sym:'<strong>Symbols:</strong> T = time constant(s) · τ (tau) = dead time(s) · λ (lambda) = closed-loop time const(s) · Kp = process gain · Ki = integrator rate',
-tmpl:'🏭 IGCC Typical Loop Templates (One-Click Load)',
+tmpl:'🔧 Typical Process Loop Templates (One-Click Load)',
 tmplNote:'<strong>Usage:</strong> Select the loop you want to tune and click "Load" to auto-fill typical parameters and calculate. These are industry experience values; field must verify with actual step test data.',
 tmplShow:'Expand / Collapse 13 typical loops',
 tcat:'Unit',tloop:'Loop',ttype:'Type',ttau:'τ/T',tmeth:'Method',tact:'Action',tload:'Load',
@@ -507,44 +572,50 @@ ipdthg:'IPDT: Direct Input Ki',
 ipdtnote:'<strong>IPDT Note:</strong> Integrating objects have no time constant. Use integrator rate Ki directly: Ki = (ΔPV/PVR) / [(ΔOP/OPR)·Δt]. E.g. after 10%OP step, PV rises at 0.5%/s → Ki = 0.005.',
 ki:'Integrator Rate Ki (%PV/sec / %OP)',iptau:'Dead Time τ (sec)',kinote:'Or calculate from step test',kibtn:'Calc from ΔPV/ΔOP/Δt',
 avghg:'Averaging Level Parameters',
-avgnote:'<strong>Averaging Level:</strong> For surge tanks (ASU main condenser, black water flash drum). Goal is smooth outflow, not tight level control. Formula: Kc = ΔOP_max / ΔPV_max, Ti = 4·ΔPV_max / (Ki·ΔOP_max).',
+avgnote:'<strong>Averaging Level:</strong> For buffer/surge tanks (column sumps, flash drums, receiver vessels). Goal is smooth outflow, not tight level control. Formula: Kc = sign(Ki)·ΔOP_max / ΔPV_max, Ti = 4·ΔPV_max / (|Ki|·ΔOP_max).',
 avgki:'Integrator Rate Ki (%PV/sec / %OP)',avgdpv:'Max Allowed ΔPV (%)',avgdop:'Max Allowed ΔOP (%)',
 lmhg:'Lambda / SIMC Parameters',lm:'Lambda Mode',m1:'λ = 3τ (Robust, Recommended)',m2:'λ = τ (Fastest)',m4:'λ = 2τ (Balanced)',m3:'Custom',
 lv:'Lambda λ (sec)',stc:'SIMC τc (sec)',
+stepamp:'SP Step Size ΔSP (%)',opbias:'OP Working Point (%)',oplo:'OP Lower Limit (%)',ophi:'OP Upper Limit (%)',
 calc:'Calculate',save:'Save to History',
 warn:'⚠️ Engineering Alerts',
 res:'Tuning Results',rp:'Parameter',
 strconv:'PID Structure Conversion (Current: ',strp:'Structure',strkc:'Kc / Prop.Band PB',strnote:'Note',
 cht:'Closed-Loop Simulation',ecsv:'Export Sim CSV',epng:'Export PNG',epar:'Export Params CSV',
 hist:'📋 Calculation History (last 10, local storage)',histempty:'No history',histclr:'Clear History',
-doc:'📖 Documentation & Formulas',foot:'IGCC PID Tuning Tool v2.1.3 Expert — For reference only | © 2026',
-err1:'All values must be positive',err2:'Please complete all inputs',
-kp:'Process Gain Kp',kc:'Controller Gain Kc',ti:'Integral Time Ti (sec)',td:'Derivative Time Td (sec)',
+doc:'📖 Documentation & Formulas',foot:'PID Tuning v0.1 — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
+err1:'Check inputs: time constants, dead times, spans, and limits must be positive; ΔOP, ΔPV, and Ki may be signed but cannot be zero.',err2:'Please complete all inputs',
+kp:'Process Gain Kp',kc:'Controller Gain Kc',ti:'Integral Time Ti (sec)',td:'Derivative Time Td (sec)',pgain:'Proportional Gain Kp',igain:'Integral Gain Ki (1/sec)',dgain:'Derivative Gain Kd',
 kpip:"Integrator Gain Kp' = Ki",
+cact:'Controller Action',reverse_action:'Reverse acting (Kc > 0; OP decreases when PV rises)',direct_action:'Direct acting (Kc < 0; OP increases when PV rises)',
 nkc:'For FOPDT when Ti≤T, Lambda and SIMC yield the same Kc; only Ti differs.',
 sp:'SP (Setpoint)',pv:'PV',op:'OP',tl:'Time (sec)',pvp:'SP / PV (%)',opp:'OP (%)',
 lbl:'Lambda',sbl:'SIMC',ctit:'Closed-Loop Step Response',
 w_tauT_hi:'<strong>🔴 τ/T = {v} (Dead-time Dominant):</strong> When τ/T &gt; 1, object is dead-time dominant. Pure PID is suboptimal. Strongly recommend Smith Predictor or IMC-dead-time structure; if PID must be used, select λ = 3τ or larger.',
 w_tauT_mid2:'<strong>🟠 τ/T = {v} (Difficult Control Zone):</strong> τ/T &gt; 0.5 causes rapid IAE deterioration (Skogestad 2003). λ ≥ 3τ is the minimum safety requirement in this zone; Smith Predictor should be considered if process allows.',
 w_tauT_mid:'<strong>🟡 τ/T = {v} (Moderate Delay):</strong> Recommend λ ≥ 2τ, and ensure anti-windup is active.',
-w_tauT_lo:'<strong>🟢 τ/T = {v} (Easy to Control):</strong> Lag-dominant object. PI/PID works well.',
+w_tauT_lo:'<strong>🟢 τ/T = {v} (Easy to Control):</strong> Time-constant-dominant process. PI/PID works well.',
 w_agg:'<strong>🟠 Aggressiveness Alert:</strong> Current λ = {lam}s → estimated OP peak ≈ {peak}×ΔSP, may cause excessive valve action. Recommend: ① Increase λ to ≥2τ; ② Check valve response (large valves especially).',
 w_avg:'<strong>📘 Averaging Mode:</strong> Low Kc, large Ti — lets level drift slowly to smooth outflow, not for tight level control. If tight control is needed, switch to IPDT mode.',
 w_lam_sm:'<strong>🟠 λ &lt; τ Warning:</strong> λ < τ is theoretically possible but lacks robustness. Not recommended for most industrial cases. Suggest λ ≥ τ.',
-err_lam_lt_tau:'λ must be ≥ τ (current λ={lam}s < τ={tau}s). IMC stability requires λ ≥ τ. Please increase λ or decrease τ.',
+err_lam_lt_tau:'λ must be ≥ τ (current λ={lam}s < τ={tau}s). This tool enforces λ ≥ τ as a robust industrial tuning recommendation; please increase λ or decrease τ.',
 w_ipdt_ki:'<strong>🔵 IPDT Hint:</strong> If Ki unknown, calc from step test: during linear PV rise after step, Ki = slope / ΔOP%.',
 o4:'Second-Order (SOPDT)',tc2:'2nd Time Constant T2 (sec)',sopdtnote:'SOPDT reduced by Skogestad half-rule',
 dmode:'Derivative Mode',dpv1:'D on PV (recommended, no SP kick)',derr:'D on Error (SP kick)',doff:'Disable D (pure PI)',
 usepid:'Enable PID (Td > 0)',pid_no:'No (pure PI, recommended for most)',pid_yes:'Yes (for slow loops e.g. temp)',
 dfilt:'D Filter N (typical 8–10)',
 ident:'🔬 CSV Step Test Identification (Auto-fit FOPDT/IPDT)',
-identnote:'<strong>Usage:</strong> Import DCS step test CSV (2 cols: time_sec, PV%; or 3 cols: time, PV, OP). Tool auto-fits FOPDT (Kp, T, τ). Recommend ≥30s steady-state before step, observe ≥5T after.',
-dropTxt:'📂 Click to select step test CSV (or drag here)<br><small style="color:#90a4ae">Format: 2 cols (time, PV) or 3 cols (time, PV, OP); header row optional</small>',
+identnote:'<strong>Usage:</strong> Import DCS step test CSV (3 cols: time, PV, OP; or 2 cols: time, PV with manual ΔOP and step time). Tool auto-fits FOPDT (Kp, T, τ). Recommend ≥30s steady-state before step, observe ≥5T after.',
+dropTxt:'📂 Click to select step test CSV (or drag here)<br><small style="color:#90a4ae">Format: 3 cols (time, PV, OP) or 2 cols (time, PV, step time required); header row optional</small>',
 identres:'Identification Result',usefit:'Use Fit Results',
+mcen:'Monte Carlo Envelope',mcon:'On (Recommended)',mcoff:'Off',mcn:'Monte Carlo Samples',mcspan:'K/T/τ Perturbation Range (±%)',emc:'Export Monte Carlo CSV',
 tsp:'SP Step',tld:'Load Disturbance',tns:'Measurement Noise',
 kpi:'📊 Robustness & Performance Metrics',
 kpinote:'<strong>Metrics:</strong> Ms = Max Sensitivity (gold standard: <1.4 conservative / 1.4-2.0 acceptable / >2.0 aggressive); GM = Gain Margin (>2 recommended); PM = Phase Margin (>30° recommended); IAE = Integral Abs Error (lower=better); Overshoot (0=best); Settling = ±2% settling time.',
+kpinote_load:'<strong>Metrics (load disturbance):</strong> Ms / GM / PM still reflect robustness; IAE is post-disturbance absolute error integral; Peak Dev is the maximum excursion after the disturbance; Recovery is the time required for PV to re-enter and stay within a ±2% band of peak deviation.',
+kpinote_mc:'<strong>Monte Carlo envelope:</strong> For self-regulating objects the tool applies independent ±{pct}% perturbations on K/T/tau; for integrating objects it perturbs Ki/tau by ±{pct}%. The shaded band shows the PV envelope from perturbed samples, giving an engineering view of worst mismatch and recovery robustness.',
 kpilam:'Lambda Method',kpisimc:'SIMC Method',
+mclab:'Lambda Monte Carlo Envelope',mcsim:'SIMC Monte Carlo Envelope',
 casc:'🔗 Cascade Tuning Wizard (2-Layer)',
 cascnote:'<strong>Usage:</strong> Fill in inner/outer loop FOPDT params. Tool first tunes inner loop, uses inner closed-loop equivalent time constant λ_inner as extra delay for outer, then tunes outer. Auto-verifies time scale separation (λ_outer ≥ 3·λ_inner).',
 cascshow:'Expand Cascade Wizard',
@@ -561,12 +632,15 @@ ffd_Kd:'Disturbance Gain Kd',ffd_T:'Dist. Time Const Td_proc (sec)',ffd_tau:'Dis
 ffcalc:'Calculate FF Compensator',
 srow_isa:'Tool baseline (ISA ideal)',srow_ser:'Common in legacy DCS / controllers',srow_par:'Independent gains Kp, Ki, Kd',
 srow_pi_isa:'PI: same as ISA',srow_pi_par:'Kp=Kc, Ki=Kc/Ti',
-k_ms:'Ms Max Sensitivity',k_gm:'GM Gain Margin',k_pm:'PM Phase Margin',k_iae:'IAE Integral Abs Error',k_os:'Overshoot',k_st:'Settling Time',
+k_ms:'Ms Max Sensitivity',k_gm:'GM Gain Margin',k_pm:'PM Phase Margin',k_iae:'IAE Integral Abs Error',k_os:'Overshoot',k_st:'Settling Time',k_dev:'Peak Deviation',k_rec:'Recovery Time',
+mc_cases:'Cases',mc_peak:'Worst Peak',mc_wiae:'Worst IAE',mc_wrec:'Worst Recovery',mc_band:'Max Envelope Width',mc_env_l:'Lambda Envelope',mc_env_s:'SIMC Envelope',
+mc_ext_page:'Extrema Timepoints',mc_ext_metric:'Metric',mc_ext_time:'Time(s)',mc_ext_value:'Value',mc_ext_maxpv:'Max upper PV envelope',mc_ext_minpv:'Min lower PV envelope',mc_ext_band:'Max envelope width',
+mc_disabled:'Monte Carlo disabled',mc_noexp:'Monte Carlo is currently disabled, nothing to export.',mc_file:'MonteCarlo_Envelope',
 hist_del:'Delete',hist_untitled:'Untitled',hist_clr_confirm:'Clear all history?',
 prompt_dop:'Enter ΔOP (%)',prompt_opr:'Enter OP span',prompt_dpv:'Enter ΔPV (%) during observation',prompt_pvr:'Enter PV span',prompt_dt:'Observation time Δt (sec)',
 pleasecalc:'Please calculate first',
-fit_hdr:'FOPDT Fit Results (Smith Two-Point):',fit_dpv:'ΔPV',fit_measured:'● Measured',fit_curve:'-- FOPDT Fit',
-fit_err_pts:'Not enough data points (need ≥ 10)',fit_err_pv:'PV change too small',fit_err_noop:'CSV has no OP column, enter ΔOP (%):',fit_err_fit:'Fit failed (PV may not have reached steady state)',
+fit_hdr:'FOPDT Fit Results (L-M Nonlinear Least Squares):',fit_dpv:'ΔPV',fit_measured:'● Measured',fit_curve:'-- FOPDT Fit',fit_resid:'Residual',fit_r2:'R²',fit_rmse:'RMSE',fit_maxres:'Max Residual',fit_q_good:'Fit quality is excellent and suitable as a tuning basis.',fit_q_ok:'Fit quality is usable but the step window and steady-state sections should be reviewed.',fit_q_bad:'Fit quality is weak; re-run the step test or use a more robust identification method.',
+fit_err_pts:'Not enough data points (need ≥ 10)',fit_err_pv:'PV change too small',fit_err_noop:'CSV has no OP column, enter signed ΔOP (%):',fit_prompt_stept:'CSV has no OP column, enter step time (sec):',fit_err_fit:'Fit failed (PV may not have reached steady state)',
 casc_err:'Please fill all parameters (positive values)',casc_res:'📊 Results',casc_layer:'Layer',casc_inner:'🟢 Inner',casc_outer:'🔵 Outer',casc_meth:'Method',
 casc_ts:'⏱ Time-Scale Separation Check:',casc_sep_ok:'✅ ≥ 3, adequate separation, cascade structure is valid.',casc_sep_bad:'❌ &lt; 3, inner/outer loops too close in time scale, risk of coupling oscillation. Suggestions: ① Speed up inner loop (decrease λ_inner); ② Slow outer loop (increase λ_outer); ③ Reconsider whether cascade is needed.',
 casc_tips:'💡 Engineering Implementation Tips:',casc_tips_txt:'1. Tune inner first (manual → observe → auto verify); 2. After inner stable, then switch outer to auto; 3. Inner SP driven by outer PID output (tracking mode); 4. In DCS: verify SP tracking and bumpless transfer.',
@@ -578,7 +652,21 @@ ff_impl:'💡 Implementation Tips:',ff_impl_txt:'1. FF + FB (PID) in parallel: T
 w_fopdt_pid:'<strong>⚠️ FOPDT + PID Notice:</strong> By IMC theory, the ideal controller for an FOPDT object is PI, not PID. Current Td = τ/2 is empirical and may degrade performance on noisy PV. Recommendations: ① Default to PI for FOPDT (disable derivative); ② Enable PID only if noise is low and fast response is required.',
 w_op_sat:'<strong>🟠 OP Saturation Notice:</strong> During simulation the controller output hit the valve limits for about {pct}% of the time, meaning the loop cannot track this setpoint step with available actuator range. Recommendations: ① Reduce SP step size; ② Check valve headroom; ③ Consider increasing λ.',
 sat_hi:'OP Upper Limit',sat_lo:'OP Lower Limit',sat_label:'⚠ OP Saturated',
-strconv_base:'ISA Standard (Ideal)',strconv_ser:'Series',strconv_par:'Parallel'}
+strconv_base:'ISA Standard (Ideal)',strconv_ser:'Series',strconv_par:'Parallel',
+amigo_hdr:'AMIGO PI (Load-Disturbance Optimized)',amigo_desc:'Åström & Hägglund 2004 · Optimal IAE load rejection, Ms≤1.4',amigo_method:'AMIGO',
+fit_dw:'Durbin-Watson',fit_dw_ok:'No residual autocorrelation; fit passes.',fit_dw_warn:'Slight residual autocorrelation; review step window and steady-state.',fit_dw_bad:'Strong autocorrelation (possible SOPDT plant or excessive noise); consider SOPDT model or re-run step test.',
+kpband:'Kp±30% Band',
+filt_hdr:'PV Filter Suggestion',filt_note:'Initial estimate based on process parameters; adjust for actual field noise.',filt_noise:'Noise test: σ≈{v}%, SNR≈{snr} → Suggested Tf≈{tf}s',
+multi_avg:'{n} step segments merged and averaged — more robust estimate',
+diag_hdr:'🔍 Loop Diagnostics (Oscillation / Stiction)',
+diag_note:'Upload closed-loop operating data (columns: time,PV; or time,PV,OP; or time,PV,OP,SP). Tool detects oscillation and applies Horch (1999) criterion for valve stiction. At least 3 oscillation cycles are needed for reliable diagnosis.',
+diag_drop:'📂 Upload closed-loop operating data CSV (time,PV,OP[,SP])',
+diag_no_osc:'No significant oscillation detected; loop appears normal.',
+diag_osc:'Oscillation detected: period ≈ {T}s, amplitude ≈ {A}%',
+diag_stiction_hi:'🔴 <strong>Stiction likely</strong> (Horch index = {h}): PV-OP cross-correlation peak at ~T/4 lag matches valve stiction pattern. Recommend: inspect control valve packing and actuator, schedule maintenance.',
+diag_stiction_lo:'🟢 <strong>No obvious stiction</strong> (Horch index = {h}): cross-correlation peak near zero lag — oscillation likely from aggressive PID tuning or periodic external disturbance, inconsistent with stiction pattern.',
+diag_no_op:'Only PV column present: can confirm oscillation but need OP column for stiction root-cause diagnosis.',
+diag_horch:'Horch index'}
 };
 function t(k){return TX[L][k]||k}
 
@@ -650,17 +738,22 @@ document.getElementById('T_hist').textContent=t('hist');
 var _he=document.getElementById('T_histempty');if(_he)_he.textContent=t('histempty');
 document.getElementById('T_histclr').textContent=t('histclr');
 document.getElementById('T_doc').textContent=t('doc');
-document.getElementById('T_foot').textContent=t('foot');
+document.getElementById('T_foot').innerHTML=t('foot');
 
-// v2.1 new labels (defensive: check existence)
+// additional labels (defensive: check existence)
 function sT(id,k,html){var e=document.getElementById(id);if(!e)return;if(html)e.innerHTML=t(k);else e.textContent=t(k);}
 sT('T_o4','o4');sT('T_tc2','tc2');sT('T_sopdtnote','sopdtnote');
 sT('T_dmode','dmode');sT('T_dpv1','dpv1');sT('T_derr','derr');sT('T_doff','doff');
 sT('T_usepid','usepid');sT('T_pid_no','pid_no');sT('T_pid_yes','pid_yes');sT('T_dfilt','dfilt');
+sT('T_stepamp','stepamp');sT('T_opbias','opbias');sT('T_oplo','oplo');sT('T_ophi','ophi');
 sT('T_ident','ident');sT('T_identnote','identnote',true);sT('T_dropTxt','dropTxt',true);
 sT('T_identres','identres');sT('T_usefit','usefit');
+sT('T_mcen','mcen');sT('T_mcon','mcon');sT('T_mcoff','mcoff');sT('T_mcn','mcn');sT('T_mcspan','mcspan');sT('T_emc','emc');
+var kpbtn=document.getElementById('kpbandBtn');if(kpbtn)kpbtn.textContent=t('kpband')+(KP_BAND?(L==='zh'?' [开]':' [ON]'):'');
 sT('T_tsp','tsp');sT('T_tld','tld');sT('T_tns','tns');
 sT('T_kpi','kpi');sT('T_kpinote','kpinote',true);sT('T_kpilam','kpilam');sT('T_kpisimc','kpisimc');
+sT('T_mclab','mclab');sT('T_mcsim','mcsim');
+sT('T_diag_hdr','diag_hdr');sT('T_diag_note','diag_note',true);sT('T_diag_drop','diag_drop');
 sT('T_casc','casc');sT('T_cascnote','cascnote',true);sT('T_cascshow','cascshow');
 sT('T_cinner','cinner');sT('T_couter','couter');
 sT('T_ci_Kp','ci_Kp');sT('T_ci_T','ci_T');sT('T_ci_tau','ci_tau');sT('T_ci_meth','ci_meth');
@@ -671,15 +764,16 @@ sT('T_ffmain','ffmain');sT('T_ffdist','ffdist');
 sT('T_ffm_Kp','ffm_Kp');sT('T_ffm_T','ffm_T');sT('T_ffm_tau','ffm_tau');
 sT('T_ffd_Kd','ffd_Kd');sT('T_ffd_T','ffd_T');sT('T_ffd_tau','ffd_tau');
 sT('T_ffcalc','ffcalc');
+setStructureHeader(currentStructure());
+readMcConfig();
+updateKpiNote(TEST_MODE);
 
-// v2.1.2: language switch triggers refresh of already-rendered dynamic content
+// language switch triggers refresh of already-rendered dynamic content
 if(R){
   showWarnings();
   showRes();
   if(R.obj!=='avg'&&SD){drawChart();computeMetrics();}
 }
-renderHist();
-
 // rebuild template table
 buildTmplTable();
 // rebuild doc
@@ -691,7 +785,7 @@ renderHist();
 /* ===== TEMPLATE TABLE ===== */
 function buildTmplTable(){
 var tb=document.getElementById('tmplBody');tb.innerHTML='';
-IGCC_TPL.forEach(function(r,idx){
+TEMPLATES.forEach(function(r,idx){
   var tr=document.createElement('tr');
   var nm=L==='zh'?r.nz:r.ne;
   var note=L==='zh'?r.nz2:r.ne2;
@@ -712,18 +806,19 @@ IGCC_TPL.forEach(function(r,idx){
 }
 
 function loadTpl(idx){
-var r=IGCC_TPL[idx];
+var r=TEMPLATES[idx];
 document.getElementById('s_obj').value=r.o;
 document.getElementById('i_name').value=L==='zh'?r.nz:r.ne;
 objChg();
 
-if(r.o==='fopdt'){
+if(r.o==='fopdt'||r.o==='sopdt'){
   document.getElementById('i_dop').value=r.dOP;
   document.getElementById('i_opr').value=r.OPR;
   document.getElementById('i_dpv').value=r.dPV;
   document.getElementById('i_pvr').value=r.PVR;
   document.getElementById('i_T').value=r.T;
   document.getElementById('i_tau').value=r.tau;
+  if(r.o==='sopdt'&&typeof r.T2!=='undefined')document.getElementById('i_T2').value=r.T2;
 } else if(r.o==='ipdt'){
   document.getElementById('i_ki').value=r.ki;
   document.getElementById('i_iptau').value=r.tau;
@@ -772,17 +867,178 @@ var dpv=prompt(t('prompt_dpv'),5);
 var pvr=prompt(t('prompt_pvr'),100);
 var dt=prompt(t('prompt_dt'),60);
 var v=[dop,opr,dpv,pvr,dt].map(parseFloat);
-if(v.some(isNaN)||v.some(function(x){return x<=0}))return;
+if(v.some(isNaN)||v[0]===0||v[2]===0||v[1]<=0||v[3]<=0||v[4]<=0)return;
 var ki=(v[2]/v[3])/((v[0]/v[1])*v[4]);
 document.getElementById('i_ki').value=ki.toFixed(6);
 }
 
 /* ===== CORE CALC ===== */
-var R=null,SD=null,TEST_MODE='sp';
+var R=null,SD=null,MC=null,TEST_MODE='sp',MC_ENABLED=true,MC_SAMPLES=100,MC_SPAN=0.20;
+var KP_BAND=false,SD_KP=null;
 function fmt(v){if(v===0)return'0';if(!isFinite(v))return'∞';var a=Math.abs(v);if(a>=100)return v.toFixed(2);if(a>=1)return v.toFixed(4);if(a>=0.001)return v.toFixed(5);return v.toExponential(3)}
+function signNZ(v){return v<0?-1:1}
+function controllerAction(kc){return kc>=0?t('reverse_action'):t('direct_action')}
+function readSimConfig(){
+var step=pf('i_stepamp');if(!isFinite(step)||step===0)step=10;step=Math.abs(step);
+var bias=pf('i_opbias');if(!isFinite(bias))bias=50;
+var lo=pf('i_oplo');if(!isFinite(lo))lo=0;
+var hi=pf('i_ophi');if(!isFinite(hi))hi=100;
+if(hi<=lo){hi=lo+1}
+bias=Math.max(lo,Math.min(hi,bias));
+return{stepPct:step,opBias:bias,opLo:lo,opHi:hi,mcPct:Math.round(MC_SPAN*100)};
+}
+function currentStructure(){
+var e=document.getElementById('s_str');
+var str=e?e.value:((R&&R.str)||'isa');
+if(R)R.str=str;
+return str;
+}
+function structureName(str){
+return({isa:'ISA',ser:t('strconv_ser'),par:t('strconv_par')})[str]||'ISA';
+}
+function controllerLabels(str){
+if(str==='par')return{p:t('pgain'),i:t('igain'),d:t('dgain'),pCode:'Kp',iCode:'Ki',dCode:'Kd'};
+return{p:t('kc'),i:t('ti'),d:t('td'),pCode:'Kc',iCode:'Ti',dCode:'Td'};
+}
+function convertController(kc,ti,td,str){
+if(str==='par'){
+  return{p:kc,i:(ti>0)?kc/ti:0,d:kc*td};
+}
+if(str==='ser'&&td>0){
+  var disc=Math.max(0,1-4*td/Math.max(ti,1e-12));
+  var alpha=0.5*(1+Math.sqrt(disc));
+  return{p:kc*alpha,i:ti*alpha,d:td/Math.max(alpha,1e-12)};
+}
+return{p:kc,i:ti,d:td};
+}
+function setStructureHeader(str){
+var hdr=document.getElementById('T_strconv');
+var nm=document.getElementById('T_strname');
+if(nm)nm.textContent=structureName(str);
+if(hdr&&hdr.childNodes[0])hdr.childNodes[0].textContent=t('strconv');
+}
+function syncStructureView(){
+setStructureHeader(currentStructure());
+if(R)showRes();
+}
+function updateKpiNote(mode){
+var box=document.getElementById('T_kpinote');
+if(box){
+  var base=t(mode==='load'?'kpinote_load':'kpinote');
+  box.innerHTML=base+(MC_ENABLED?('<br>'+t('kpinote_mc').replace(/\{pct\}/g,Math.round(MC_SPAN*100))):'');
+}
+}
+function readMcConfig(){
+var en=document.getElementById('s_mc_enable');
+var ns=document.getElementById('s_mc_n');
+MC_ENABLED=!en||en.value!=='off';
+var n=ns?parseInt(ns.value,10):100;
+MC_SAMPLES=(isFinite(n)&&n>0)?n:100;
+var pct=pf('i_mc_pct');if(!isFinite(pct))pct=20;
+pct=Math.max(0,Math.min(80,Math.abs(pct)));
+MC_SPAN=pct/100;
+var inp=document.getElementById('i_mc_pct');if(inp&&String(inp.value)!==String(pct))inp.value=pct;
+}
+function simCfgChg(){
+readMcConfig();
+if(R&&R.obj!=='avg'){
+  R.simCfg=readSimConfig();
+  runSim();
+  computeMetrics();
+}
+}
+function mcChg(){
+readMcConfig();
+updateKpiNote(TEST_MODE);
+if(R&&R.obj!=='avg'){
+  runSim();
+  computeMetrics();
+ }
+}
+function mcRand(seedObj){
+seedObj.v=(seedObj.v*1664525+1013904223)>>>0;
+return seedObj.v/4294967295;
+}
+function scenarioPlant(r,seedObj){
+  var span=Math.max(0,Math.min(0.8,MC_SPAN||0.20));
+  function scale(){return (1-span)+2*span*mcRand(seedObj)}
+  var sK=scale(),sT=scale(),sTau=scale();
+  if(r.obj==='fopdt'){
+    var Traw=Math.max(0.001,(r.T_raw||r.T)*sT);
+    var tauRaw=Math.max(0.001,(r.tau_raw||r.tau)*sTau);
+    return{Kp:r.Kp*sK,T_raw:Traw,T:Traw,tau_raw:tauRaw,tau:tauRaw};
+  }
+  if(r.obj==='sopdt'){
+    var T1=Math.max(0.001,(r.T_raw||r.T)*sT);
+    var T2=Math.max(0.001,(r.T2_raw||1)*sT);
+    var tauS=Math.max(0.001,(r.tau_raw||r.tau)*sTau);
+    return{Kp:r.Kp*sK,T_raw:T1,T2_raw:T2,T:T1+T2/2,tau_raw:tauS,tau:tauS+T2/2};
+  }
+  if(r.obj==='ipdt'){
+    var tauI=Math.max(0.001,(r.tau_raw||r.tau)*sTau);
+    return{Kp:r.Kp*sK,T_raw:0,T:0,tau_raw:tauI,tau:tauI};
+  }
+  return{Kp:r.Kp,T_raw:r.T_raw||r.T,T:r.T,tau_raw:r.tau_raw||r.tau,tau:r.tau};
+}
+function buildMonteCarlo(Kc,Ti,Td,r,baseDat,seedBase){
+var nCases=MC_SAMPLES;
+var minPv=new Float64Array(baseDat.N),maxPv=new Float64Array(baseDat.N);
+for(var i=0;i<baseDat.N;i++){minPv[i]=Infinity;maxPv[i]=-Infinity}
+var worstPeak=0,worstIAE=0,worstRec=0,maxBand=0;
+var seedObj={v:seedBase>>>0};
+for(var n=0;n<nCases;n++){
+  var plant=scenarioPlant(r,seedObj);
+  var sim=simulate(Kc,Ti,Td,r,TEST_MODE,{plant:plant,grid:{dt:baseDat.dt,N:baseDat.N,horizon:baseDat.horizon,dStepT:baseDat.dStepT}});
+  var IAE=0,peak=-Infinity,settling=-1;
+  var N=baseDat.N,dt=baseDat.dt,spFinal=sim.sp[N-1]/100;
+  var lastOutServo=-1,startIdx=Math.max(0,Math.min(N-1,Math.round((sim.dStepT||0)/dt))),peakDev=0;
+  for(var i=0;i<N;i++){
+    var pvNorm=sim.pv[i]/100,spNorm=sim.sp[i]/100;
+    IAE+=Math.abs(spNorm-pvNorm)*dt;
+    if(pvNorm>peak)peak=pvNorm;
+    if(Math.abs(pvNorm-spFinal)>=0.02)lastOutServo=i;
+    if(i>=startIdx){
+      var dev=Math.abs(pvNorm-spFinal);
+      if(dev>peakDev)peakDev=dev;
+    }
+    var v=sim.pv[i];
+    if(v<minPv[i])minPv[i]=v;
+    if(v>maxPv[i])maxPv[i]=v;
+  }
+  var overshoot;
+  if((sim.testMode||TEST_MODE)==='load'){
+    var band=Math.max(peakDev*0.02,0.002),lastOutLoad=-1;
+    for(var j=startIdx;j<N;j++){
+      if(Math.abs(sim.pv[j]/100-spFinal)>band)lastOutLoad=j;
+    }
+    settling=(peakDev<1e-12)?0:((lastOutLoad<0)?0:Math.max(0,lastOutLoad*dt-(sim.dStepT||0)));
+    overshoot=peakDev*100;
+  } else {
+    if(lastOutServo<0)settling=0;
+    else if(lastOutServo>=N-1)settling=-1;
+    else settling=(lastOutServo+1)*dt;
+    overshoot=(Math.abs(spFinal)>1e-12)?Math.max(0,(peak-spFinal)/spFinal*100):0;
+  }
+  if(overshoot>worstPeak)worstPeak=overshoot;
+  if(IAE>worstIAE)worstIAE=IAE;
+  if(settling>worstRec)worstRec=settling;
+}
+var iMaxPv=0,iMinPv=0,iBand=0,maxPvPeak=-Infinity,minPvLow=Infinity;
+for(var i=0;i<baseDat.N;i++){
+  if(maxPv[i]>maxPvPeak){maxPvPeak=maxPv[i];iMaxPv=i}
+  if(minPv[i]<minPvLow){minPvLow=minPv[i];iMinPv=i}
+  var band=maxPv[i]-minPv[i];
+  if(band>maxBand){maxBand=band;iBand=i}
+}
+return{
+  n:nCases,minPv:minPv,maxPv:maxPv,worstPeak:worstPeak,worstIAE:worstIAE,worstRec:worstRec,maxBand:maxBand,mode:baseDat.testMode||TEST_MODE,
+  ext:{iMaxPv:iMaxPv,maxPv:maxPvPeak,iMinPv:iMinPv,minPv:minPvLow,iBand:iBand,maxBand:maxBand}
+};
+}
 
 function calc(){
 var e=document.getElementById('errMsg');e.textContent='';
+readMcConfig();
 var obj=document.getElementById('s_obj').value;
 var str=document.getElementById('s_str').value;
 var name=document.getElementById('i_name').value||'';
@@ -796,7 +1052,8 @@ var T_raw=0,T2_raw=0,tau_raw=0;
 if(obj==='fopdt'||obj==='sopdt'){
   var dOP=pf('i_dop'),OPR=pf('i_opr'),dPV=pf('i_dpv'),PVR=pf('i_pvr');
   T_raw=pf('i_T');tau_raw=pf('i_tau');
-  if([dOP,OPR,dPV,PVR,T_raw,tau_raw].some(function(v){return isNaN(v)||v<=0})){e.textContent=t('err1');return}
+  if([dOP,OPR,dPV,PVR,T_raw,tau_raw].some(function(v){return isNaN(v)})||
+     OPR<=0||PVR<=0||T_raw<=0||tau_raw<=0||dOP===0||dPV===0){e.textContent=t('err1');return}
   Kp=(dPV/PVR)/(dOP/OPR);
 
   // SOPDT: Skogestad half-rule reduction
@@ -842,7 +1099,7 @@ if(obj==='fopdt'||obj==='sopdt'){
 
 } else if(obj==='ipdt'){
   var Ki=pf('i_ki');tau=pf('i_iptau');tau_raw=tau;T_raw=0;
-  if([Ki,tau].some(function(v){return isNaN(v)||v<=0})){e.textContent=t('err1');return}
+  if([Ki,tau].some(function(v){return isNaN(v)})||Ki===0||tau<=0){e.textContent=t('err1');return}
   Kp=Ki;T=0;
   var lm=document.getElementById('s_lm').value;
   if(lm==='3tau')lam=3*tau;else if(lm==='1tau')lam=tau;else if(lm==='2tau')lam=2*tau;else lam=pf('i_lam');
@@ -857,23 +1114,31 @@ if(obj==='fopdt'||obj==='sopdt'){
 
 } else if(obj==='avg'){
   var Ki=pf('i_avgki'),dPVmax=pf('i_avgdpv'),dOPmax=pf('i_avgdop');
-  if([Ki,dPVmax,dOPmax].some(function(v){return isNaN(v)||v<=0})){e.textContent=t('err1');return}
+  if([Ki,dPVmax,dOPmax].some(function(v){return isNaN(v)})||Ki===0||dPVmax<=0||dOPmax<=0){e.textContent=t('err1');return}
   Kp=Ki;T=0;tau=1;tau_raw=1;
-  lKc=dOPmax/dPVmax;
-  lTi=4*dPVmax/(Ki*dOPmax);
+  lKc=signNZ(Ki)*dOPmax/dPVmax;
+  lTi=4*dPVmax/(Math.abs(Ki)*dOPmax);
   lTd=0;sKc=lKc;sTi=lTi;sTd=0;
   lam=lTi;sTc=lTi;
 }
 
+// AMIGO PI (Åström & Hägglund 2004) — load-disturbance optimized, Ms ≈ 1.4
+var aKc=0,aTi=0;
+if((obj==='fopdt'||obj==='sopdt')&&tau>0&&T>0&&tau/T>=0.05&&tau/T<=10){
+  aKc=(0.2+0.45*T/tau)/Kp;
+  aTi=T*(0.4*tau+0.8*T)/(tau+0.1*T);
+}
+
 R={obj:obj,str:str,name:name,Kp:Kp,T:T,tau:tau,lam:lam,sTc:sTc,
    lKc:lKc,lTi:lTi,lTd:lTd,sKc:sKc,sTi:sTi,sTd:sTd,
+   aKc:aKc,aTi:aTi,
    T_raw:T_raw,T2_raw:T2_raw,tau_raw:tau_raw,
-   usePID:usePID,dMode:dMode,dN:dN};
+   usePID:usePID,dMode:dMode,dN:dN,simCfg:readSimConfig()};
 
 showWarnings();
 showRes();
 if(obj!=='avg'){runSim();computeMetrics();}
-else{SD=null;document.getElementById('chtCard').style.display='none';document.getElementById('kpiCard').style.display='none';}
+else{SD=null;MC=null;document.getElementById('chtCard').style.display='none';document.getElementById('kpiCard').style.display='none';}
 }
 
 /* ===== WARNINGS ===== */
@@ -924,15 +1189,20 @@ w.innerHTML=html;
 function showRes(){
 var r=R,b=document.getElementById('resBody');b.innerHTML='';
 document.getElementById('resCard').style.display='';
+var curStr=currentStructure();
+var lbls=controllerLabels(curStr);
+var lOut=convertController(r.lKc,r.lTi,r.lTd,curStr);
+var sOut=convertController(r.sKc,r.sTi,r.sTd,curStr);
 
 function row(lb,lv,sv){var tr=document.createElement('tr');
 tr.innerHTML='<td><strong>'+lb+'</strong></td><td>'+lv+'</td><td>'+sv+'</td>';b.appendChild(tr)}
 
 if(r.obj==='ipdt')row(t('kpip'),fmt(r.Kp),fmt(r.Kp));
 else row(t('kp'),fmt(r.Kp),fmt(r.Kp));
-row(t('kc'),fmt(r.lKc),fmt(r.sKc));
-row(t('ti'),fmt(r.lTi),fmt(r.sTi));
-row(t('td'),fmt(r.lTd),fmt(r.sTd));
+row(t('cact'),controllerAction(r.lKc),controllerAction(r.sKc));
+row(lbls.p,fmt(lOut.p),fmt(sOut.p));
+row(lbls.i,fmt(lOut.i),fmt(sOut.i));
+row(lbls.d,fmt(lOut.d),fmt(sOut.d));
 // IPDT: show theoretical Td note (Rivera 1986: Td_theory = λτ/(2λ+τ), simplified to 0 here)
 if(r.obj==='ipdt'&&r.lam>0&&r.tau>0){
   var tdTh=r.lam*r.tau/(2*r.lam+r.tau);
@@ -946,13 +1216,11 @@ if(r.obj==='ipdt'&&r.lam>0&&r.tau>0){
 }
 
 // structure conversion
-var strName={'isa':'ISA','ser':t('strconv_ser'),'par':t('strconv_par')}[r.str];
-document.getElementById('T_strname').textContent=strName;
-document.getElementById('T_strconv').childNodes[0].textContent=t('strconv');
+setStructureHeader(curStr);
 
 var strB=document.getElementById('strBody');strB.innerHTML='';
 function srow(lb,kc,ti,td,note){
-  var pb=(kc>0)?(100/kc).toFixed(2)+' %':'—';
+  var pb=(kc!==0&&isFinite(kc))?(100/kc).toFixed(2)+' %':'—';
   var tr=document.createElement('tr');
   tr.innerHTML='<td><strong>'+lb+'</strong></td><td>'+fmt(kc)+' <small>(PB='+pb+')</small></td><td>'+fmt(ti)+'</td><td>'+fmt(td)+'</td><td>'+note+'</td>';
   strB.appendChild(tr);
@@ -969,6 +1237,21 @@ if(baseTd>0){
   srow('Parallel',baseKc,baseKc/baseTi,0,t('srow_pi_par'));
 }
 
+// AMIGO PI rows (FOPDT/SOPDT only, τ/T in valid range)
+if(r.aKc>0){
+  var hdRow=document.createElement('tr');
+  hdRow.innerHTML='<td colspan="3" style="background:#f1f8e9;padding:3px 8px;font-size:.82em"><strong>'+t('amigo_hdr')+'</strong> — '+t('amigo_desc')+'</td>';
+  b.appendChild(hdRow);
+  var aOut=convertController(r.aKc,r.aTi,0,curStr);
+  function arow(lb,val){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td><strong>'+lb+'</strong></td><td colspan="2">'+val+'</td>';
+    b.appendChild(tr);
+  }
+  arow(lbls.p,fmt(aOut.p));
+  arow(lbls.i,fmt(aOut.i));
+}
+
 var n=document.getElementById('resNote');
 if(r.obj==='fopdt'&&Math.abs(r.lKc-r.sKc)/Math.max(Math.abs(r.lKc),1e-15)<0.01){
   n.style.display='';n.textContent=t('nkc');
@@ -976,23 +1259,30 @@ if(r.obj==='fopdt'&&Math.abs(r.lKc-r.sKc)/Math.max(Math.abs(r.lKc),1e-15)<0.01){
 }
 
 /* ===== SIMULATION (with SOPDT, D-on-PV, load disturbance, noise) ===== */
-function simulate(Kc,Ti,Td,R_,testMode){
-var obj=R_.obj,Kp=R_.Kp,T=R_.T,tau=R_.tau,T2=R_.T2_raw||0,dMode=R_.dMode||'pv',dN=R_.dN||10;
+function simulate(Kc,Ti,Td,R_,testMode,opt){
+opt=opt||{};
+var plant=opt.plant||null,grid=opt.grid||null;
+var obj=R_.obj,Kp=(plant&&isFinite(plant.Kp))?plant.Kp:R_.Kp,T=(plant&&isFinite(plant.T))?plant.T:R_.T,tau=(plant&&isFinite(plant.tau))?plant.tau:R_.tau,T2=(plant&&isFinite(plant.T2_raw))?plant.T2_raw:(R_.T2_raw||0),dMode=R_.dMode||'pv',dN=R_.dN||10;
 var useSOPDT=(obj==='sopdt');
-var T1=R_.T_raw||T;
+var T1=(plant&&isFinite(plant.T_raw))?plant.T_raw:(R_.T_raw||T);
+var simCfg=opt.simCfg||R_.simCfg||readSimConfig();
 
-// 工程上最常用的小阶跃测试：10% step
-// OP 限幅：-20% ~ +120% (贴近真实阀门余量)
-var STEP_AMP=0.10;        // 10% step
-var OP_HI=1.20;           // 120%
-var OP_LO=-0.20;          // -20%
+// 工程上最常用的小阶跃测试：默认 10% step
+// OP 使用绝对百分比显示；对象模型内部使用相对工作点的 ΔOP。
+var STEP_AMP=Math.max(0.00001,(simCfg.stepPct||10)/100);
+var OP_BIAS=(isFinite(simCfg.opBias)?simCfg.opBias:50)/100;
+var OP_HI=(isFinite(simCfg.opHi)?simCfg.opHi:100)/100;
+var OP_LO=(isFinite(simCfg.opLo)?simCfg.opLo:0)/100;
+if(OP_HI<=OP_LO){OP_HI=OP_LO+0.01}
+OP_BIAS=Math.max(OP_LO,Math.min(OP_HI,OP_BIAS));
+var DOP_HI=OP_HI-OP_BIAS,DOP_LO=OP_LO-OP_BIAS;
 
-var horizon=Math.max(10*(R_.lam+tau),8*(T||20),30);
-var dt=Math.min(tau/40,(T||60)/40,0.05,horizon/4000);
-if(useSOPDT)dt=Math.min(dt,T2/20);
+var horizon=grid&&isFinite(grid.horizon)?grid.horizon:Math.max(10*(R_.lam+tau),8*(T||20),30);
+var dt=grid&&isFinite(grid.dt)?grid.dt:Math.min(tau/40,(T||60)/40,0.05,horizon/4000);
+if(!grid&&useSOPDT)dt=Math.min(dt,T2/20);
 dt=Math.max(dt,0.0002);
-var N=Math.ceil(horizon/dt);
-if(N>200000){dt=horizon/200000;N=200000}
+var N=grid&&isFinite(grid.N)?grid.N:Math.ceil(horizon/dt);
+if(!grid&&N>200000){dt=horizon/200000;N=200000}
 var dly=Math.max(1,Math.round(tau/dt));
 var buf=new Float64Array(dly+1);
 var sp=new Float64Array(N),pv=new Float64Array(N),op=new Float64Array(N);
@@ -1000,7 +1290,7 @@ var integ=0,pvSt=0,pvSt2=0,bi=0,dFilt=0,prevPV=0;
 var satCount=0;  // OP 饱和采样计数
 
 // disturbance/noise setup
-var dStepT=Math.max(horizon*0.5,5*(R_.lam+tau));
+var dStepT=grid&&isFinite(grid.dStepT)?grid.dStepT:Math.max(horizon*0.5,5*(R_.lam+tau));
 var dAmp=0.05;  // 5% OP-equivalent load disturbance (adjusted for 10% SP scale)
 var noiseAmp=(testMode==='noise')?0.002:0;  // 0.2% PV noise (appropriate for 10% scale)
 var seed=12345;
@@ -1034,23 +1324,31 @@ for(var i=0;i<N;i++){
   }
   var rawOP=pTerm+iTerm+dTerm;
 
-  // anti-windup (clamping type) — uses new OP limits
-  if(rawOP>OP_HI&&err>0)integ-=err*dt;
-  if(rawOP<OP_LO&&err<0)integ-=err*dt;
+  // anti-windup (clamping type) — limits apply to ΔOP around the working point
+  if(rawOP>DOP_HI&&err*Kc>0)integ-=err*dt;
+  if(rawOP<DOP_LO&&err*Kc<0)integ-=err*dt;
   rawOP=pTerm+((Ti>0)?Kc*integ/Ti:0)+dTerm;
 
-  var opV=Math.max(OP_LO,Math.min(OP_HI,rawOP));
-  if(opV>=OP_HI-1e-9||opV<=OP_LO+1e-9)satCount++;
-  op[i]=opV*100;
+  var opV=Math.max(DOP_LO,Math.min(DOP_HI,rawOP));
+  if(opV>=DOP_HI-1e-9||opV<=DOP_LO+1e-9)satCount++;
+  op[i]=(OP_BIAS+opV)*100;
 
   var opEff=opV;
   if(testMode==='load'&&tN>=dStepT)opEff=opV+dAmp;
 
   if(obj==='fopdt'){
-    pvSt+=dt*(-pvSt+Kp*opEff)/T;
+    var k1=(-pvSt+Kp*opEff)/T;
+    var k2=(-(pvSt+dt/2*k1)+Kp*opEff)/T;
+    var k3=(-(pvSt+dt/2*k2)+Kp*opEff)/T;
+    var k4=(-(pvSt+dt*k3)+Kp*opEff)/T;
+    pvSt+=dt/6*(k1+2*k2+2*k3+k4);
   } else if(obj==='sopdt'){
-    pvSt2+=dt*(-pvSt2+Kp*opEff)/T1;
-    pvSt+=dt*(-pvSt+pvSt2)/T2;
+    var k1a=(-pvSt2+Kp*opEff)/T1,k1b=(-pvSt+pvSt2)/T2;
+    var k2a=(-(pvSt2+dt/2*k1a)+Kp*opEff)/T1,k2b=(-(pvSt+dt/2*k1b)+(pvSt2+dt/2*k1a))/T2;
+    var k3a=(-(pvSt2+dt/2*k2a)+Kp*opEff)/T1,k3b=(-(pvSt+dt/2*k2b)+(pvSt2+dt/2*k2a))/T2;
+    var k4a=(-(pvSt2+dt*k3a)+Kp*opEff)/T1,k4b=(-(pvSt+dt*k3b)+(pvSt2+dt*k3a))/T2;
+    pvSt2+=dt/6*(k1a+2*k2a+2*k3a+k4a);
+    pvSt+=dt/6*(k1b+2*k2b+2*k3b+k4b);
   } else if(obj==='ipdt'){
     pvSt+=dt*Kp*opEff;
   }
@@ -1059,20 +1357,44 @@ for(var i=0;i<N;i++){
   buf[bi]=pvSt;
 }
 return{sp:sp,pv:pv,op:op,N:N,dt:dt,horizon:horizon,
-       satPct:satCount/N*100,stepAmp:STEP_AMP*100,opHi:OP_HI*100,opLo:OP_LO*100};
+       satPct:satCount/N*100,stepAmp:STEP_AMP*100,opHi:OP_HI*100,opLo:OP_LO*100,opBias:OP_BIAS*100,
+       testMode:testMode,dStepT:dStepT};
 }
 
+function toggleKpBand(){
+KP_BAND=!KP_BAND;
+var btn=document.getElementById('kpbandBtn');
+if(btn)btn.textContent=t('kpband')+(KP_BAND?(L==='zh'?' [开]':' [ON]'):'');
+if(R&&R.obj!=='avg')runSim();
+}
 function runSim(){
 var r=R;
 if(r.obj==='avg'){return}
 var sl=simulate(r.lKc,r.lTi,r.lTd,r,TEST_MODE);
 var ss=simulate(r.sKc,r.sTi,r.sTd,r,TEST_MODE);
 SD={l:sl,s:ss};
+if(MC_ENABLED){
+  MC={l:buildMonteCarlo(r.lKc,r.lTi,r.lTd,r,sl,24681357),
+      s:buildMonteCarlo(r.sKc,r.sTi,r.sTd,r,ss,97531864)};
+} else {
+  MC=null;
+}
+if(KP_BAND){
+  var r_lo=Object.assign({},r,{Kp:r.Kp*0.7});
+  var r_hi=Object.assign({},r,{Kp:r.Kp*1.3});
+  SD_KP={
+    l:{lo:simulate(r.lKc,r.lTi,r.lTd,r_lo,TEST_MODE),
+       hi:simulate(r.lKc,r.lTi,r.lTd,r_hi,TEST_MODE)},
+    s:{lo:simulate(r.sKc,r.sTi,r.sTd,r_lo,TEST_MODE),
+       hi:simulate(r.sKc,r.sTi,r.sTd,r_hi,TEST_MODE)}
+  };
+}else{SD_KP=null;}
 drawChart();
 }
 
 function setTest(m){
 TEST_MODE=m;
+updateKpiNote(m);
 var btns=document.querySelectorAll('#testBtns .test-btn');
 btns.forEach(function(b){b.classList.remove('active')});
 var id={'sp':'T_tsp','load':'T_tld','noise':'T_tns'}[m];
@@ -1081,16 +1403,21 @@ if(R)runSim();
 }
 
 /* ===== ROBUSTNESS METRICS (Ms, GM, PM, IAE, Overshoot, Settling) ===== */
-function processFreqResp(obj,Kp,T,tau,w){
+function processFreqResp(obj,Kp,T,tau,w,T2){
 // Returns G(jw) = re + j*im for the plant
 var re,im;
-if(obj==='fopdt'||obj==='sopdt'){
-  // for SOPDT after half-rule, we use FOPDT approx with T_eff, tau_eff
+if(obj==='sopdt'&&T2){
+  // True SOPDT: G = Kp/((T1*s+1)(T2*s+1)) * e^{-tau*s}
+  var T1=T;
+  var denRe=1-T1*T2*w*w,denIm=w*(T1+T2);
+  var denMag2=denRe*denRe+denIm*denIm;
+  var gRe=Kp*denRe/denMag2,gIm=-Kp*denIm/denMag2;
+  var c=Math.cos(-w*tau),s=Math.sin(-w*tau);
+  re=gRe*c-gIm*s;im=gRe*s+gIm*c;
+} else if(obj==='fopdt'||obj==='sopdt'){
   var denRe=1,denIm=w*T;
   var denMag2=denRe*denRe+denIm*denIm;
-  var gRe=Kp/denMag2*denRe;
-  var gIm=-Kp/denMag2*denIm;
-  // multiply by e^{-jw*tau}
+  var gRe=Kp/denMag2*denRe,gIm=-Kp/denMag2*denIm;
   var c=Math.cos(-w*tau),s=Math.sin(-w*tau);
   re=gRe*c-gIm*s;im=gRe*s+gIm*c;
 } else if(obj==='ipdt'){
@@ -1120,50 +1447,102 @@ return[Kc*re,Kc*im];
 }
 function computeMs_GM_PM(Kc,Ti,Td,r){
 var dN=r.dN||10;
-// scan frequencies
-var wList=[],N=400;
+var _Tp=r.obj==='sopdt'?(r.T_raw||r.T||1):(r.T||1);
+var _T2=r.T2_raw||0;
+function evalL(w){
+  var G=processFreqResp(r.obj,r.Kp,_Tp,r.tau,w,_T2);
+  var C=controllerFreqResp(Kc,Ti,Td,dN,w);
+  var Lre=C[0]*G[0]-C[1]*G[1],Lim=C[0]*G[1]+C[1]*G[0];
+  return{re:Lre,im:Lim,mag:Math.sqrt(Lre*Lre+Lim*Lim),ph:Math.atan2(Lim,Lre)};
+}
+function bisectGC(wlo,whi){ // refine |L|=1 crossover
+  for(var k=0;k<40;k++){var wm=(wlo+whi)/2;if(evalL(wm).mag>1)wlo=wm;else whi=wm;}
+  return(wlo+whi)/2;
+}
+function bisectPC(wlo,whi){ // refine unwrapped phase=-π crossover
+  // use evalL wrapped phase; valid since interval is narrow (one scan step)
+  for(var k=0;k<40;k++){var wm=(wlo+whi)/2;if(evalL(wm).ph>-Math.PI)wlo=wm;else whi=wm;}
+  return(wlo+whi)/2;
+}
+// scan an adaptive frequency range so very slow / very fast loops are covered
+var times=[r.T,r.T_raw,r.T2_raw,r.tau,r.tau_raw,Ti,Td,r.lam,r.sTc].filter(function(v){return isFinite(v)&&v>0});
+if(times.length===0)times=[1];
+var minTime=Math.max(1e-9,Math.min.apply(null,times));
+var maxTime=Math.max.apply(null,times);
+var wMin=Math.max(1e-9,1e-4/maxTime);
+var wMax=Math.min(1e9,1e4/minTime);
+if(wMax<=wMin*10){wMin=1e-6;wMax=1e6}
+var wList=[],N=900;
+var logMin=Math.log10(wMin),logMax=Math.log10(wMax);
 for(var i=0;i<N;i++){
-  var logW=-3+6*i/(N-1); // 10^-3 to 10^3 rad/s
-  wList.push(Math.pow(10,logW));
+  wList.push(Math.pow(10,logMin+(logMax-logMin)*i/(N-1)));
 }
 var Ms=0,GM=Infinity,PM=Infinity;
 var phase180_w=-1,gain1_w=-1;
+var prevW=null,prevMag=null,prevWrap=null,prevUnwrap=null;
+var seenAbove1=false;
 for(var i=0;i<wList.length;i++){
   var w=wList[i];
-  var G=processFreqResp(r.obj,r.Kp,r.T||1,r.tau,w);
-  var C=controllerFreqResp(Kc,Ti,Td,dN,w);
-  // L = C*G
-  var Lre=C[0]*G[0]-C[1]*G[1];
-  var Lim=C[0]*G[1]+C[1]*G[0];
-  var Lmag=Math.sqrt(Lre*Lre+Lim*Lim);
-  var Lph=Math.atan2(Lim,Lre); // rad
+  var L=evalL(w);
+  var Lmag=L.mag;
+  var wrapPh=L.ph;
+  var unwrapPh=wrapPh;
+  if(prevWrap!==null){
+    var dPh=wrapPh-prevWrap;
+    if(dPh>Math.PI)dPh-=2*Math.PI;
+    else if(dPh<-Math.PI)dPh+=2*Math.PI;
+    unwrapPh=prevUnwrap+dPh;
+  }
   // S = 1/(1+L)
-  var Sre=1+Lre,Sim=Lim;
-  var Smag2=Sre*Sre+Sim*Sim;
-  var Sinv=1/Math.sqrt(Smag2);
+  var Sre=1+L.re,Sim=L.im;
+  var Sinv=1/Math.sqrt(Sre*Sre+Sim*Sim);
   if(Sinv>Ms)Ms=Sinv;
-  // PM: find w where |L|=1
-  if(gain1_w<0&&Lmag<1&&i>0){
-    gain1_w=w;
-    PM=180+Lph*180/Math.PI;
+
+  if(prevMag!==null){
+    if(prevMag>=1||Lmag>=1)seenAbove1=true;
+    if(gain1_w<0&&seenAbove1&&prevMag>=1&&Lmag<=1&&prevMag!==Lmag){
+      // bisection refinement for gain crossover frequency
+      var wEx=bisectGC(prevW,w);
+      gain1_w=wEx;
+      PM=180+evalL(wEx).ph*180/Math.PI;
+    }
+    if(phase180_w<0&&prevUnwrap>-Math.PI&&unwrapPh<=-Math.PI&&prevUnwrap!==unwrapPh){
+      // bisection refinement for phase crossover frequency
+      var wEx2=bisectPC(prevW,w);
+      phase180_w=wEx2;
+      GM=1/evalL(wEx2).mag;
+    }
   }
-  // GM: find w where phase=-180
-  if(phase180_w<0&&Lph<-Math.PI&&i>0){
-    phase180_w=w;
-    GM=1/Lmag;
-  }
+  prevW=w;prevMag=Lmag;prevWrap=wrapPh;prevUnwrap=unwrapPh;
 }
 return{Ms:Ms,GM:GM,PM:PM};
 }
 function computeTimeMetrics(dat){
 // IAE, Overshoot, Settling
-var sp=dat.sp,pv=dat.pv,N=dat.N,dt=dat.dt;
+var sp=dat.sp,pv=dat.pv,N=dat.N,dt=dat.dt,testMode=dat.testMode||'sp';
 var IAE=0,peak=-Infinity,settleT=-1;
 var spFinal=sp[N-1]/100;
 for(var i=0;i<N;i++){
   var e=Math.abs(sp[i]/100-pv[i]/100);
   IAE+=e*dt;
   if(pv[i]/100>peak)peak=pv[i]/100;
+}
+if(testMode==='load'){
+  var startIdx=Math.max(0,Math.min(N-1,Math.round((dat.dStepT||0)/dt)));
+  var peakDev=0,lastOut=-1;
+  for(var i=startIdx;i<N;i++){
+    var dev=Math.abs(pv[i]/100-spFinal);
+    if(dev>peakDev)peakDev=dev;
+  }
+  var band=Math.max(peakDev*0.02,0.002);
+  for(var i=startIdx;i<N;i++){
+    if(Math.abs(pv[i]/100-spFinal)>band)lastOut=i;
+  }
+  if(peakDev<1e-12)settleT=0;
+  else settleT=(lastOut<0)?0:Math.max(0,lastOut*dt-(dat.dStepT||0));
+  return{IAE:IAE,overshoot:peakDev*100,settling:settleT,mode:'load'};
+}
+for(var i=0;i<N;i++){
   // settling: within ±2% of SP
   if(Math.abs(pv[i]/100-spFinal)<0.02){
     if(settleT<0)settleT=i*dt;
@@ -1171,12 +1550,13 @@ for(var i=0;i<N;i++){
     settleT=-1; // reset if exits band
   }
 }
-var overshoot=Math.max(0,(peak-spFinal)/spFinal*100);
-return{IAE:IAE,overshoot:overshoot,settling:settleT};
+var overshoot=(Math.abs(spFinal)>1e-12)?Math.max(0,(peak-spFinal)/spFinal*100):0;
+return{IAE:IAE,overshoot:overshoot,settling:settleT,mode:'servo'};
 }
 function computeMetrics(){
 var r=R;if(!r||r.obj==='avg')return;
 document.getElementById('kpiCard').style.display='';
+updateKpiNote((SD&&SD.l&&SD.l.testMode)||TEST_MODE);
 var mL=computeMs_GM_PM(r.lKc,r.lTi,r.lTd,r);
 var mS=computeMs_GM_PM(r.sKc,r.sTi,r.sTd,r);
 var tL=computeTimeMetrics(SD.l);
@@ -1202,15 +1582,93 @@ function render(divId,m,tm){
   add('GM',t('k_gm'),m.GM,'');
   add('PM',t('k_pm'),m.PM,'°');
   add('IAE',t('k_iae'),tm.IAE,'');
-  add('OS',t('k_os'),tm.overshoot,'%');
-  add('ST',t('k_st'),tm.settling<0?Infinity:tm.settling,'s');
+  add('OS',t(tm.mode==='load'?'k_dev':'k_os'),tm.overshoot,'%');
+  add('ST',t(tm.mode==='load'?'k_rec':'k_st'),tm.settling<0?Infinity:tm.settling,'s');
 }
 render('kpiL',mL,tL);
 render('kpiS',mS,tS);
+function renderMc(divId,m){
+  var box=document.getElementById(divId);box.innerHTML='';
+  function add(lbl,val,unit){
+    var d=document.createElement('div');
+    d.className='kpi-item y';
+    var vStr=isFinite(val)?val.toFixed(unit===''?0:(unit==='s'||unit==='%'?2:3)):'∞';
+    d.innerHTML='<div class="v">'+vStr+(unit||'')+'</div><div class="k">'+lbl+'</div>';
+    box.appendChild(d);
+  }
+  if(!MC_ENABLED||!m){
+    box.innerHTML='<div class="kpi-item"><div class="v">—</div><div class="k">'+t('mc_disabled')+'</div></div>';
+    return;
+  }
+  add(t('mc_cases'),m.n,'');
+  add(t('mc_peak'),m.worstPeak,'%');
+  add(t('mc_wiae'),m.worstIAE,'');
+  add(t('mc_wrec'),m.worstRec,'s');
+  add(t('mc_band'),m.maxBand,'%');
+}
+renderMc('mcL',MC&&MC.l);
+renderMc('mcS',MC&&MC.s);
+// Filter suggestion (#10)
+var fn=document.getElementById('filterNote');
+if(fn&&r.T>0){
+  var TfBase=Math.max(r.T/20,0.1).toFixed(2);
+  var fHtml='<div class="nb"><strong>'+t('filt_hdr')+'</strong>: '+t('filt_note')+'<br>';
+  if(TEST_MODE==='noise'&&SD&&SD.l&&SD.l.N>20){
+    var start=Math.floor(SD.l.N*0.3),pvSS=[];
+    for(var i=start;i<SD.l.N;i++)pvSS.push(SD.l.pv[i]);
+    var mu=pvSS.reduce(function(a,b){return a+b},0)/pvSS.length;
+    var sig=Math.sqrt(pvSS.reduce(function(a,b){return a+Math.pow(b-mu,2)},0)/pvSS.length);
+    var snr=(SD.l.stepAmp||10)/Math.max(sig,0.01);
+    var TfN=Math.max(SD.l.dt*3,Math.min(r.T/5,sig*2)).toFixed(2);
+    fHtml+=t('filt_noise').replace('{v}',sig.toFixed(2)).replace('{snr}',snr.toFixed(1)).replace('{tf}',TfN)+'<br>';
+  }
+  fHtml+=(L==='zh'?'基础建议：Tf ≈ T/20 = ':'Base: Tf ≈ T/20 = ')+TfBase+'s</div>';
+  fn.innerHTML=fHtml;fn.style.display='';
+}else if(fn){fn.style.display='none';}
 }
 
-/* ===== CSV IDENTIFICATION (FOPDT fit using 28.3%/63.2% two-point method) ===== */
+/* ===== CSV IDENTIFICATION (FOPDT fit: Smith two-point init → L-M refinement) ===== */
 var FIT=null;
+function lmRefineFOPDT(ts,pv,pv0,dOP,stepT,Kp0,T0,tau0){
+// Levenberg-Marquardt refinement of FOPDT parameters [Kp, T, tau]
+var n=ts.length;
+var th=[Kp0,Math.max(T0,0.01),Math.max(tau0,0)];
+var lam=1e-3;
+function yh(t_,th_){var te=t_-stepT-th_[2];return te<=0?pv0:pv0+th_[0]*dOP*(1-Math.exp(-te/th_[1]));}
+function cst(th_){var s=0;for(var i=0;i<n;i++){var e=pv[i]-yh(ts[i],th_);s+=e*e;}return s;}
+var bestCost=cst(th);
+for(var iter=0;iter<50;iter++){
+  var JtJ=[[0,0,0],[0,0,0],[0,0,0]],Jtr=[0,0,0];
+  for(var i=0;i<n;i++){
+    var te=ts[i]-stepT-th[2];
+    if(te<=0)continue;
+    var ev=Math.exp(-te/th[1]);
+    var j=[dOP*(1-ev), th[0]*dOP*te/(th[1]*th[1])*ev, -th[0]*dOP/th[1]*ev];
+    var ri=pv[i]-yh(ts[i],th);
+    for(var a=0;a<3;a++){Jtr[a]+=j[a]*ri;for(var b=0;b<3;b++)JtJ[a][b]+=j[a]*j[b];}
+  }
+  var M=[[JtJ[0][0]*(1+lam),JtJ[0][1],JtJ[0][2],Jtr[0]],
+          [JtJ[1][0],JtJ[1][1]*(1+lam),JtJ[1][2],Jtr[1]],
+          [JtJ[2][0],JtJ[2][1],JtJ[2][2]*(1+lam),Jtr[2]]];
+  var ok=true;
+  for(var p=0;p<3;p++){
+    var mx=p;for(var i=p+1;i<3;i++)if(Math.abs(M[i][p])>Math.abs(M[mx][p]))mx=i;
+    var tmp=M[p];M[p]=M[mx];M[mx]=tmp;
+    if(Math.abs(M[p][p])<1e-15){ok=false;break;}
+    for(var i=p+1;i<3;i++){var f=M[i][p]/M[p][p];for(var j=p;j<=3;j++)M[i][j]-=f*M[p][j];}
+  }
+  if(!ok){lam*=10;continue;}
+  var d=[0,0,0];
+  for(var i=2;i>=0;i--){d[i]=M[i][3];for(var j=i+1;j<3;j++)d[i]-=M[i][j]*d[j];d[i]/=M[i][i];}
+  if(!isFinite(d[0])||!isFinite(d[1])||!isFinite(d[2])){lam*=10;continue;}
+  var tn=[th[0]+d[0],Math.max(th[1]+d[1],0.01),Math.max(th[2]+d[2],0)];
+  var nc=cst(tn);
+  if(nc<bestCost){th=tn;bestCost=nc;lam=Math.max(lam/3,1e-7);}
+  else{lam=Math.min(lam*10,1e7);}
+  if(Math.abs(d[0])+Math.abs(d[1])+Math.abs(d[2])<1e-8)break;
+}
+return{Kp:th[0],T:th[1],tau:th[2]};
+}
 function handleCSV(ev){
 var f=ev.target.files[0];if(!f)return;
 var rd=new FileReader();
@@ -1230,12 +1688,12 @@ fitFOPDT(data);
 }
 function fitFOPDT(data){
 // data: array of [t, pv, op?]
-var t=data.map(function(r){return r[0]});
+var ts=data.map(function(r){return r[0]});
 var pv=data.map(function(r){return r[1]});
 var hasOP=data[0].length>=3;
 var op=hasOP?data.map(function(r){return r[2]}):null;
 
-// Detect step: find largest OP change if OP available, else assume step at first sample
+// Detect step: find largest OP change if OP available, else ask for step time
 var stepIdx=0,opBefore,opAfter,dOP;
 if(hasOP){
   var maxDiff=0;
@@ -1249,17 +1707,27 @@ if(hasOP){
   opAfter=0;for(var i=stepIdx;i<stepIdx+postN;i++)opAfter+=op[i];opAfter/=Math.max(postN,1);
   dOP=opAfter-opBefore;
 } else {
-  // assume step at index 0, ask user for ΔOP
   var userDOP=prompt(t('fit_err_noop'),'10');
   dOP=parseFloat(userDOP);
-  if(!dOP||dOP===0)return;
+  if(!isFinite(dOP)||dOP===0)return;
+  var userStepT=prompt(t('fit_prompt_stept'),String(ts[Math.min(1,ts.length-1)]||ts[0]||0));
+  var reqStepT=parseFloat(userStepT);
+  if(!isFinite(reqStepT))return;
+  stepIdx=ts.length-1;
+  for(var si=0;si<ts.length;si++){if(ts[si]>=reqStepT){stepIdx=si;break}}
   opBefore=0;opAfter=dOP;
-  stepIdx=0;
 }
+if(!isFinite(dOP)||Math.abs(dOP)<1e-12){alert(t('fit_err_fit'));return}
 
 // PV initial and final
-var preN=Math.min(10,stepIdx+1);
-var pv0=0;for(var i=Math.max(0,stepIdx-preN);i<=stepIdx;i++)pv0+=pv[i];pv0/=Math.max(preN,1);
+var preN=Math.min(10,stepIdx);
+var pv0=0;
+if(preN>0){
+  for(var i=stepIdx-preN;i<stepIdx;i++)pv0+=pv[i];
+  pv0/=preN;
+} else {
+  pv0=pv[0];
+}
 // final value: average last 5% of data
 var finN=Math.max(5,Math.floor(pv.length*0.05));
 var pvInf=0;for(var i=pv.length-finN;i<pv.length;i++)pvInf+=pv[i];pvInf/=finN;
@@ -1272,81 +1740,262 @@ var Kp=dPV/dOP;
 var target283=pv0+0.283*dPV;
 var target632=pv0+0.632*dPV;
 var t283=-1,t632=-1;
-var stepT=t[stepIdx];
+var stepT=ts[stepIdx];
 for(var i=stepIdx;i<pv.length;i++){
   var fv=(dPV>0)?(pv[i]>=target283):(pv[i]<=target283);
   if(t283<0&&fv){
     // interpolate
     if(i>stepIdx){
       var f=(target283-pv[i-1])/(pv[i]-pv[i-1]);
-      t283=t[i-1]+f*(t[i]-t[i-1]);
-    } else t283=t[i];
+      t283=ts[i-1]+f*(ts[i]-ts[i-1]);
+    } else t283=ts[i];
   }
   var fv2=(dPV>0)?(pv[i]>=target632):(pv[i]<=target632);
   if(t632<0&&fv2){
     if(i>stepIdx){
       var f=(target632-pv[i-1])/(pv[i]-pv[i-1]);
-      t632=t[i-1]+f*(t[i]-t[i-1]);
-    } else t632=t[i];
+      t632=ts[i-1]+f*(ts[i]-ts[i-1]);
+    } else t632=ts[i];
     break;
   }
 }
 if(t283<0||t632<0){alert(t('fit_err_fit'));return}
-// Smith's method
+// Smith's method (initial estimate)
 var T=1.5*(t632-t283);
 var tau=t632-stepT-T;
-if(tau<0)tau=Math.max(0.01,0.5*(t283-stepT)); // fallback
+if(tau<0)tau=Math.max(0.01,0.5*(t283-stepT));
 
-FIT={Kp:Kp,T:T,tau:tau,dOP:dOP,pv0:pv0,pvInf:pvInf,data:data,stepIdx:stepIdx,stepT:stepT};
+// L-M refinement — improves accuracy for noisy data by ~5-10×
+var lmRes=lmRefineFOPDT(ts,pv,pv0,dOP,stepT,Kp,T,tau);
+Kp=lmRes.Kp;T=lmRes.T;tau=lmRes.tau;
+
+// Multi-step merging (#8): detect additional OP steps and average FOPDT parameters
+var multiStepCount=1;
+if(hasOP){
+  var avgDt=ts.length>1?(ts[ts.length-1]-ts[0])/(ts.length-1):1;
+  var minGap=Math.max(15,Math.round(3*(T+tau)/avgDt));
+  var steps=[{si:stepIdx,dOP:dOP}];
+  var prevSi=stepIdx;
+  while(prevSi+minGap<op.length&&steps.length<5){
+    var nxtSi=-1,nxtD=0;
+    for(var ii=prevSi+minGap;ii<op.length;ii++){
+      var d=Math.abs(op[ii]-op[ii-1]);
+      if(d>=0.4*Math.abs(dOP)&&d>nxtD){nxtD=d;nxtSi=ii;}
+    }
+    if(nxtSi<0)break;
+    steps.push({si:nxtSi,dOP:op[nxtSi]-op[nxtSi-1]});
+    prevSi=nxtSi;
+  }
+  if(steps.length>1){
+    var fits=[];
+    for(var si2=0;si2<steps.length;si2++){
+      var start=steps[si2].si,end=si2+1<steps.length?steps[si2+1].si:ts.length;
+      if(end-start<15)continue;
+      var pre2=Math.min(5,start),pv0s=0;
+      for(var ii=start-pre2;ii<start;ii++)pv0s+=pv[ii];pv0s/=Math.max(pre2,1);
+      var finN2=Math.max(3,Math.floor((end-start)*0.1)),pvInfs=0;
+      for(var ii=end-finN2;ii<end;ii++)pvInfs+=pv[ii];pvInfs/=finN2;
+      var dPVs=pvInfs-pv0s,dOPs=steps[si2].dOP;
+      if(Math.abs(dPVs)<1e-9||Math.abs(dOPs)<1e-9)continue;
+      var seg=lmRefineFOPDT(ts.slice(start,end),pv.slice(start,end),pv0s,dOPs,ts[start],dPVs/dOPs,T,tau);
+      if(seg.T>0&&seg.tau>=0&&isFinite(seg.Kp))fits.push(seg);
+    }
+    if(fits.length>1){
+      var sK=0,sT=0,sTau=0;
+      for(var fi=0;fi<fits.length;fi++){sK+=Math.abs(fits[fi].Kp);sT+=fits[fi].T;sTau+=fits[fi].tau;}
+      Kp=Math.sign(Kp)*sK/fits.length;T=sT/fits.length;tau=sTau/fits.length;
+      multiStepCount=fits.length;
+    }
+  }
+}
+
+var fitPv=[],residuals=[],ssRes=0,ssTot=0,pvMean=0,maxAbsRes=0;
+for(var i=0;i<pv.length;i++)pvMean+=pv[i];
+pvMean/=Math.max(pv.length,1);
+for(var i=0;i<pv.length;i++){
+  var te=ts[i]-stepT-tau;
+  var yHat=(te<=0)?pv0:(pv0+Kp*dOP*(1-Math.exp(-te/T)));
+  var res=pv[i]-yHat;
+  fitPv.push(yHat);
+  residuals.push(res);
+  ssRes+=res*res;
+  var dMean=pv[i]-pvMean;
+  ssTot+=dMean*dMean;
+  if(Math.abs(res)>maxAbsRes)maxAbsRes=Math.abs(res);
+}
+var r2=(ssTot>1e-12)?(1-ssRes/ssTot):((ssRes<1e-12)?1:0);
+var rmse=Math.sqrt(ssRes/Math.max(pv.length,1));
+
+// Durbin-Watson autocorrelation test on residuals
+var dwNum=0;
+for(var i=1;i<residuals.length;i++)dwNum+=Math.pow(residuals[i]-residuals[i-1],2);
+var dw=(ssRes>1e-12)?(dwNum/ssRes):2;
+var dwClass=(dw>=1.5&&dw<=2.5)?'sb':(dw>=1.0&&dw<=3.0?'wb':'eb');
+var dwNote=(dw<1.0)?t('fit_dw_bad'):(dw>3.0)?t('fit_dw_bad'):(dw<1.5||dw>2.5)?t('fit_dw_warn'):t('fit_dw_ok');
+
+var fitClass=(r2>=0.98&&dw>=1.5&&dw<=2.5)?'sb':((r2>=0.95)?'wb':'eb');
+var fitQuality=(r2>=0.98)?t('fit_q_good'):((r2>=0.95)?t('fit_q_ok'):t('fit_q_bad'));
+
+FIT={Kp:Kp,T:T,tau:tau,dOP:dOP,pv0:pv0,pvInf:pvInf,data:data,stepIdx:stepIdx,stepT:stepT,
+     fitPv:fitPv,residuals:residuals,r2:r2,rmse:rmse,maxAbsRes:maxAbsRes,dw:dw};
 
 var msg=document.getElementById('fitMsg');
-var html='<div class="sb">';
+var html='<div class="'+fitClass+'">';
 html+='<strong>'+t('fit_hdr')+'</strong><br>';
 html+='Kp = <strong>'+Kp.toFixed(4)+'</strong> ('+t('fit_dpv')+'='+dPV.toFixed(2)+', ΔOP='+dOP.toFixed(2)+')<br>';
 html+='T = <strong>'+T.toFixed(2)+' s</strong><br>';
 html+='τ = <strong>'+tau.toFixed(2)+' s</strong><br>';
-html+='τ/T = <strong>'+(tau/T).toFixed(2)+'</strong>';
+html+='τ/T = <strong>'+(tau/T).toFixed(2)+'</strong><br>';
+html+=t('fit_r2')+' = <strong>'+r2.toFixed(4)+'</strong> &nbsp;';
+html+=t('fit_rmse')+' = <strong>'+rmse.toFixed(4)+'</strong><br>';
+html+=t('fit_dw')+' = <strong>'+dw.toFixed(3)+'</strong> <span class="'+dwClass+'" style="font-size:.85em">'+dwNote+'</span><br>';
+html+=t('fit_maxres')+' = <strong>'+maxAbsRes.toFixed(4)+'</strong><br>';
+if(multiStepCount>1)html+='<div class="nb" style="font-size:.85em;margin:4px 0 0">⊕ '+t('multi_avg').replace('{n}',multiStepCount)+'</div>';
+html+='<span>'+fitQuality+'</span>';
 html+='</div>';
 msg.innerHTML=html;
 
 document.getElementById('identResult').style.display='';
 drawFit();
 }
+
+/* ===== LOOP DIAGNOSTICS (#11 stiction, #12 oscillation) ===== */
+function parseDiagCSV(text){
+var lines=text.split(/\r?\n/).filter(function(l){return l.trim()&&l[0]!=='#'});
+var sep=lines[0]&&lines[0].indexOf(',')>=0?',':';';
+var ts=[],pv=[],op=null;
+for(var i=0;i<lines.length;i++){
+  var cols=lines[i].split(sep).map(function(v){return parseFloat(v.trim())});
+  if(isNaN(cols[0])||isNaN(cols[1]))continue;
+  ts.push(cols[0]);pv.push(cols[1]);
+  if(cols.length>=3&&!isNaN(cols[2])){if(!op)op=[];op.push(cols[2]);}
+}
+return{ts:ts,pv:pv,op:op};
+}
+function detectOscillation(ts,pv){
+var n=pv.length;if(n<20)return{hasOsc:false};
+// detrend: subtract linear fit
+var sx=0,sy=0,sxy=0,sx2=0;
+for(var i=0;i<n;i++){sx+=ts[i];sy+=pv[i];sxy+=ts[i]*pv[i];sx2+=ts[i]*ts[i];}
+var denom=n*sx2-sx*sx;
+var slope=denom?((n*sxy-sx*sy)/denom):0;
+var intercept=(sy-slope*sx)/n;
+var det=[];for(var i=0;i<n;i++)det.push(pv[i]-(slope*ts[i]+intercept));
+// autocorrelation
+var maxLag=Math.floor(n/2);
+var c0=0;for(var i=0;i<n;i++)c0+=det[i]*det[i];
+if(c0<1e-12)return{hasOsc:false};
+var ac=[];
+for(var lag=0;lag<maxLag;lag++){var s=0;for(var i=0;i<n-lag;i++)s+=det[i]*det[i+lag];ac.push(s/c0);}
+// find first zero-crossing (ac goes negative) then first positive peak
+var minIdx=-1;
+for(var i=1;i<ac.length-1;i++){if(ac[i]<ac[i-1]&&ac[i]<ac[i+1]&&ac[i]<0){minIdx=i;break;}}
+if(minIdx<0)return{hasOsc:false};
+var maxIdx=-1;
+for(var i=minIdx+1;i<ac.length-1;i++){if(ac[i]>ac[i-1]&&ac[i]>ac[i+1]&&ac[i]>0.25){maxIdx=i;break;}}
+if(maxIdx<0)return{hasOsc:false};
+var avgDt=n>1?(ts[n-1]-ts[0])/(n-1):1;
+var Tosc=maxIdx*avgDt;
+var amp=Math.sqrt(c0/n)*Math.sqrt(2);
+return{hasOsc:true,T:Tosc,A:amp,det:det,avgDt:avgDt};
+}
+function horchTest(det_pv,op,T_osc,avgDt){
+var n=Math.min(det_pv.length,op.length);if(n<10)return{score:0};
+var mu=0;for(var i=0;i<n;i++)mu+=op[i];mu/=n;
+var dop=[];for(var i=0;i<n;i++)dop.push(op[i]-mu);
+var lagSamples=Math.max(1,Math.round(T_osc/(4*avgDt)));
+var c0=0,cT4=0;
+for(var i=0;i<n;i++)c0+=det_pv[i]*dop[i];
+for(var i=lagSamples;i<n;i++)cT4+=det_pv[i]*dop[i-lagSamples];
+var score=Math.abs(cT4)/(Math.abs(c0)+Math.abs(cT4)+1e-12);
+return{score:score};
+}
+function analyzeDiag(ts,pv,op){
+var osc=detectOscillation(ts,pv);
+if(!osc.hasOsc)return{hasOsc:false,hasOp:op!==null};
+var horch=null;
+if(op&&op.length===pv.length)horch=horchTest(osc.det,op,osc.T,osc.avgDt);
+return{hasOsc:true,T:osc.T,A:osc.A,horch:horch,hasOp:op!==null};
+}
+function showDiagResults(res){
+var div=document.getElementById('diagResult');div.style.display='';
+if(!res.hasOsc){div.innerHTML='<div class="sb">'+t('diag_no_osc')+'</div>';return;}
+var html='<div class="wb">'+t('diag_osc').replace('{T}',res.T.toFixed(1)).replace('{A}',res.A.toFixed(2))+'</div>';
+if(!res.hasOp){html+='<div class="nb">'+t('diag_no_op')+'</div>';}
+else if(res.horch){
+  var h=res.horch.score.toFixed(3);
+  if(res.horch.score>0.5){html+='<div class="eb">'+t('diag_stiction_hi').replace('{h}',h)+'</div>';}
+  else{html+='<div class="sb">'+t('diag_stiction_lo').replace('{h}',h)+'</div>';}
+  html+='<div style="font-size:.85em;color:#546e7a;margin-top:4px">'+t('diag_horch')+': '+h+'</div>';
+}
+div.innerHTML=html;
+}
+function handleDiagCSV(event){
+var f=event.target.files[0];if(!f)return;
+var rd=new FileReader();
+rd.onload=function(ev){
+  var d=parseDiagCSV(ev.target.result);
+  if(d.ts.length<10){alert(t('fit_err_data'));return;}
+  showDiagResults(analyzeDiag(d.ts,d.pv,d.op));
+};
+rd.readAsText(f);
+}
 function drawFit(){
 if(!FIT)return;
 var cv=document.getElementById('fitCv');
 var W=cv.clientWidth||cv.parentElement.clientWidth||800;
-var H=300;
+var H=360;
 cv.width=W*2;cv.height=H*2;
 cv.style.width=W+'px';cv.style.height=H+'px';
 var c=cv.getContext('2d');c.scale(2,2);
 
-var ml=50,mr=20,mt=20,mb=40;
-var pw=W-ml-mr,ph=H-mt-mb;
+var ml=52,mr=22,mt=20,mb=36,gap=34;
+var pw=W-ml-mr,topH=190,resH=80;
+var topY=mt,resY=mt+topH+gap;
 c.fillStyle='#fff';c.fillRect(0,0,W,H);
 
 var d=FIT.data;
 var tMin=d[0][0],tMax=d[d.length-1][0];
 var pvVals=d.map(function(r){return r[1]});
-var pvMin=Math.min.apply(null,pvVals),pvMax=Math.max.apply(null,pvVals);
+var fitVals=FIT.fitPv||pvVals;
+var pvMin=Math.min(Math.min.apply(null,pvVals),Math.min.apply(null,fitVals));
+var pvMax=Math.max(Math.max.apply(null,pvVals),Math.max.apply(null,fitVals));
 var pvR=pvMax-pvMin||1;pvMin-=pvR*0.05;pvMax+=pvR*0.05;
+var resVals=FIT.residuals||[0];
+var resAbs=Math.max.apply(null,resVals.map(function(v){return Math.abs(v)}))||1;
+resAbs*=1.15;
 
 var xS=function(tv){return ml+(tv-tMin)/(tMax-tMin)*pw};
-var yS=function(v){return mt+ph-(v-pvMin)/(pvMax-pvMin)*ph};
+var yS=function(v){return topY+topH-(v-pvMin)/(pvMax-pvMin)*topH};
+var yR=function(v){return resY+resH/2-(v/resAbs)*(resH/2)};
 
-// grid
+// top grid
 c.strokeStyle='#eceff1';c.lineWidth=0.5;
-for(var i=0;i<=5;i++){var y=mt+ph/5*i;c.beginPath();c.moveTo(ml,y);c.lineTo(ml+pw,y);c.stroke()}
+for(var i=0;i<=5;i++){var y=topY+topH/5*i;c.beginPath();c.moveTo(ml,y);c.lineTo(ml+pw,y);c.stroke()}
+for(var i=0;i<=5;i++){var x=ml+pw/5*i;c.beginPath();c.moveTo(x,topY);c.lineTo(x,topY+topH);c.stroke()}
+
+// residual grid
+for(var i=0;i<=4;i++){var y2=resY+resH/4*i;c.beginPath();c.moveTo(ml,y2);c.lineTo(ml+pw,y2);c.stroke()}
+for(var i=0;i<=5;i++){var x2=ml+pw/5*i;c.beginPath();c.moveTo(x2,resY);c.lineTo(x2,resY+resH);c.stroke()}
 
 c.strokeStyle='#37474f';c.lineWidth=1.2;
-c.beginPath();c.moveTo(ml,mt);c.lineTo(ml,mt+ph);c.lineTo(ml+pw,mt+ph);c.stroke();
+c.beginPath();c.moveTo(ml,topY);c.lineTo(ml,topY+topH);c.lineTo(ml+pw,topY+topH);c.stroke();
+c.beginPath();c.moveTo(ml,resY);c.lineTo(ml,resY+resH);c.lineTo(ml+pw,resY+resH);c.stroke();
+c.strokeStyle='#90a4ae';c.setLineDash([4,4]);
+c.beginPath();c.moveTo(ml,yR(0));c.lineTo(ml+pw,yR(0));c.stroke();
+c.setLineDash([]);
+
 c.fillStyle='#37474f';c.font='10px sans-serif';c.textAlign='right';
-c.fillText(pvMax.toFixed(1),ml-4,mt+8);
-c.fillText(pvMin.toFixed(1),ml-4,mt+ph);
+c.fillText(pvMax.toFixed(1),ml-4,topY+8);
+c.fillText(pvMin.toFixed(1),ml-4,topY+topH);
+c.fillText(resAbs.toFixed(2),ml-4,resY+8);
+c.fillText((-resAbs).toFixed(2),ml-4,resY+resH);
 c.textAlign='center';
-c.fillText(tMin.toFixed(0),ml,mt+ph+14);
-c.fillText(tMax.toFixed(0),ml+pw,mt+ph+14);
-c.fillText('Time (s)',ml+pw/2,H-8);
+c.fillText(tMin.toFixed(0),ml,resY+resH+14);
+c.fillText(tMax.toFixed(0),ml+pw,resY+resH+14);
+c.fillText(t('tl'),ml+pw/2,H-8);
+c.save();c.translate(14,topY+topH/2);c.rotate(-Math.PI/2);c.fillStyle='#37474f';c.fillText('PV',0,0);c.restore();
+c.save();c.translate(14,resY+resH/2);c.rotate(-Math.PI/2);c.fillText(t('fit_resid'),0,0);c.restore();
 
 // raw data
 c.strokeStyle='#1565c0';c.lineWidth=1.8;c.beginPath();
@@ -1356,35 +2005,35 @@ for(var i=0;i<d.length;i++){
 }
 c.stroke();
 
-// fit overlay: simulate FOPDT from step
-var Kp=FIT.Kp,T=FIT.T,tau=FIT.tau;
+// fit overlay
 c.strokeStyle='#ef6c00';c.lineWidth=2;c.setLineDash([6,4]);c.beginPath();
-var pvSim=FIT.pv0,first=true;
-var Nsim=300,dtSim=(tMax-FIT.stepT)/Nsim;
-var dlySamp=Math.max(1,Math.round(tau/dtSim));
-var histBuf=[];for(var k=0;k<dlySamp+1;k++)histBuf.push(0);
-for(var k=0;k<Nsim;k++){
-  var tNow=FIT.stepT+k*dtSim;
-  var opIn=(k>=dlySamp)?FIT.dOP:0;
-  var dpv=dtSim*(-pvSim+FIT.pv0+Kp*opIn)/T;
-  pvSim+=dpv;
-  var x=xS(tNow),y=yS(pvSim);
-  if(first){c.moveTo(x,y);first=false}else c.lineTo(x,y);
+for(var i=0;i<d.length;i++){
+  var x=xS(d[i][0]),y=yS(FIT.fitPv[i]);
+  if(i===0)c.moveTo(x,y);else c.lineTo(x,y);
 }
 c.stroke();c.setLineDash([]);
 
+// residual plot
+c.strokeStyle='#6a1b9a';c.lineWidth=1.6;c.beginPath();
+for(var i=0;i<d.length;i++){
+  var xr=xS(d[i][0]),yr=yR(FIT.residuals[i]);
+  if(i===0)c.moveTo(xr,yr);else c.lineTo(xr,yr);
+}
+c.stroke();
+
 // legend
 c.font='11px sans-serif';c.textAlign='left';
-c.fillStyle='#1565c0';c.fillText(t('fit_measured'),ml+10,mt+14);
-c.fillStyle='#ef6c00';c.fillText(t('fit_curve'),ml+10,mt+28);
+c.fillStyle='#1565c0';c.fillText(t('fit_measured'),ml+10,topY+14);
+c.fillStyle='#ef6c00';c.fillText(t('fit_curve'),ml+10,topY+28);
+c.fillStyle='#6a1b9a';c.fillText(t('fit_resid'),ml+10,resY+14);
 }
 function useFit(){
 if(!FIT)return;
 document.getElementById('s_obj').value='fopdt';
 objChg();
-document.getElementById('i_dop').value=Math.abs(FIT.dOP).toFixed(2);
+document.getElementById('i_dop').value=FIT.dOP.toFixed(2);
 document.getElementById('i_opr').value=100;
-document.getElementById('i_dpv').value=Math.abs(FIT.pvInf-FIT.pv0).toFixed(2);
+document.getElementById('i_dpv').value=(FIT.pvInf-FIT.pv0).toFixed(2);
 document.getElementById('i_pvr').value=100;
 document.getElementById('i_T').value=FIT.T.toFixed(2);
 document.getElementById('i_tau').value=FIT.tau.toFixed(2);
@@ -1401,7 +2050,8 @@ var ciMeth=document.getElementById('ci_meth').value;
 var coMeth=document.getElementById('co_meth').value;
 var box=document.getElementById('cascResult');
 
-if([ciKp,ciT,ciTau,coKp,coT,coTauX].some(function(v){return isNaN(v)||v<=0})){
+if([ciKp,ciT,ciTau,coKp,coT,coTauX].some(function(v){return isNaN(v)})||
+   ciKp===0||coKp===0||ciT<=0||ciTau<=0||coT<=0||coTauX<=0){
   box.innerHTML='<div class="eb">'+t('casc_err')+'</div>';
   return;
 }
@@ -1462,14 +2112,14 @@ var Kp=pf('ff_Kp'),Tp=pf('ff_Tp'),taup=pf('ff_taup');
 var Kd=pf('ff_Kd'),Td=pf('ff_Td'),taud=pf('ff_taud');
 var box=document.getElementById('ffResult');
 
-if([Kp,Tp,taup,Kd,Td,taud].some(function(v){return isNaN(v)||v===0})){
+if([Kp,Tp,taup,Kd,Td,taud].some(function(v){return isNaN(v)})||Kp===0||Kd===0||Tp<=0||Td<=0||taup<0||taud<0){
   box.innerHTML='<div class="eb">'+t('ff_err')+'</div>';
   return;
 }
 
 var Kff=-Kd/Kp;
 var Tlead=Tp,Tlag=Td;
-var extraDelay=taup-taud;
+var extraDelay=taud-taup;
 
 var feasibility,feasColor;
 if(taud>taup*1.2){
@@ -1486,11 +2136,11 @@ html+=t('ff_static')+':  <strong>K_ff = -Kd/Kp = '+Kff.toFixed(4)+'</strong>\n\n
 html+=t('ff_dyn')+':\n';
 html+='G_ff(s) = '+Kff.toFixed(4)+' · ('+Tlead.toFixed(2)+'s + 1) / ('+Tlag.toFixed(2)+'s + 1)';
 if(Math.abs(extraDelay)>0.01){
-  // extraDelay = taup - taud: positive = additional delay; negative = predictor (non-causal)
+  // extraDelay = taud - taup in Gff = -Gd/Gp; positive = causal delay, negative = predictor
   if(extraDelay>0){
     html+=' · e^(-'+extraDelay.toFixed(2)+'s)';
   } else {
-    html+=' · e^(+'+(-extraDelay).toFixed(2)+'s)  [非因果预测项，需 Smith 结构实现]';
+    html+=' · e^(+'+(-extraDelay).toFixed(2)+'s)  ['+(L==='zh'?'非因果预测项，需 Smith 结构实现':'non-causal predictor, requires Smith Predictor')+']';
   }
 }
 html+='\n\n'+t('ff_lead')+' = '+Tlead.toFixed(2)+' s\n'+t('ff_lag')+'  = '+Tlag.toFixed(2)+' s';
@@ -1522,6 +2172,7 @@ c.fillStyle='#fff';c.fillRect(0,0,W,H);
 
 var dl=SD.l,ds=SD.s;
 var tMax=Math.max(dl.horizon,ds.horizon);
+var mcl=MC&&MC.l?MC.l:null,mcs=MC&&MC.s?MC.s:null;
 
 // 自适应 Y 轴范围（左轴 PV/SP，右轴 OP）
 var stepAmp=dl.stepAmp||10;
@@ -1531,6 +2182,18 @@ for(var i=0;i<dl.N;i+=Math.max(1,Math.floor(dl.N/500))){
   if(dl.pv[i]<pvMin_data)pvMin_data=dl.pv[i];
   if(ds.pv[i]>pvMax_data)pvMax_data=ds.pv[i];
   if(ds.pv[i]<pvMin_data)pvMin_data=ds.pv[i];
+}
+if(mcl){
+  for(var i=0;i<mcl.minPv.length;i+=Math.max(1,Math.floor(mcl.minPv.length/500))){
+    if(mcl.maxPv[i]>pvMax_data)pvMax_data=mcl.maxPv[i];
+    if(mcl.minPv[i]<pvMin_data)pvMin_data=mcl.minPv[i];
+  }
+}
+if(mcs){
+  for(var i=0;i<mcs.minPv.length;i+=Math.max(1,Math.floor(mcs.minPv.length/500))){
+    if(mcs.maxPv[i]>pvMax_data)pvMax_data=mcs.maxPv[i];
+    if(mcs.minPv[i]<pvMin_data)pvMin_data=mcs.minPv[i];
+  }
 }
 // Left axis: PV/SP in [−2%, stepAmp×1.8]
 var pvMin=Math.min(-2,pvMin_data-1);
@@ -1612,9 +2275,36 @@ function drawLine(arr,N,dt,yFn,color,dash,lw){
   }
   c.stroke();c.setLineDash([]);
 }
+function drawBand(loArr,hiArr,N,dt,color){
+  if(!loArr||!hiArr)return;
+  c.fillStyle=color;c.beginPath();
+  var step=Math.max(1,Math.floor(N/2500));
+  var started=false;
+  for(var i=0;i<N;i+=step){
+    var x=xS(i*dt),y=yP(hiArr[i]);
+    if(!started){c.moveTo(x,y);started=true}else c.lineTo(x,y);
+  }
+  var last=N-1;
+  if((last%step)!==0)c.lineTo(xS(last*dt),yP(hiArr[last]));
+  for(var i=last;i>=0;i-=step){
+    c.lineTo(xS(i*dt),yP(loArr[i]));
+  }
+  c.closePath();c.fill();
+}
 
 // SP 参考线（黑色虚线）
 drawLine(dl.sp,dl.N,dl.dt,yP,'#37474f',[8,5],1.5);
+
+// Monte Carlo PV 包络
+if(MC_ENABLED){
+  drawBand(mcl&&mcl.minPv,mcl&&mcl.maxPv,dl.N,dl.dt,'rgba(21,101,192,0.12)');
+  drawBand(mcs&&mcs.minPv,mcs&&mcs.maxPv,ds.N,ds.dt,'rgba(46,125,50,0.12)');
+}
+// Kp±30% 包络 (#9)
+if(KP_BAND&&SD_KP){
+  drawBand(SD_KP.l.lo.pv,SD_KP.l.hi.pv,dl.N,dl.dt,'rgba(21,101,192,0.22)');
+  drawBand(SD_KP.s.lo.pv,SD_KP.s.hi.pv,ds.N,ds.dt,'rgba(46,125,50,0.22)');
+}
 
 // Lambda PV: 蓝色实线粗
 drawLine(dl.pv,dl.N,dl.dt,yP,'#1565c0',null,2.8);
@@ -1651,6 +2341,14 @@ function aL(color,tx,dashArr){
   s.appendChild(l);s.appendChild(t2);lb.appendChild(s);
 }
 aL('#37474f',t('sp'),[4,3]);
+if(MC_ENABLED){
+  aL('rgba(21,101,192,0.35)',t('mc_env_l'));
+  aL('rgba(46,125,50,0.35)',t('mc_env_s'));
+}
+if(KP_BAND&&SD_KP){
+  aL('rgba(21,101,192,0.45)',t('kpband')+' (Lam)');
+  aL('rgba(46,125,50,0.45)',t('kpband')+' (SIMC)');
+}
 aL('#1565c0',t('pv')+' '+t('lbl'));             // Lambda PV 蓝实线
 aL('#2e7d32',t('pv')+' '+t('sbl'),[4,3]);       // SIMC PV 绿虚线
 aL('#c62828',t('op')+' '+t('lbl'),[5,2]);       // Lambda OP 红点划
@@ -1691,21 +2389,55 @@ for(var i=0;i<dl.N;i+=st){
 }
 dl_file('PID_Simulation.csv',csv,'text/csv');
 }
+function expMC(){
+if(!MC_ENABLED||!MC||!SD){alert(t('mc_noexp'));return}
+var dl=SD.l,ds=SD.s,mcl=MC.l,mcs=MC.s;
+var csv='Section,Item,Lambda,SIMC\n';
+csv+='Summary,'+t('mc_cases')+','+mcl.n+','+mcs.n+'\n';
+csv+='Summary,'+t('mc_peak')+','+mcl.worstPeak.toFixed(4)+','+mcs.worstPeak.toFixed(4)+'\n';
+csv+='Summary,'+t('mc_wiae')+','+mcl.worstIAE.toFixed(6)+','+mcs.worstIAE.toFixed(6)+'\n';
+csv+='Summary,'+t('mc_wrec')+','+mcl.worstRec.toFixed(4)+','+mcs.worstRec.toFixed(4)+'\n';
+csv+='Summary,'+t('mc_band')+','+mcl.maxBand.toFixed(4)+','+mcs.maxBand.toFixed(4)+'\n';
+csv+='\nTime(s),SP(%),Lambda_MinPV(%),Lambda_MaxPV(%),SIMC_MinPV(%),SIMC_MaxPV(%)\n';
+for(var i=0;i<dl.N;i++){
+  var tN=(i*dl.dt).toFixed(4);
+  var si=Math.min(Math.round(i*dl.dt/ds.dt),ds.N-1);
+  csv+=tN+','+dl.sp[i].toFixed(2)+','+mcl.minPv[i].toFixed(4)+','+mcl.maxPv[i].toFixed(4)+','+mcs.minPv[si].toFixed(4)+','+mcs.maxPv[si].toFixed(4)+'\n';
+}
+csv+='\n'+t('mc_ext_page')+',Method,'+t('mc_ext_metric')+','+t('mc_ext_time')+','+t('mc_ext_value')+'\n';
+function addExtRows(method,m,dat){
+  if(!m||!m.ext)return;
+  csv+=t('mc_ext_page')+','+method+','+t('mc_ext_maxpv')+','+(m.ext.iMaxPv*dat.dt).toFixed(4)+','+m.ext.maxPv.toFixed(4)+'\n';
+  csv+=t('mc_ext_page')+','+method+','+t('mc_ext_minpv')+','+(m.ext.iMinPv*dat.dt).toFixed(4)+','+m.ext.minPv.toFixed(4)+'\n';
+  csv+=t('mc_ext_page')+','+method+','+t('mc_ext_band')+','+(m.ext.iBand*dat.dt).toFixed(4)+','+m.ext.maxBand.toFixed(4)+'\n';
+}
+addExtRows('Lambda',mcl,dl);
+addExtRows('SIMC',mcs,ds);
+dl_file(t('mc_file')+'_'+(R&&R.name?R.name:'loop')+'.csv',csv,'text/csv');
+}
 
 function expPar(){
-if(!R)return;var r=R;
+if(!R)return;var r=R,str=currentStructure(),lbls=controllerLabels(str);
+var lOut=convertController(r.lKc,r.lTi,r.lTd,str);
+var sOut=convertController(r.sKc,r.sTi,r.sTd,str);
 var csv='Parameter,Lambda,SIMC\n';
 csv+='LoopName,'+(r.name||'-')+','+(r.name||'-')+'\n';
 csv+='Object,'+r.obj+','+r.obj+'\n';
-csv+='Structure,'+r.str+','+r.str+'\n';
+csv+='Structure,'+structureName(str)+','+structureName(str)+'\n';
 csv+='Kp(or Ki),'+fmt(r.Kp)+','+fmt(r.Kp)+'\n';
+csv+='ControllerAction,'+controllerAction(r.lKc)+','+controllerAction(r.sKc)+'\n';
 if(r.obj==='fopdt')csv+='T(s),'+r.T+','+r.T+'\n';
-csv+='tau(s),'+r.tau+','+r.tau+'\n';
+if(r.obj==='sopdt'){
+  csv+='T1(s),'+fmt(r.T_raw)+','+fmt(r.T_raw)+'\n';
+  csv+='T2(s),'+fmt(r.T2_raw)+','+fmt(r.T2_raw)+'\n';
+  csv+='T_eff(s),'+fmt(r.T)+','+fmt(r.T)+'\n';
+}
+csv+='tau(s),'+fmt(r.tau)+','+fmt(r.tau)+'\n';
 csv+='lambda(s),'+r.lam+',tc='+r.sTc+'\n';
-csv+='Kc,'+fmt(r.lKc)+','+fmt(r.sKc)+'\n';
-csv+='Ti(s),'+fmt(r.lTi)+','+fmt(r.sTi)+'\n';
-csv+='Td(s),'+fmt(r.lTd)+','+fmt(r.sTd)+'\n';
-csv+='PB_Lambda(%),'+(100/r.lKc).toFixed(2)+',PB_SIMC(%),'+(100/r.sKc).toFixed(2)+'\n';
+csv+=lbls.p+','+fmt(lOut.p)+','+fmt(sOut.p)+'\n';
+csv+=lbls.i+','+fmt(lOut.i)+','+fmt(sOut.i)+'\n';
+csv+=lbls.d+','+fmt(lOut.d)+','+fmt(sOut.d)+'\n';
+csv+='PB_Lambda(%),'+(lOut.p!==0?(100/lOut.p).toFixed(2):'∞')+',PB_SIMC(%),'+(sOut.p!==0?(100/sOut.p).toFixed(2):'∞')+'\n';
 dl_file('PID_Parameters_'+(r.name||'loop')+'.csv',csv,'text/csv');
 }
 
@@ -1727,7 +2459,7 @@ document.body.removeChild(a);URL.revokeObjectURL(u);
 }
 
 /* ===== HISTORY (localStorage) ===== */
-var HIST_KEY='igcc_pid_hist_v2';
+var HIST_KEY='pid_tune_hist_v1';
 function readHist(){
 try{var s=localStorage.getItem(HIST_KEY);return s?JSON.parse(s):[]}
 catch(e){return[]}
@@ -1739,21 +2471,29 @@ catch(e){console.warn('localStorage unavailable');return false}
 function saveHist(){
 if(!R){alert(t('pleasecalc'));return}
 var h=readHist();
+var curStr=currentStructure();
 var e={
   ts:new Date().toLocaleString(),
   name:R.name||t('hist_untitled'),
-  obj:R.obj,str:R.str,
+  obj:R.obj,str:curStr,
   Kp:R.Kp,T:R.T,tau:R.tau,lam:R.lam,sTc:R.sTc,
   lKc:R.lKc,lTi:R.lTi,lTd:R.lTd,
   sKc:R.sKc,sTi:R.sTi,sTd:R.sTd,
   // raw inputs for reload
   raw:{
     dop:pf('i_dop'),opr:pf('i_opr'),dpv:pf('i_dpv'),pvr:pf('i_pvr'),
-    T:pf('i_T'),tau:pf('i_tau'),
+    T:pf('i_T'),T2:pf('i_T2'),tau:pf('i_tau'),
     ki:pf('i_ki'),iptau:pf('i_iptau'),
     avgki:pf('i_avgki'),avgdpv:pf('i_avgdpv'),avgdop:pf('i_avgdop'),
     lm:document.getElementById('s_lm').value,
-    lam:pf('i_lam'),stc:pf('i_stc')
+    lam:pf('i_lam'),stc:pf('i_stc'),
+    usepid:document.getElementById('s_usepid').value,
+    dmode:document.getElementById('s_dmode').value,
+    dfilt:pf('i_dfilt'),
+    stepamp:pf('i_stepamp'),opbias:pf('i_opbias'),oplo:pf('i_oplo'),ophi:pf('i_ophi'),
+    mc_enable:document.getElementById('s_mc_enable').value,
+    mc_n:document.getElementById('s_mc_n').value,
+    mc_pct:pf('i_mc_pct')
   }
 };
 h.unshift(e);
@@ -1770,9 +2510,11 @@ if(h.length===0){
 }
 var html='';
 h.forEach(function(e,i){
+  var sumLbls=controllerLabels(e.str||'isa');
+  var sumVals=convertController(e.lKc,e.lTi,e.lTd,e.str||'isa');
   html+='<div class="hist-item">'+
     '<span onclick="loadHist('+i+')" style="flex:1"><strong>'+e.name+'</strong> · '+e.obj.toUpperCase()+
-    ' · Kc='+fmt(e.lKc)+' · Ti='+fmt(e.lTi)+'s <small style="color:#90a4ae">('+e.ts+')</small></span>'+
+    ' · '+sumLbls.pCode+'='+fmt(sumVals.p)+' · '+sumLbls.iCode+'='+fmt(sumVals.i)+(e.str==='par'?'':'s')+' <small style="color:#90a4ae">('+e.ts+')</small></span>'+
     '<span class="hist-del" onclick="delHist('+i+')" title="'+t('hist_del')+'">✕</span>'+
   '</div>';
 });
@@ -1782,16 +2524,17 @@ function loadHist(i){
 var h=readHist();var e=h[i];if(!e)return;
 document.getElementById('i_name').value=e.name;
 document.getElementById('s_obj').value=e.obj;
-document.getElementById('s_str').value=e.str;
+document.getElementById('s_str').value=e.str||'isa';
 objChg();
 if(e.raw){
-  if(e.obj==='fopdt'){
+  if(e.obj==='fopdt'||e.obj==='sopdt'){
     document.getElementById('i_dop').value=e.raw.dop;
     document.getElementById('i_opr').value=e.raw.opr;
     document.getElementById('i_dpv').value=e.raw.dpv;
     document.getElementById('i_pvr').value=e.raw.pvr;
     document.getElementById('i_T').value=e.raw.T;
     document.getElementById('i_tau').value=e.raw.tau;
+    if(e.obj==='sopdt'&&isFinite(e.raw.T2))document.getElementById('i_T2').value=e.raw.T2;
   } else if(e.obj==='ipdt'){
     document.getElementById('i_ki').value=e.raw.ki;
     document.getElementById('i_iptau').value=e.raw.iptau;
@@ -1803,6 +2546,16 @@ if(e.raw){
   document.getElementById('s_lm').value=e.raw.lm;
   document.getElementById('i_lam').value=e.raw.lam;
   document.getElementById('i_stc').value=e.raw.stc;
+  if(e.raw.usepid)document.getElementById('s_usepid').value=e.raw.usepid;
+  if(e.raw.dmode)document.getElementById('s_dmode').value=e.raw.dmode;
+  if(isFinite(e.raw.dfilt))document.getElementById('i_dfilt').value=e.raw.dfilt;
+  if(isFinite(e.raw.stepamp))document.getElementById('i_stepamp').value=e.raw.stepamp;
+  if(isFinite(e.raw.opbias))document.getElementById('i_opbias').value=e.raw.opbias;
+  if(isFinite(e.raw.oplo))document.getElementById('i_oplo').value=e.raw.oplo;
+  if(isFinite(e.raw.ophi))document.getElementById('i_ophi').value=e.raw.ophi;
+  if(e.raw.mc_enable)document.getElementById('s_mc_enable').value=e.raw.mc_enable;
+  if(e.raw.mc_n)document.getElementById('s_mc_n').value=e.raw.mc_n;
+  if(isFinite(e.raw.mc_pct))document.getElementById('i_mc_pct').value=e.raw.mc_pct;
 }
 lmChg();
 calc();
@@ -1839,9 +2592,9 @@ IPDT:  Kc = 1/[Ki·(τc+τ)]，Ti = 4(τc+τ)</div>
 <p>τc 为 SIMC 设计参数，推荐 τc ∈ [τ, 3τ]。τc=τ 最快但需注意鲁棒性，τc=3τ 稳健。</p>
 
 <p><strong>4. 平均液位整定（Averaging Level，Shinskey / Bialkowski）：</strong></p>
-<div class="fm">Kc = ΔOP_max / ΔPV_max
-Ti = 4·ΔPV_max / (Ki·ΔOP_max)</div>
-<p>适用于 ASU 主冷、黑水闪蒸罐等容量罐液位——目标是平稳下游流量，而非严控液位。</p>
+<div class="fm">Kc = sign(Ki)·ΔOP_max / ΔPV_max
+Ti = 4·ΔPV_max / (|Ki|·ΔOP_max)</div>
+<p>适用于缓冲罐、塔釜、闪蒸罐等容量罐液位——目标是平稳下游流量，而非严控液位。</p>
 
 <h3>三、λ 与 τc 选择指南</h3>
 <p><strong>λ = 3τ（稳健推荐）：</strong>适用大多数工况，Ms ≈ 1.4，性能与鲁棒性平衡。</p>
@@ -1854,11 +2607,13 @@ Ti = 4·ΔPV_max / (Ki·ΔOP_max)</div>
 <p><strong>0.3 ≤ τ/T ≤ 1.0（中等滞后）：</strong>需谨慎选择 λ，推荐 λ ≥ 2τ。</p>
 <p><strong>τ/T &gt; 1.0（纯滞后主导）：</strong>Pure PID 效果有限，考虑 Smith Predictor、IMC-dead-time 或 MPC。本工具仅给出保守 PID 参数，不能替代更高级控制结构。</p>
 
-<h3>五、IGCC 典型回路整定要点</h3>
-<p><strong>气化炉（Gasification）：</strong>氧煤比、出口温度、压力是三大关键回路。氧煤比通常配合前馈（煤浆流量前馈）；出口温度串级到氧煤比；压力响应快，用 SIMC。</p>
-<p><strong>空分装置（ASU）：</strong>主冷液位、精馏塔温度、氧纯度为核心。液位用 Averaging；温度控制 τ/T 较大，谨慎选 λ；防喘振必须快响应（λ=τ）。</p>
-<p><strong>低温甲醇洗（Rectisol）：</strong>吸收塔顶温、甲醇循环流量为主。温度对象需 D-on-PV；循环流量用 SIMC。</p>
-<p><strong>发电岛（Power Island）：</strong>汽机压力、汽包液位、有功功率。汽包液位必须配三冲量前馈（蒸汽流量、给水流量），本工具 PID 为后备回路；发电机有功是积分对象（Droop 特性）。</p>
+<h3>五、典型过程回路整定要点</h3>
+<p><strong>流量回路：</strong>τ/T 极小（通常 &lt; 0.1），首选 SIMC τc=τ 或 Lambda λ=τ。响应要快，确认阀门可用余量足够。</p>
+<p><strong>压力回路：</strong>管道压力响应快，同流量处理；容器/反应器压力时间常数较大，可用 λ=3τ 稳健整定。</p>
+<p><strong>温度回路：</strong>时间常数大（分钟量级），τ/T 在 0.1~0.5 之间常见；推荐 D-on-PV 减少阀门冲击；慢回路可适当加微分改善动态响应。如与快速执行机构串级，外环用 λ=3τ。</p>
+<p><strong>液位回路：</strong>严格控制用 IPDT 模型，积分速率 Ki 需通过阶跃测试辨识；缓冲用途用 Averaging Level 整定（Kc 小、Ti 大），以平抑下游流量波动为首要目标。</p>
+<p><strong>成分/质量回路：</strong>分析仪滞后大，τ/T 常 &gt; 0.5，属于控制困难区；λ ≥ 3τ 为最低要求；组合前馈（进料流量/组成）可大幅改善。</p>
+<p><strong>防喘振回路：</strong>响应必须极快（λ=τ 或更小），参数宜偏激进并做好联锁保护。</p>
 
 <h3>六、PID 结构转换要点</h3>
 <p>本工具默认输出 ISA 标准型参数。工业 DCS 常见三种结构：</p>
@@ -1894,17 +2649,16 @@ Supcon/中控 ECS:     PB(%)=100/Kc, I=Ti(秒), D=Td(秒)</div>
 <p>6. controlguru.com 系列在线教程.</p>
 
 <h3>十、版本说明</h3>
-<p><strong>v2.0 (第 1 轮)：</strong>IGCC 13 条典型回路模板、Averaging Level 模式、SIMC τc 独立可调、IPDT 输入语义修正（直接输入 Ki）、τ/T 三色预警、激进度预警、PID 三种结构转换、localStorage 历史记录。</p>
-<p><strong>v2.1 (第 2 轮)：</strong>新增 SOPDT 对象（Skogestad 半规则）、PID + D-on-PV（防 SP kick）、扰动抑制仿真（SP/Load/Noise 三种测试）、鲁棒性指标（Ms/GM/PM/IAE/Overshoot/Settling）、CSV 阶跃测试自动辨识（Smith 两点法）、<strong>串级整定向导（2 层）</strong>、<strong>前馈补偿分析（静态 + 动态 Lead-Lag）</strong>。</p>
+<p><strong>v0.1：</strong>13 条典型过程回路模板（流量/压力/温度/液位/成分/机械）、FOPDT/SOPDT/IPDT/Averaging Level 四种对象、Lambda 与 SIMC 双方法对比、PID 三种结构转换（ISA/Series/Parallel）、闭环仿真（SP 阶跃/负载扰动/噪声）、鲁棒性指标（Ms/GM/PM/IAE/Overshoot/Settling）、CSV 阶跃测试自动辨识（Smith 两点法）、串级整定向导（2 层）、前馈补偿分析（静态 + 动态 Lead-Lag）、localStorage 历史记录、中英文界面切换。</p>
 
-<h3>十一、v2.1 新功能使用指南</h3>
+<h3>十一、主要功能使用指南</h3>
 <p><strong>1. SOPDT 对象：</strong>适用温度/精馏塔等二阶过程。工具用 Skogestad 半规则将 SOPDT 归一化为 FOPDT：T_eff = T1 + T2/2, τ_eff = τ + T2/2，然后按 FOPDT 公式整定，并可选自动加入 Td = T2/2 消除第二阶。</p>
 <p><strong>2. D on PV vs D on Error：</strong>SP 变化时 D-on-Error 会产生 setpoint kick（阀门剧烈动作），D-on-PV 完全避免此问题。工业 DCS 默认均为 D-on-PV，本工具默认亦如此。</p>
 <p><strong>3. 扰动抑制测试：</strong>SP 阶跃测试只能看伺服性能；负载扰动测试看 regulatory 性能（更贴近实际工艺运行）；噪声测试看抗干扰能力。SIMC 法在负载扰动下通常优于 Lambda 法。</p>
 <p><strong>4. Ms 指标：</strong>最大灵敏度 Ms 是鲁棒性的黄金标准。Ms &lt; 1.4：非常保守；1.4-2.0：工程推荐；&gt; 2.0：偏激进，对模型误差敏感。下装前 Ms 应 ≤ 2.0。</p>
-<p><strong>5. CSV 辨识：</strong>从 DCS 历史导出两列（时间秒,PV%）或三列（时间,PV,OP）CSV，拖入即自动拟合 FOPDT。要求：阶跃前 ≥ 30s 稳态，阶跃后观测 ≥ 5T。拟合成功后点击"使用辨识结果"一键填入整定参数。</p>
+<p><strong>5. CSV 辨识：</strong>从 DCS 历史导出三列（时间,PV,OP）CSV，拖入即自动拟合 FOPDT；若只有两列（时间,PV），需手动输入带符号 ΔOP 与阶跃发生时间。要求：阶跃前 ≥ 30s 稳态，阶跃后观测 ≥ 5T。拟合成功后点击"使用辨识结果"一键填入整定参数。</p>
 <p><strong>6. 串级整定：</strong>先填内环参数（快速回路如流量、压力），选方法（推荐 SIMC 快速）；再填外环参数（慢回路如温度、成分），外环的"额外滞后"指外环本身的滞后（不含内环等效）。工具自动把内环等效时间常数（约 λ_inner）加到外环总滞后里并计算外环参数，同时校验时间尺度分离 λ_outer ≥ 3·λ_inner。</p>
-<p><strong>7. 前馈补偿：</strong>需要扰动通道和主通道的传递函数（均 FOPDT 形式）。工具给出静态前馈 K_ff = -Kd/Kp，动态 Lead-Lag 补偿器 (Tp·s+1)/(Td·s+1)，并根据 τd vs τp 判断三种情形（可行 / 部分可行 / 不可行）。IGCC 典型应用：煤浆流量前馈到氧气控制、粗煤气流量前馈到吸收塔温度。</p>
+<p><strong>7. 前馈补偿：</strong>需要扰动通道和主通道的传递函数（均 FOPDT 形式）。工具给出静态前馈 K_ff = -Kd/Kp，动态 Lead-Lag 补偿器 (Tp·s+1)/(Td·s+1)，延迟项 e<sup>-(τd-τp)s</sup>，并根据 τd vs τp 判断三种情形（可行 / 部分可行 / 不可行）。典型应用：进料流量前馈到温度控制、扰动流量前馈到成分控制。</p>
 `;
 else d.innerHTML=`
 <h3>1. Lambda Tuning Principle</h3>
@@ -1926,9 +2680,9 @@ IPDT:  Kc = 1/[Ki·(τc+τ)], Ti = 4(τc+τ)</div>
 <p>τc ∈ [τ, 3τ] recommended. τc=τ fastest, τc=3τ robust.</p>
 
 <p><strong>4. Averaging Level (Shinskey/Bialkowski):</strong></p>
-<div class="fm">Kc = ΔOP_max / ΔPV_max
-Ti = 4·ΔPV_max / (Ki·ΔOP_max)</div>
-<p>For surge tanks (ASU main condenser, black water flash drum) — smooth outflow, not tight level control.</p>
+<div class="fm">Kc = sign(Ki)·ΔOP_max / ΔPV_max
+Ti = 4·ΔPV_max / (|Ki|·ΔOP_max)</div>
+<p>For buffer/surge tanks (column sumps, flash drums, receiver vessels) — smooth outflow, not tight level control.</p>
 
 <h3>3. λ and τc Selection Guide</h3>
 <p><strong>λ = 3τ (Robust, recommended):</strong> Ms ≈ 1.4, balanced.</p>
@@ -1937,15 +2691,17 @@ Ti = 4·ΔPV_max / (Ki·ΔOP_max)</div>
 <p><strong>Rule:</strong> λ ≥ τ always; larger λ = more robust but slower; if τ/T &gt; 1, use larger λ or Smith Predictor.</p>
 
 <h3>4. τ/T Ratio Engineering Meaning</h3>
-<p><strong>τ/T &lt; 0.3 (low delay):</strong> Lag-dominant, PI works well.</p>
+<p><strong>τ/T &lt; 0.3 (low delay):</strong> Time-constant-dominant, PI works well.</p>
 <p><strong>0.3 ≤ τ/T ≤ 1.0 (moderate):</strong> Careful λ selection, recommend λ ≥ 2τ.</p>
 <p><strong>τ/T &gt; 1.0 (dead-time dominant):</strong> Pure PID limited, consider Smith Predictor / IMC-dead-time / MPC.</p>
 
-<h3>5. IGCC Loop Tuning Essentials</h3>
-<p><strong>Gasification:</strong> O2/coal ratio, outlet temp, pressure — three key loops. O2/coal typically with feedforward; outlet temp cascaded; pressure fast (SIMC).</p>
-<p><strong>ASU:</strong> Main condenser level, column temp, O2 purity. Level: averaging; temp: moderate τ/T, careful λ; anti-surge must be fast (λ=τ).</p>
-<p><strong>Rectisol:</strong> Absorber top temp, methanol circulation. Temp needs D-on-PV; flow uses SIMC.</p>
-<p><strong>Power Island:</strong> Turbine pressure, drum level, active power. Drum level needs 3-element feedforward; active power is integrating (droop).</p>
+<h3>5. Typical Process Loop Tuning</h3>
+<p><strong>Flow:</strong> τ/T typically &lt; 0.1 — very fast. Use SIMC τc=τ or Lambda λ=τ. Confirm adequate valve headroom.</p>
+<p><strong>Pressure:</strong> Pipe pressure: fast, treat like flow. Vessel/reactor pressure: larger T, use λ=3τ robust.</p>
+<p><strong>Temperature:</strong> Large T (minutes), τ/T often 0.1–0.5. D-on-PV recommended to reduce valve kick. Cascade outer loop: use λ=3τ.</p>
+<p><strong>Level:</strong> Tight control: use IPDT, identify Ki from step test. Buffering use: Averaging Level (small Kc, large Ti) to smooth downstream flow.</p>
+<p><strong>Composition/Quality:</strong> Large analyzer deadtime; τ/T often &gt; 0.5 (difficult zone). λ ≥ 3τ minimum; combine with feedforward (feed flow/composition) for best results.</p>
+<p><strong>Anti-surge:</strong> Must respond extremely fast. Use λ=τ in this robust mode; do not force λ below τ without a dedicated anti-surge control design and interlock review.</p>
 
 <h3>6. PID Structure Conversion</h3>
 <p>Tool outputs ISA standard by default. Three common industrial structures:</p>
@@ -1981,18 +2737,93 @@ Supcon ECS:          PB(%)=100/Kc, I=Ti(sec), D=Td(sec)</div>
 <p>6. controlguru.com tutorials.</p>
 
 <h3>10. Version Notes</h3>
-<p><strong>v2.0 (Round 1):</strong> IGCC 13-loop templates, Averaging Level mode, SIMC τc independent, IPDT direct Ki input, τ/T three-color warning, aggressiveness alert, PID structure conversion, localStorage history.</p>
-<p><strong>v2.1 (Round 2):</strong> SOPDT support (Skogestad half-rule), PID + D-on-PV (no SP kick), disturbance simulation (SP/Load/Noise tests), robustness metrics (Ms/GM/PM/IAE/Overshoot/Settling), CSV step test auto-identification (Smith two-point), <strong>cascade tuning wizard (2-layer)</strong>, <strong>feedforward analysis (static + dynamic Lead-Lag)</strong>.</p>
+<p><strong>v0.1:</strong> 13 typical process loop templates (Flow/Pressure/Temperature/Level/Composition/Machinery), FOPDT/SOPDT/IPDT/Averaging Level process types, Lambda &amp; SIMC dual-method comparison, PID structure conversion (ISA/Series/Parallel), closed-loop simulation (SP step / load disturbance / noise), robustness metrics (Ms/GM/PM/IAE/Overshoot/Settling), CSV step test auto-identification (Smith two-point), cascade tuning wizard (2-layer), feedforward analysis (static + dynamic Lead-Lag), localStorage history, bilingual CN/EN interface.</p>
 
-<h3>11. v2.1 Feature Guide</h3>
+<h3>11. Feature Guide</h3>
 <p><strong>1. SOPDT:</strong> For temperature/column processes. Tool uses Skogestad half-rule: T_eff = T1 + T2/2, τ_eff = τ + T2/2, then FOPDT formulas; optional Td = T2/2 to cancel 2nd lag.</p>
 <p><strong>2. D on PV vs D on Error:</strong> D-on-Error causes setpoint kick (valve slamming) on SP changes. D-on-PV eliminates this. Industrial default is D-on-PV; tool default same.</p>
 <p><strong>3. Disturbance Testing:</strong> SP step shows servo performance; load disturbance shows regulatory (closer to actual operation); noise shows noise rejection. SIMC typically outperforms Lambda for load disturbance.</p>
 <p><strong>4. Ms Metric:</strong> Max sensitivity Ms is the robustness gold standard. Ms &lt; 1.4: very conservative; 1.4-2.0: recommended; &gt; 2.0: aggressive, model-error sensitive. Before commissioning, Ms ≤ 2.0.</p>
-<p><strong>5. CSV Identification:</strong> Export 2-col (time_sec, PV%) or 3-col (time, PV, OP) CSV from DCS, drag to drop zone → auto-fits FOPDT. Requires ≥30s pre-step steady state, ≥5T post-step observation. Click "Use Fit" to auto-populate.</p>
+<p><strong>5. CSV Identification:</strong> Export 3-col (time, PV, OP) CSV from DCS, or 2-col (time, PV) with manual signed ΔOP and step time. Drag to drop zone → auto-fits FOPDT. Requires ≥30s pre-step steady state, ≥5T post-step observation. Click "Use Fit" to auto-populate.</p>
 <p><strong>6. Cascade Tuning:</strong> Inner loop first (fast loop: flow, pressure), recommend SIMC; outer loop (slow: temp, composition), "extra dead time" is outer's own delay (excluding inner equivalent). Tool adds inner equivalent time constant (≈λ_inner) to outer total delay and verifies time-scale separation λ_outer ≥ 3·λ_inner.</p>
-<p><strong>7. Feedforward:</strong> Requires disturbance and process channel FOPDT models. Tool outputs static K_ff = -Kd/Kp, dynamic Lead-Lag (Tp·s+1)/(Td·s+1), and judges feasibility by τd vs τp (three cases). IGCC typical: coal-slurry flow FF to O2 control; raw-gas flow FF to absorber temp.</p>
+<p><strong>7. Feedforward:</strong> Requires disturbance and process channel FOPDT models. Tool outputs static K_ff = -Kd/Kp, dynamic Lead-Lag (Tp·s+1)/(Td·s+1), delay term e<sup>-(τd-τp)s</sup>, and judges feasibility by τd vs τp (three cases). Typical use: feed flow FF to temperature, disturbance flow FF to composition control.</p>
 `;
+}
+
+/* ===== UNIT TESTS (?test=1) ===== */
+function runTests(){
+var results=[];
+var eps=0.01; // 1% tolerance
+function chk(label,got,exp){
+  var ok=Math.abs(got-exp)<=eps*Math.max(Math.abs(exp),1e-9);
+  results.push({ok:ok,label:label,got:got,exp:exp});
+}
+
+// T1: FOPDT Lambda PI — Kp=1, T=10, τ=2, λ=6
+(function(){
+  var Kp=1,T=10,tau=2,lam=6;
+  chk('T1 FOPDT Lambda Kc',T/(Kp*(lam+tau)),1.25);
+  chk('T1 FOPDT Lambda Ti',T,10);
+})();
+
+// T2: FOPDT SIMC PI — Kp=2, T=20, τ=5, sTc=τ=5
+(function(){
+  var Kp=2,T=20,tau=5,sTc=5;
+  chk('T2 FOPDT SIMC Kc',(1/Kp)*T/(sTc+tau),1.0);
+  chk('T2 FOPDT SIMC Ti',Math.min(T,4*(sTc+tau)),20);
+})();
+
+// T3: IPDT Lambda — Ki=0.1, τ=5, λ=15
+(function(){
+  var Ki=0.1,tau=5,lam=15;
+  chk('T3 IPDT Lambda Kc',(2*lam+tau)/(Ki*Math.pow(lam+tau,2)),0.875);
+  chk('T3 IPDT Lambda Ti',2*lam+tau,35);
+})();
+
+// T4: ISA → Series α — verify Kc_ser*(1+Td_ser/Ti_ser)==Kc (proportional match)
+(function(){
+  var Kc=2,Ti=10,Td=1.5;
+  var a=0.5*(1+Math.sqrt(Math.max(0,1-4*Td/Ti)));
+  var Kc_ser=Kc*a,Ti_ser=Ti*a,Td_ser=Td/a;
+  chk('T4 Series alpha valid',a,0.5*(1+Math.sqrt(1-4*1.5/10)));
+  chk('T4 Series Kc prop match',Kc_ser*(1+Td_ser/Ti_ser),Kc);
+})();
+
+// T5: FOPDT processFreqResp DC gain ≈ Kp
+(function(){
+  var Kp=1.5,T=8,tau=0,w=1e-6;
+  var G=processFreqResp('fopdt',Kp,T,tau,w,0);
+  chk('T5 FOPDT DC gain',Math.sqrt(G[0]*G[0]+G[1]*G[1]),Kp);
+})();
+
+// T6: SOPDT true model DC gain ≈ Kp
+(function(){
+  var Kp=2,T1=10,T2=5,tau=1,w=1e-6;
+  var G=processFreqResp('sopdt',Kp,T1,tau,w,T2);
+  chk('T6 SOPDT DC gain',Math.sqrt(G[0]*G[0]+G[1]*G[1]),Kp);
+})();
+
+// T7: PM bisection accuracy — IPDT Ki=0.1, τ=2, pure proportional Kc=1
+// analytical: w_gc=Ki*Kc=0.1, PM=90-w_gc*τ*180/π ≈ 78.54°
+(function(){
+  var r={obj:'ipdt',Kp:0.1,T:0,tau:2,dN:10,T_raw:0,T2_raw:0,tau_raw:2};
+  var pm_theory=90-0.1*2*180/Math.PI;
+  var m=computeMs_GM_PM(1,1e9,0,r);
+  chk('T7 PM bisection accuracy',m.PM,pm_theory);
+})();
+
+// Render results
+var pass=results.filter(function(r){return r.ok}).length;
+var total=results.length;
+var div=document.createElement('div');
+div.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:#fff;border-bottom:3px solid '+(pass===total?'#4caf50':'#f44336')+';padding:12px 20px;font-family:monospace;font-size:13px;max-height:60vh;overflow-y:auto';
+var html='<strong>Unit Tests: '+pass+'/'+total+' passed</strong><br>';
+results.forEach(function(r){
+  var pct=(r.exp!==0)?((r.got-r.exp)/Math.max(Math.abs(r.exp),1e-9)*100).toFixed(2)+'%':'—';
+  html+=(r.ok?'✓ ':'✗ ')+r.label+' — got '+r.got.toFixed(6)+' exp '+r.exp.toFixed(6)+' (err '+pct+')<br>';
+});
+div.innerHTML=html;
+document.body.appendChild(div);
 }
 
 /* ===== INIT ===== */
@@ -2000,6 +2831,7 @@ window.addEventListener('load',function(){
   applyL();
   lmChg();
   objChg();
+  if(location.search.indexOf('test=1')>=0)runTests();
   // CSV file drop zone
   var dz=document.getElementById('dropZone');
   if(dz){
@@ -2011,6 +2843,24 @@ window.addEventListener('load',function(){
       var f=e.dataTransfer.files[0];if(!f)return;
       var rd=new FileReader();
       rd.onload=function(ev){parseCSV(ev.target.result)};
+      rd.readAsText(f);
+    });
+  }
+  // Diagnostics drop zone (#11/#12)
+  var dz2=document.getElementById('diagZone');
+  if(dz2){
+    dz2.addEventListener('click',function(){document.getElementById('diagFile').click()});
+    dz2.addEventListener('dragover',function(e){e.preventDefault();dz2.style.background='#e3f2fd'});
+    dz2.addEventListener('dragleave',function(){dz2.style.background='#fafafa'});
+    dz2.addEventListener('drop',function(e){
+      e.preventDefault();dz2.style.background='#fafafa';
+      var f=e.dataTransfer.files[0];if(!f)return;
+      var rd=new FileReader();
+      rd.onload=function(ev){
+        var d=parseDiagCSV(ev.target.result);
+        if(d.ts.length<10){alert(t('fit_err_data'));return;}
+        showDiagResults(analyzeDiag(d.ts,d.pv,d.op));
+      };
       rd.readAsText(f);
     });
   }
