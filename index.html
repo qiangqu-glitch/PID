@@ -235,6 +235,17 @@ details[open] summary{margin-bottom:8px}
 <input type="file" id="csvFile" accept=".csv,.txt" style="display:none" onchange="handleCSV(event)">
 <span id="T_dropTxt">📂 点击选择阶跃测试 CSV 文件（或拖拽到此处）<br><small style="color:#90a4ae">格式：两列（时间,PV）或三列（时间,PV,OP）；首行可为标题</small></span>
 </div>
+<!-- CSV span/unit config (#C) -->
+<details style="margin:10px 0">
+<summary id="T_spanTitle" style="font-size:.9em">⚙️ OP/PV 量程设置（默认 0-100%，工程量纲请展开）</summary>
+<div class="nb" id="T_spanNote" style="font-size:.85em;margin:6px 0"></div>
+<div class="g4" style="margin-top:8px">
+<div class="fg"><label id="T_csvOpLo">OP 下限</label><input type="number" id="csv_op_lo" value="0" step="any"></div>
+<div class="fg"><label id="T_csvOpHi">OP 上限</label><input type="number" id="csv_op_hi" value="100" step="any"></div>
+<div class="fg"><label id="T_csvPvLo">PV 下限</label><input type="number" id="csv_pv_lo" value="0" step="any"></div>
+<div class="fg"><label id="T_csvPvHi">PV 上限</label><input type="number" id="csv_pv_hi" value="100" step="any"></div>
+</div>
+</details>
 <div id="identResult" style="display:none">
 <h3 id="T_identres">辨识结果</h3>
 <canvas id="fitCv" class="fit-plot" height="300"></canvas>
@@ -254,6 +265,14 @@ details[open] summary{margin-bottom:8px}
 <span id="T_diag_drop">📂 点击上传闭环运行数据 CSV（格式：时间,PV,OP[,SP]）</span>
 </div>
 <div id="diagResult" style="display:none"></div>
+</div>
+
+<!-- Pro teaser (#E) -->
+<div class="card" style="background:#fafafa;border:1px dashed #cfd8dc">
+<details>
+<summary id="T_proTeaser" style="color:#546e7a;font-size:.95em">🚀 专业版功能规划（开发中）</summary>
+<div id="T_proNote" class="nb" style="margin-top:8px;font-size:.9em"></div>
+</details>
 </div>
 
 <!-- ENGINEERING WARNINGS -->
@@ -676,7 +695,17 @@ diag_osc:'Oscillation detected: period ≈ {T}s, amplitude ≈ {A}%',
 diag_stiction_hi:'🔴 <strong>Stiction likely</strong> (Horch index = {h}): PV-OP cross-correlation peak at ~T/4 lag matches valve stiction pattern. Recommend: inspect control valve packing and actuator, schedule maintenance.',
 diag_stiction_lo:'🟢 <strong>No obvious stiction</strong> (Horch index = {h}): cross-correlation peak near zero lag — oscillation likely from aggressive PID tuning or periodic external disturbance, inconsistent with stiction pattern.',
 diag_no_op:'Only PV column present: can confirm oscillation but need OP column for stiction root-cause diagnosis.',
-diag_horch:'Horch index'}
+diag_horch:'Horch index',
+span_title:'⚙️ OP/PV Span Config (default 0-100%, expand for engineering units)',
+span_note:'If OP or PV in CSV use engineering units (°C, MPa, t/h, etc.), enter their range to auto-normalize to %. Otherwise Kp will have systematic error.',
+csv_op_lo:'OP Lower',csv_op_hi:'OP Upper',csv_pv_lo:'PV Lower',csv_pv_hi:'PV Upper',
+dq_hdr:'Data Quality Notes',
+dq_pre_short:'⚠ Insufficient pre-step data (need ≥5 steady-state points); baseline may be off.',
+dq_no_ss:'⚠ PV tail still drifting — steady state not reached. T and Kp may be underestimated. Extend test duration.',
+dq_small_step:'⚠ PV excursion < 1.5% — low SNR, fit unreliable. Use a larger step.',
+dq_ipdt_hint:'⚠ PV shows sustained monotonic drift after step with no convergence — likely integrating process (IPDT/level). Switch to "Integrating" mode.',
+pro_teaser:'🚀 Pro Version Roadmap (In Development)',
+pro_note:'The following features are planned for the Pro version:<ul style="margin:6px 0 0 16px;line-height:2"><li>Advanced step identification (confidence intervals, AIC/BIC multi-model)</li><li>PDF tuning report (with charts, for archiving and approval)</li><li>DCS/PLC download wizard (DeltaV / Yokogawa / Supcon, etc.)</li><li>Batch loop analysis</li><li>Valve/instrument health diagnostics</li><li>Current vs. recommended parameters — performance gain estimate</li></ul><div style="margin-top:8px">Need this for formal engineering delivery? Contact the author to discuss the Pro version.</div>'}
 };
 function t(k){return TX[L][k]||k}
 
@@ -764,6 +793,9 @@ sT('T_tsp','tsp');sT('T_tld','tld');sT('T_tns','tns');
 sT('T_kpi','kpi');sT('T_kpinote','kpinote',true);sT('T_kpilam','kpilam');sT('T_kpisimc','kpisimc');
 sT('T_mclab','mclab');sT('T_mcsim','mcsim');
 sT('T_diag_hdr','diag_hdr');sT('T_diag_note','diag_note',true);sT('T_diag_drop','diag_drop');
+sT('T_spanTitle','span_title');var _sn=document.getElementById('T_spanNote');if(_sn)_sn.innerHTML=t('span_note');
+sT('T_csvOpLo','csv_op_lo');sT('T_csvOpHi','csv_op_hi');sT('T_csvPvLo','csv_pv_lo');sT('T_csvPvHi','csv_pv_hi');
+sT('T_proTeaser','pro_teaser');var _pn=document.getElementById('T_proNote');if(_pn)_pn.innerHTML=t('pro_note');
 sT('T_casc','casc');sT('T_cascnote','cascnote',true);sT('T_cascshow','cascshow');
 sT('T_cinner','cinner');sT('T_couter','couter');
 sT('T_ci_Kp','ci_Kp');sT('T_ci_T','ci_T');sT('T_ci_tau','ci_tau');sT('T_ci_meth','ci_meth');
@@ -1704,6 +1736,17 @@ var pv=data.map(function(r){return r[1]});
 var hasOP=data[0].length>=3;
 var op=hasOP?data.map(function(r){return r[2]}):null;
 
+// Normalize pv/op to % using user-specified span (#C)
+var _opLo=parseFloat(document.getElementById('csv_op_lo').value)||0;
+var _opHi=parseFloat(document.getElementById('csv_op_hi').value)||100;
+var _pvLo=parseFloat(document.getElementById('csv_pv_lo').value)||0;
+var _pvHi=parseFloat(document.getElementById('csv_pv_hi').value)||100;
+var _opSpan=(_opHi-_opLo)||100,_pvSpan=(_pvHi-_pvLo)||100;
+if(Math.abs(_pvSpan-100)>0.01||Math.abs(_pvLo)>0.01)
+  pv=pv.map(function(v){return (v-_pvLo)/_pvSpan*100});
+if(op&&(Math.abs(_opSpan-100)>0.01||Math.abs(_opLo)>0.01))
+  op=op.map(function(v){return (v-_opLo)/_opSpan*100});
+
 // Detect step: find largest OP change if OP available, else ask for step time
 var stepIdx=0,opBefore,opAfter,dOP;
 if(hasOP){
@@ -1861,6 +1904,21 @@ html+=t('fit_r2')+' = <strong>'+r2.toFixed(4)+'</strong> &nbsp;';
 html+=t('fit_rmse')+' = <strong>'+rmse.toFixed(4)+'</strong><br>';
 html+=t('fit_dw')+' = <strong>'+dw.toFixed(3)+'</strong> <span class="'+dwClass+'" style="font-size:.85em">'+dwNote+'</span><br>';
 html+=t('fit_maxres')+' = <strong>'+maxAbsRes.toFixed(4)+'</strong><br>';
+// Data quality warnings (#D)
+var dqWarns=[];
+var pvRange=Math.abs(pvInf-pv0);
+var lastN2=Math.max(5,Math.floor((pv.length-stepIdx)*0.15));
+var lastSlice=pv.slice(-lastN2);
+var lastMu=lastSlice.reduce(function(a,b){return a+b},0)/lastN2;
+var lastStd=Math.sqrt(lastSlice.reduce(function(a,b){return a+Math.pow(b-lastMu,2)},0)/lastN2);
+if(stepIdx<5)dqWarns.push(t('dq_pre_short'));
+if(pvRange>0&&lastStd/pvRange>0.08)dqWarns.push(t('dq_no_ss'));
+if(pvRange<1.5)dqWarns.push(t('dq_small_step'));
+var midIdx=Math.floor(pv.length*0.5),pvMid=pv.slice(midIdx);
+var posD=0,negD=0;
+for(var qi=1;qi<pvMid.length;qi++){if(pvMid[qi]>pvMid[qi-1])posD++;else if(pvMid[qi]<pvMid[qi-1])negD++;}
+if(Math.max(posD,negD)/Math.max(pvMid.length-1,1)>0.75&&r2<0.85)dqWarns.push(t('dq_ipdt_hint'));
+if(dqWarns.length>0)html+='<div class="wb" style="font-size:.85em;margin:6px 0"><strong>'+t('dq_hdr')+'</strong><br>'+dqWarns.join('<br>')+'</div>';
 if(multiStepCount>1)html+='<div class="nb" style="font-size:.85em;margin:4px 0 0">⊕ '+t('multi_avg').replace('{n}',multiStepCount)+'</div>';
 html+='<span>'+fitQuality+'</span>';
 html+='</div>';
