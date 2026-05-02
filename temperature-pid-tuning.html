@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>温度回路 PID 整定 — 在线计算工具 | PID Tuning</title>
+<meta name="description" content="免费在线温度回路 PID 参数整定工具。输入 FOPDT 过程模型参数，自动计算 Lambda/SIMC 比例增益 Kc、积分时间 Ti、微分时间 Td，支持 DCS 厂商参数换算。">
+<meta name="keywords" content="温度回路PID整定,温度控制器参数,PID参数计算,Lambda整定,SIMC整定,Kc Ti Td计算,DeltaV参数,CENTUM参数">
+<meta property="og:title" content="温度回路 PID 整定计算器">
+<meta property="og:description" content="专业温度回路 PID 整定，支持 Lambda/SIMC 方法，直接输出各主流 DCS 填写值。">
+<meta property="og:type" content="website">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6f8;color:#263238;line-height:1.7;font-size:15px}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px}
+header{background:linear-gradient(135deg,#0d47a1,#1976d2);color:#fff;padding:18px 24px;border-radius:10px;margin-bottom:20px}
+header h1{font-size:1.4em;font-weight:700}
+header p{font-size:.9em;opacity:.9;margin-top:4px}
+.card{background:#fff;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.07);padding:22px;margin-bottom:18px}
+.card h2{font-size:1.1em;color:#0d47a1;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #1976d2}
+.card h3{font-size:1em;color:#1565c0;margin:14px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:.92em;margin:10px 0}
+th,td{padding:8px 12px;border:1px solid #e0e0e0;text-align:center}
+th{background:#0d47a1;color:#fff}
+tr:nth-child(even){background:#f5f5f5}
+.cta{text-align:center;padding:28px;background:linear-gradient(135deg,#e3f2fd,#bbdefb);border-radius:10px;margin:20px 0}
+.cta h2{color:#0d47a1;margin-bottom:12px;font-size:1.2em}
+.btn{display:inline-block;background:#1976d2;color:#fff;padding:14px 36px;border-radius:8px;text-decoration:none;font-size:1.05em;font-weight:700;transition:.2s}
+.btn:hover{background:#1565c0}
+.nb{background:#e3f2fd;border-left:4px solid #1976d2;padding:10px 16px;margin:10px 0;font-size:.9em;border-radius:0 8px 8px 0}
+footer{text-align:center;padding:20px;font-size:.8em;color:#90a4ae}
+@media(max-width:680px){.wrap{padding:10px 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>🌡️ 温度回路 PID 整定</h1>
+  <p>专业在线计算 · Lambda/SIMC 方法 · 支持各主流 DCS 厂商参数换算</p>
+</header>
+
+<div class="card">
+  <h2>为什么温度回路难整定？</h2>
+  <p>温度回路是工业过程控制中最常见、也最难整定的回路之一。其典型特征是<strong>大惯性（时间常数 T = 60–600 秒）</strong>和<strong>较大纯滞后（τ = 10–120 秒）</strong>，主要来源于传热滞后、温度计套管热阻和加热/冷却介质流量延迟。</p>
+  <p style="margin-top:8px">过度激进的整定（Kc 过大或 Ti 过小）会导致持续振荡，过度保守则响应迟缓、调节时间长。<strong>Lambda/SIMC 方法</strong>以过程模型为核心，通过调整闭环时间常数 λ 直接控制鲁棒性与响应速度的权衡。</p>
+
+  <h3>典型温度回路 FOPDT 参数范围</h3>
+  <table>
+    <tr><th>回路类型</th><th>过程增益 Kp</th><th>时间常数 T (s)</th><th>纯滞后 τ (s)</th><th>推荐 λ</th></tr>
+    <tr><td>管式换热器（壳程温度）</td><td>0.5–1.5</td><td>120–600</td><td>20–80</td><td>3τ ~ 5τ</td></tr>
+    <tr><td>反应釜夹套温度</td><td>0.8–2.0</td><td>200–1200</td><td>30–120</td><td>3τ ~ 4τ</td></tr>
+    <tr><td>烘箱 / 干燥器</td><td>0.3–1.0</td><td>60–300</td><td>15–60</td><td>3τ ~ 5τ</td></tr>
+    <tr><td>汽提塔顶温度</td><td>0.4–1.2</td><td>300–900</td><td>60–180</td><td>3τ ~ 4τ</td></tr>
+  </table>
+
+  <div class="nb">💡 <strong>整定建议：</strong>温度回路通常使用<strong>纯 PI</strong>（Td=0）。微分项对含噪声的温度信号容易放大扰动，非必要不启用。λ 从 3τ 开始，现场验证后按需调整。</div>
+</div>
+
+<div class="cta">
+  <h2>🚀 立即在线整定你的温度回路</h2>
+  <p style="margin-bottom:16px;color:#546e7a">输入阶跃测试数据，自动计算 Kc/Ti/Td，一键换算 DeltaV/CENTUM/PCS7 参数</p>
+  <a class="btn" href="index.html">打开 PID 整定工具 →</a>
+</div>
+
+<div class="card">
+  <h2>Lambda 整定计算公式</h2>
+  <p>对于 FOPDT 模型 G(s) = Kp·e<sup>−τs</sup>/(Ts+1)，Lambda PI 公式为：</p>
+  <ul style="margin:12px 0 0 20px;line-height:2">
+    <li><strong>Kc = T / [Kp·(λ + τ)]</strong></li>
+    <li><strong>Ti = T</strong></li>
+    <li>推荐：λ ≥ τ（通常取 3τ）</li>
+  </ul>
+  <p style="margin-top:10px">Lambda 法源自内模控制（IMC）理论，λ 是唯一调节旋钮。增大 λ → 更保守、更鲁棒；减小 λ → 更激进、响应更快。</p>
+
+  <h3>SIMC 整定公式（Skogestad 简化内模控制）</h3>
+  <ul style="margin:0 0 0 20px;line-height:2">
+    <li>Kc = (1/Kp)·T/(Tc+τ)</li>
+    <li>Ti = min(T, 4·(Tc+τ))</li>
+    <li>推荐：Tc = τ（等于纯滞后）</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>工程实施注意事项</h2>
+  <ol style="margin-left:20px;line-height:2">
+    <li>阶跃测试前确保回路处于稳态（稳定 ≥ 5 分钟）</li>
+    <li>阶跃幅度建议 5–10% OP，避免过大扰动生产</li>
+    <li>观测时间 ≥ 5 倍时间常数 T（温度回路需耐心等待）</li>
+    <li>下装前用"仿真"功能验证超调和调节时间</li>
+    <li>DCS 参数下装后先做小幅 SP 阶跃（±2%）验证</li>
+    <li>量产前记录整定前后趋势，留作工程档案</li>
+  </ol>
+</div>
+
+<footer>
+  <a href="index.html">← 返回主工具</a> &nbsp;|&nbsp;
+  <a href="flow-loop-tuning.html">流量回路整定</a> &nbsp;|&nbsp;
+  <a href="level-control-tuning.html">液位控制整定</a> &nbsp;|&nbsp;
+  <a href="cascade-control-guide.html">串级控制指南</a>
+</footer>
+</div>
+</body>
+</html>
