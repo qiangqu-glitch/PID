@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PID 参数整定 v0.2</title>
+<title>PID 参数整定 v0.3</title>
 <!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
 <script defer data-domain="your-domain.com" src="https://plausible.io/js/plausible.js"></script>
 <style>
@@ -134,7 +134,9 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
   .wrap{max-width:none;padding:0}
   header,.lbtn,.bgrp,#T_tmpl,#T_ident,#testBtns,.g4.sim-cfg,.g3.mc-cfg,#T_casc,#T_ff,#T_hist,#T_doc,footer,#T_sym,#bodeLeg,.tab-hd,#fitCv{display:none!important}
   .card{box-shadow:none!important;border:1px solid #ddd;page-break-inside:avoid;margin-bottom:12px}
-  #warnCard,#resCard,#compCard,#dcsCard,#kpiCard,#chtCard{display:block!important}
+  #warnCard,#resCard,#compCard,#dcsCard,#kpiCard,#chtCard,#checklistCard{display:block!important}
+  #checklistCard{page-break-before:always}
+  #checklistCard input[type=checkbox]{appearance:none;-webkit-appearance:none;width:12px;height:12px;border:1px solid #666;display:inline-block;flex-shrink:0;margin-top:2px}
   .print-hdr{display:block;text-align:center;padding:8px 0 12px;border-bottom:2px solid #1565c0;margin-bottom:16px;font-size:1.1em;font-weight:700}
   .print-hdr small{display:block;font-size:.75em;font-weight:400;color:#546e7a;margin-top:4px}
 
@@ -146,7 +148,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v0.2</h1>
+<h1 id="T_title">PID 参数整定 v0.3</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
@@ -266,9 +268,11 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="g3">
 <div class="fg"><label id="T_lm">Lambda 模式</label>
 <select id="s_lm" onchange="lmChg()">
-<option value="3tau" id="T_m1">λ = 3τ (稳健推荐)</option>
+<option value="3tau" id="T_m1">λ = 3τ (滞后主导回路稳健起点)</option>
 <option value="1tau" id="T_m2">λ = τ (最快)</option>
 <option value="2tau" id="T_m4">λ = 2τ (平衡)</option>
+<option value="max3tauT" id="T_m5">λ = max(3τ, T) (温度/成分/慢回路推荐)</option>
+<option value="3maxTtau" id="T_m6">λ = 3·max(T, τ) (多回路协调/最保守)</option>
 <option value="custom" id="T_m3">自定义</option>
 </select></div>
 <div class="fg"><label id="T_lv">Lambda λ (秒)</label><input type="number" id="i_lam" value="30" step="any" min="0.001"></div>
@@ -342,6 +346,19 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <thead><tr id="dcsHead"></tr></thead>
 <tbody id="dcsBody"></tbody>
 </table></div>
+</div>
+
+<!-- ENGINEERING CHECKLIST -->
+<div class="card" id="checklistCard" style="display:none">
+<h2 id="T_chk_title">📋 工程实施清单</h2>
+<details open>
+<summary id="T_chk_pre_hd" style="cursor:pointer;font-weight:600;padding:4px 0">阶跃测试前确认</summary>
+<div style="margin:8px 0 4px;display:grid;gap:4px" id="chk_pre_items"></div>
+</details>
+<details style="margin-top:12px">
+<summary id="T_chk_dnl_hd" style="cursor:pointer;font-weight:600;padding:4px 0">参数下装前确认</summary>
+<div style="margin:8px 0 4px;display:grid;gap:4px" id="chk_dnl_items"></div>
+</details>
 </div>
 
 <!-- CHART -->
@@ -548,7 +565,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v0.2 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
+<footer id="T_foot">PID 参数整定 v0.3 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
@@ -572,7 +589,7 @@ var TEMPLATES=[
 /* ===== i18n ===== */
 var L='zh';
 var TX={
-zh:{title:'PID 参数整定 v0.2',lang:'English',
+zh:{title:'PID 参数整定 v0.3',lang:'English',
 sym:'<strong>符号约定：</strong> T = 过程时间常数(s) · τ (tau) = 纯滞后(s) · λ (lambda) = 闭环时间常数(s) · Kp = 过程增益 · Ki = 积分速率',
 tmpl:'🔧 典型过程回路模板（一键加载）',
 tmplNote:'<strong>使用说明：</strong>选择你要整定的回路，点击"加载"即可自动填入典型参数并计算。这些是工业经验值，现场必须用实际阶跃测试数据修正。',
@@ -590,7 +607,7 @@ ki:'积分速率 Ki（%PV/秒 / %OP）',iptau:'纯滞后 τ (秒)',kinote:'或�
 avghg:'平均液位整定参数',
 avgnote:'<strong>Averaging Level：</strong>适用于缓冲罐、塔釜、闪蒸罐等容量罐液位。目标不是严控液位，而是平稳下游流量。公式：Kc = sign(Ki)·ΔOP_max / ΔPV_max，Ti = 4·ΔPV_max / (|Ki|·ΔOP_max)',
 avgki:'积分速率 Ki (%PV/秒 / %OP)',avgdpv:'允许 PV 最大偏差 (%)',avgdop:'允许 OP 最大变化 (%)',
-lmhg:'Lambda / SIMC 参数',lm:'Lambda 模式',m1:'λ = 3τ (稳健推荐)',m2:'λ = τ (最快)',m4:'λ = 2τ (平衡)',m3:'自定义',
+lmhg:'Lambda / SIMC 参数',lm:'Lambda 模式',m1:'λ = 3τ（滞后主导回路稳健起点）',m2:'λ = τ（最快）',m4:'λ = 2τ（平衡）',m5:'λ = max(3τ, T)（温度/成分/慢回路推荐）',m6:'λ = 3·max(T, τ)（多回路协调/最保守）',m3:'自定义',lm_rec_slow:'建议：当前 τ/T = {r}，过程较慢，推荐使用 λ = max(3τ, T) 或更保守档位以确保稳健性。',lm_rec_vdead:'建议：当前 τ/T = {r}（大时滞），推荐使用 λ = 3·max(T, τ)，并考虑 Smith 预测器。',
 lv:'Lambda λ (秒)',stc:'SIMC τc (秒)',
 stepamp:'SP 阶跃幅度 ΔSP (%)',opbias:'OP 工作点 (%)',oplo:'OP 下限 (%)',ophi:'OP 上限 (%)',
 calc:'计 算',save:'保存到历史',
@@ -599,7 +616,7 @@ res:'整定结果',rp:'参数',
 strconv:'PID 结构转换（当前选择：',strp:'结构',strkc:'Kc / PB (%)',strnote:'备注',
 cht:'闭环仿真曲线',ecsv:'导出仿真 CSV',epng:'导出图片 PNG',epar:'导出参数 CSV',
 hist:'📋 计算历史（最近 10 条，本地存储）',histempty:'暂无历史记录',histclr:'清空历史',
-doc:'📖 工程说明与公式',foot:'PID 参数整定 v0.2 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
+doc:'📖 工程说明与公式',foot:'PID 参数整定 v0.3 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 err1:'请检查输入：时间常数、滞后、量程和限幅必须为正；ΔOP、ΔPV、Ki 可带正负号但不能为 0。',err2:'请确认参数输入完整',
 kp:'过程增益 Kp',kc:'控制器增益 Kc',ti:'积分时间 Ti (秒)',td:'微分时间 Td (秒)',pgain:'比例增益 Kp',igain:'积分增益 Ki (1/秒)',dgain:'微分增益 Kd',
 kpip:"积分对象增益 Kp' = Ki",
@@ -675,6 +692,26 @@ strconv_base:'ISA 标准型 (理想)',strconv_ser:'串联型',strconv_par:'并�
 
 share:'🔗 分享',share_copied:'链接已复制到剪贴板！',share_url:'分享链接（复制后发送给同事）',
 print_pdf:'🖨️ 打印/PDF',theme_dark:'🌙',theme_light:'☀️',
+chk_title:'📋 工程实施清单',chk_pre_hd:'阶跃测试前确认',chk_dnl_hd:'参数下装前确认',
+chk_pre:[
+'已告知操作工和工艺主管，并取得许可',
+'DCS/历史趋势归档采样率 ≥ 1 Hz',
+'回路已稳态 ≥ 1 个时间常数，PV 波动 < 0.5%FS',
+'调节阀状态正常（无卡涩、无报警）',
+'联锁及保护条件已核查',
+'当前 PID 参数已备份（截图或导出）',
+'阶跃幅度选择：流量/压力 5%，温度 1–2℃，液位 5–10%'
+],
+chk_dnl:[
+'已确认 DCS 控制器结构（ISA / Series / Parallel）',
+'已确认时间单位（秒 / 分钟 / 重复次数/分钟）',
+'已核查增益方向（Gain vs PB：PB% = 100/Kc）',
+'已确认控制作用方向（Direct 直接 / Reverse 反向）',
+'已确认微分作用位置（D on PV / D on Error）',
+'已设置 OP 上下限和速率限幅',
+'已配置抗积分饱和（Back-calc / Clamp）',
+'原参数已备份，下装后计划做 2% 小幅 SP 阶跃验证'
+],
 dcs_title:'🖥️ DCS 厂商参数对照（Lambda 法）',
 dcs_note:'<strong>下装指南：</strong>以下为当前整定结果换算到各主流 DCS 的实际填写值。下装前请确认：①结构类型（ISA/Series/Parallel）；②时间单位（秒/分钟）；③控制作用方向（正/反）。',
 dcs_platform:'平台',dcs_gain:'增益/比例',dcs_reset:'积分/重置',dcs_rate:'微分/速率',dcs_unit:'单位说明',
@@ -710,7 +747,7 @@ diag_nodata:'数据不足（需 ≥ 20 个有效数值），请重新粘贴。',
 diag_const:'PV 信号几乎恒定（σ ≈ 0），可能是仪表故障或量程设置问题。',
 print_name:'回路：',print_date:'日期：'},
 
-en:{title:'PID Tuning v0.2',lang:'中文',
+en:{title:'PID Tuning v0.3',lang:'中文',
 sym:'<strong>Symbols:</strong> T = time constant(s) · τ (tau) = dead time(s) · λ (lambda) = closed-loop time const(s) · Kp = process gain · Ki = integrator rate',
 tmpl:'🔧 Typical Process Loop Templates (One-Click Load)',
 tmplNote:'<strong>Usage:</strong> Select the loop you want to tune and click "Load" to auto-fill typical parameters and calculate. These are industry experience values; field must verify with actual step test data.',
@@ -728,7 +765,7 @@ ki:'Integrator Rate Ki (%PV/sec / %OP)',iptau:'Dead Time τ (sec)',kinote:'Or ca
 avghg:'Averaging Level Parameters',
 avgnote:'<strong>Averaging Level:</strong> For buffer/surge tanks (column sumps, flash drums, receiver vessels). Goal is smooth outflow, not tight level control. Formula: Kc = sign(Ki)·ΔOP_max / ΔPV_max, Ti = 4·ΔPV_max / (|Ki|·ΔOP_max).',
 avgki:'Integrator Rate Ki (%PV/sec / %OP)',avgdpv:'Max Allowed ΔPV (%)',avgdop:'Max Allowed ΔOP (%)',
-lmhg:'Lambda / SIMC Parameters',lm:'Lambda Mode',m1:'λ = 3τ (Robust, Recommended)',m2:'λ = τ (Fastest)',m4:'λ = 2τ (Balanced)',m3:'Custom',
+lmhg:'Lambda / SIMC Parameters',lm:'Lambda Mode',m1:'λ = 3τ (dead-time dominant, robust starting point)',m2:'λ = τ (Fastest)',m4:'λ = 2τ (Balanced)',m5:'λ = max(3τ, T) (Recommended: temperature / composition / slow loops)',m6:'λ = 3·max(T, τ) (Most conservative: coordinated multi-loop)',m3:'Custom',lm_rec_slow:'Advisory: τ/T = {r}. Loop is lag-dominant — consider λ = max(3τ, T) or more conservative for robustness.',lm_rec_vdead:'Advisory: τ/T = {r} (large dead-time). Recommend λ = 3·max(T, τ); consider Smith Predictor.',
 lv:'Lambda λ (sec)',stc:'SIMC τc (sec)',
 stepamp:'SP Step Size ΔSP (%)',opbias:'OP Working Point (%)',oplo:'OP Lower Limit (%)',ophi:'OP Upper Limit (%)',
 calc:'Calculate',save:'Save to History',
@@ -737,7 +774,7 @@ res:'Tuning Results',rp:'Parameter',
 strconv:'PID Structure Conversion (Current: ',strp:'Structure',strkc:'Kc / PB (%)',strnote:'Note',
 cht:'Closed-Loop Simulation',ecsv:'Export Sim CSV',epng:'Export PNG',epar:'Export Params CSV',
 hist:'📋 Calculation History (last 10, local storage)',histempty:'No history',histclr:'Clear History',
-doc:'📖 Documentation & Formulas',foot:'PID Tuning v0.2 — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
+doc:'📖 Documentation & Formulas',foot:'PID Tuning v0.3 — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 err1:'Check inputs: time constants, dead times, spans, and limits must be positive; ΔOP, ΔPV, and Ki may be signed but cannot be zero.',err2:'Please complete all inputs',
 kp:'Process Gain Kp',kc:'Controller Gain Kc',ti:'Integral Time Ti (sec)',td:'Derivative Time Td (sec)',pgain:'Proportional Gain Kp',igain:'Integral Gain Ki (1/sec)',dgain:'Derivative Gain Kd',
 kpip:"Integrator Gain Kp' = Ki",
@@ -813,6 +850,26 @@ strconv_base:'ISA Standard (Ideal)',strconv_ser:'Series',strconv_par:'Parallel',
 
 share:'🔗 Share',share_copied:'Link copied to clipboard!',share_url:'Share link (copy and send)',
 print_pdf:'🖨️ Print/PDF',theme_dark:'🌙',theme_light:'☀️',
+chk_title:'📋 Engineering Commissioning Checklist',chk_pre_hd:'Before Step Test',chk_dnl_hd:'Before Parameter Download',
+chk_pre:[
+'Operators and process engineer notified and approved',
+'DCS/historian archive rate ≥ 1 Hz',
+'Loop at steady state ≥ 1 time constant; PV variation < 0.5%FS',
+'Control valve healthy — no stiction alarm',
+'Interlocks and protection conditions verified',
+'Current PID parameters backed up (screenshot or export)',
+'Step size: flow/pressure 5%, temperature 1–2°C, level 5–10%'
+],
+chk_dnl:[
+'DCS controller structure confirmed (ISA / Series / Parallel)',
+'Time units confirmed (sec / min / repeats-per-min)',
+'Gain direction verified (Gain vs PB: PB% = 100/Kc)',
+'Control action direction confirmed (Direct / Reverse)',
+'Derivative applied to PV or Error confirmed',
+'OP high/low limits and rate limits set',
+'Anti-windup configured (back-calc / clamp)',
+'Original parameters backed up; plan a 2% SP step after download'
+],
 dcs_title:'🖥️ DCS Vendor Parameters (Lambda Method)',
 dcs_note:'<strong>Download Guide:</strong> Values below are the actual entries for each major DCS platform based on current tuning results. Before commissioning verify: ① Structure type (ISA/Series/Parallel); ② Time unit (sec/min); ③ Controller action (direct/reverse).',
 dcs_platform:'Platform',dcs_gain:'Gain/Prop',dcs_reset:'Integral/Reset',dcs_rate:'Derivative/Rate',dcs_unit:'Unit Notes',
@@ -853,7 +910,7 @@ function t(k){return TX[L][k]||k}
 function toggleLang(){
   L=L==='zh'?'en':'zh';applyL();
   // Re-render dynamic content that embeds translated strings
-  if(R){showCompTable();showDCSTable();updateNoiseFilter();updatePrintHdr();}
+  if(R){showCompTable();showDCSTable();showChecklist();updateNoiseFilter();updatePrintHdr();}
   if(BODE_L)drawBode();
 }
 
@@ -905,6 +962,8 @@ document.getElementById('T_m1').textContent=t('m1');
 document.getElementById('T_m2').textContent=t('m2');
 document.getElementById('T_m3').textContent=t('m3');
 document.getElementById('T_m4').textContent=t('m4');
+document.getElementById('T_m5').textContent=t('m5');
+document.getElementById('T_m6').textContent=t('m6');
 document.getElementById('T_lv').textContent=t('lv');
 document.getElementById('T_stc').textContent=t('stc');
 document.getElementById('T_calc').textContent=t('calc');
@@ -948,6 +1007,7 @@ sT('T_ffm_Kp','ffm_Kp');sT('T_ffm_T','ffm_T');sT('T_ffm_tau','ffm_tau');
 sT('T_ffd_Kd','ffd_Kd');sT('T_ffd_T','ffd_T');sT('T_ffd_tau','ffd_tau');
 sT('T_ffcalc','ffcalc');
 sT('T_spbeta','spbeta');sT('T_dcs_title','dcs_title');sT('T_dcs_note','dcs_note',true);
+sT('T_chk_title','chk_title');sT('T_chk_pre_hd','chk_pre_hd');sT('T_chk_dnl_hd','chk_dnl_hd');
 sT('T_bode_title','bode_title');sT('T_lsfit','lsfit');
 sT('T_comp_title','comp_title');sT('T_comp_note','comp_note',true);
 sT('T_relay_title','relay_title');sT('T_relay_note','relay_note',true);sT('T_relay_show','relay_show');
@@ -1048,10 +1108,13 @@ function lmChg(){
 var m=document.getElementById('s_lm').value;
 var _obj=document.getElementById('s_obj').value;
 var tau=(_obj==='ipdt'?(pf('i_iptau')||10):(pf('i_tau')||pf('i_iptau')||10));
+var T_val=(_obj==='fopdt'||_obj==='sopdt')?(pf('i_T')||0):0;
 var li=document.getElementById('i_lam');
 if(m==='3tau'){li.value=(3*tau).toFixed(2);li.readOnly=true}
 else if(m==='1tau'){li.value=tau.toFixed(2);li.readOnly=true}
 else if(m==='2tau'){li.value=(2*tau).toFixed(2);li.readOnly=true}
+else if(m==='max3tauT'){li.value=Math.max(3*tau,T_val).toFixed(2);li.readOnly=true}
+else if(m==='3maxTtau'){li.value=(3*Math.max(T_val,tau)).toFixed(2);li.readOnly=true}
 else{li.readOnly=false}
 }
 function pf(id){var e=document.getElementById(id);if(!e)return NaN;return parseFloat(e.value)}
@@ -1267,12 +1330,26 @@ if(obj==='fopdt'||obj==='sopdt'){
   }
 
   var lm=document.getElementById('s_lm').value;
-  if(lm==='3tau')lam=3*tau;else if(lm==='1tau')lam=tau;else if(lm==='2tau')lam=2*tau;else lam=pf('i_lam');
+  if(lm==='3tau')lam=3*tau;else if(lm==='1tau')lam=tau;else if(lm==='2tau')lam=2*tau;
+  else if(lm==='max3tauT')lam=Math.max(3*tau,T);else if(lm==='3maxTtau')lam=3*Math.max(T,tau);
+  else lam=pf('i_lam');
   sTc=pf('i_stc');if(isNaN(sTc)||sTc<=0)sTc=tau;
   document.getElementById('i_lam').value=lam.toFixed(2);
 
   // Hard enforcement: λ ≥ τ (IMC stability requirement)
   if(lam<tau){e.textContent=t('err_lam_lt_tau').replace('{lam}',lam.toFixed(2)).replace('{tau}',tau.toFixed(2));return;}
+
+  // Advisory: recommend λ mode based on τ/T ratio (non-blocking blue note)
+  if(T>0&&(lm==='3tau'||lm==='1tau'||lm==='2tau')){
+    var ratio=(tau/T);
+    var recDiv=document.getElementById('lmRecNote');
+    if(!recDiv){recDiv=document.createElement('div');recDiv.id='lmRecNote';recDiv.className='nb';
+      recDiv.style.cssText='margin:4px 0;font-size:.88em;background:#e3f2fd;border-color:#1565c0;color:#0d47a1';
+      var lmEl=document.getElementById('s_lm');lmEl.parentNode.insertBefore(recDiv,lmEl.nextSibling);}
+    if(ratio>1.0){recDiv.style.display='';recDiv.textContent=t('lm_rec_vdead').replace('{r}',ratio.toFixed(2));}
+    else if(ratio>=0.3){recDiv.style.display='';recDiv.textContent=t('lm_rec_slow').replace('{r}',ratio.toFixed(2));}
+    else{recDiv.style.display='none';}
+  }else{var rd=document.getElementById('lmRecNote');if(rd)rd.style.display='none';}
 
   // PI formulas (Lambda / SIMC)
   lKc=T/(Kp*(lam+tau)); lTi=T;
@@ -1302,7 +1379,9 @@ if(obj==='fopdt'||obj==='sopdt'){
   if([Ki,tau].some(function(v){return isNaN(v)})||Ki===0||tau<=0){e.textContent=t('err1');return}
   Kp=Ki;T=0;
   var lm=document.getElementById('s_lm').value;
-  if(lm==='3tau')lam=3*tau;else if(lm==='1tau')lam=tau;else if(lm==='2tau')lam=2*tau;else lam=pf('i_lam');
+  if(lm==='3tau')lam=3*tau;else if(lm==='1tau')lam=tau;else if(lm==='2tau')lam=2*tau;
+  else if(lm==='max3tauT'||lm==='3maxTtau')lam=3*tau;// IPDT: T=0, fallback to 3τ
+  else lam=pf('i_lam');
   sTc=pf('i_stc');if(isNaN(sTc)||sTc<=0)sTc=tau;
   document.getElementById('i_lam').value=lam.toFixed(2);
 
@@ -1456,6 +1535,7 @@ if(r.obj==='fopdt'&&Math.abs(r.lKc-r.sKc)/Math.max(Math.abs(r.lKc),1e-15)<0.01){
 
 showCompTable();
 showDCSTable();
+showChecklist();
 updateNoiseFilter();
 updatePrintHdr();
 }
@@ -2735,6 +2815,27 @@ function showDCSTable(){
     tr.innerHTML=row.map(function(c){return'<td>'+c+'</td>';}).join('');
     tbody.appendChild(tr);
   });
+}
+
+/* ===== ENGINEERING CHECKLIST ===== */
+function showChecklist(){
+  var card=document.getElementById('checklistCard');
+  if(!card)return;
+  card.style.display='';
+  document.getElementById('T_chk_title').textContent=t('chk_title');
+  document.getElementById('T_chk_pre_hd').textContent=t('chk_pre_hd');
+  document.getElementById('T_chk_dnl_hd').textContent=t('chk_dnl_hd');
+  function fillItems(containerId,items){
+    var c=document.getElementById(containerId);c.innerHTML='';
+    items.forEach(function(txt){
+      var lbl=document.createElement('label');lbl.style.cssText='display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:.9em;line-height:1.4';
+      var cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='margin-top:2px;flex-shrink:0';
+      var sp=document.createElement('span');sp.textContent=txt;
+      lbl.appendChild(cb);lbl.appendChild(sp);c.appendChild(lbl);
+    });
+  }
+  fillItems('chk_pre_items',t('chk_pre'));
+  fillItems('chk_dnl_items',t('chk_dnl'));
 }
 
 /* ===== NOISE FILTER HELPER ===== */
