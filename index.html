@@ -3175,6 +3175,11 @@ function showCompTable(){
   if(r.obj==='fopdt'||r.obj==='sopdt'){
     var Kp=r.Kp,T=r.T,tau=r.tau;
     if(tau<=0){tau=0.001;}  // guard: tau must be positive for ZN/CC/AMIGO
+    // Lambda & SIMC (current tool — highlighted, placed first as recommended methods)
+    rows.push({n:'Lambda '+(L==='zh'?'（本工具）':'(this tool)'), tp:r.lTd>0?'PID':'PI',
+      Kc:r.lKc, Ti:r.lTi, Td:r.lTd||0, note:t('comp_lam'), cls:'hl'});
+    rows.push({n:'SIMC '+(L==='zh'?'（本工具）':'(this tool)'), tp:r.sTd>0?'PID':'PI',
+      Kc:r.sKc, Ti:r.sTi, Td:r.sTd||0, note:t('comp_simc'), cls:'hl'});
     // Ziegler-Nichols
     rows.push({n:'Ziegler-Nichols PI', tp:'PI', Kc:0.9*T/(Kp*tau), Ti:3.33*tau, Td:0, note:t('comp_zn'), cls:''});
     rows.push({n:'Ziegler-Nichols PID', tp:'PID', Kc:1.2*T/(Kp*tau), Ti:2*tau, Td:0.5*tau, note:t('comp_zn'), cls:''});
@@ -3192,11 +3197,6 @@ function showCompTable(){
     rows.push({n:'AMIGO PI', tp:'PI',
       Kc:(0.2+0.45*T/tau)/Kp,
       Ti:0.4*tau+0.8*T, Td:0, note:t('comp_amigo'), cls:''});
-    // Lambda & SIMC (current tool — highlighted)
-    rows.push({n:'Lambda '+(L==='zh'?'（本工具）':'(this tool)'), tp:r.lTd>0?'PID':'PI',
-      Kc:r.lKc, Ti:r.lTi, Td:r.lTd||0, note:t('comp_lam'), cls:'hl'});
-    rows.push({n:'SIMC '+(L==='zh'?'（本工具）':'(this tool)'), tp:r.sTd>0?'PID':'PI',
-      Kc:r.sKc, Ti:r.sTi, Td:r.sTd||0, note:t('comp_simc'), cls:'hl'});
   } else if(r.obj==='ipdt'){
     rows.push({n:'Lambda', tp:'PI', Kc:r.lKc, Ti:r.lTi, Td:0, note:t('comp_lam'), cls:'hl'});
     rows.push({n:'SIMC', tp:'PI', Kc:r.sKc, Ti:r.sTi, Td:0, note:t('comp_simc'), cls:'hl'});
@@ -3237,10 +3237,10 @@ function showDCSTable(){
   thead.innerHTML='<th>'+t('dcs_platform')+'</th><th>'+t('dcs_gain')+'</th><th>'+t('dcs_reset')+'</th><th>'+t('dcs_rate')+'</th><th>'+t('dcs_unit')+'</th>';
   var rows=[
     ['ISA '+(L==='zh'?'基准（本工具）':'Baseline (this tool)'), 'Kc = '+fmt(Kc), 'Ti = '+fmt(Ti)+' s', 'Td = '+Td_s, '—'],
-    ['Emerson DeltaV', 'Gain = '+fmt(Kc), 'Reset = '+fmt(Ti)+' s', 'Rate = '+Td_s, L==='zh'?'Reset 默认用秒':'Reset defaults sec'],
     ['Honeywell Experion', 'K = '+fmt(Kc), 'T1 = '+Ti_min+' min', 'T2 = '+Td_m, L==='zh'?'注意分钟单位':'Note: minutes'],
-    ['Yokogawa CENTUM', 'PB = '+PB, 'I = '+fmt(Ti)+' s', 'D = '+Td_s, 'PB = 100/|Kc|'],
     ['Siemens S7 / PCS7', 'KP = '+fmt(Kc), 'TN = '+fmt(Ti)+' s', 'TV = '+Td_s, ''],
+    ['Emerson DeltaV', 'Gain = '+fmt(Kc), 'Reset = '+fmt(Ti)+' s', 'Rate = '+Td_s, L==='zh'?'Reset 默认用秒':'Reset defaults sec'],
+    ['Yokogawa CENTUM', 'PB = '+PB, 'I = '+fmt(Ti)+' s', 'D = '+Td_s, 'PB = 100/|Kc|'],
     ['ABB 800xA / Freelance', 'Gain = '+fmt(Kc), 'Ti = '+fmt(Ti)+' s', 'Td = '+Td_s, ''],
     [L==='zh'?'中控 ECS-700':'Supcon ECS-700', 'PB = '+PB, 'I = '+fmt(Ti)+' s', 'D = '+Td_s, 'PB = 100/|Kc|']
   ];
