@@ -682,7 +682,7 @@ w_tauT_hi:'<strong>🔴 τ/T = {v} （纯滞后主导）：</strong>当 τ/T &gt
 w_tauT_mid2:'<strong>🟠 τ/T = {v} （控制困难区）：</strong>τ/T &gt; 0.5 时 PID 的 IAE 性能急剧恶化（Skogestad 2003）。λ ≥ 3τ 是此区域最低安全要求；若工艺允许应优先考虑 Smith Predictor。',
 w_tauT_mid:'<strong>🟡 τ/T = {v} （中等滞后）：</strong>建议 λ ≥ 2τ，并做好抗积分饱和设置。',
 w_tauT_lo:'<strong>🟢 τ/T = {v} （容易控制）：</strong>对象属于滞后较小、时间常数主导型，PI/PID 均可良好工作。',
-w_agg:'<strong>🟠 控制激进度预警：</strong>当前 λ = {lam}s 对应 OP 峰值估算约 {peak}×ΔSP，可能导致阀门剧烈动作。建议：① 增大 λ 至 2τ 以上；② 检查阀门响应能力（大口径控制阀慎用）。',
+w_agg:'<strong>🟠 控制激进度预警：</strong>当前 λ = {lam}s，仿真步阶 OP 初始跳变约 {peak}，超过可用 OP 量程的 50%，可能导致阀门剧烈动作。建议：① 增大 λ 至 2τ 以上；② 检查阀门响应能力（大口径控制阀慎用）。',
 w_avg:'<strong>📘 Averaging 模式说明：</strong>本模式下 Kc 较小，Ti 较大，目标是让液位缓慢漂移以平抑下游扰动，而非严控液位。如果实际工况要求严格液位控制，请切换为 IPDT 模式。',
 w_lam_sm:'<strong>🟠 λ &lt; τ 警告：</strong>λ 小于 τ 在理论上可行但鲁棒性差，多数工业场合不推荐。建议 λ ≥ τ。',
 err_lam_lt_tau:'λ 必须 ≥ τ（当前 λ={lam}s < τ={tau}s）。本工具按稳健工业整定建议强制 λ ≥ τ；请增大 λ 或减小 τ。',
@@ -863,7 +863,7 @@ w_tauT_hi:'<strong>🔴 τ/T = {v} (Dead-time Dominant):</strong> When τ/T &gt;
 w_tauT_mid2:'<strong>🟠 τ/T = {v} (Difficult Control Zone):</strong> τ/T &gt; 0.5 causes rapid IAE deterioration (Skogestad 2003). λ ≥ 3τ is the minimum safety requirement in this zone; Smith Predictor should be considered if process allows.',
 w_tauT_mid:'<strong>🟡 τ/T = {v} (Moderate Delay):</strong> Recommend λ ≥ 2τ, and ensure anti-windup is active.',
 w_tauT_lo:'<strong>🟢 τ/T = {v} (Easy to Control):</strong> Time-constant-dominant process. PI/PID works well.',
-w_agg:'<strong>🟠 Aggressiveness Alert:</strong> Current λ = {lam}s → estimated OP peak ≈ {peak}×ΔSP, may cause excessive valve action. Recommend: ① Increase λ to ≥2τ; ② Check valve response (large valves especially).',
+w_agg:'<strong>🟠 Aggressiveness Alert:</strong> Current λ = {lam}s → estimated initial OP kick ≈ {peak} (>50% of OP span), may cause excessive valve action. Recommend: ① Increase λ to ≥2τ; ② Check valve response (large valves especially).',
 w_avg:'<strong>📘 Averaging Mode:</strong> Low Kc, large Ti — lets level drift slowly to smooth outflow, not for tight level control. If tight control is needed, switch to IPDT mode.',
 w_lam_sm:'<strong>🟠 λ &lt; τ Warning:</strong> λ < τ is theoretically possible but lacks robustness. Not recommended for most industrial cases. Suggest λ ≥ τ.',
 err_lam_lt_tau:'λ must be ≥ τ (current λ={lam}s < τ={tau}s). This tool enforces λ ≥ τ as a robust industrial tuning recommendation; please increase λ or decrease τ.',
@@ -1195,7 +1195,7 @@ if(r.o==='fopdt'||r.o==='sopdt'){
 document.getElementById('s_lm').value=r.lm;
 lmChg();
 // SIMC tc
-document.getElementById('i_stc').value=(r.o==='fopdt'?r.tau*r.stc:r.tau*r.stc).toFixed(2);
+document.getElementById('i_stc').value=(r.tau*r.stc).toFixed(2);
 
 calc();
 window.scrollTo({top:document.getElementById('warnCard').offsetTop-20,behavior:'smooth'});
@@ -1210,6 +1210,14 @@ document.getElementById('blk_ipdt').style.display=o==='ipdt'?'':'none';
 document.getElementById('blk_avg').style.display=o==='avg'?'':'none';
 document.getElementById('blk_lmbd').style.display=o==='avg'?'none':'';
 document.getElementById('blk_stc').style.display=o==='ipdt'?'none':'';
+// IPDT has no T term; disable λ options that depend on T to prevent silent fallback
+var sel=document.getElementById('s_lm');var isIPDT=(o==='ipdt');
+Array.from(sel.options).forEach(function(opt){
+  if(opt.value==='max3tauT'||opt.value==='3maxTtau'){
+    opt.disabled=isIPDT;
+    if(isIPDT&&sel.value===opt.value){sel.value='3tau';lmChg();}
+  }
+});
 }
 function lmChg(){
 var m=document.getElementById('s_lm').value;
@@ -1315,6 +1323,7 @@ if(R&&R.obj!=='avg'){
   runSim();
   computeMetrics();
 }
+updateNoiseFilter();
 }
 function mcChg(){
 readMcConfig();
@@ -1541,12 +1550,11 @@ if(r.obj==='fopdt'||r.obj==='sopdt'){
   else if(ratio>0.3)html+='<div class="wb">'+t('w_tauT_mid').replace('{v}',rStr)+'</div>';
   else html+='<div class="sb">'+t('w_tauT_lo').replace('{v}',rStr)+'</div>';
 
-  // aggressiveness: peak OP kick for unit SP step ≈ Kc
-  // Rough estimate: if Kc * ΔSP > 2× OP span, warn
-  var kcAbs=Math.abs(r.lKc);
-  var peak=kcAbs; // normalized peak in %OP per %SP
-  if(peak>3){
-    html+='<div class="wb">'+t('w_agg').replace('{lam}',r.lam.toFixed(2)).replace('{peak}',peak.toFixed(2))+'</div>';
+  // aggressiveness: estimate initial OP kick for the configured SP step relative to OP range
+  var cfg=r.simCfg;var opRange=cfg.opHi-cfg.opLo;
+  var kickOP=Math.abs(r.lKc)*cfg.stepPct;  // OP jump for the simulated SP step
+  if(opRange>0&&kickOP>opRange*0.5){
+    html+='<div class="wb">'+t('w_agg').replace('{lam}',r.lam.toFixed(2)).replace('{peak}',kickOP.toFixed(1)+'% OP')+'</div>';
   }
 
   if(r.lam<r.tau){
