@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PID 参数整定 v0.1</title>
+<title>PID 参数整定 v0.2</title>
 <!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
 <script defer data-domain="your-domain.com" src="https://plausible.io/js/plausible.js"></script>
 <style>
@@ -128,14 +128,6 @@ details[open] summary{margin-bottom:8px}
 body.embed header,body.embed #T_hist,body.embed #T_doc,body.embed #T_sym{display:none!important}
 body.embed .wrap{padding:8px}
 body.embed .card{box-shadow:none;border:1px solid var(--brd)}
-/* ===== Pro / License ===== */
-.pro-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center}
-.pro-modal-overlay.open{display:flex}
-.pro-modal{background:var(--card);border-radius:var(--r);padding:28px 32px;max-width:440px;width:90%;box-shadow:0 8px 40px rgba(0,0,0,.3)}
-.pro-modal h3{color:var(--pri);margin-bottom:12px;font-size:1.15em}
-.pro-modal input{width:100%;margin:10px 0;padding:10px 12px;border:1px solid var(--brd);border-radius:6px;font-size:.95em;font-family:monospace;background:var(--card);color:var(--txt)}
-.pro-badge{background:#ffd600;color:#333;border-radius:4px;font-size:.78em;font-weight:700;padding:2px 7px;margin-left:6px;letter-spacing:.5px}
-.print-watermark{display:none}
 /* ===== Print ===== */
 .print-hdr{display:none}
 @media print{
@@ -145,7 +137,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
   #warnCard,#resCard,#compCard,#dcsCard,#kpiCard,#chtCard{display:block!important}
   .print-hdr{display:block;text-align:center;padding:8px 0 12px;border-bottom:2px solid #1565c0;margin-bottom:16px;font-size:1.1em;font-weight:700}
   .print-hdr small{display:block;font-size:.75em;font-weight:400;color:#546e7a;margin-top:4px}
-  body:not(.pro) .print-watermark{display:block;text-align:center;color:#bbb;font-size:.75em;margin-top:8px;letter-spacing:.5px}
+
 }
 </style>
 </head>
@@ -154,32 +146,14 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v0.1</h1>
+<h1 id="T_title">PID 参数整定 v0.2</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
 <button class="lbtn" id="printBtn" onclick="window.print()" title="Print/PDF">🖨️</button>
-<button class="lbtn" id="proBtn" onclick="showProModal()" title="Pro License">🔑<span id="proBadge" class="pro-badge" style="display:none">PRO</span></button>
+
 </header>
 <div class="print-hdr" id="printHdr"></div>
-<div class="print-watermark" id="printWatermark">Generated with PID Tuning Tool · pidtuner.cn · Free Version</div>
-
-<!-- PRO LICENSE MODAL -->
-<div class="pro-modal-overlay" id="proModal" onclick="if(event.target===this)closeProModal()">
-<div class="pro-modal">
-<h3 id="T_pro_title">🔑 Pro 许可证</h3>
-<div id="T_pro_desc" class="nb" style="margin-bottom:12px"></div>
-<input id="i_pro_key" type="text" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false"
-  oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')activatePro()">
-<div id="proKeyMsg" class="em" style="min-height:18px"></div>
-<div class="bgrp" style="margin-top:12px;justify-content:space-between;flex-wrap:wrap">
-<a id="T_pro_buy" href="https://buy.stripe.com/PLACEHOLDER" target="_blank" class="btn bw" style="text-decoration:none">💳 购买 Pro 许可证</a>
-<button class="btn bp" onclick="activatePro()" id="T_pro_activate">激活</button>
-<button class="btn bo" id="T_pro_cancel" onclick="closeProModal()">取消</button>
-</div>
-<div id="proActiveInfo" style="display:none;margin-top:10px" class="sb"></div>
-</div>
-</div>
 
 <div class="sbox" id="T_sym"></div>
 
@@ -298,7 +272,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <option value="custom" id="T_m3">自定义</option>
 </select></div>
 <div class="fg"><label id="T_lv">Lambda λ (秒)</label><input type="number" id="i_lam" value="30" step="any" min="0.001"></div>
-<div class="fg"><label id="T_stc">SIMC τc (秒)</label><input type="number" id="i_stc" value="10" step="any" min="0.001"></div>
+<div class="fg" id="blk_stc"><label id="T_stc">SIMC τc (秒)</label><input type="number" id="i_stc" value="10" step="any" min="0.001"></div>
 </div>
 </div>
 
@@ -574,7 +548,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v0.1 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
+<footer id="T_foot">PID 参数整定 v0.2 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
@@ -598,7 +572,7 @@ var TEMPLATES=[
 /* ===== i18n ===== */
 var L='zh';
 var TX={
-zh:{title:'PID 参数整定 v0.1',lang:'English',
+zh:{title:'PID 参数整定 v0.2',lang:'English',
 sym:'<strong>符号约定：</strong> T = 过程时间常数(s) · τ (tau) = 纯滞后(s) · λ (lambda) = 闭环时间常数(s) · Kp = 过程增益 · Ki = 积分速率',
 tmpl:'🔧 典型过程回路模板（一键加载）',
 tmplNote:'<strong>使用说明：</strong>选择你要整定的回路，点击"加载"即可自动填入典型参数并计算。这些是工业经验值，现场必须用实际阶跃测试数据修正。',
@@ -625,7 +599,7 @@ res:'整定结果',rp:'参数',
 strconv:'PID 结构转换（当前选择：',strp:'结构',strkc:'Kc / 比例带 PB',strnote:'备注',
 cht:'闭环仿真曲线',ecsv:'导出仿真 CSV',epng:'导出图片 PNG',epar:'导出参数 CSV',
 hist:'📋 计算历史（最近 10 条，本地存储）',histempty:'暂无历史记录',histclr:'清空历史',
-doc:'📖 工程说明与公式',foot:'PID 参数整定 v0.1 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
+doc:'📖 工程说明与公式',foot:'PID 参数整定 v0.2 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 err1:'请检查输入：时间常数、滞后、量程和限幅必须为正；ΔOP、ΔPV、Ki 可带正负号但不能为 0。',err2:'请确认参数输入完整',
 kp:'过程增益 Kp',kc:'控制器增益 Kc',ti:'积分时间 Ti (秒)',td:'微分时间 Td (秒)',pgain:'比例增益 Kp',igain:'积分增益 Ki (1/秒)',dgain:'微分增益 Kd',
 kpip:"积分对象增益 Kp' = Ki",
@@ -698,7 +672,7 @@ w_series_bad:'<strong>🔴 Series PID 不可实现：</strong>当前 Td/Ti = {ra
 sat_hi:'OP 上限',sat_lo:'OP 下限',sat_label:'⚠ OP 饱和区',
 strconv_base:'ISA 标准型 (理想)',strconv_ser:'串联型',strconv_par:'并联型',
 // === 新增功能 ===
-pro_title:'🔑 Pro 许可证',pro_desc:'<strong>Pro 版解锁：</strong>①报告去水印；②无限导出；③优先支持。输入购买后邮件发送的激活码。',pro_buy:'💳 购买 Pro 许可证',pro_activate:'激活',pro_cancel:'取消',pro_ok:'✅ Pro 已激活！感谢支持。',pro_err:'激活码无效，请检查后重试。',pro_active_info:'✅ 当前已激活 Pro 版 · 激活码已保存。',pro_deactivate:'取消激活',
+
 share:'🔗 分享',share_copied:'链接已复制到剪贴板！',share_url:'分享链接（复制后发送给同事）',
 print_pdf:'🖨️ 打印/PDF',theme_dark:'🌙',theme_light:'☀️',
 dcs_title:'🖥️ DCS 厂商参数对照（Lambda 法）',
@@ -736,7 +710,7 @@ diag_nodata:'数据不足（需 ≥ 20 个有效数值），请重新粘贴。',
 diag_const:'PV 信号几乎恒定（σ ≈ 0），可能是仪表故障或量程设置问题。',
 print_name:'回路名称：',print_date:'整定日期：'},
 
-en:{title:'PID Tuning v0.1',lang:'中文',
+en:{title:'PID Tuning v0.2',lang:'中文',
 sym:'<strong>Symbols:</strong> T = time constant(s) · τ (tau) = dead time(s) · λ (lambda) = closed-loop time const(s) · Kp = process gain · Ki = integrator rate',
 tmpl:'🔧 Typical Process Loop Templates (One-Click Load)',
 tmplNote:'<strong>Usage:</strong> Select the loop you want to tune and click "Load" to auto-fill typical parameters and calculate. These are industry experience values; field must verify with actual step test data.',
@@ -763,7 +737,7 @@ res:'Tuning Results',rp:'Parameter',
 strconv:'PID Structure Conversion (Current: ',strp:'Structure',strkc:'Kc / Prop.Band PB',strnote:'Note',
 cht:'Closed-Loop Simulation',ecsv:'Export Sim CSV',epng:'Export PNG',epar:'Export Params CSV',
 hist:'📋 Calculation History (last 10, local storage)',histempty:'No history',histclr:'Clear History',
-doc:'📖 Documentation & Formulas',foot:'PID Tuning v0.1 — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
+doc:'📖 Documentation & Formulas',foot:'PID Tuning v0.2 — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 err1:'Check inputs: time constants, dead times, spans, and limits must be positive; ΔOP, ΔPV, and Ki may be signed but cannot be zero.',err2:'Please complete all inputs',
 kp:'Process Gain Kp',kc:'Controller Gain Kc',ti:'Integral Time Ti (sec)',td:'Derivative Time Td (sec)',pgain:'Proportional Gain Kp',igain:'Integral Gain Ki (1/sec)',dgain:'Derivative Gain Kd',
 kpip:"Integrator Gain Kp' = Ki",
@@ -836,7 +810,7 @@ w_series_bad:'<strong>🔴 Series PID infeasible:</strong> Current Td/Ti = {rati
 sat_hi:'OP Upper Limit',sat_lo:'OP Lower Limit',sat_label:'⚠ OP Saturated',
 strconv_base:'ISA Standard (Ideal)',strconv_ser:'Series',strconv_par:'Parallel',
 // === New features ===
-pro_title:'🔑 Pro License',pro_desc:'<strong>Pro unlocks:</strong> ①Watermark-free reports; ②Unlimited exports; ③Priority support. Enter the activation key sent to your email after purchase.',pro_buy:'💳 Buy Pro License',pro_activate:'Activate',pro_cancel:'Cancel',pro_ok:'✅ Pro activated! Thank you for your support.',pro_err:'Invalid key — please check and try again.',pro_active_info:'✅ Pro is active · Key saved in browser.',pro_deactivate:'Deactivate',
+
 share:'🔗 Share',share_copied:'Link copied to clipboard!',share_url:'Share link (copy and send)',
 print_pdf:'🖨️ Print/PDF',theme_dark:'🌙',theme_light:'☀️',
 dcs_title:'🖥️ DCS Vendor Parameters (Lambda Method)',
@@ -976,7 +950,6 @@ sT('T_ffcalc','ffcalc');
 sT('T_spbeta','spbeta');sT('T_dcs_title','dcs_title');sT('T_dcs_note','dcs_note',true);
 sT('T_bode_title','bode_title');sT('T_lsfit','lsfit');
 sT('T_comp_title','comp_title');sT('T_comp_note','comp_note',true);
-sT('T_pro_title','pro_title');sT('T_pro_desc','pro_desc',true);sT('T_pro_buy','pro_buy');sT('T_pro_activate','pro_activate');sT('T_pro_cancel','pro_cancel');
 sT('T_relay_title','relay_title');sT('T_relay_note','relay_note',true);sT('T_relay_show','relay_show');
 sT('T_relay_kp','relay_kp');sT('T_relay_T','relay_T');sT('T_relay_tau','relay_tau');
 sT('T_relay_d','relay_d');sT('T_relay_h','relay_h');sT('T_relay_run','relay_run');
@@ -1069,6 +1042,7 @@ document.getElementById('blk_sopdt2').style.display=(o==='sopdt')?'':'none';
 document.getElementById('blk_ipdt').style.display=o==='ipdt'?'':'none';
 document.getElementById('blk_avg').style.display=o==='avg'?'':'none';
 document.getElementById('blk_lmbd').style.display=o==='avg'?'none':'';
+document.getElementById('blk_stc').style.display=o==='ipdt'?'none':'';
 }
 function lmChg(){
 var m=document.getElementById('s_lm').value;
@@ -3399,66 +3373,11 @@ function drawDiagPlot(vals,dt){
   ctx.stroke();
 }
 
-/* ===== PRO LICENSE ===== */
-// Key validation: djb2 hash of trimmed uppercase key, mod 997 must equal 0.
-// Generate valid keys: iterate strings until (djb2(k) % 997 === 0).
-// This is an honor-system check only — not cryptographic security.
-function djb2(str){var h=5381;for(var i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return h>>>0;}
-function validateKey(k){
-  k=(k||'').trim().toUpperCase().replace(/\s/g,'');
-  if(k.length<8)return false;
-  return(djb2(k)%997===0);
-}
-function isPro(){
-  var k=localStorage.getItem('pid_pro_key')||'';
-  return validateKey(k);
-}
-function applyProState(){
-  var pro=isPro();
-  document.body.classList.toggle('pro',pro);
-  var badge=document.getElementById('proBadge');
-  if(badge)badge.style.display=pro?'':'none';
-}
-function showProModal(){
-  var modal=document.getElementById('proModal');
-  if(!modal)return;
-  modal.classList.add('open');
-  document.getElementById('proKeyMsg').textContent='';
-  var k=localStorage.getItem('pid_pro_key')||'';
-  document.getElementById('i_pro_key').value=k;
-  var info=document.getElementById('proActiveInfo');
-  if(isPro()){
-    info.style.display='';
-    info.innerHTML=t('pro_active_info')+'&nbsp;<button class="btn bo" style="padding:4px 10px;font-size:.82em" onclick="deactivatePro()">'+t('pro_deactivate')+'</button>';
-  } else {info.style.display='none';}
-}
-function closeProModal(){var m=document.getElementById('proModal');if(m)m.classList.remove('open');}
-function activatePro(){
-  var k=(document.getElementById('i_pro_key').value||'').trim().toUpperCase();
-  var msg=document.getElementById('proKeyMsg');
-  if(validateKey(k)){
-    localStorage.setItem('pid_pro_key',k);
-    applyProState();
-    msg.style.color='var(--suc)';msg.textContent=t('pro_ok');
-    var info=document.getElementById('proActiveInfo');
-    if(info){info.style.display='';info.innerHTML=t('pro_active_info')+'&nbsp;<button class="btn bo" style="padding:4px 10px;font-size:.82em" onclick="deactivatePro()">'+t('pro_deactivate')+'</button>';}
-    setTimeout(closeProModal,1500);
-  } else {
-    msg.style.color='var(--err)';msg.textContent=t('pro_err');
-  }
-}
-function deactivatePro(){
-  localStorage.removeItem('pid_pro_key');
-  applyProState();
-  closeProModal();
-}
-
 /* ===== INIT ===== */
 window.addEventListener('load',function(){
   // Embed mode: ?embed=1 hides header/footer for iframe use
   if(/[?&]embed=1/.test(location.search||location.hash))document.body.classList.add('embed');
   applyTheme();
-  applyProState();
   applyL();
   lmChg();
   objChg();
