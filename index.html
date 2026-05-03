@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PID 参数整定 v0.3</title>
+<title>PID 参数整定 v0.4</title>
 <!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
 <script defer data-domain="your-domain.com" src="https://plausible.io/js/plausible.js"></script>
 <style>
@@ -148,7 +148,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v0.3</h1>
+<h1 id="T_title">PID 参数整定 v0.4</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
@@ -303,6 +303,21 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <button class="btn bp" id="T_usefit" onclick="useFit()">使用辨识结果</button>
 <button class="btn bo" id="T_lsfit" onclick="lsFitFOPDT()">精确拟合（最小二乘）</button>
 </div>
+</div>
+</div>
+
+<!-- CLOSED-LOOP ANALYSIS -->
+<div class="card" id="clCard">
+<h2 id="T_cl_title">🎯 闭环测试分析（SP 阶跃）</h2>
+<div class="nb" id="T_cl_note"></div>
+<div class="file-drop" id="clDropZone">
+<input type="file" id="clCsvFile" accept=".csv,.txt" style="display:none" onchange="handleCLCSV(event)">
+<span id="T_cl_drop">📂 点击选择闭环 SP 阶跃 CSV（Time / SP / PV / OP）<br><small style="color:#90a4ae">四列数据，首行可为标题；用于诊断现有回路表现，不做参数辨识</small></span>
+</div>
+<div id="clResult" style="display:none">
+<canvas id="clCv" class="fit-plot" height="260"></canvas>
+<div id="clMetrics"></div>
+<div id="clDiag"></div>
 </div>
 </div>
 
@@ -565,7 +580,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v0.3 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
+<footer id="T_foot">PID 参数整定 v0.4 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
@@ -589,7 +604,7 @@ var TEMPLATES=[
 /* ===== i18n ===== */
 var L='zh';
 var TX={
-zh:{title:'PID 参数整定 v0.3',lang:'English',
+zh:{title:'PID 参数整定 v0.4',lang:'English',
 sym:'<strong>符号约定：</strong> T = 过程时间常数(s) · τ (tau) = 纯滞后(s) · λ (lambda) = 闭环时间常数(s) · Kp = 过程增益 · Ki = 积分速率',
 tmpl:'🔧 典型过程回路模板（一键加载）',
 tmplNote:'<strong>使用说明：</strong>选择你要整定的回路，点击"加载"即可自动填入典型参数并计算。这些是工业经验值，现场必须用实际阶跃测试数据修正。',
@@ -616,7 +631,7 @@ res:'整定结果',rp:'参数',
 strconv:'PID 结构转换（当前选择：',strp:'结构',strkc:'Kc / PB (%)',strnote:'备注',
 cht:'闭环仿真曲线',ecsv:'导出仿真 CSV',epng:'导出图片 PNG',epar:'导出参数 CSV',
 hist:'📋 计算历史（最近 10 条，本地存储）',histempty:'暂无历史记录',histclr:'清空历史',
-doc:'📖 工程说明与公式',foot:'PID 参数整定 v0.3 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
+doc:'📖 工程说明与公式',foot:'PID 参数整定 v0.4 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 err1:'请检查输入：时间常数、滞后、量程和限幅必须为正；ΔOP、ΔPV、Ki 可带正负号但不能为 0。',err2:'请确认参数输入完整',
 kp:'过程增益 Kp',kc:'控制器增益 Kc',ti:'积分时间 Ti (秒)',td:'微分时间 Td (秒)',pgain:'比例增益 Kp',igain:'积分增益 Ki (1/秒)',dgain:'微分增益 Kd',
 kpip:"积分对象增益 Kp' = Ki",
@@ -722,6 +737,21 @@ smith_impl:'🔧 Smith 预测器实施方案',
 smith_struct:'Smith 预测器由两部分组成：<strong>① 内模</strong> G_m(s) = Kp/(Ts+1)（无滞后模型）；<strong>② 补偿器</strong>，在误差路径上引入"预测 PV = PV - e<sup>-τs</sup>·G_m(s)·OP + G_m(s)·OP"，消除纯滞后对反馈的影响。控制器本质上在控制没有滞后的"内模输出"，而非实际滞后 PV。',
 smith_dcs:'<strong>DCS 实施方法：</strong>Emerson DeltaV → 用 Lead-Lag 模块 + Dead Time 模块串联构建内模；Siemens S7/PCS7 → 使用 FB58/SMITH_PRED 功能块；Yokogawa CENTUM VP → 使用 SPC（Smith Predictor Control）模块；通用方法 → 用标准功能块自行搭建内模结构，参见 ISA-5.1 说明书。',
 lsfit:'精确拟合（最小二乘）',lsfit_hdr:'FOPDT 最小二乘优化结果：',lsfit_comp:'Smith两点法 R²=',lsfit_vs:' → 最小二乘 R²=',lsfit_used:'（已更新为最小二乘结果，点击"使用辨识结果"即可使用）',
+cl_title:'🎯 闭环测试分析（SP 阶跃）',
+cl_note:'<strong>使用说明：</strong>导入四列 CSV（时间 / SP / PV / OP），工具将自动检测 SP 阶跃时刻并评估响应质量——超调、上升时间、调节时间、IAE、衰减比、执行器动作量。不做参数辨识，纯响应诊断。',
+cl_drop:'📂 点击选择闭环 SP 阶跃 CSV（Time / SP / PV / OP）<br><small style="color:#90a4ae">四列数据，首行可为标题</small>',
+cl_sp_step:'SP 阶跃信息',cl_step_amp:'阶跃幅度 ΔSP',cl_step_t:'阶跃时刻',
+cl_resp:'响应质量指标',cl_overshoot:'超调量',cl_rise:'上升时间 (10→90% ΔSP)',cl_settle:'调节时间 (±2% 带)',cl_iae:'IAE（偏差绝对值积分）',cl_decay:'衰减比（第2峰/第1峰）',
+cl_op:'执行器表现',cl_op_max:'OP 最大变化',cl_op_travel:'OP 累计行程',cl_op_sat:'OP 饱和占比',cl_op_noise:'OP 高频抖动 (σ)',
+cl_diag:'诊断结论',
+cl_diag_agg:'⚠ 响应偏激进（超调 > 15% 或衰减比 < 0.5），建议：降低 Kc 约 20–30%，或增大 Ti 约 30%。',
+cl_diag_cons:'📉 响应偏保守（超调 < 2% 且调节时间较长），建议：增大 Kc 约 50%，或减小 Ti。',
+cl_diag_vib:'🔴 接近持续振荡（衰减比 > 0.8），立即降低 Kc 或增大 Ti。',
+cl_diag_dnoisy:'🔔 D 作用可能放大噪声（OP 抖动 σ > 2% 而 PV 噪声较小），建议关闭 D 或增大 D 滤波 N。',
+cl_diag_sat:'🚫 OP 长时间贴限（饱和占比 > 20%），阀门能力可能不足或阶跃幅度过大。',
+cl_diag_ok:'✅ 回路响应正常，当前参数表现良好。',
+cl_err_cols:'CSV 需要至少 4 列（时间 / SP / PV / OP），且有效数据行 ≥ 20。',
+cl_err_nostep:'未检测到 SP 阶跃（阶跃幅度 < 0.1%），请确认数据。',
 comp_title:'📐 整定规则对比矩阵',
 comp_note:'下表对比常见整定公式在相同过程模型下的计算结果。<strong>Lambda / SIMC</strong> 为本工具推荐方法（工业验证、鲁棒性好）；其余经典公式仅供参考。ZN/Cohen-Coon 对大时滞回路偏激进，慎用。',
 comp_rule:'规则',comp_type:'类型',comp_strnote:'特点',
@@ -747,7 +777,7 @@ diag_nodata:'数据不足（需 ≥ 20 个有效数值），请重新粘贴。',
 diag_const:'PV 信号几乎恒定（σ ≈ 0），可能是仪表故障或量程设置问题。',
 print_name:'回路：',print_date:'日期：'},
 
-en:{title:'PID Tuning v0.3',lang:'中文',
+en:{title:'PID Tuning v0.4',lang:'中文',
 sym:'<strong>Symbols:</strong> T = time constant(s) · τ (tau) = dead time(s) · λ (lambda) = closed-loop time const(s) · Kp = process gain · Ki = integrator rate',
 tmpl:'🔧 Typical Process Loop Templates (One-Click Load)',
 tmplNote:'<strong>Usage:</strong> Select the loop you want to tune and click "Load" to auto-fill typical parameters and calculate. These are industry experience values; field must verify with actual step test data.',
@@ -774,7 +804,7 @@ res:'Tuning Results',rp:'Parameter',
 strconv:'PID Structure Conversion (Current: ',strp:'Structure',strkc:'Kc / PB (%)',strnote:'Note',
 cht:'Closed-Loop Simulation',ecsv:'Export Sim CSV',epng:'Export PNG',epar:'Export Params CSV',
 hist:'📋 Calculation History (last 10, local storage)',histempty:'No history',histclr:'Clear History',
-doc:'📖 Documentation & Formulas',foot:'PID Tuning v0.3 — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
+doc:'📖 Documentation & Formulas',foot:'PID Tuning v0.4 — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 err1:'Check inputs: time constants, dead times, spans, and limits must be positive; ΔOP, ΔPV, and Ki may be signed but cannot be zero.',err2:'Please complete all inputs',
 kp:'Process Gain Kp',kc:'Controller Gain Kc',ti:'Integral Time Ti (sec)',td:'Derivative Time Td (sec)',pgain:'Proportional Gain Kp',igain:'Integral Gain Ki (1/sec)',dgain:'Derivative Gain Kd',
 kpip:"Integrator Gain Kp' = Ki",
@@ -880,6 +910,21 @@ smith_impl:'🔧 Smith Predictor Implementation',
 smith_struct:'A Smith Predictor consists of: <strong>① Inner model</strong> G_m(s) = Kp/(Ts+1) (delay-free); <strong>② Compensator</strong> that modifies the feedback error as "predicted PV = PV - e<sup>-τs</sup>·G_m(s)·OP + G_m(s)·OP", eliminating the effect of dead time on feedback. The controller effectively controls the delay-free inner model output.',
 smith_dcs:'<strong>DCS Implementation:</strong> Emerson DeltaV → build inner model using Lead-Lag + Dead Time modules in series; Siemens S7/PCS7 → use FB58/SMITH_PRED function block; Yokogawa CENTUM VP → use SPC (Smith Predictor Control) module; General → build inner model structure from standard function blocks per ISA-5.1.',
 lsfit:'Precise Fit (Least Squares)',lsfit_hdr:'FOPDT Least-Squares Result:',lsfit_comp:'Smith R²=',lsfit_vs:' → LS R²=',lsfit_used:' (results updated — click "Use Fit" to apply)',
+cl_title:'🎯 Closed-Loop Analysis (SP Step)',
+cl_note:'<strong>Usage:</strong> Import a 4-column CSV (Time / SP / PV / OP). The tool detects the SP step automatically and evaluates response quality — overshoot, rise time, settling time, IAE, decay ratio, and actuator travel. No model identification; pure response diagnostics.',
+cl_drop:'📂 Click to select closed-loop SP step CSV (Time / SP / PV / OP)<br><small style="color:#90a4ae">4 columns, header row optional</small>',
+cl_sp_step:'SP Step Info',cl_step_amp:'Step Amplitude ΔSP',cl_step_t:'Step Time',
+cl_resp:'Response Quality',cl_overshoot:'Overshoot',cl_rise:'Rise Time (10→90% ΔSP)',cl_settle:'Settling Time (±2% band)',cl_iae:'IAE (Integrated Absolute Error)',cl_decay:'Decay Ratio (2nd peak / 1st peak)',
+cl_op:'Actuator Performance',cl_op_max:'Max OP Change',cl_op_travel:'OP Cumulative Travel',cl_op_sat:'OP Saturation Fraction',cl_op_noise:'OP High-Freq Noise (σ)',
+cl_diag:'Diagnostic',
+cl_diag_agg:'⚠ Aggressive response (overshoot > 15% or decay ratio < 0.5). Suggest: reduce Kc ~20–30%, or increase Ti ~30%.',
+cl_diag_cons:'📉 Conservative response (overshoot < 2%, long settling). Suggest: increase Kc ~50%, or decrease Ti.',
+cl_diag_vib:'🔴 Near sustained oscillation (decay ratio > 0.8). Reduce Kc or increase Ti immediately.',
+cl_diag_dnoisy:'🔔 Derivative may be amplifying noise (OP σ > 2% while PV noise is low). Consider disabling D or increasing D filter N.',
+cl_diag_sat:'🚫 OP saturated > 20% of the time — valve may be undersized or step too large.',
+cl_diag_ok:'✅ Loop response is acceptable; current parameters perform well.',
+cl_err_cols:'CSV requires at least 4 columns (Time / SP / PV / OP) with ≥ 20 valid data rows.',
+cl_err_nostep:'No SP step detected (ΔSP < 0.1%). Please check data.',
 comp_title:'📐 Tuning Rules Comparison',
 comp_note:'The table below compares common tuning formulas for the same process model. <strong>Lambda / SIMC</strong> are the recommended methods (industrially validated, robust); other classic rules are shown for reference only. ZN / Cohen-Coon can be aggressive on high-deadtime loops — use with caution.',
 comp_rule:'Rule',comp_type:'Type',comp_strnote:'Characteristics',
@@ -911,6 +956,7 @@ function toggleLang(){
   L=L==='zh'?'en':'zh';applyL();
   // Re-render dynamic content that embeds translated strings
   if(R){showCompTable();showDCSTable();showChecklist();updateNoiseFilter();updatePrintHdr();}
+  if(CL_DATA)renderCLResult(CL_DATA.metrics);
   if(BODE_L)drawBode();
 }
 
@@ -992,6 +1038,7 @@ sT('T_usepid','usepid');sT('T_pid_no','pid_no');sT('T_pid_yes','pid_yes');sT('T_
 sT('T_stepamp','stepamp');sT('T_opbias','opbias');sT('T_oplo','oplo');sT('T_ophi','ophi');
 sT('T_ident','ident');sT('T_identnote','identnote',true);sT('T_dropTxt','dropTxt',true);
 sT('T_identres','identres');sT('T_usefit','usefit');
+sT('T_cl_title','cl_title');sT('T_cl_note','cl_note',true);sT('T_cl_drop','cl_drop',true);
 sT('T_mcen','mcen');sT('T_mcon','mcon');sT('T_mcoff','mcoff');sT('T_mcn','mcn');sT('T_mcspan','mcspan');sT('T_emc','emc');
 sT('T_tsp','tsp');sT('T_tld','tld');sT('T_tns','tns');
 sT('T_kpi','kpi');sT('T_kpinote','kpinote',true);sT('T_kpilam','kpilam');sT('T_kpisimc','kpisimc');
@@ -2443,6 +2490,215 @@ var raw=range/ticks,mag=Math.pow(10,Math.floor(Math.log10(raw))),
 if(n<=1.5)return mag;if(n<=3)return 2*mag;if(n<=7)return 5*mag;return 10*mag;
 }
 
+/* ===== CLOSED-LOOP ANALYSIS ===== */
+var CL_DATA=null;
+function handleCLCSV(ev){
+  var f=ev.target.files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(e){parseCLCSV(e.target.result)};
+  rd.readAsText(f);
+}
+function parseCLCSV(text){
+  var lines=text.split(/\r?\n/).filter(function(l){return l.trim().length>0});
+  var data=[];
+  for(var i=0;i<lines.length;i++){
+    var cols=lines[i].split(/[,;\t]/).map(function(s){return s.trim()});
+    var nums=cols.map(parseFloat);
+    if(nums.length>=4&&nums.slice(0,4).every(function(v){return!isNaN(v)}))data.push(nums);
+  }
+  if(data.length<20){alert(t('cl_err_cols'));return;}
+  analyzeClosedLoop(data);
+}
+function analyzeClosedLoop(data){
+  var ts=data.map(function(r){return r[0]});
+  var sp=data.map(function(r){return r[1]});
+  var pv=data.map(function(r){return r[2]});
+  var op=data.map(function(r){return r[3]});
+  var n=ts.length;
+
+  // Detect SP step: largest |Δsp| over a 3-sample window
+  var stepIdx=1,maxDsp=0;
+  for(var i=1;i<n-1;i++){
+    var d=Math.abs(sp[i]-sp[i-1]);
+    if(d>maxDsp){maxDsp=d;stepIdx=i;}
+  }
+  var dSP=sp[stepIdx]-sp[stepIdx-1];
+  if(Math.abs(dSP)<0.1){alert(t('cl_err_nostep'));return;}
+
+  var spBefore=sp[stepIdx-1];
+  var spAfter=sp[stepIdx];
+  var stepT=ts[stepIdx];
+  var postData={ts:ts.slice(stepIdx),sp:sp.slice(stepIdx),pv:pv.slice(stepIdx),op:op.slice(stepIdx)};
+  var pPost=postData.pv,oPost=postData.op,tPost=postData.ts;
+  var m=pPost.length;
+
+  // PV noise estimate from pre-step data (std of first 10 samples before step)
+  var preN=Math.min(10,stepIdx);
+  var preSlice=pv.slice(Math.max(0,stepIdx-preN),stepIdx);
+  var pvMean=preSlice.reduce(function(a,b){return a+b},0)/preSlice.length;
+  var pvNoiseSig=Math.sqrt(preSlice.reduce(function(a,b){return a+Math.pow(b-pvMean,2)},0)/Math.max(preSlice.length-1,1));
+
+  // Overshoot: max(pv-spAfter)/|dSP| * 100
+  var pvPeak=pPost[0],pvPeakIdx=0;
+  for(var i=1;i<m;i++){if(dSP>0?pPost[i]>pvPeak:pPost[i]<pvPeak){pvPeak=pPost[i];pvPeakIdx=i;}}
+  var overshoot=((pvPeak-spAfter)/Math.abs(dSP))*100;
+  if(overshoot<0)overshoot=0;
+
+  // Rise time: time from 10% to 90% of dSP
+  var p10=spBefore+0.1*dSP,p90=spBefore+0.9*dSP;
+  var t10=-1,t90=-1;
+  for(var i=0;i<m;i++){
+    if(t10<0&&(dSP>0?pPost[i]>=p10:pPost[i]<=p10))t10=tPost[i];
+    if(t90<0&&(dSP>0?pPost[i]>=p90:pPost[i]<=p90))t90=tPost[i];
+  }
+  var riseTime=(t10>=0&&t90>=0)?(t90-t10):-1;
+
+  // Settling time: last time pv is outside ±2% of |dSP| band
+  var band=0.02*Math.abs(dSP);
+  var settleT=-1;
+  for(var i=m-1;i>=0;i--){
+    if(Math.abs(pPost[i]-spAfter)>band){settleT=tPost[i];break;}
+  }
+  if(settleT<0)settleT=tPost[0];// already settled
+
+  // IAE
+  var iae=0;
+  for(var i=0;i<m-1;i++){
+    var dt=tPost[i+1]-tPost[i];
+    iae+=Math.abs(pPost[i]-postData.sp[i])*dt;
+  }
+
+  // Decay ratio: find first two peaks after step
+  var peaks=[];
+  for(var i=1;i<m-1;i++){
+    var up=(dSP>0)?((pPost[i]>pPost[i-1])&&(pPost[i]>pPost[i+1])):((pPost[i]<pPost[i-1])&&(pPost[i]<pPost[i+1]));
+    if(up&&Math.abs(pPost[i]-spAfter)>0.01*Math.abs(dSP))peaks.push({v:pPost[i],t:tPost[i]});
+  }
+  var decayRatio=(peaks.length>=2)?Math.abs((peaks[1].v-spAfter)/(peaks[0].v-spAfter)):-1;
+
+  // OP metrics
+  var opBefore0=op[Math.max(0,stepIdx-3)];
+  var opPeak=oPost[0];for(var i=0;i<m;i++){if(Math.abs(oPost[i]-opBefore0)>Math.abs(opPeak-opBefore0))opPeak=oPost[i];}
+  var opMaxChange=Math.abs(opPeak-opBefore0);
+  var opTravel=0;for(var i=1;i<m;i++)opTravel+=Math.abs(oPost[i]-oPost[i-1]);
+  var satCount=0;for(var i=0;i<m;i++)if(oPost[i]>=99.5||oPost[i]<=0.5)satCount++;
+  var satFrac=(satCount/m)*100;
+  // OP noise: std of diff
+  var opDiffs=[];for(var i=1;i<m;i++)opDiffs.push(oPost[i]-oPost[i-1]);
+  var opDiffMean=opDiffs.reduce(function(a,b){return a+b},0)/Math.max(opDiffs.length,1);
+  var opNoiseSig=Math.sqrt(opDiffs.reduce(function(a,b){return a+Math.pow(b-opDiffMean,2)},0)/Math.max(opDiffs.length-1,1));
+
+  var metrics={dSP:dSP,stepT:stepT,overshoot:overshoot,riseTime:riseTime,settleT:settleT,iae:iae,
+    decayRatio:decayRatio,opMaxChange:opMaxChange,opTravel:opTravel,satFrac:satFrac,
+    opNoiseSig:opNoiseSig,pvNoiseSig:pvNoiseSig};
+
+  CL_DATA={data:data,stepIdx:stepIdx,metrics:metrics,sp:sp,pv:pv,op:op,ts:ts};
+  renderCLResult(metrics);
+  document.getElementById('clResult').style.display='';
+  drawCLChart();
+}
+function renderCLResult(m){
+  function row(lbl,val){return'<tr><td style="color:#546e7a;padding:3px 8px 3px 0">'+lbl+'</td><td style="font-weight:600;padding:3px 0">'+val+'</td></tr>';}
+  function badge(v,ok,warn){var cls=v<=ok?'sb':(v<=warn?'wb':'eb');return'<span class="'+cls+'" style="margin-left:6px;font-size:.82em;padding:1px 5px">'+cls.replace('sb','✓').replace('wb','~').replace('eb','!')+'</span>';}
+  var html='<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin:10px 0">';
+
+  // SP step info + response
+  html+='<div><strong>'+t('cl_sp_step')+'</strong><table style="margin-top:4px;font-size:.9em">';
+  html+=row(t('cl_step_amp'),m.dSP.toFixed(2)+'%');
+  html+=row(t('cl_step_t'),m.stepT.toFixed(1)+' s');
+  html+='</table>';
+  html+='<strong style="display:block;margin-top:10px">'+t('cl_resp')+'</strong><table style="margin-top:4px;font-size:.9em">';
+  html+=row(t('cl_overshoot'),m.overshoot.toFixed(1)+'%'+(m.overshoot>20?badge(m.overshoot,15,20):''));
+  html+=row(t('cl_rise'),m.riseTime>=0?m.riseTime.toFixed(1)+' s':'—');
+  html+=row(t('cl_settle'),m.settleT>0?(m.settleT-m.stepT).toFixed(1)+' s':'—');
+  html+=row(t('cl_iae'),m.iae.toFixed(1));
+  html+=row(t('cl_decay'),m.decayRatio>=0?m.decayRatio.toFixed(3):'—');
+  html+='</table></div>';
+
+  // OP
+  html+='<div><strong>'+t('cl_op')+'</strong><table style="margin-top:4px;font-size:.9em">';
+  html+=row(t('cl_op_max'),m.opMaxChange.toFixed(1)+'%');
+  html+=row(t('cl_op_travel'),m.opTravel.toFixed(1)+'%');
+  html+=row(t('cl_op_sat'),m.satFrac.toFixed(1)+'%'+(m.satFrac>20?badge(m.satFrac,20,40):''));
+  html+=row(t('cl_op_noise'),m.opNoiseSig.toFixed(3)+'%');
+  html+='</table></div>';
+  html+='</div>';
+  document.getElementById('clMetrics').innerHTML=html;
+
+  // Diagnostic
+  var diags=diagnoseLoop(m);
+  var dhtml='<div style="margin-top:8px"><strong>'+t('cl_diag')+'</strong><ul style="margin:6px 0 0;padding-left:20px;font-size:.9em">';
+  diags.forEach(function(d){dhtml+='<li style="margin-bottom:4px">'+d+'</li>';});
+  dhtml+='</ul></div>';
+  document.getElementById('clDiag').innerHTML=dhtml;
+}
+function diagnoseLoop(m){
+  var msgs=[];
+  if(m.decayRatio>0.8)msgs.push(t('cl_diag_vib'));
+  else if(m.overshoot>15||m.decayRatio>=0&&m.decayRatio<0.5)msgs.push(t('cl_diag_agg'));
+  else if(m.overshoot<2&&m.settleT>0&&(m.settleT-m.stepT)>60)msgs.push(t('cl_diag_cons'));
+  if(m.opNoiseSig>2&&m.pvNoiseSig<0.5)msgs.push(t('cl_diag_dnoisy'));
+  if(m.satFrac>20)msgs.push(t('cl_diag_sat'));
+  if(msgs.length===0)msgs.push(t('cl_diag_ok'));
+  return msgs;
+}
+function drawCLChart(){
+  if(!CL_DATA)return;
+  var cv=document.getElementById('clCv');
+  var W=cv.clientWidth||cv.parentElement.clientWidth||800;
+  var H=260;cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';
+  var c=cv.getContext('2d');c.scale(2,2);
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  var ml=52,mr=20,mt=14,mb=30;
+  var pw=W-ml-mr,ph=H-mt-mb;
+  var ts=CL_DATA.ts,sp=CL_DATA.sp,pv=CL_DATA.pv,op=CL_DATA.op;
+  var n=ts.length;
+  var tMin=ts[0],tMax=ts[n-1];
+  // PV/SP range
+  var allPV=pv.concat(sp);
+  var pvMin=Math.min.apply(null,allPV),pvMax=Math.max.apply(null,allPV);
+  var pvR=pvMax-pvMin||1;pvMin-=pvR*0.08;pvMax+=pvR*0.08;
+  var opMin=Math.min.apply(null,op),opMax=Math.max.apply(null,op);
+  var opR=opMax-opMin||1;opMin-=opR*0.08;opMax+=opR*0.08;
+  function xp(t){return ml+(t-tMin)/(tMax-tMin)*pw;}
+  function yp(v,vMin,vMax){return mt+ph-(v-vMin)/(vMax-vMin)*ph;}
+  // Grid
+  c.strokeStyle='#e0e0e0';c.lineWidth=0.5;
+  for(var g=0;g<=4;g++){var gy=mt+g*ph/4;c.beginPath();c.moveTo(ml,gy);c.lineTo(ml+pw,gy);c.stroke();}
+  // Axes
+  c.strokeStyle='#666';c.lineWidth=1;
+  c.beginPath();c.moveTo(ml,mt);c.lineTo(ml,mt+ph);c.lineTo(ml+pw,mt+ph);c.stroke();
+  // SP
+  c.strokeStyle='#aaa';c.lineWidth=1.5;c.setLineDash([4,3]);c.beginPath();
+  for(var i=0;i<n;i++){var x=xp(ts[i]),y=yp(sp[i],pvMin,pvMax);i===0?c.moveTo(x,y):c.lineTo(x,y);}
+  c.stroke();c.setLineDash([]);
+  // OP (right axis, gray)
+  c.strokeStyle='#bdbdbd';c.lineWidth=1;c.beginPath();
+  for(var i=0;i<n;i++){var x=xp(ts[i]),y=yp(op[i],opMin,opMax);i===0?c.moveTo(x,y):c.lineTo(x,y);}
+  c.stroke();
+  // PV
+  c.strokeStyle='#1565c0';c.lineWidth=2;c.beginPath();
+  for(var i=0;i<n;i++){var x=xp(ts[i]),y=yp(pv[i],pvMin,pvMax);i===0?c.moveTo(x,y):c.lineTo(x,y);}
+  c.stroke();
+  // Step marker
+  var sx=xp(CL_DATA.ts[CL_DATA.stepIdx]);
+  c.strokeStyle='#e53935';c.lineWidth=1;c.setLineDash([3,3]);
+  c.beginPath();c.moveTo(sx,mt);c.lineTo(sx,mt+ph);c.stroke();c.setLineDash([]);
+  // Labels
+  c.fillStyle='#333';c.font='11px sans-serif';c.textAlign='right';
+  c.fillText(pvMax.toFixed(1),ml-3,mt+5);c.fillText(pvMin.toFixed(1),ml-3,mt+ph);
+  c.textAlign='left';c.fillStyle='#1565c0';c.fillText('PV',ml+4,mt+12);
+  c.fillStyle='#bdbdbd';c.fillText('OP',ml+4,mt+24);
+  c.fillStyle='#aaa';c.fillText('SP',ml+30,mt+12);
+  // X axis labels
+  c.fillStyle='#666';c.textAlign='center';
+  var nXtick=5;
+  for(var i=0;i<=nXtick;i++){
+    var tv=tMin+i*(tMax-tMin)/nXtick;
+    c.fillText(tv.toFixed(0),xp(tv),mt+ph+14);
+  }
+}
+
 /* ===== EXPORTS ===== */
 function expCSV(){
 if(!SD)return;
@@ -3501,8 +3757,21 @@ window.addEventListener('load',function(){
       rd.readAsText(f);
     });
   }
+  var clDz=document.getElementById('clDropZone');
+  if(clDz){
+    clDz.addEventListener('click',function(){document.getElementById('clCsvFile').click()});
+    clDz.addEventListener('dragover',function(e){e.preventDefault();clDz.style.background='#e3f2fd'});
+    clDz.addEventListener('dragleave',function(e){clDz.style.background='#fafafa'});
+    clDz.addEventListener('drop',function(e){
+      e.preventDefault();clDz.style.background='#fafafa';
+      var f=e.dataTransfer.files[0];if(!f)return;
+      var rd=new FileReader();
+      rd.onload=function(ev){parseCLCSV(ev.target.result)};
+      rd.readAsText(f);
+    });
+  }
 });
-window.addEventListener('resize',function(){if(SD)drawChart();if(FIT)drawFit();if(BODE_L)drawBode();});
+window.addEventListener('resize',function(){if(SD)drawChart();if(FIT)drawFit();if(BODE_L)drawBode();if(CL_DATA)drawCLChart();});
 </script>
 </body>
 </html>
