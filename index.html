@@ -4,8 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PID 参数整定 v0.2</title>
-<!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
-<script defer data-domain="your-domain.com" src="https://plausible.io/js/plausible.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--pri:#0d47a1;--acc:#1976d2;--suc:#2e7d32;--wrn:#ef6c00;--err:#c62828;--bg:#f4f6f8;--card:#fff;--txt:#263238;--brd:#cfd8dc;--r:10px}
@@ -65,7 +63,7 @@ details{margin:8px 0}
 summary{cursor:pointer;padding:8px 12px;background:#eceff1;border-radius:6px;font-weight:600;color:var(--pri);user-select:none}
 summary:hover{background:#cfd8dc}
 details[open] summary{margin-bottom:8px}
-/* v0.1 新增样式 */
+/* v0.2 新增样式 */
 .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}
 .kpi-item{background:#f5f9ff;border:1px solid #bbdefb;border-radius:8px;padding:10px 12px;text-align:center}
 .kpi-item .v{font-size:1.2em;font-weight:700;color:var(--pri)}
@@ -685,9 +683,9 @@ smith_impl:'🔧 Smith 预测器实施方案',
 smith_struct:'Smith 预测器由两部分组成：<strong>① 内模</strong> G_m(s) = Kp/(Ts+1)（无滞后模型）；<strong>② 补偿器</strong>，在误差路径上引入"预测 PV = PV - e<sup>-τs</sup>·G_m(s)·OP + G_m(s)·OP"，消除纯滞后对反馈的影响。控制器本质上在控制没有滞后的"内模输出"，而非实际滞后 PV。',
 smith_dcs:'<strong>DCS 实施方法：</strong>Emerson DeltaV → 用 Lead-Lag 模块 + Dead Time 模块串联构建内模；Siemens S7/PCS7 → 使用 FB58/SMITH_PRED 功能块；Yokogawa CENTUM VP → 使用 SPC（Smith Predictor Control）模块；通用方法 → 用标准功能块自行搭建内模结构，参见 ISA-5.1 说明书。',
 lsfit:'精确拟合（最小二乘）',lsfit_hdr:'FOPDT 最小二乘优化结果：',lsfit_comp:'Smith两点法 R²=',lsfit_vs:' → 最小二乘 R²=',lsfit_used:'（已更新为最小二乘结果，点击"使用辨识结果"即可使用）',
-comp_title:'📐 整定规则对比矩阵',
-comp_note:'下表对比常见整定公式在相同过程模型下的计算结果。<strong>Lambda / SIMC</strong> 为本工具推荐方法（工业验证、鲁棒性好）；其余经典公式仅供参考。ZN/Cohen-Coon 对大时滞回路偏激进，慎用。',
-comp_rule:'规则',comp_type:'类型',comp_strnote:'特点',
+comp_title:'📐 整定方法对比',
+comp_note:'下表对比常见整定方法在相同过程模型下的计算结果。<strong>Lambda / SIMC</strong> 为本工具推荐方法（工业验证、鲁棒性好）；其余经典方法仅供参考。ZN/Cohen-Coon 对大时滞回路偏激进，慎用。',
+comp_rule:'方法',comp_type:'类型',comp_strnote:'特点',
 comp_zn:'激进·振荡风险↑',comp_cc:'中等·大时滞偏差',comp_amigo:'鲁棒·适合首选PI',
 comp_lam:'⭐ 推荐·鲁棒',comp_simc:'⭐ 推荐·高效',
 relay_title:'⚡ 继电反馈自整定（Åström-Hägglund）',
@@ -695,7 +693,7 @@ relay_note:'虚拟继电测试：对输入的 FOPDT 过程模型施加继电反�
 relay_show:'展开继电测试向导',relay_kp:'过程增益 Kp',relay_T:'时间常数 T (s)',relay_tau:'纯滞后 τ (s)',
 relay_d:'继电幅值 d (%OP)',relay_h:'磁滞 h (%PV，0=理想)',relay_run:'▶ 运行虚拟继电测试',
 relay_ku:'Ku 极限增益',relay_pu:'Pu 极限周期 (s)',relay_amp:'振荡半幅 a',
-relay_rule:'整定规则',relay_warn:'Tyreus-Luyben 参数为推荐首选（保守鲁棒）；ZN 参数偏激进，现场使用须谨慎减小 Kc（-30%~-50%）再验证。',
+relay_rule:'整定方法',relay_warn:'Tyreus-Luyben 参数为推荐首选（保守鲁棒）；ZN 参数偏激进，现场使用须谨慎减小 Kc（-30%~-50%）再验证。',
 relay_nosc:'⚠ 未检测到稳定振荡。请适当增大继电幅值 d 或检查过程参数。',
 diag_title:'🔍 在线趋势诊断',
 diag_note:'粘贴 DCS 实时趋势导出的 PV 数据（≥20 点），工具自动检测振荡、估计周期，并初步诊断：<strong>阀门粘滞 / 整定过激 / 外部扰动 / 稳定</strong>。',
@@ -823,9 +821,9 @@ smith_impl:'🔧 Smith Predictor Implementation',
 smith_struct:'A Smith Predictor consists of: <strong>① Inner model</strong> G_m(s) = Kp/(Ts+1) (delay-free); <strong>② Compensator</strong> that modifies the feedback error as "predicted PV = PV - e<sup>-τs</sup>·G_m(s)·OP + G_m(s)·OP", eliminating the effect of dead time on feedback. The controller effectively controls the delay-free inner model output.',
 smith_dcs:'<strong>DCS Implementation:</strong> Emerson DeltaV → build inner model using Lead-Lag + Dead Time modules in series; Siemens S7/PCS7 → use FB58/SMITH_PRED function block; Yokogawa CENTUM VP → use SPC (Smith Predictor Control) module; General → build inner model structure from standard function blocks per ISA-5.1.',
 lsfit:'Precise Fit (Least Squares)',lsfit_hdr:'FOPDT Least-Squares Result:',lsfit_comp:'Smith R²=',lsfit_vs:' → LS R²=',lsfit_used:' (results updated — click "Use Fit" to apply)',
-comp_title:'📐 Tuning Rules Comparison',
-comp_note:'The table below compares common tuning formulas for the same process model. <strong>Lambda / SIMC</strong> are the recommended methods (industrially validated, robust); other classic rules are shown for reference only. ZN / Cohen-Coon can be aggressive on high-deadtime loops — use with caution.',
-comp_rule:'Rule',comp_type:'Type',comp_strnote:'Characteristics',
+comp_title:'📐 Tuning Methods Comparison',
+comp_note:'The table below compares common tuning methods for the same process model. <strong>Lambda / SIMC</strong> are the recommended methods (industrially validated, robust); other classic methods are shown for reference only. ZN / Cohen-Coon can be aggressive on high-deadtime loops — use with caution.',
+comp_rule:'Method',comp_type:'Type',comp_strnote:'Characteristics',
 comp_zn:'Aggressive · oscillation risk↑',comp_cc:'Moderate · high-deadtime bias',comp_amigo:'Robust · good first PI choice',
 comp_lam:'⭐ Recommended · robust',comp_simc:'⭐ Recommended · efficient',
 relay_title:'⚡ Relay Feedback Auto-Tuning (Åström-Hägglund)',
@@ -833,7 +831,7 @@ relay_note:'Virtual relay test: applies relay feedback to the input FOPDT model,
 relay_show:'Open Relay Test Wizard',relay_kp:'Process Gain Kp',relay_T:'Time Constant T (s)',relay_tau:'Dead Time τ (s)',
 relay_d:'Relay Amplitude d (%OP)',relay_h:'Hysteresis h (%PV, 0=ideal)',relay_run:'▶ Run Virtual Relay Test',
 relay_ku:'Ku Ultimate Gain',relay_pu:'Pu Ultimate Period (s)',relay_amp:'Oscillation Half-Amp a',
-relay_rule:'Tuning Rule',relay_warn:'Tyreus-Luyben is the recommended first choice (conservative, robust). ZN parameters are aggressive — if used in field, reduce Kc by 30–50% and validate carefully.',
+relay_rule:'Tuning Method',relay_warn:'Tyreus-Luyben is the recommended first choice (conservative, robust). ZN parameters are aggressive — if used in field, reduce Kc by 30–50% and validate carefully.',
 relay_nosc:'⚠ No stable oscillation detected. Try increasing relay amplitude d or check process parameters.',
 diag_title:'🔍 Online Trend Diagnostics',
 diag_note:'Paste PV trend data exported from your DCS (≥20 points). The tool auto-detects oscillation, estimates period, and gives a preliminary diagnosis: <strong>Valve Stiction / Aggressive Tuning / External Disturbance / Stable</strong>.',
@@ -2659,6 +2657,11 @@ function showCompTable(){
   if(r.obj==='fopdt'||r.obj==='sopdt'){
     var Kp=r.Kp,T=r.T,tau=r.tau;
     if(tau<=0){tau=0.001;}  // guard: tau must be positive for ZN/CC/AMIGO
+    // Lambda & SIMC (current tool — highlighted, placed first)
+    rows.push({n:'Lambda '+(L==='zh'?'（本工具）':'(this tool)'), tp:r.lTd>0?'PID':'PI',
+      Kc:r.lKc, Ti:r.lTi, Td:r.lTd||0, note:t('comp_lam'), cls:'hl'});
+    rows.push({n:'SIMC '+(L==='zh'?'（本工具）':'(this tool)'), tp:r.sTd>0?'PID':'PI',
+      Kc:r.sKc, Ti:r.sTi, Td:r.sTd||0, note:t('comp_simc'), cls:'hl'});
     // Ziegler-Nichols
     rows.push({n:'Ziegler-Nichols PI', tp:'PI', Kc:0.9*T/(Kp*tau), Ti:3.33*tau, Td:0, note:t('comp_zn'), cls:''});
     rows.push({n:'Ziegler-Nichols PID', tp:'PID', Kc:1.2*T/(Kp*tau), Ti:2*tau, Td:0.5*tau, note:t('comp_zn'), cls:''});
@@ -2676,11 +2679,6 @@ function showCompTable(){
     rows.push({n:'AMIGO PI', tp:'PI',
       Kc:(0.2+0.45*T/tau)/Kp,
       Ti:0.4*tau+0.8*T, Td:0, note:t('comp_amigo'), cls:''});
-    // Lambda & SIMC (current tool — highlighted)
-    rows.push({n:'Lambda '+(L==='zh'?'（本工具）':'(this tool)'), tp:r.lTd>0?'PID':'PI',
-      Kc:r.lKc, Ti:r.lTi, Td:r.lTd||0, note:t('comp_lam'), cls:'hl'});
-    rows.push({n:'SIMC '+(L==='zh'?'（本工具）':'(this tool)'), tp:r.sTd>0?'PID':'PI',
-      Kc:r.sKc, Ti:r.sTi, Td:r.sTd||0, note:t('comp_simc'), cls:'hl'});
   } else if(r.obj==='ipdt'){
     rows.push({n:'Lambda', tp:'PI', Kc:r.lKc, Ti:r.lTi, Td:0, note:t('comp_lam'), cls:'hl'});
     rows.push({n:'SIMC', tp:'PI', Kc:r.sKc, Ti:r.sTi, Td:0, note:t('comp_simc'), cls:'hl'});
@@ -3074,7 +3072,7 @@ Supcon/中控 ECS:     PB(%)=100/Kc, I=Ti(秒), D=Td(秒)</div>
 <p>6. controlguru.com 系列在线教程.</p>
 
 <h3>十、版本说明</h3>
-<p><strong>v0.1：</strong>13 条典型过程回路模板（流量/压力/温度/液位/成分/机械）、FOPDT/SOPDT/IPDT/Averaging Level 四种对象、Lambda 与 SIMC 双方法对比、PID 三种结构转换（ISA/Series/Parallel）、闭环仿真（SP 阶跃/负载扰动/噪声）、鲁棒性指标（Ms/GM/PM/IAE/Overshoot/Settling）、CSV 阶跃测试自动辨识（Smith 两点法）、串级整定向导（2 层）、前馈补偿分析（静态 + 动态 Lead-Lag）、localStorage 历史记录、中英文界面切换。</p>
+<p><strong>v0.2：</strong>13 条典型过程回路模板（流量/压力/温度/液位/成分/机械）、FOPDT/SOPDT/IPDT/Averaging Level 四种对象、Lambda 与 SIMC 双方法对比、PID 三种结构转换（ISA/Series/Parallel）、闭环仿真（SP 阶跃/负载扰动/噪声）、鲁棒性指标（Ms/GM/PM/IAE/Overshoot/Settling）、CSV 阶跃测试自动辨识（Smith 两点法）、串级整定向导（2 层）、前馈补偿分析（静态 + 动态 Lead-Lag）、localStorage 历史记录、中英文界面切换。</p>
 
 <h3>十一、主要功能使用指南</h3>
 <p><strong>1. SOPDT 对象：</strong>适用温度/精馏塔等二阶过程。工具用 Skogestad 半规则将 SOPDT 归一化为 FOPDT：T_eff = T1 + T2/2, τ_eff = τ + T2/2，然后按 FOPDT 公式整定，并可选自动加入 Td = T2/2 消除第二阶。闭环仿真使用原始二阶对象；Ms/GM/PM 频域指标仍基于半规则近似模型。</p>
@@ -3162,7 +3160,7 @@ Supcon ECS:          PB(%)=100/Kc, I=Ti(sec), D=Td(sec)</div>
 <p>6. controlguru.com tutorials.</p>
 
 <h3>10. Version Notes</h3>
-<p><strong>v0.1:</strong> 13 typical process loop templates (Flow/Pressure/Temperature/Level/Composition/Machinery), FOPDT/SOPDT/IPDT/Averaging Level process types, Lambda &amp; SIMC dual-method comparison, PID structure conversion (ISA/Series/Parallel), closed-loop simulation (SP step / load disturbance / noise), robustness metrics (Ms/GM/PM/IAE/Overshoot/Settling), CSV step test auto-identification (Smith two-point), cascade tuning wizard (2-layer), feedforward analysis (static + dynamic Lead-Lag), localStorage history, bilingual CN/EN interface.</p>
+<p><strong>v0.2:</strong> 13 typical process loop templates (Flow/Pressure/Temperature/Level/Composition/Machinery), FOPDT/SOPDT/IPDT/Averaging Level process types, Lambda &amp; SIMC dual-method comparison, PID structure conversion (ISA/Series/Parallel), closed-loop simulation (SP step / load disturbance / noise), robustness metrics (Ms/GM/PM/IAE/Overshoot/Settling), CSV step test auto-identification (Smith two-point), cascade tuning wizard (2-layer), feedforward analysis (static + dynamic Lead-Lag), localStorage history, bilingual CN/EN interface.</p>
 
 <h3>11. Feature Guide</h3>
 <p><strong>1. SOPDT:</strong> For temperature/column processes. Tool uses Skogestad half-rule: T_eff = T1 + T2/2, τ_eff = τ + T2/2, then FOPDT formulas; optional Td = T2/2 to cancel 2nd lag. Closed-loop simulation uses the original second-order plant; Ms/GM/PM frequency metrics still use the half-rule approximation.</p>
