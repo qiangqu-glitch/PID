@@ -387,11 +387,11 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <h2 id="T_chk_title">📋 工程实施清单</h2>
 <details open>
 <summary id="T_chk_pre_hd" style="cursor:pointer;font-weight:600;padding:4px 0">阶跃测试前确认</summary>
-<div style="margin:8px 0 4px;display:grid;grid-template-columns:1fr;gap:4px" id="chk_pre_items"></div>
+<ol style="margin:8px 0 4px;padding-left:1.4em;font-size:.9em;line-height:1.6" id="chk_pre_items"></ol>
 </details>
 <details style="margin-top:12px">
 <summary id="T_chk_dnl_hd" style="cursor:pointer;font-weight:600;padding:4px 0">参数下装前确认</summary>
-<div style="margin:8px 0 4px;display:grid;grid-template-columns:1fr;gap:4px" id="chk_dnl_items"></div>
+<ol style="margin:8px 0 4px;padding-left:1.4em;font-size:.9em;line-height:1.6" id="chk_dnl_items"></ol>
 </details>
 </div>
 
@@ -3281,10 +3281,7 @@ function showChecklist(){
   function fillItems(containerId,items){
     var c=document.getElementById(containerId);c.innerHTML='';
     items.forEach(function(txt){
-      var lbl=document.createElement('label');lbl.style.cssText='display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:.9em;line-height:1.4';
-      var cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='margin-top:2px;flex-shrink:0';
-      var sp=document.createElement('span');sp.textContent=txt;
-      lbl.appendChild(cb);lbl.appendChild(sp);c.appendChild(lbl);
+      var li=document.createElement('li');li.textContent=txt;c.appendChild(li);
     });
   }
   fillItems('chk_pre_items',t('chk_pre'));
