@@ -90,8 +90,11 @@ details[open] summary{margin-bottom:8px}
 .tab-pane.active{display:block}
 .file-drop{border:2px dashed var(--brd);border-radius:8px;padding:20px;text-align:center;cursor:pointer;transition:.2s;background:#fafafa}
 .file-drop:hover{border-color:var(--acc);background:#e3f2fd}
+.quick-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.quick-actions .btn{padding:8px 14px;font-size:.88em}
+.op-headroom{margin:0 0 12px}
 .fit-plot{border:1px solid var(--brd);border-radius:6px;margin:10px 0;background:#fff}
-@media(max-width:720px){.g2,.g3,.g4{grid-template-columns:1fr}.wrap{padding:10px}header h1{font-size:1.1em}.card{padding:14px}.bgrp{flex-direction:column}.btn{width:100%}}
+@media(max-width:720px){body{font-size:14px}.g2,.g3,.g4{grid-template-columns:1fr}.wrap{padding:8px}header{padding:14px 16px}.lbtn{padding:7px 12px}.card{padding:12px;margin-bottom:12px}.card h2{font-size:1em}.bgrp,.quick-actions{flex-direction:column}.btn,.quick-actions .btn,.test-btn{width:100%}table{font-size:.84em}th,td{padding:7px 6px}canvas{min-height:220px}.file-drop{padding:16px 12px}.kpi{grid-template-columns:1fr 1fr}.leg{gap:10px;font-size:.82em}}
 /* ===== Dark theme ===== */
 [data-theme="dark"]{--pri:#90caf9;--acc:#64b5f6;--suc:#a5d6a7;--wrn:#ffb74d;--err:#ef9a9a;--bg:#121212;--card:#1e1e1e;--txt:#e0e0e0;--brd:#424242}
 [data-theme="dark"] body{background:var(--bg);color:var(--txt)}
@@ -295,6 +298,10 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <input type="file" id="csvFile" accept=".csv,.txt" style="display:none" onchange="handleCSV(event)">
 <span id="T_dropTxt">📂 点击选择阶跃测试 CSV 文件（或拖拽到此处）<br><small style="color:#90a4ae">格式：两列（时间,PV）或三列（时间,PV,OP）；首行可为标题</small></span>
 </div>
+<div class="quick-actions">
+<button class="btn bp" id="T_csv_demo_load" onclick="loadDemoCSV()">加载示例 CSV</button>
+<button class="btn bo" id="T_csv_demo_down" onclick="downloadDemoCSV()">下载示例 CSV</button>
+</div>
 <!-- T2: unit confirmation panel (shown before fit) -->
 <div id="csvUnitPanel" style="display:none;margin:10px 0;padding:12px;background:var(--bg2,#f5f5f5);border-radius:6px;border:1px solid #ddd">
 <strong id="T_csv_unit_hd">单位确认</strong>
@@ -412,6 +419,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="g2" style="margin:0 0 12px">
 <div class="fg"><label id="T_spbeta">SP 加权 β（0=P-on-PV 无阶跃冲击 / 1=P-on-Error 全误差）</label><input type="number" id="i_spbeta" value="1" step="0.05" min="0" max="1" onchange="simCfgChg()"></div>
 </div>
+<div class="op-headroom" id="opHeadroomBox" style="display:none"></div>
 <div class="g3 mc-cfg" style="margin:8px 0 12px">
 <div class="fg"><label id="T_mcen">Monte Carlo 包络</label>
 <select id="s_mc_enable" onchange="mcChg()">
@@ -670,6 +678,9 @@ avgki:'积分速率 Ki (%PV/秒 / %OP)',avgdpv:'允许 PV 最大偏差 (%)',avgd
 lmhg:'Lambda / SIMC 参数',lm:'Lambda 模式',m1:'λ = 3τ（滞后主导回路稳健起点）',m2:'λ = τ（最快）',m4:'λ = 2τ（平衡）',m5:'λ = max(3τ, T)（温度/成分/慢回路推荐）',m6:'λ = 3·max(T, τ)（多回路协调/最保守）',m3:'自定义',lm_rec_slow:'建议：当前 τ/T = {r}，过程较慢，推荐使用 λ = max(3τ, T) 或更保守档位以确保稳健性。',lm_rec_vdead:'建议：当前 τ/T = {r}（大时滞），推荐使用 λ = 3·max(T, τ)，并考虑 Smith 预测器。',
 lv:'Lambda λ (秒)',stc:'SIMC τc (秒)',
 stepamp:'SP 阶跃幅度 ΔSP (%)',opbias:'OP 工作点 (%)',oplo:'OP 下限 (%)',ophi:'OP 上限 (%)',
+op_head_ok:'<strong>OP 余量检查：</strong>预计 OP 峰值约 {peak}%，最近限位余量 {margin}%。可以先用该阶跃幅度验证。',
+op_head_warn:'<strong>OP 余量不足：</strong>预计 OP 峰值约 {peak}%，最近限位余量仅 {margin}%。建议减小 ΔSP、增大 λ，或确认阀门余量后再下装。',
+op_head_bad:'<strong>OP 可能饱和：</strong>预计 OP 峰值约 {peak}%，会越过 {limit}。不要直接按该阶跃幅度下装，先减小 ΔSP 或调整整定。',
 calc:'计 算',save:'保存到历史',
 warn:'⚠️ 工程提示与预警',
 res:'整定结果',rp:'参数',
@@ -700,6 +711,7 @@ dfilt:'微分滤波 N（典型 8–10）',
 ident:'🔬 CSV 阶跃测试辨识（自动拟合 FOPDT/IPDT）',
 identnote:'<strong>使用说明：</strong>导入 DCS 阶跃测试导出的 CSV 文件（三列：时间,PV,OP；或两列：时间,PV 并手动输入 ΔOP 与阶跃时间）。工具将自动拟合 FOPDT 参数 (Kp, T, τ)。建议阶跃前有 30 秒以上稳态，阶跃后观测至少 5 倍 T。',
 dropTxt:'📂 点击选择阶跃测试 CSV 文件（或拖拽到此处）<br><small style="color:#90a4ae">格式：三列（时间,PV,OP）或两列（时间,PV，需输入阶跃时间）；首行可为标题</small>',
+csv_demo_load:'加载示例 CSV',csv_demo_down:'下载示例 CSV',csv_demo_name:'temperature_step_demo',
 identres:'辨识结果',usefit:'使用辨识结果',
 mcen:'Monte Carlo 包络',mcon:'开启（推荐）',mcoff:'关闭',mcn:'Monte Carlo 样本数',mcspan:'K/T/τ 扰动范围 (±%)',emc:'导出 Monte Carlo CSV',
 tsp:'SP 阶跃',tld:'负载扰动',tns:'测量噪声',
@@ -851,6 +863,9 @@ avgki:'Integrator Rate Ki (%PV/sec / %OP)',avgdpv:'Max Allowed ΔPV (%)',avgdop:
 lmhg:'Lambda / SIMC Parameters',lm:'Lambda Mode',m1:'λ = 3τ (dead-time dominant, robust starting point)',m2:'λ = τ (Fastest)',m4:'λ = 2τ (Balanced)',m5:'λ = max(3τ, T) (Recommended: temperature / composition / slow loops)',m6:'λ = 3·max(T, τ) (Most conservative: coordinated multi-loop)',m3:'Custom',lm_rec_slow:'Advisory: τ/T = {r}. Loop is lag-dominant — consider λ = max(3τ, T) or more conservative for robustness.',lm_rec_vdead:'Advisory: τ/T = {r} (large dead-time). Recommend λ = 3·max(T, τ); consider Smith Predictor.',
 lv:'Lambda λ (sec)',stc:'SIMC τc (sec)',
 stepamp:'SP Step Size ΔSP (%)',opbias:'OP Working Point (%)',oplo:'OP Lower Limit (%)',ophi:'OP Upper Limit (%)',
+op_head_ok:'<strong>OP Headroom Check:</strong> Estimated OP peak is about {peak}%, nearest limit margin {margin}%. This step size is usable for initial validation.',
+op_head_warn:'<strong>Low OP Headroom:</strong> Estimated OP peak is about {peak}%, nearest limit margin only {margin}%. Reduce ΔSP, increase λ, or confirm valve headroom before download.',
+op_head_bad:'<strong>OP Likely Saturates:</strong> Estimated OP peak is about {peak}%, crossing {limit}. Do not download with this step size; reduce ΔSP or retune first.',
 calc:'Calculate',save:'Save to History',
 warn:'⚠️ Engineering Alerts',
 res:'Tuning Results',rp:'Parameter',
@@ -881,6 +896,7 @@ dfilt:'D Filter N (typical 8–10)',
 ident:'🔬 CSV Step Test Identification (Auto-fit FOPDT/IPDT)',
 identnote:'<strong>Usage:</strong> Import DCS step test CSV (3 cols: time, PV, OP; or 2 cols: time, PV with manual ΔOP and step time). Tool auto-fits FOPDT (Kp, T, τ). Recommend ≥30s steady-state before step, observe ≥5T after.',
 dropTxt:'📂 Click to select step test CSV (or drag here)<br><small style="color:#90a4ae">Format: 3 cols (time, PV, OP) or 2 cols (time, PV, step time required); header row optional</small>',
+csv_demo_load:'Load Demo CSV',csv_demo_down:'Download Demo CSV',csv_demo_name:'temperature_step_demo',
 identres:'Identification Result',usefit:'Use Fit Results',
 mcen:'Monte Carlo Envelope',mcon:'On (Recommended)',mcoff:'Off',mcn:'Monte Carlo Samples',mcspan:'K/T/τ Perturbation Range (±%)',emc:'Export Monte Carlo CSV',
 tsp:'SP Step',tld:'Load Disturbance',tns:'Measurement Noise',
@@ -1101,6 +1117,7 @@ sT('T_o4','o4');sT('T_tc2','tc2');sT('T_sopdtnote','sopdtnote');
 sT('T_dmode','dmode');sT('T_dpv1','dpv1');sT('T_derr','derr');sT('T_doff','doff');
 sT('T_usepid','usepid');sT('T_pid_no','pid_no');sT('T_pid_yes','pid_yes');sT('T_dfilt','dfilt');
 sT('T_stepamp','stepamp');sT('T_opbias','opbias');sT('T_oplo','oplo');sT('T_ophi','ophi');
+sT('T_csv_demo_load','csv_demo_load');sT('T_csv_demo_down','csv_demo_down');
 sT('T_ident','ident');sT('T_identnote','identnote',true);sT('T_dropTxt','dropTxt',true);
 sT('T_identres','identres');sT('T_usefit','usefit');
 sT('T_cl_title','cl_title');sT('T_cl_note','cl_note',true);sT('T_cl_drop','cl_drop',true);
@@ -1269,6 +1286,22 @@ bias=Math.max(lo,Math.min(hi,bias));
 var beta=pf('i_spbeta');if(!isFinite(beta))beta=1.0;beta=Math.max(0,Math.min(1,beta));
 return{stepPct:step,opBias:bias,opLo:lo,opHi:hi,mcPct:Math.round(MC_SPAN*100),beta:beta};
 }
+function updateOpHeadroom(){
+var box=document.getElementById('opHeadroomBox');if(!box)return;
+if(!R||R.obj==='avg'){box.style.display='none';box.innerHTML='';return}
+var cfg=R.simCfg||readSimConfig();
+var kick=Math.abs(R.lKc)*cfg.stepPct*cfg.beta;
+var high=cfg.opBias+kick,low=cfg.opBias-kick;
+var hiOver=high-cfg.opHi,loOver=cfg.opLo-low;
+var peak=(hiOver>=loOver)?high:low;
+var margin=Math.min(cfg.opHi-high,low-cfg.opLo);
+var cls='sb',msg=t('op_head_ok');
+if(hiOver>0||loOver>0){cls='eb';msg=t('op_head_bad').replace('{limit}',hiOver>=loOver?t('sat_hi'):t('sat_lo'));}
+else if(margin<10){cls='wb';msg=t('op_head_warn');}
+box.className='op-headroom '+cls;
+box.innerHTML=msg.replace('{peak}',peak.toFixed(1)).replace('{margin}',Math.max(0,margin).toFixed(1));
+box.style.display='';
+}
 function currentStructure(){
 var e=document.getElementById('s_str');
 var str=e?e.value:((R&&R.str)||'isa');
@@ -1329,6 +1362,7 @@ function simCfgChg(){
 readMcConfig();
 if(R&&R.obj!=='avg'){
   R.simCfg=readSimConfig();
+  updateOpHeadroom();
   runSim();
   computeMetrics();
 }
@@ -1594,6 +1628,7 @@ if(r.str==='ser'&&(!seriesPidFeasible(r.lTi,r.lTd)||!seriesPidFeasible(r.sTi,r.s
 }
 
 w.innerHTML=html;
+updateOpHeadroom();
 }
 
 /* ===== SHOW RESULTS ===== */
@@ -2037,6 +2072,26 @@ if(SD&&SD.c&&cmpCard){
 
 /* ===== CSV IDENTIFICATION (FOPDT fit using 28.3%/63.2% two-point method) ===== */
 var FIT=null,CSV_RAW=null;
+function demoCSVText(){
+var rows=['Time,PV,OP'];
+var K=1.2,T=180,tau=35,stepT=60,pv0=40,op0=45,dop=8;
+for(var t0=0;t0<=960;t0+=10){
+  var op=t0<stepT?op0:op0+dop;
+  var te=t0-stepT-tau;
+  var pv=te<=0?pv0:(pv0+K*dop*(1-Math.exp(-te/T)));
+  pv+=0.04*Math.sin(t0/37);
+  rows.push(t0+','+pv.toFixed(3)+','+op.toFixed(2));
+}
+return rows.join('\n');
+}
+function loadDemoCSV(){
+parseCSV(demoCSVText());
+var el=document.getElementById('identResult');
+if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function downloadDemoCSV(){
+dl_file(t('csv_demo_name')+'.csv',demoCSVText(),'text/csv');
+}
 function handleCSV(ev){
 var f=ev.target.files[0];if(!f)return;
 var rd=new FileReader();
