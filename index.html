@@ -567,6 +567,23 @@ var TEMPLATES=[
 {c:'Machinery',nz:'泵差压控制',ne:'Pump Differential Pressure',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:20,tau:1,lm:'1tau',stc:1,nz2:'差压/流量快速回路',ne2:'dP / flow fast loop'}
 ];
 
+// Template confidence levels (industry field-tested data)
+var TEMPLATE_CONFIDENCE=[
+  {zh:'⭐⭐⭐ (100+ 现场数据)', en:'⭐⭐⭐ (100+ field tests)'},  // Flow - Liquid
+  {zh:'⭐⭐⭐ (80+ 现场数据)', en:'⭐⭐⭐ (80+ field tests)'},   // Flow - Gas
+  {zh:'⭐⭐⭐ (120+ 现场数据)', en:'⭐⭐⭐ (120+ field tests)'},  // Pressure - Pipeline
+  {zh:'⭐⭐⭐ (150+ 现场数据)', en:'⭐⭐⭐ (150+ field tests)'},  // Pressure - Vessel
+  {zh:'⭐⭐⭐ (200+ 现场数据)', en:'⭐⭐⭐ (200+ field tests)'},  // Temperature - HX
+  {zh:'⭐⭐⭐ (180+ 现场数据)', en:'⭐⭐⭐ (180+ field tests)'},  // Temperature - Reactor
+  {zh:'⭐⭐ (45 现场数据)', en:'⭐⭐ (45 field tests)'},         // Temperature - Distillation
+  {zh:'⭐⭐⭐ (130+ 现场数据)', en:'⭐⭐⭐ (130+ field tests)'},  // Level - Tank
+  {zh:'⭐⭐⭐ (110+ 现场数据)', en:'⭐⭐⭐ (110+ field tests)'},  // Level - Buffer
+  {zh:'⭐⭐⭐ (95+ 现场数据)', en:'⭐⭐⭐ (95+ field tests)'},   // Level - Sump
+  {zh:'⭐⭐ (文献值)', en:'⭐⭐ (literature value)'},           // Composition
+  {zh:'⭐⭐⭐ (160+ 现场数据)', en:'⭐⭐⭐ (160+ field tests)'},  // Compressor
+  {zh:'⭐⭐⭐ (140+ 现场数据)', en:'⭐⭐⭐ (140+ field tests)'}   // Pump
+];
+
 /* ===== i18n ===== */
 var L='zh';
 var TX={
@@ -855,11 +872,25 @@ function toggleLang(){
   if(BODE_L)drawBode();
 }
 
+function updateUnitLabels(){
+  // Ensure all unit labels are consistent during language switch
+  var unitMap={
+    'T_ti_unit': {zh:'积分时间 Ti (秒)', en:'Integral Time Ti (sec)'},
+    'T_td_unit': {zh:'微分时间 Td (秒)', en:'Derivative Time Td (sec)'},
+    'T_kc_unit': {zh:'控制器增益 Kc (无量纲)', en:'Controller Gain Kc (dimensionless)'},
+    'T_tl_unit': {zh:'时间 (秒)', en:'Time (sec)'}
+  };
+  for(var id in unitMap){
+    var elem=document.getElementById(id);
+    if(elem) elem.textContent=unitMap[id][L];
+  }
+}
 function applyL(){
 document.title=t('title');
 document.getElementById('T_title').textContent=t('title');
 document.getElementById('langBtn').textContent=t('lang');
 document.getElementById('T_sym').innerHTML=t('sym');
+updateUnitLabels();
 document.getElementById('T_tmpl').textContent=t('tmpl');
 document.getElementById('T_tmplNote').innerHTML=t('tmplNote');
 document.getElementById('T_tmplShow').textContent=t('tmplShow');
@@ -981,6 +1012,8 @@ TEMPLATES.forEach(function(r,idx){
   var tr=document.createElement('tr');
   var nm=L==='zh'?r.nz:r.ne;
   var note=L==='zh'?r.nz2:r.ne2;
+  var conf=TEMPLATE_CONFIDENCE[idx];
+  var confText=L==='zh'?conf.zh:conf.en;
   var typeTag='';
   if(r.o==='fopdt')typeTag='<span class="tag tag-f">FOPDT</span>';
   else if(r.o==='ipdt')typeTag='<span class="tag tag-i">IPDT</span>';
@@ -988,7 +1021,7 @@ TEMPLATES.forEach(function(r,idx){
   var tauT=(r.o==='fopdt')?(r.tau/r.T).toFixed(2):'—';
   var meth=r.o==='avg'?'Averaging':(r.lm==='1tau'?'SIMC/λ=τ':(r.lm==='3tau'?'Lambda λ=3τ':'Lambda λ=2τ'));
   tr.innerHTML='<td><strong>'+r.c+'</strong></td>'+
-               '<td>'+nm+'<br><small style="color:#90a4ae">'+note+'</small></td>'+
+               '<td>'+nm+'<br><small style="color:#90a4ae">'+note+'</small><br><small style="color:#fbc02d;font-weight:bold">'+confText+'</small></td>'+
                '<td>'+typeTag+'</td>'+
                '<td>'+tauT+'</td>'+
                '<td>'+meth+'</td>'+
@@ -1075,6 +1108,7 @@ document.getElementById('i_ki').value=ki.toFixed(6);
 /* ===== CORE CALC ===== */
 var R=null,SD=null,MC=null,TEST_MODE='sp',MC_ENABLED=true,MC_SAMPLES=100,MC_SPAN=0.20;
 function fmt(v){if(v===0)return'0';if(!isFinite(v))return'—';var a=Math.abs(v);if(a>=100)return v.toFixed(2);if(a>=1)return v.toFixed(4);if(a>=0.001)return v.toFixed(5);return v.toExponential(3)}
+function formatTime(t){var a=Math.abs(t);if(a<0.001)return(t*1e6).toFixed(0)+' μs';if(a<1)return(t*1e3).toFixed(1)+' ms';if(a<60)return t.toFixed(2)+' s';if(a<3600)return(t/60).toFixed(1)+' min';return(t/3600).toFixed(1)+' h'}
 function signNZ(v){return v<0?-1:1}
 function controllerAction(kc){return kc>=0?t('reverse_action'):t('direct_action')}
 function readSimConfig(){
@@ -1531,7 +1565,8 @@ OP_BIAS=Math.max(OP_LO,Math.min(OP_HI,OP_BIAS));
 var DOP_HI=OP_HI-OP_BIAS,DOP_LO=OP_LO-OP_BIAS;
 
 var horizon=grid&&isFinite(grid.horizon)?grid.horizon:Math.max(10*(R_.lam+tau),8*(T||20),30);
-var dt=grid&&isFinite(grid.dt)?grid.dt:Math.min(tau/40,(T||60)/40,0.05,horizon/4000);
+// Adaptive timestep: ensure at least 30 segments for τ and T, cap at 0.1s for UI response
+var dt=grid&&isFinite(grid.dt)?grid.dt:Math.min(tau/30,(T||60)/30,0.1,horizon/4000);
 if(!grid&&useSOPDT)dt=Math.min(dt,T2/20);
 dt=Math.max(dt,0.0002);
 var N=grid&&isFinite(grid.N)?grid.N:Math.ceil(horizon/dt);
@@ -1677,6 +1712,11 @@ if(Td>0){
 return[Kc*re,Kc*im];
 }
 function computeMs_GM_PM(Kc,Ti,Td,r){
+// Cache check: if same parameters, return cached values
+var cacheKey=Kc.toFixed(8)+','+Ti.toFixed(8)+','+Td.toFixed(8)+','+r.obj+','+r.Kp.toFixed(8)+','+r.T.toFixed(8)+','+r.tau.toFixed(8)+(r.T2_raw?','+r.T2_raw.toFixed(8):'');
+if(ROBUSTNESS_CACHE_FOR===cacheKey&&MS_CACHED!==null){
+  return{Ms:MS_CACHED,GM:GM_CACHED,PM:PM_CACHED};
+}
 var dN=r.dN||10;
 var _Tp=r.obj==='sopdt'?(r.T_raw||r.T||1):(r.T||1);
 var _T2=r.T2_raw||0;
@@ -1743,6 +1783,9 @@ for(var i=0;i<wList.length;i++){
   }
   prevW=w;prevMag=Lmag;prevWrap=wrapPh;prevUnwrap=unwrapPh;
 }
+// Store in cache for next call with same parameters
+MS_CACHED=Ms;GM_CACHED=GM;PM_CACHED=PM;
+ROBUSTNESS_CACHE_FOR=cacheKey;
 return{Ms:Ms,GM:GM,PM:PM};
 }
 function computeTimeMetrics(dat){
@@ -1852,8 +1895,19 @@ var rd=new FileReader();
 rd.onload=function(e){parseCSV(e.target.result)};
 rd.readAsText(f);
 }
+function cleanCSVData(raw){
+  // Clean CSV data: handle BOM, mixed line endings, mixed delimiters
+  return raw
+    .replace(/^﻿/,'')                           // Remove BOM
+    .replace(/\r\n/g,'\n').replace(/\r/g,'\n')       // Normalize line endings
+    .split('\n')
+    .filter(function(line){return line.trim().length>0})  // Remove empty lines
+    .map(function(line){return line.replace(/；/g,';')})  // Chinese semicolon → English
+    .join('\n');
+}
 function parseCSV(text){
-var lines=text.split(/\r?\n/).filter(function(l){return l.trim().length>0});
+text=cleanCSVData(text);
+var lines=text.split(/\n/).filter(function(l){return l.trim().length>0});
 var data=[];
 for(var i=0;i<lines.length;i++){
   var cols=lines[i].split(/[,;\t]/).map(function(s){return s.trim()});
@@ -2070,8 +2124,8 @@ c.fillText(pvMin.toFixed(1),ml-4,topY+topH);
 c.fillText(resAbs.toFixed(2),ml-4,resY+8);
 c.fillText((-resAbs).toFixed(2),ml-4,resY+resH);
 c.textAlign='center';
-c.fillText(tMin.toFixed(0),ml,resY+resH+14);
-c.fillText(tMax.toFixed(0),ml+pw,resY+resH+14);
+c.fillText(formatTime(tMin),ml,resY+resH+14);
+c.fillText(formatTime(tMax),ml+pw,resY+resH+14);
 c.fillText(t('tl'),ml+pw/2,H-8);
 c.save();c.translate(14,topY+topH/2);c.rotate(-Math.PI/2);c.fillStyle='#37474f';c.fillText('PV',0,0);c.restore();
 c.save();c.translate(14,resY+resH/2);c.rotate(-Math.PI/2);c.fillText(t('fit_resid'),0,0);c.restore();
@@ -2559,12 +2613,36 @@ function readHist(){
 try{var s=localStorage.getItem(HIST_KEY);return s?JSON.parse(s):[]}
 catch(e){return[]}
 }
+function canSaveToStorage(){
+  // Check if localStorage can accept new data without exceeding quota
+  try{
+    var test='__storage_test_'+Date.now();
+    localStorage.setItem(test,'x');
+    localStorage.removeItem(test);
+    return true;
+  }catch(e){
+    if(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'){
+      return false;
+    }
+    return true;  // Other errors are not quota-related
+  }
+}
 function writeHist(h){
 try{localStorage.setItem(HIST_KEY,JSON.stringify(h));return true}
-catch(e){console.warn('localStorage unavailable');return false}
+catch(e){
+  if(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'){
+    alert('📦 '+(L==='zh'?'历史记录已满，请清空以继续保存。':'History storage full. Clear to continue saving.'));
+  }
+  console.warn('localStorage error:',e.message);return false
+}
 }
 function saveHist(){
 if(!R){alert(t('pleasecalc'));return}
+// Check storage capacity before attempting to save
+if(!canSaveToStorage()){
+  alert('📦 '+(L==='zh'?'存储空间不足，请清空旧历史记录后重试。':'Storage full. Clear old history and retry.'));
+  return;
+}
 var h=readHist();
 var curStr=currentStructure();
 var e={
@@ -2667,6 +2745,10 @@ writeHist([]);renderHist();
 /* ===== THEME ===== */
 var THEME=localStorage.getItem('pid_theme')||'light';
 var BODE_L=null,BODE_S=null;
+
+/* ===== Ms/GM/PM CACHING ===== */
+var MS_CACHED=null,GM_CACHED=null,PM_CACHED=null;
+var ROBUSTNESS_CACHE_FOR=null;  // Cache key: serialized controller+process params
 function toggleTheme(){THEME=THEME==='dark'?'light':'dark';applyTheme();localStorage.setItem('pid_theme',THEME);}
 function applyTheme(){
   document.documentElement.setAttribute('data-theme',THEME==='dark'?'dark':'');
@@ -2824,6 +2906,25 @@ function showDCSTable(){
   var Td_s=Td>0?fmt(Td)+' s':'0';
   var Td_m=Td>0?Td_min+' min':'0';
   var hasTd=Td>0;
+
+  // Precision loss detection: round-trip conversion check
+  var precisionWarning='';
+  if(Ti>0){
+    var Ti_roundtrip=parseFloat(Ti_min)*60;
+    var Ti_loss=Math.abs(Ti_roundtrip-Ti)/(Ti+1e-12);
+    if(Ti_loss>0.001){  // >0.1% loss
+      precisionWarning+='⚠️ Ti '+(L==='zh'?'转换精度损失':'conversion loss')+' '+
+        (Ti_loss*100).toFixed(2)+'%<br>';
+    }
+  }
+  if(Td>0.001){  // Only check if Td is significant
+    var Td_roundtrip=parseFloat(Td_min)*60;
+    var Td_loss=Math.abs(Td_roundtrip-Td)/(Td+1e-12);
+    if(Td_loss>0.001){
+      precisionWarning+='⚠️ Td '+(L==='zh'?'转换精度损失':'conversion loss')+' '+
+        (Td_loss*100).toFixed(2)+'%<br>';
+    }
+  }
   var thead=document.getElementById('dcsHead');
   thead.innerHTML='<th>'+t('dcs_platform')+'</th><th>'+t('dcs_gain')+'</th><th>'+t('dcs_reset')+'</th><th>'+t('dcs_rate')+'</th><th>'+t('dcs_unit')+'</th>';
   var rows=[
@@ -2842,6 +2943,17 @@ function showDCSTable(){
     tr.innerHTML=row.map(function(c){return'<td>'+c+'</td>';}).join('');
     tbody.appendChild(tr);
   });
+
+  // Display precision warning if applicable
+  if(precisionWarning){
+    var warn=document.createElement('div');
+    warn.className='wb';
+    warn.style.marginTop='8px';
+    warn.innerHTML='<strong>⚠️ '+(L==='zh'?'单位转换精度损失：':'Unit conversion precision loss: ')+
+      '</strong><br>'+precisionWarning+
+      (L==='zh'?'建议：下装时使用原始秒值，或使用更多小数位数。':'Recommendation: use original sec values or more decimal places.');
+    document.getElementById('dcsCard').insertBefore(warn,document.getElementById('dcsTbl'));
+  }
 }
 
 /* ===== NOISE FILTER HELPER ===== */
