@@ -1103,6 +1103,7 @@ if(str==='par'){
 if(str==='ser'&&td>0){
   if(!seriesPidFeasible(ti,td))return{p:NaN,i:NaN,d:NaN};
   var disc=1-4*td/Math.max(ti,1e-12);
+  if(disc<0)return{p:NaN,i:NaN,d:NaN};  // NaN 防御层
   var alpha=0.5*(1+Math.sqrt(disc));
   return{p:kc*alpha,i:ti*alpha,d:td/Math.max(alpha,1e-12)};
 }
@@ -1287,9 +1288,8 @@ if(obj==='fopdt'||obj==='sopdt'){
       lKc=lKc*(1+lTd/lTi);
       sKc=sKc*(1+sTd/sTi);
     } else {
-      // For pure FOPDT with user-requested PID: set Td = τ/2 (empirical, rarely useful)
-      // Theoretically PI is optimal for FOPDT. Warn user in warnings panel.
-      lTd=tau/2;sTd=tau/2;
+      // FOPDT 理论最优控制器是 PI，无需 Td
+      lTd=0;sTd=0;
     }
   } else {
     lTd=0;sTd=0;
@@ -1315,7 +1315,7 @@ if(obj==='fopdt'||obj==='sopdt'){
   if([Ki,dPVmax,dOPmax].some(function(v){return isNaN(v)})||Ki===0||dPVmax<=0||dOPmax<=0){e.textContent=t('err1');return}
   Kp=Ki;T=0;tau=1;tau_raw=1;
   lKc=signNZ(Ki)*dOPmax/dPVmax;
-  lTi=4*dPVmax/(Math.abs(Ki)*dOPmax);
+  lTi=4*dPVmax/(Math.max(Math.abs(Ki),1e-12)*dOPmax);  // Ki=0 零除防御
   lTd=0;sKc=lKc;sTi=lTi;sTd=0;
   lam=lTi;sTc=lTi;
 }
@@ -1856,7 +1856,13 @@ if(preN>0){
 // final value: average last 5% of data
 var finN=Math.max(5,Math.floor(pv.length*0.05));
 var pvInf=0;for(var i=pv.length-finN;i<pv.length;i++)pvInf+=pv[i];pvInf/=finN;
+// 稳态检查：计算最后 finN 内的方差
+var variance=0;for(var i=pv.length-finN;i<pv.length;i++)variance+=Math.pow(pv[i]-pvInf,2);
+variance=Math.sqrt(variance/finN);
 var dPV=pvInf-pv0;
+if(Math.abs(dPV)>1e-9&&variance/Math.abs(dPV)>0.01){
+  console.warn('⚠️ 数据末尾可能未达稳态，变异:',((variance/Math.abs(dPV))*100).toFixed(1)+'%');
+}
 
 if(Math.abs(dPV)<1e-9){alert(t('fit_err_pv'));return}
 
@@ -1871,14 +1877,24 @@ for(var i=stepIdx;i<pv.length;i++){
   if(t283<0&&fv){
     // interpolate
     if(i>stepIdx){
-      var f=(target283-pv[i-1])/(pv[i]-pv[i-1]);
+      var f=0;
+      if(Math.abs(pv[i]-pv[i-1])>1e-9){
+        f=(target283-pv[i-1])/(pv[i]-pv[i-1]);
+      } else {
+        f=0.5;
+      }
       t283=ts[i-1]+f*(ts[i]-ts[i-1]);
     } else t283=ts[i];
   }
   var fv2=(dPV>0)?(pv[i]>=target632):(pv[i]<=target632);
   if(t632<0&&fv2){
     if(i>stepIdx){
-      var f=(target632-pv[i-1])/(pv[i]-pv[i-1]);
+      var f=0;
+      if(Math.abs(pv[i]-pv[i-1])>1e-9){
+        f=(target632-pv[i-1])/(pv[i]-pv[i-1]);
+      } else {
+        f=0.5;
+      }
       t632=ts[i-1]+f*(ts[i]-ts[i-1]);
     } else t632=ts[i];
     break;
@@ -2112,14 +2128,26 @@ if([Kp,Tp,taup,Kd,Td,taud].some(function(v){return isNaN(v)})||Kp===0||Kd===0||T
   return;
 }
 
+// 极端参数检查
+if(Td<0.01){
+  box.innerHTML='<div class="wb"><strong>⚠️ Td 过小：</strong>'+
+    'Td='+Td.toFixed(4)+'s < 0.01s，lead-lag 滤波器 cutoff 过高，可能不稳定。建议 Td ≥ 0.01s。</div>';
+  return;
+}
+if(Tp<0.01){
+  box.innerHTML='<div class="wb"><strong>⚠️ Tp 过小：</strong>'+
+    'Tp='+Tp.toFixed(4)+'s < 0.01s，动态补偿能力受限。</div>';
+  return;
+}
+
 var Kff=-Kd/Kp;
 var Tlead=Tp,Tlag=Td;
 var extraDelay=taud-taup;
 
 var feasibility,feasColor;
-if(taud>taup*1.2){
+if(taud>taup*1.05){
   feasibility=t('ff_feas_ok');feasColor='sb';
-} else if(Math.abs(taud-taup)<=0.2*Math.max(taup,taud)){
+} else if(Math.abs(taud-taup)<=0.15*Math.max(taup,taud)){
   feasibility=t('ff_feas_par');feasColor='wb';
 } else {
   feasibility=t('ff_feas_no');feasColor='eb';
