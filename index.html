@@ -1042,6 +1042,13 @@ document.getElementById('blk_avg').style.display=o==='avg'?'':'none';
 document.getElementById('blk_lmbd').style.display=o==='avg'?'none':'';
 document.getElementById('blk_stc').style.display=o==='ipdt'?'none':'';
 }
+function switchModel(modelType){
+  document.getElementById('s_obj').value=modelType;
+  if(modelType==='ipdt'){
+    document.getElementById('i_iptau').value='';
+  }
+  objChg();
+}
 function lmChg(){
 var m=document.getElementById('s_lm').value;
 var _obj=document.getElementById('s_obj').value;
@@ -1161,20 +1168,23 @@ function scenarioPlant(r,seedObj){
   var span=Math.max(0,Math.min(0.8,MC_SPAN||0.20));
   function scale(){return (1-span)+2*span*mcRand(seedObj)}
   var sK=scale(),sT=scale(),sTau=scale();
+  // Dynamic lower bound: 5% of process time scale, minimum 0.001s
+  var tScale=Math.min(r.T||1,r.tau||1,r.T2_raw||999);
+  var tMin=Math.max(0.001,0.05*tScale);
   if(r.obj==='fopdt'){
-    var Traw=Math.max(0.001,(r.T_raw||r.T)*sT);
-    var tauRaw=Math.max(0.001,(r.tau_raw||r.tau)*sTau);
+    var Traw=Math.max(tMin,(r.T_raw||r.T)*sT);
+    var tauRaw=Math.max(tMin,(r.tau_raw||r.tau)*sTau);
     return{Kp:r.Kp*sK,T_raw:Traw,T:Traw,tau_raw:tauRaw,tau:tauRaw};
   }
   if(r.obj==='sopdt'){
     var sT2=scale();
-    var T1=Math.max(0.001,(r.T_raw||r.T)*sT);
-    var T2=Math.max(0.001,(r.T2_raw||1)*sT2);
-    var tauS=Math.max(0.001,(r.tau_raw||r.tau)*sTau);
+    var T1=Math.max(tMin,(r.T_raw||r.T)*sT);
+    var T2=Math.max(tMin,(r.T2_raw||1)*sT2);
+    var tauS=Math.max(tMin,(r.tau_raw||r.tau)*sTau);
     return{Kp:r.Kp*sK,T_raw:T1,T2_raw:T2,T:T1+T2/2,tau_raw:tauS,tau:tauS+T2/2};
   }
   if(r.obj==='ipdt'){
-    var tauI=Math.max(0.001,(r.tau_raw||r.tau)*sTau);
+    var tauI=Math.max(tMin,(r.tau_raw||r.tau)*sTau);
     return{Kp:r.Kp*sK,T_raw:0,T:0,tau_raw:tauI,tau:tauI};
   }
   return{Kp:r.Kp,T_raw:r.T_raw||r.T,T:r.T,tau_raw:r.tau_raw||r.tau,tau:r.tau};
@@ -1259,6 +1269,19 @@ if(obj==='fopdt'||obj==='sopdt'){
   if(obj==='sopdt'){
     T2_raw=pf('i_T2');
     if(isNaN(T2_raw)||T2_raw<=0){e.textContent=t('err1');return}
+
+    // Asymmetry warning: if T2 > 1.5*T1, Skogestad half-rule may cause underdamping
+    if(T2_raw > T_raw*1.5){
+      var warn=document.createElement('div');
+      warn.className='wb';
+      warn.innerHTML='<strong>⚠️ '+(L==='zh'?'SOPDT 严重非对称：':'SOPDT Severe Asymmetry: ')+
+        '</strong>'+(L==='zh'?
+          'T₂='+T2_raw.toFixed(2)+'s &gt; T₁='+T_raw.toFixed(2)+'s。Skogestad 半规则可能导致欠阻尼。请在仿真中验证闭环响应。':
+          'T₂='+T2_raw.toFixed(2)+'s &gt; T₁='+T_raw.toFixed(2)+'s. Skogestad half-rule may cause underdamping. Verify closed-loop response in simulation.')+
+        '</div>';
+      document.getElementById('resultBox').appendChild(warn);
+    }
+
     T=T_raw+T2_raw/2;
     tau=tau_raw+T2_raw/2;
   } else {
@@ -1313,6 +1336,20 @@ if(obj==='fopdt'||obj==='sopdt'){
 } else if(obj==='avg'){
   var Ki=pf('i_avgki'),dPVmax=pf('i_avgdpv'),dOPmax=pf('i_avgdop');
   if([Ki,dPVmax,dOPmax].some(function(v){return isNaN(v)})||Ki===0||dPVmax<=0||dOPmax<=0){e.textContent=t('err1');return}
+
+  // Sign check: Ki must be positive for level control
+  if(Ki<0){
+    var warn=document.createElement('div');
+    warn.className='eb';
+    warn.innerHTML='<strong>❌ '+(L==='zh'?'Ki 符号错误：':'Ki sign error: ')+
+      '</strong>'+(L==='zh'?
+        '液位控制中 Ki 应为正数。液位上升时应增加出流（或减少进流）。':
+        'In level control, Ki must be positive. When level rises, outlet flow should increase (or inlet decrease).')+
+      '</div>';
+    document.getElementById('resultBox').appendChild(warn);
+    return;
+  }
+
   Kp=Ki;T=0;tau=1;tau_raw=1;
   lKc=signNZ(Ki)*dOPmax/dPVmax;
   lTi=4*dPVmax/(Math.max(Math.abs(Ki),1e-12)*dOPmax);  // Ki=0 零除防御
@@ -1412,6 +1449,21 @@ row(lbls.d,fmt(lOut.d),fmt(sOut.d));
 // IPDT: show theoretical Td note (Rivera 1986: Td_theory = λτ/(2λ+τ), simplified to 0 here)
 if(r.obj==='ipdt'&&r.lam>0&&r.tau>0){
   var tdTh=r.lam*r.tau/(2*r.lam+r.tau);
+
+  // Upper bound check: if Td_theory > 0.25*Ti, Series PID has no real solution
+  if(tdTh > r.lTi*0.25){
+    var warn=document.createElement('tr');
+    warn.innerHTML='<td colspan="3"><div class="eb" style="margin:4px 0;padding:4px">'+
+      '<strong>⚠️ '+(L==='zh'?'Series PID 无实数解：':'Series PID No Real Solution: ')+
+      '</strong>'+(L==='zh'?
+        'Td_theory = '+tdTh.toFixed(3)+'s &gt; 0.25×Ti = '+(r.lTi*0.25).toFixed(3)+
+        's。建议使用 ISA 结构或 Parallel 结构。':
+        'Td_theory = '+tdTh.toFixed(3)+'s &gt; 0.25×Ti = '+(r.lTi*0.25).toFixed(3)+
+        's. Recommend ISA or Parallel structure.')+
+      '</div></td>';
+    b.appendChild(warn);
+  }
+
   var nb=document.createElement('tr');
   nb.innerHTML='<td colspan="3"><div class="nb" style="margin:4px 0;font-size:.85em">'+
     (L==='zh'?
@@ -1904,7 +1956,23 @@ if(t283<0||t632<0){alert(t('fit_err_fit'));return}
 // Smith's method
 var T=1.5*(t632-t283);
 var tau=t632-stepT-T;
-if(tau<0)tau=Math.max(0.01,0.5*(t283-stepT)); // fallback
+if(tau<0){
+  // Show model suggestion dialog
+  var hint=document.createElement('div');
+  hint.className='nb';
+  hint.style.marginTop='8px';
+  hint.innerHTML='<strong>💡 '+(L==='zh'?'模型建议：':'Model Suggestion: ')+
+    '</strong>'+(L==='zh'?
+      '识别得到延迟 τ &lt; 0，可能表示被测对象是<strong>积分型 (IPDT)</strong>。':
+      'Fitting resulted in negative delay τ &lt; 0, suggesting the process may be <strong>Integrating (IPDT)</strong>.')+
+    '<br/><button style="margin-top:4px;padding:4px 8px" onclick="switchModel(\'ipdt\')">'+
+    (L==='zh'?'✓ 切换到 IPDT 模型':'✓ Switch to IPDT Model')+
+    '</button>&nbsp;<button style="margin-top:4px;padding:4px 8px" onclick="switchModel(\'fopdt\')">'+
+    (L==='zh'?'使用 FOPDT (自动调整)':'Use FOPDT (auto-adjust)')+
+    '</button></div>';
+  document.getElementById('fitBox').appendChild(hint);
+  tau=Math.max(0.01,0.5*(t283-stepT)); // fallback for display
+}
 
 var fitPv=[],residuals=[],ssRes=0,ssTot=0,pvMean=0,maxAbsRes=0;
 for(var i=0;i<pv.length;i++)pvMean+=pv[i];
@@ -2096,7 +2164,20 @@ if(coMeth==='simc'){
 }
 
 var ratio=oLam/iLam;
-var sepOK=ratio>=3;
+var sepClass, sepMsg;
+if(ratio>=3){
+  sepClass='sb';
+  sepMsg=(L==='zh'?'✅ 充分分离，串级结构有效。':'✅ Sufficient separation, cascade structure is valid.');
+} else if(ratio>=2.5){
+  sepClass='wb';
+  sepMsg=(L==='zh'?'⚠️ 接近分离界限，可接受但需现场验证。':'⚠️ Near separation limit, acceptable but field verification recommended.');
+} else if(ratio>=2){
+  sepClass='eb';
+  sepMsg=(L==='zh'?'❌ 分离不足，耦合风险高。':'❌ Insufficient separation, coupling risk is high.');
+} else {
+  sepClass='eb';
+  sepMsg=(L==='zh'?'❌ 严重不足，串级无效。':'❌ Severely insufficient, cascade invalid.');
+}
 
 var html='<div class="sub-card"><h4>'+t('casc_res')+'</h4>';
 html+='<table>';
@@ -2106,10 +2187,10 @@ html+='<tr><td>'+t('casc_inner')+'</td><td><strong>'+fmt(iKc)+'</strong></td><td
 html+='<tr><td>'+t('casc_outer')+'</td><td><strong>'+fmt(oKc)+'</strong></td><td>'+fmt(oTi)+'</td><td>'+fmt(oLam)+'</td><td>'+coMeth.toUpperCase()+'</td></tr>';
 html+='</tbody></table></div>';
 
-html+='<div class="'+(sepOK?'sb':'wb')+'">';
+html+='<div class="'+sepClass+'">';
 html+='<strong>'+t('casc_ts')+'</strong><br>';
 html+='λ_outer / λ_inner = '+oLam.toFixed(2)+' / '+iLam.toFixed(2)+' = <strong>'+ratio.toFixed(2)+'</strong> ';
-html+=(sepOK?t('casc_sep_ok'):t('casc_sep_bad'));
+html+=sepMsg;
 html+='</div>';
 
 html+='<div class="nb"><strong>'+t('casc_tips')+'</strong><br>'+t('casc_tips_txt')+'</div>';
