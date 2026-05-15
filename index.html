@@ -723,7 +723,16 @@ diag_tuning:'🟠 <strong>疑似整定过激：</strong>检测到稳定周期性
 diag_disturbance:'🟡 <strong>疑似外部扰动：</strong>检测到不规则变动，无明显稳定周期。建议：① 检查上下游工况变化；② 如有可测扰动，考虑添加前馈；③ 适当减小 Ti（提高积分速度）。',
 diag_nodata:'数据不足（需 ≥ 20 个有效数值），请重新粘贴。',
 diag_const:'PV 信号几乎恒定（σ ≈ 0），可能是仪表故障或量程设置问题。',
-print_name:'回路：',print_date:'日期：'},
+print_name:'回路：',print_date:'日期：',
+sat_warn:'<strong>⚠️ OP 积分饱和风险：</strong>仿真表明控制输出在 {pct}% 的时间内触及饱和。建议：① 检查阀门可用余量；② 增大 λ（放慢响应）；③ 在 DCS 中启用抗积分饱和（Anti-windup）算法。',
+bumpless_title:'无扰切换诊断（Bumpless Transfer）',bumpless_init:'建议的积分器初值（无扰切换）',bumpless_warn:'积分器初值过大({val})，可能导致快速超调。建议缓慢过渡。',
+robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>灵敏度峰值过高（过于激进）。建议增大 λ {sug}s。',
+robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>增益裕度不足。建议增大 λ {sug}s。',
+robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>相位裕度不足。建议增大 λ {sug}s。',
+sopdt_pole_extreme:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>两极点严重非对称。建议：① 重新用 FOPDT 辨识；② 在仿真中验证 Td = T2/2 的有效性；③ 必要时用多个 FOPDT 叠加。',
+sopdt_pole_moderate:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>中等非对称。建议在仿真中验证 Skogestad 半规则的有效性。',
+deadband_title:'⚙️ 死区与滞后诊断',deadband_detect:'OP 通道可能存在死区或滞后：估计值约 {db}%。建议：① 现场检查阀门是否卡顿；② 做传感器标定；③ 考虑加 Knocker/Dither 补偿。',
+deadband_recommend:'当前 OP 振荡提示可能的阀门粘滞或死区（估计 {estimated}%）。在现场整定时启用 Dither 或 Knocker 补偿算法。'},
 
 en:{title:'PID Tuning v0.2',lang:'中文',
 sym:'<strong>Symbols:</strong> T = time constant(s) · τ (tau) = dead time(s) · λ (lambda) = closed-loop time const(s) · Kp = process gain · Ki = integrator rate',
@@ -861,7 +870,16 @@ diag_tuning:'🟠 <strong>Suspected Aggressive Tuning:</strong> Stable periodic 
 diag_disturbance:'🟡 <strong>Suspected External Disturbance:</strong> Irregular variation with no consistent period. Recommendations: ① Check upstream/downstream process upsets; ② Add feedforward if disturbance is measurable; ③ Slightly reduce Ti (faster integration).',
 diag_nodata:'Insufficient data (need ≥ 20 valid numbers). Please re-paste.',
 diag_const:'PV appears constant (σ ≈ 0). Possible instrument fault or range issue.',
-print_name:'Loop: ',print_date:'Date: '}
+print_name:'Loop: ',print_date:'Date: ',
+sat_warn:'<strong>⚠️ OP Saturation Risk：</strong>Based on simulation, the integral saturation rate is {pct}%. Recommend: ① check valve availability; ② increase λ (slower response); ③ enable anti-windup in DCS.',
+bumpless_title:'Bumpless Transfer Diagnostic',bumpless_init:'Suggested integrator initial value (bumpless transfer)',bumpless_warn:'Integrator ramp-up may be too large ({val}). Suggest gradual transition.',
+robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>Sensitivity peak too high (over-aggressive). Recommend increasing λ by {sug}s.',
+robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>Gain margin marginal. Recommend increasing λ by {sug}s.',
+robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>Phase margin marginal. Recommend increasing λ by {sug}s.',
+sopdt_pole_extreme:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Poles severely asymmetric. Recommend: ① re-identify with FOPDT; ② verify Td = T2/2 effectiveness in simulation; ③ use multiple FOPDT cascade if needed.',
+sopdt_pole_moderate:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Moderate asymmetry. Verify Skogestad half-rule effectiveness in simulation.',
+deadband_title:'⚙️ Dead-Band & Hysteresis Diagnosis',deadband_detect:'Likely dead-band or hysteresis present in OP channel: estimated {db}%. Recommendations: ① valve seat stiction or hysteresis; ② instrument calibration; ③ consider Knocker/dither compensation.',
+deadband_recommend:'Current OP oscillation suggests possible valve stiction or dead-band ({estimated}%). Enable dither or Knocker compensation in field tuning.'}
 };
 function t(k){return TX[L][k]||k}
 
@@ -1178,6 +1196,98 @@ pct=Math.max(0,Math.min(80,Math.abs(pct)));
 MC_SPAN=pct/100;
 var inp=document.getElementById('i_mc_pct');if(inp&&String(inp.value)!==String(pct))inp.value=pct;
 }
+
+/* #13: Integral Saturation Pre-Check */
+function checkSaturation(r,simData){
+  if(!simData||!simData.length||r.obj==='avg')return null;
+  var opLo=parseFloat(document.getElementById('i_oplo').value)||0;
+  var opHi=parseFloat(document.getElementById('i_ophi').value)||100;
+  var satCount=0;
+  for(var i=0;i<simData.length;i++){
+    if(simData[i].op!==undefined&&(simData[i].op<=opLo+0.01||simData[i].op>=opHi-0.01)){
+      satCount++;
+    }
+  }
+  if(satCount>0){
+    var satPct=(100*satCount/simData.length).toFixed(1);
+    if(satPct>10){
+      return t('sat_warn').replace('{pct}',satPct);
+    }
+  }
+  return null;
+}
+
+/* #14: Bumpless Transfer Calculator */
+function calcBumpless(r,spVal){
+  if(r.obj==='avg'||r.obj==='ipdt'||!r.lKc||r.lKc===0||!r.lTi||r.lTi===0)return null;
+  var kcAbs=Math.abs(r.lKc);
+  var opCurrent=parseFloat(document.getElementById('i_opbias').value)||50;
+  var pvCurrent=parseFloat(document.getElementById('i_pvinit').value)||0;
+  var spNew=spVal||pvCurrent;
+  var error=spNew-pvCurrent;
+  var initI=(opCurrent-kcAbs*error)/(kcAbs+1e-12);
+  var warn=null;
+  if(Math.abs(initI)>50){
+    warn=t('bumpless_warn').replace('{val}',initI.toFixed(1));
+  }
+  return{initI:initI.toFixed(2),warn:warn};
+}
+
+/* #15: Robustness Constraint Warnings */
+function checkRobustnessConstraints(r){
+  var warns=[];
+  if(!r.sMs||!r.sGM||!r.sPM)return warns;
+
+  if(r.sMs>2.0){
+    var sugg=Math.ceil((r.sMs-2.0)*r.lam);
+    warns.push(t('robust_ms_high').replace('{val}',r.sMs.toFixed(2)).replace('{sug}',sugg.toFixed(1)));
+  }
+  if(r.sGM<2){
+    var sugg=Math.ceil((2-r.sGM)*r.lam);
+    warns.push(t('robust_gm_low').replace('{val}',r.sGM.toFixed(2)).replace('{sug}',sugg.toFixed(1)));
+  }
+  if(r.sPM<30){
+    var sugg=Math.ceil((30-r.sPM)*r.lam/45);
+    warns.push(t('robust_pm_low').replace('{val}',r.sPM.toFixed(1)).replace('{sug}',sugg.toFixed(1)));
+  }
+  return warns;
+}
+
+/* #16: SOPDT Pole Diagnostics */
+function checkSopdtPoles(r){
+  if(r.obj!=='sopdt'||!r.T_raw||!r.T2_raw)return null;
+  var ratio=Math.max(r.T_raw,r.T2_raw)/Math.min(r.T_raw,r.T2_raw);
+  if(ratio>3){
+    return t('sopdt_pole_extreme').replace('{ratio}',ratio.toFixed(1));
+  } else if(ratio>2){
+    return t('sopdt_pole_moderate').replace('{ratio}',ratio.toFixed(1));
+  }
+  return null;
+}
+
+/* #17: Dead-Band & Hysteresis Diagnosis */
+function diagnoseDeadband(simData){
+  if(!simData||simData.length<20)return null;
+  var opValues=[];
+  for(var i=0;i<simData.length;i++){
+    if(simData[i].op!==undefined)opValues.push(simData[i].op);
+  }
+  if(opValues.length<20)return null;
+  var threshold=0.2;
+  var flatCount=0;
+  for(var i=1;i<opValues.length;i++){
+    if(Math.abs(opValues[i]-opValues[i-1])<threshold){
+      flatCount++;
+    }
+  }
+  var flatRatio=flatCount/opValues.length;
+  if(flatRatio>0.3){
+    var estDb=(flatRatio*100).toFixed(1);
+    return t('deadband_detect').replace('{db}',estDb);
+  }
+  return null;
+}
+
 function simCfgChg(){
 readMcConfig();
 if(R&&R.obj!=='avg'){
@@ -1459,7 +1569,38 @@ if(r.str==='ser'&&(!seriesPidFeasible(r.lTi,r.lTd)||!seriesPidFeasible(r.sTi,r.s
   html+='<div class="eb">'+t('w_series_bad').replace('{ratio}',serRatio.toFixed(3))+'</div>';
 }
 
+// #15: Robustness constraint warnings
+if(r.sMs!==undefined&&r.sGM!==undefined&&r.sPM!==undefined){
+  var robustWarn=checkRobustnessConstraints(r);
+  for(var rw=0;rw<robustWarn.length;rw++){
+    html+='<div class="wb">'+robustWarn[rw]+'</div>';
+  }
+}
+
+// #16: SOPDT pole diagnostics
+var polewarn=checkSopdtPoles(r);
+if(polewarn){html+='<div class="wb">'+polewarn+'</div>';}
+
 w.innerHTML=html;
+
+// #13: Saturation warning (requires SD which is available after simulation)
+setTimeout(function(){
+  if(SD&&SD.s&&SD.s.length>0){
+    var satWarn=checkSaturation(r,SD.s);
+    if(satWarn){
+      var wb=document.createElement('div');wb.className='wb';wb.innerHTML=satWarn;
+      w.appendChild(wb);
+    }
+  }
+  // #17: Dead-band diagnosis
+  if(SD&&SD.s&&SD.s.length>0){
+    var dbWarn=diagnoseDeadband(SD.s);
+    if(dbWarn){
+      var wb=document.createElement('div');wb.className='wb';wb.innerHTML=dbWarn;
+      w.appendChild(wb);
+    }
+  }
+},50);
 }
 
 /* ===== SHOW RESULTS ===== */
@@ -1830,6 +1971,9 @@ document.getElementById('kpiCard').style.display='';
 updateKpiNote((SD&&SD.l&&SD.l.testMode)||TEST_MODE);
 var mL=computeMs_GM_PM(r.lKc,r.lTi,r.lTd,r);
 var mS=computeMs_GM_PM(r.sKc,r.sTi,r.sTd,r);
+// Store metrics in R for use in diagnostics
+r.lMs=mL.Ms;r.lGM=mL.GM;r.lPM=mL.PM;
+r.sMs=mS.Ms;r.sGM=mS.GM;r.sPM=mS.PM;
 var tL=computeTimeMetrics(SD.l);
 var tS=computeTimeMetrics(SD.s);
 
