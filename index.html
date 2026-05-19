@@ -306,6 +306,16 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div id="warnBox"></div>
 </div>
 
+<!-- FIELD RECOMMENDATION -->
+<div id="recCard" class="card" style="display:none">
+<h2 id="T_rec_title">工程建议与现场摘要</h2>
+<div id="recBox"></div>
+<div id="workflowBox" style="margin-top:10px"></div>
+<div class="bgrp">
+<button class="btn bv" id="T_esum" onclick="expSummary()">导出现场摘要 TXT</button>
+</div>
+</div>
+
 <!-- RESULTS -->
 <div class="card" id="resCard" style="display:none">
 <h2 id="T_res">整定结果</h2>
@@ -676,6 +686,8 @@ casc_err:'请填入所有参数（均为正数）',casc_res:'📊 整定结果',
 casc_ts:'⏱ 时间尺度分离校验：',casc_sep_ok:'✅ ≥ 3，时间尺度充分分离，串级结构合理。',casc_sep_bad:'❌ &lt; 3，内外环时间尺度太接近，可能出现耦合振荡。建议：① 加快内环（减小内环 λ）；② 放慢外环（增大外环 λ）；③ 重新评估是否需要串级。',
 casc_tips:'💡 工程实施提示：',casc_tips_txt:'1. 先整定内环（手动→观察→切自动验证）；2. 内环稳定后再切外环自动；3. 内环 SP 由外环控制器输出提供（跟踪模式）；4. 下装到 DCS 时确认 SP 跟踪与无扰切换。',
 ff_err:'请填入所有参数',ff_box:'📊 前馈补偿器',ff_static:'静态前馈增益',ff_dyn:'动态前馈 (Lead-Lag)',ff_lead:'Lead time',ff_lag:'Lag time',ff_extra:'额外滞后',
+ff_td_small:'<strong>⚠️ Td 过小：</strong>Td={v}s &lt; 0.01s，lead-lag 滤波器截止频率过高，可能不稳定。建议 Td ≥ 0.01s。',
+ff_tp_small:'<strong>⚠️ Tp 过小：</strong>Tp={v}s &lt; 0.01s，动态补偿能力受限。',
 ff_feas:'🔍 可行性评估：',ff_feas_ok:'✅ 完全补偿可行（τd &gt; τp）。扰动在主通道感受到之前先被测到，前馈可完全对消静态与动态部分。',
 ff_feas_par:'⚠️ 部分补偿（τd ≈ τp）。可实现静态前馈和部分动态补偿，但对完整消除扰动影响有限。',
 ff_feas_no:'❌ 前馈无法超前（τd &lt; τp）。扰动比主通道快，Lead-Lag 无法完整补偿需要负延迟。建议：① 仅使用静态前馈；② 考虑 MPC 或 Smith Predictor；③ 检查是否有更早的扰动测量点（前置测量）。',
@@ -725,6 +737,32 @@ diag_nodata:'数据不足（需 ≥ 20 个有效数值），请重新粘贴。',
 diag_const:'PV 信号几乎恒定（σ ≈ 0），可能是仪表故障或量程设置问题。',
 print_name:'回路：',print_date:'日期：',
 sat_warn:'<strong>⚠️ OP 积分饱和风险：</strong>仿真表明控制输出在 {pct}% 的时间内触及饱和。建议：① 检查阀门可用余量；② 增大 λ（放慢响应）；③ 在 DCS 中启用抗积分饱和（Anti-windup）算法。',
+rec_title:'工程建议与现场摘要',
+rec_method:'推荐方案',
+rec_reason:'推荐原因',
+rec_lambda:'Lambda 法',
+rec_simc:'SIMC 法',
+rec_avg:'Averaging 液位法',
+rec_manual:'手工复核',
+rec_no_calc:'请先计算，再生成现场摘要。',
+rec_avg_reason:'平均液位目标是平稳出流，不追求紧密液位控制；使用当前 Kc/Ti，并在现场确认允许液位波动。',
+rec_lambda_reason:'Lambda 更稳健，适合作为首轮下装参数；当前鲁棒性或饱和风险不适合追求更快响应。',
+rec_simc_reason:'SIMC 响应更快且当前鲁棒性指标可接受，可作为首选；现场仍需小阶跃验证。',
+rec_review_reason:'当前指标或仿真提示风险较高，建议先增大 λ 或复核模型后再下装。',
+workflow_title:'最小现场流程',
+workflow_ident:'识别/输入模型',
+workflow_tune:'计算整定参数',
+workflow_sim:'仿真验证',
+workflow_dcs:'DCS 参数换算',
+workflow_export:'导出现场摘要',
+workflow_done:'已完成',
+workflow_todo:'待完成',
+summary_export:'导出现场摘要 TXT',
+err_avgki_sign:'Ki 符号错误：液位控制中 Ki 应为正数。液位上升时应增加出流（或减少进流）。',
+fit_tau_negative:'<strong>模型建议：</strong>识别得到延迟 τ &lt; 0，可能表示被测对象是<strong>积分型 (IPDT)</strong>。',
+fit_switch_ipdt:'切换到 IPDT 模型',
+fit_use_fopdt:'使用 FOPDT (自动调整)',
+fit_unsteady:'<strong>⚠️ 末端未稳态：</strong>最后数据段波动约为阶跃幅值的 {pct}%，Kp/T/τ 可能偏差。建议延长阶跃测试或重新选择稳态区间。',
 bumpless_title:'无扰切换诊断（Bumpless Transfer）',bumpless_init:'建议的积分器初值（无扰切换）',bumpless_warn:'积分器初值过大({val})，可能导致快速超调。建议缓慢过渡。',
 robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>灵敏度峰值过高（过于激进）。建议增大 λ {sug}s。',
 robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>增益裕度不足。建议增大 λ {sug}s。',
@@ -823,6 +861,8 @@ casc_err:'Please fill all parameters (positive values)',casc_res:'📊 Results',
 casc_ts:'⏱ Time-Scale Separation Check:',casc_sep_ok:'✅ ≥ 3, adequate separation, cascade structure is valid.',casc_sep_bad:'❌ &lt; 3, inner/outer loops too close in time scale, risk of coupling oscillation. Suggestions: ① Speed up inner loop (decrease λ_inner); ② Slow outer loop (increase λ_outer); ③ Reconsider whether cascade is needed.',
 casc_tips:'💡 Engineering Implementation Tips:',casc_tips_txt:'1. Tune inner first (manual → observe → auto verify); 2. After inner stable, then switch outer to auto; 3. Inner SP driven by outer PID output (tracking mode); 4. In DCS: verify SP tracking and bumpless transfer.',
 ff_err:'Please fill all parameters',ff_box:'📊 Feedforward Compensator',ff_static:'Static FF Gain',ff_dyn:'Dynamic FF (Lead-Lag)',ff_lead:'Lead time',ff_lag:'Lag time',ff_extra:'Extra delay',
+ff_td_small:'<strong>⚠️ Td too small:</strong> Td={v}s &lt; 0.01s. Lead-lag cutoff may be too high and unstable. Recommend Td ≥ 0.01s.',
+ff_tp_small:'<strong>⚠️ Tp too small:</strong> Tp={v}s &lt; 0.01s. Dynamic compensation capability is limited.',
 ff_feas:'🔍 Feasibility Assessment:',ff_feas_ok:'✅ Full compensation feasible (τd &gt; τp). Disturbance is detected before the process channel sees it; FF can cancel both static and dynamic parts.',
 ff_feas_par:'⚠️ Partial compensation (τd ≈ τp). Static FF and partial dynamic compensation achievable; full cancellation limited.',
 ff_feas_no:'❌ FF cannot lead (τd &lt; τp). Disturbance faster than process channel; Lead-Lag cannot provide the required negative delay. Suggestions: ① Use static FF only; ② Consider MPC or Smith Predictor; ③ Seek an earlier disturbance measurement point (upstream sensing).',
@@ -872,6 +912,32 @@ diag_nodata:'Insufficient data (need ≥ 20 valid numbers). Please re-paste.',
 diag_const:'PV appears constant (σ ≈ 0). Possible instrument fault or range issue.',
 print_name:'Loop: ',print_date:'Date: ',
 sat_warn:'<strong>⚠️ OP Saturation Risk：</strong>Based on simulation, the integral saturation rate is {pct}%. Recommend: ① check valve availability; ② increase λ (slower response); ③ enable anti-windup in DCS.',
+rec_title:'Engineering Recommendation & Field Summary',
+rec_method:'Recommended method',
+rec_reason:'Reason',
+rec_lambda:'Lambda method',
+rec_simc:'SIMC method',
+rec_avg:'Averaging level method',
+rec_manual:'Manual review',
+rec_no_calc:'Calculate first to generate the field summary.',
+rec_avg_reason:'Averaging level control smooths outlet flow rather than tightly holding level; use the current Kc/Ti and confirm allowed level swing in the field.',
+rec_lambda_reason:'Lambda is more robust and suitable for first commissioning; current robustness or saturation risk does not favor a faster response.',
+rec_simc_reason:'SIMC is faster and current robustness metrics are acceptable, so it can be the first choice; still validate with a small field step.',
+rec_review_reason:'Current metrics or simulation indicate elevated risk. Increase λ or review the process model before commissioning.',
+workflow_title:'Minimum field workflow',
+workflow_ident:'Identify/input model',
+workflow_tune:'Calculate tuning',
+workflow_sim:'Simulation check',
+workflow_dcs:'DCS parameter conversion',
+workflow_export:'Export field summary',
+workflow_done:'Done',
+workflow_todo:'To do',
+summary_export:'Export Field Summary TXT',
+err_avgki_sign:'Ki sign error: in level control, Ki must be positive. When level rises, outlet flow should increase (or inlet decrease).',
+fit_tau_negative:'<strong>Model suggestion:</strong> fitting resulted in negative delay τ &lt; 0, suggesting the process may be <strong>Integrating (IPDT)</strong>.',
+fit_switch_ipdt:'Switch to IPDT Model',
+fit_use_fopdt:'Use FOPDT (auto-adjust)',
+fit_unsteady:'<strong>⚠️ Final data not steady:</strong> final-window variation is about {pct}% of the step response. Kp/T/τ may be biased. Extend the step test or choose a steadier window.',
 bumpless_title:'Bumpless Transfer Diagnostic',bumpless_init:'Suggested integrator initial value (bumpless transfer)',bumpless_warn:'Integrator ramp-up may be too large ({val}). Suggest gradual transition.',
 robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>Sensitivity peak too high (over-aggressive). Recommend increasing λ by {sug}s.',
 robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>Gain margin marginal. Recommend increasing λ by {sug}s.',
@@ -1002,6 +1068,7 @@ sT('T_relay_kp','relay_kp');sT('T_relay_T','relay_T');sT('T_relay_tau','relay_ta
 sT('T_relay_d','relay_d');sT('T_relay_h','relay_h');sT('T_relay_run','relay_run');
 sT('T_diag_title','diag_title');sT('T_diag_note','diag_note',true);sT('T_diag_show','diag_show');
 sT('T_diag_dt','diag_dt');sT('T_diag_run','diag_run');sT('T_diag_pv','diag_pv');
+sT('T_rec_title','rec_title');sT('T_esum','summary_export');
 var _tb=document.getElementById('themeBtn');if(_tb)_tb.textContent=t(THEME==='dark'?'theme_light':'theme_dark');
 var _sh=document.getElementById('shareBtn');if(_sh)_sh.title=t('share');
 var _pr=document.getElementById('printBtn');if(_pr)_pr.title=t('print_pdf');
@@ -1011,9 +1078,9 @@ updateKpiNote(TEST_MODE);
 
 // language switch triggers refresh of already-rendered dynamic content
 if(R){
+  if(R.obj!=='avg'&&SD){computeMetrics();drawChart();}
   showWarnings();
   showRes();
-  if(R.obj!=='avg'&&SD){drawChart();computeMetrics();}
 }
 // rebuild template table
 buildTmplTable();
@@ -1199,17 +1266,17 @@ var inp=document.getElementById('i_mc_pct');if(inp&&String(inp.value)!==String(p
 
 /* #13: Integral Saturation Pre-Check */
 function checkSaturation(r,simData){
-  if(!simData||!simData.length||r.obj==='avg')return null;
+  if(!simData||!simData.op||!simData.N||r.obj==='avg')return null;
   var opLo=parseFloat(document.getElementById('i_oplo').value)||0;
   var opHi=parseFloat(document.getElementById('i_ophi').value)||100;
   var satCount=0;
-  for(var i=0;i<simData.length;i++){
-    if(simData[i].op!==undefined&&(simData[i].op<=opLo+0.01||simData[i].op>=opHi-0.01)){
+  for(var i=0;i<simData.N;i++){
+    if(simData.op[i]<=opLo+0.01||simData.op[i]>=opHi-0.01){
       satCount++;
     }
   }
   if(satCount>0){
-    var satPct=(100*satCount/simData.length).toFixed(1);
+    var satPct=(100*satCount/simData.N).toFixed(1);
     if(satPct>10){
       return t('sat_warn').replace('{pct}',satPct);
     }
@@ -1222,7 +1289,7 @@ function calcBumpless(r,spVal){
   if(r.obj==='avg'||r.obj==='ipdt'||!r.lKc||r.lKc===0||!r.lTi||r.lTi===0)return null;
   var kcAbs=Math.abs(r.lKc);
   var opCurrent=parseFloat(document.getElementById('i_opbias').value)||50;
-  var pvCurrent=parseFloat(document.getElementById('i_pvinit').value)||0;
+  var pvCurrent=0;
   var spNew=spVal||pvCurrent;
   var error=spNew-pvCurrent;
   var initI=(opCurrent-kcAbs*error)/(kcAbs+1e-12);
@@ -1267,20 +1334,16 @@ function checkSopdtPoles(r){
 
 /* #17: Dead-Band & Hysteresis Diagnosis */
 function diagnoseDeadband(simData){
-  if(!simData||simData.length<20)return null;
-  var opValues=[];
-  for(var i=0;i<simData.length;i++){
-    if(simData[i].op!==undefined)opValues.push(simData[i].op);
-  }
-  if(opValues.length<20)return null;
+  if(!simData||!simData.op||simData.N<20)return null;
+  var opValues=simData.op;
   var threshold=0.2;
   var flatCount=0;
-  for(var i=1;i<opValues.length;i++){
+  for(var i=1;i<simData.N;i++){
     if(Math.abs(opValues[i]-opValues[i-1])<threshold){
       flatCount++;
     }
   }
-  var flatRatio=flatCount/opValues.length;
+  var flatRatio=flatCount/simData.N;
   if(flatRatio>0.3){
     var estDb=(flatRatio*100).toFixed(1);
     return t('deadband_detect').replace('{db}',estDb);
@@ -1294,6 +1357,8 @@ if(R&&R.obj!=='avg'){
   R.simCfg=readSimConfig();
   runSim();
   computeMetrics();
+  showWarnings();
+  renderRecommendation();
 }
 }
 function mcChg(){
@@ -1302,6 +1367,8 @@ updateKpiNote(TEST_MODE);
 if(R&&R.obj!=='avg'){
   runSim();
   computeMetrics();
+  showWarnings();
+  renderRecommendation();
  }
 }
 function mcRand(seedObj){
@@ -1414,18 +1481,6 @@ if(obj==='fopdt'||obj==='sopdt'){
     T2_raw=pf('i_T2');
     if(isNaN(T2_raw)||T2_raw<=0){e.textContent=t('err1');return}
 
-    // Asymmetry warning: if T2 > 1.5*T1, Skogestad half-rule may cause underdamping
-    if(T2_raw > T_raw*1.5){
-      var warn=document.createElement('div');
-      warn.className='wb';
-      warn.innerHTML='<strong>⚠️ '+(L==='zh'?'SOPDT 严重非对称：':'SOPDT Severe Asymmetry: ')+
-        '</strong>'+(L==='zh'?
-          'T₂='+T2_raw.toFixed(2)+'s &gt; T₁='+T_raw.toFixed(2)+'s。Skogestad 半规则可能导致欠阻尼。请在仿真中验证闭环响应。':
-          'T₂='+T2_raw.toFixed(2)+'s &gt; T₁='+T_raw.toFixed(2)+'s. Skogestad half-rule may cause underdamping. Verify closed-loop response in simulation.')+
-        '</div>';
-      document.getElementById('resultBox').appendChild(warn);
-    }
-
     T=T_raw+T2_raw/2;
     tau=tau_raw+T2_raw/2;
   } else {
@@ -1483,14 +1538,7 @@ if(obj==='fopdt'||obj==='sopdt'){
 
   // Sign check: Ki must be positive for level control
   if(Ki<0){
-    var warn=document.createElement('div');
-    warn.className='eb';
-    warn.innerHTML='<strong>❌ '+(L==='zh'?'Ki 符号错误：':'Ki sign error: ')+
-      '</strong>'+(L==='zh'?
-        '液位控制中 Ki 应为正数。液位上升时应增加出流（或减少进流）。':
-        'In level control, Ki must be positive. When level rises, outlet flow should increase (or inlet decrease).')+
-      '</div>';
-    document.getElementById('resultBox').appendChild(warn);
+    e.textContent=t('err_avgki_sign');
     return;
   }
 
@@ -1506,10 +1554,10 @@ R={obj:obj,str:str,name:name,Kp:Kp,T:T,tau:tau,lam:lam,sTc:sTc,
    T_raw:T_raw,T2_raw:T2_raw,tau_raw:tau_raw,
    usePID:usePID,dMode:dMode,dN:dN,simCfg:readSimConfig()};
 
+if(obj!=='avg'){runSim();computeMetrics();}
+else{SD=null;MC=null;document.getElementById('chtCard').style.display='none';document.getElementById('kpiCard').style.display='none';document.getElementById('bodeCard').style.display='none';}
 showWarnings();
 showRes();
-if(obj!=='avg'){runSim();computeMetrics();}
-else{SD=null;MC=null;document.getElementById('chtCard').style.display='none';document.getElementById('kpiCard').style.display='none';}
 }
 
 /* ===== WARNINGS ===== */
@@ -1585,7 +1633,7 @@ w.innerHTML=html;
 
 // #13: Saturation warning (requires SD which is available after simulation)
 setTimeout(function(){
-  if(SD&&SD.s&&SD.s.length>0){
+  if(SD&&SD.s&&SD.s.N>0){
     var satWarn=checkSaturation(r,SD.s);
     if(satWarn){
       var wb=document.createElement('div');wb.className='wb';wb.innerHTML=satWarn;
@@ -1593,7 +1641,7 @@ setTimeout(function(){
     }
   }
   // #17: Dead-band diagnosis
-  if(SD&&SD.s&&SD.s.length>0){
+  if(SD&&SD.s&&SD.s.N>0){
     var dbWarn=diagnoseDeadband(SD.s);
     if(dbWarn){
       var wb=document.createElement('div');wb.className='wb';wb.innerHTML=dbWarn;
@@ -1683,6 +1731,7 @@ showCompTable();
 showDCSTable();
 updateNoiseFilter();
 updatePrintHdr();
+renderRecommendation();
 }
 
 /* ===== SIMULATION (with SOPDT, D-on-PV, load disturbance, noise) ===== */
@@ -1804,7 +1853,7 @@ var btns=document.querySelectorAll('#testBtns .test-btn');
 btns.forEach(function(b){b.classList.remove('active')});
 var id={'sp':'T_tsp','load':'T_tld','noise':'T_tns'}[m];
 document.getElementById(id).classList.add('active');
-if(R)runSim();
+if(R&&R.obj!=='avg'){runSim();computeMetrics();showWarnings();renderRecommendation();}
 }
 
 /* ===== ROBUSTNESS METRICS (Ms, GM, PM, IAE, Overshoot, Settling) ===== */
@@ -1976,6 +2025,8 @@ r.lMs=mL.Ms;r.lGM=mL.GM;r.lPM=mL.PM;
 r.sMs=mS.Ms;r.sGM=mS.GM;r.sPM=mS.PM;
 var tL=computeTimeMetrics(SD.l);
 var tS=computeTimeMetrics(SD.s);
+r.lIAE=tL.IAE;r.lOS=tL.overshoot;r.lST=tL.settling;
+r.sIAE=tS.IAE;r.sOS=tS.overshoot;r.sST=tS.settling;
 
 function kpiClass(key,v){
   if(key==='Ms'){if(v<1.4)return'g';if(v<2.0)return'y';return'r';}
@@ -2110,8 +2161,9 @@ var pvInf=0;for(var i=pv.length-finN;i<pv.length;i++)pvInf+=pv[i];pvInf/=finN;
 var variance=0;for(var i=pv.length-finN;i<pv.length;i++)variance+=Math.pow(pv[i]-pvInf,2);
 variance=Math.sqrt(variance/finN);
 var dPV=pvInf-pv0;
+var fitWarnHtml='';
 if(Math.abs(dPV)>1e-9&&variance/Math.abs(dPV)>0.01){
-  console.warn('⚠️ 数据末尾可能未达稳态，变异:',((variance/Math.abs(dPV))*100).toFixed(1)+'%');
+  fitWarnHtml='<div class="wb" style="margin-top:8px">'+t('fit_unsteady').replace('{pct}',((variance/Math.abs(dPV))*100).toFixed(1))+'</div>';
 }
 
 if(Math.abs(dPV)<1e-9){alert(t('fit_err_pv'));return}
@@ -2154,21 +2206,14 @@ if(t283<0||t632<0){alert(t('fit_err_fit'));return}
 // Smith's method
 var T=1.5*(t632-t283);
 var tau=t632-stepT-T;
+var tauHintHtml='';
 if(tau<0){
-  // Show model suggestion dialog
-  var hint=document.createElement('div');
-  hint.className='nb';
-  hint.style.marginTop='8px';
-  hint.innerHTML='<strong>💡 '+(L==='zh'?'模型建议：':'Model Suggestion: ')+
-    '</strong>'+(L==='zh'?
-      '识别得到延迟 τ &lt; 0，可能表示被测对象是<strong>积分型 (IPDT)</strong>。':
-      'Fitting resulted in negative delay τ &lt; 0, suggesting the process may be <strong>Integrating (IPDT)</strong>.')+
+  tauHintHtml='<div class="nb" style="margin-top:8px">'+t('fit_tau_negative')+
     '<br/><button style="margin-top:4px;padding:4px 8px" onclick="switchModel(\'ipdt\')">'+
-    (L==='zh'?'✓ 切换到 IPDT 模型':'✓ Switch to IPDT Model')+
+    t('fit_switch_ipdt')+
     '</button>&nbsp;<button style="margin-top:4px;padding:4px 8px" onclick="switchModel(\'fopdt\')">'+
-    (L==='zh'?'使用 FOPDT (自动调整)':'Use FOPDT (auto-adjust)')+
+    t('fit_use_fopdt')+
     '</button></div>';
-  document.getElementById('fitBox').appendChild(hint);
   tau=Math.max(0.01,0.5*(t283-stepT)); // fallback for display
 }
 
@@ -2212,6 +2257,8 @@ html+=t('fit_maxres')+' = <strong>'+maxAbsRes.toFixed(4)+'</strong><br>';
 html+=t('fit_dw')+' = <strong>'+dw.toFixed(3)+'</strong> <span class="'+dwClass+'" style="font-size:.85em">'+dwNote+'</span><br>';
 html+='<span>'+fitQuality+'</span>';
 html+='</div>';
+html+=fitWarnHtml;
+html+=tauHintHtml;
 msg.innerHTML=html;
 
 document.getElementById('identResult').style.display='';
@@ -2409,13 +2456,11 @@ if([Kp,Tp,taup,Kd,Td,taud].some(function(v){return isNaN(v)})||Kp===0||Kd===0||T
 
 // 极端参数检查
 if(Td<0.01){
-  box.innerHTML='<div class="wb"><strong>⚠️ Td 过小：</strong>'+
-    'Td='+Td.toFixed(4)+'s < 0.01s，lead-lag 滤波器 cutoff 过高，可能不稳定。建议 Td ≥ 0.01s。</div>';
+  box.innerHTML='<div class="wb">'+t('ff_td_small').replace('{v}',Td.toFixed(4))+'</div>';
   return;
 }
 if(Tp<0.01){
-  box.innerHTML='<div class="wb"><strong>⚠️ Tp 过小：</strong>'+
-    'Tp='+Tp.toFixed(4)+'s < 0.01s，动态补偿能力受限。</div>';
+  box.innerHTML='<div class="wb">'+t('ff_tp_small').replace('{v}',Tp.toFixed(4))+'</div>';
   return;
 }
 
@@ -2709,6 +2754,84 @@ addExtRows('SIMC',mcs,ds);
 dl_file(t('mc_file')+'_'+(R&&R.name?R.name:'loop')+'.csv',csv,'text/csv');
 }
 
+function escHtml(s){
+return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]});
+}
+function getRecommendation(){
+if(!R)return{method:t('rec_manual'),reason:t('rec_no_calc'),key:'manual'};
+if(R.obj==='avg')return{method:t('rec_avg'),reason:t('rec_avg_reason'),key:'lambda'};
+var sat=Math.max(SD&&SD.l?SD.l.satPct:0,SD&&SD.s?SD.s.satPct:0);
+var simcRobust=(R.sMs&&R.sMs<=2&&R.sGM>=2&&R.sPM>=30);
+var lambdaRobust=(!R.lMs)||(R.lMs<=2&&R.lGM>=2&&R.lPM>=30);
+if(!lambdaRobust||sat>15)return{method:t('rec_manual'),reason:t('rec_review_reason'),key:'lambda'};
+if(simcRobust&&isFinite(R.sIAE)&&isFinite(R.lIAE)&&R.sIAE<R.lIAE*0.95&&sat<10){
+  return{method:t('rec_simc'),reason:t('rec_simc_reason'),key:'simc'};
+}
+return{method:t('rec_lambda'),reason:t('rec_lambda_reason'),key:'lambda'};
+}
+function renderRecommendation(){
+var card=document.getElementById('recCard'),box=document.getElementById('recBox'),wf=document.getElementById('workflowBox');
+if(!card||!box||!wf)return;
+if(!R){card.style.display='none';return}
+card.style.display='';
+var rec=getRecommendation();
+var vals=rec.key==='simc'?convertController(R.sKc,R.sTi,R.sTd,currentStructure()):convertController(R.lKc,R.lTi,R.lTd,currentStructure());
+var rows=[[t('rec_method'),escHtml(rec.method)],[t('rec_reason'),rec.reason],['Kc / P',fmt(vals.p)],['Ti / I',fmt(vals.i)],['Td / D',fmt(vals.d)]];
+var html='<table><tbody>';
+for(var i=0;i<rows.length;i++)html+='<tr><td><strong>'+escHtml(rows[i][0])+'</strong></td><td>'+rows[i][1]+'</td></tr>';
+html+='</tbody></table>';
+box.innerHTML=html;
+var steps=[[t('workflow_ident'),FIT||R],[t('workflow_tune'),R],[t('workflow_sim'),R.obj==='avg'||SD],[t('workflow_dcs'),R],[t('workflow_export'),R]];
+var wh='<div class="nb"><strong>'+t('workflow_title')+'</strong><br>';
+for(var j=0;j<steps.length;j++){
+  wh+=(j+1)+'. '+steps[j][0]+' - <strong>'+(steps[j][1]?t('workflow_done'):t('workflow_todo'))+'</strong>';
+  if(j<steps.length-1)wh+='<br>';
+}
+wh+='</div>';
+wf.innerHTML=wh;
+}
+function buildSummaryText(){
+if(!R)return t('rec_no_calc');
+var rec=getRecommendation();
+var str=currentStructure();
+var useSimc=rec.key==='simc';
+var vals=useSimc?convertController(R.sKc,R.sTi,R.sTd,str):convertController(R.lKc,R.lTi,R.lTd,str);
+var lines=[];
+lines.push(L==='zh'?'PID 现场摘要':'PID Field Summary');
+lines.push('Loop: '+(R.name||'-'));
+lines.push('Object: '+R.obj.toUpperCase());
+lines.push('Structure: '+structureName(str));
+lines.push(t('rec_method')+': '+rec.method);
+lines.push(t('rec_reason')+': '+rec.reason.replace(/<[^>]*>/g,''));
+lines.push('Process Kp/Ki: '+fmt(R.Kp));
+if(R.obj==='sopdt'){
+  lines.push('T1(s): '+fmt(R.T_raw));
+  lines.push('T2(s): '+fmt(R.T2_raw));
+  lines.push('T_eff(s): '+fmt(R.T));
+} else if(R.obj==='fopdt'){
+  lines.push('T(s): '+fmt(R.T));
+}
+lines.push('tau(s): '+fmt(R.tau));
+lines.push('lambda(s): '+fmt(R.lam));
+lines.push('Kc/P: '+fmt(vals.p));
+lines.push('Ti/I: '+fmt(vals.i));
+lines.push('Td/D: '+fmt(vals.d));
+lines.push('Controller action: '+controllerAction(useSimc?R.sKc:R.lKc));
+if(R.obj!=='avg'&&SD){
+  var dat=useSimc?SD.s:SD.l;
+  lines.push('Simulation sat(%): '+fmt(dat.satPct));
+  lines.push('Ms/GM/PM: '+fmt(useSimc?R.sMs:R.lMs)+' / '+fmt(useSimc?R.sGM:R.lGM)+' / '+fmt(useSimc?R.sPM:R.lPM));
+  lines.push('IAE/Overshoot/Settling: '+fmt(useSimc?R.sIAE:R.lIAE)+' / '+fmt(useSimc?R.sOS:R.lOS)+'% / '+fmt(useSimc?R.sST:R.lST)+'s');
+}
+lines.push('');
+lines.push(L==='zh'?'下装前检查：小阶跃验证、方向确认、OP 余量、抗积分饱和、PV 滤波。':'Before commissioning: small-step validation, action direction, OP headroom, anti-windup, PV filtering.');
+return lines.join('\n');
+}
+function expSummary(){
+if(!R){alert(t('pleasecalc'));return}
+dl_file('PID_Field_Summary_'+(R.name||'loop')+'.txt',buildSummaryText(),'text/plain');
+}
+
 function expPar(){
 if(!R)return;var r=R,str=currentStructure(),lbls=controllerLabels(str);
 var lOut=convertController(r.lKc,r.lTi,r.lTd,str);
@@ -2977,6 +3100,8 @@ function updatePrintHdr(){
 function showCompTable(){
   var card=document.getElementById('compCard');
   if(!card)return;
+  var oldSopdtNote=document.getElementById('compSopdtNote');
+  if(oldSopdtNote)oldSopdtNote.remove();
   var r=R;
   if(!r||r.obj==='avg'){card.style.display='none';return;}
   card.style.display='';
@@ -3028,6 +3153,7 @@ function showCompTable(){
   });
   if(r.obj==='sopdt'){
     var sNote=document.createElement('div');
+    sNote.id='compSopdtNote';
     sNote.className='nb';sNote.style.fontSize='.85em';sNote.style.marginTop='6px';
     sNote.innerHTML=L==='zh'
       ?'⚠ 当前对象为 SOPDT，上表 T/τ 使用 Skogestad 半规则简化后的等效 FOPDT 值（T_eff = T₁ + T₂/2，τ_eff = τ₀ + T₂/2），ZN/CC/AMIGO 参数为近似值。'
@@ -3040,6 +3166,8 @@ function showCompTable(){
 function showDCSTable(){
   var card=document.getElementById('dcsCard');
   if(!R||!card)return;
+  var oldWarn=document.getElementById('dcsPrecisionWarn');
+  if(oldWarn)oldWarn.remove();
   card.style.display='';
   document.getElementById('T_dcs_note').innerHTML=t('dcs_note');
   var Kc=R.lKc,Ti=R.lTi,Td=R.lTd;
@@ -3091,6 +3219,7 @@ function showDCSTable(){
   // Display precision warning if applicable
   if(precisionWarning){
     var warn=document.createElement('div');
+    warn.id='dcsPrecisionWarn';
     warn.className='wb';
     warn.style.marginTop='8px';
     warn.innerHTML='<strong>⚠️ '+(L==='zh'?'单位转换精度损失：':'Unit conversion precision loss: ')+
@@ -3133,7 +3262,7 @@ function computeBodeData(Kc,Ti,Td,r){
   for(var i=0;i<N;i++){
     var w=Math.pow(10,logMin+(logMax-logMin)*i/(N-1));
     wList.push(w);
-    var G=processFreqResp(r.obj,r.Kp,r.T||1,r.tau,w);
+    var G=processFreqResp(r.obj,r.Kp,r.obj==='sopdt'?(r.T_raw||r.T||1):(r.T||1),r.tau,w,r.T2_raw||0);
     var C=controllerFreqResp(Kc,Ti,Td,dN,w);
     var Lre=C[0]*G[0]-C[1]*G[1],Lim=C[0]*G[1]+C[1]*G[0];
     var Lmag=Math.sqrt(Lre*Lre+Lim*Lim);
