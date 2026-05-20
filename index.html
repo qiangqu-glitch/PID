@@ -38,6 +38,7 @@ th{background:var(--pri);color:#fff;font-weight:600}
 tr:nth-child(even){background:#f5f5f5}
 .hl{background:#e8f5e9;font-weight:700;color:var(--suc)}
 canvas{width:100%;display:block;border:1px solid var(--brd);border-radius:var(--r);background:#fff}
+button,input,select,textarea{max-width:100%}
 .leg{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:.88em}
 .legi{display:flex;align-items:center;gap:6px}
 .legl{width:28px;height:3px;border-radius:2px}
@@ -89,7 +90,7 @@ details[open] summary{margin-bottom:8px}
 .file-drop{border:2px dashed var(--brd);border-radius:8px;padding:20px;text-align:center;cursor:pointer;transition:.2s;background:#fafafa}
 .file-drop:hover{border-color:var(--acc);background:#e3f2fd}
 .fit-plot{border:1px solid var(--brd);border-radius:6px;margin:10px 0;background:#fff}
-@media(max-width:720px){.g2,.g3,.g4{grid-template-columns:1fr}.wrap{padding:10px}header h1{font-size:1.1em}.card{padding:14px}.bgrp{flex-direction:column}.btn{width:100%}}
+@media(max-width:720px){.g2,.g3,.g4{grid-template-columns:1fr}.wrap{padding:10px}header{padding:14px}.lbtn{padding:7px 10px}.card{padding:14px;overflow-x:hidden}header h1{font-size:1.1em}.bgrp{flex-direction:column}.btn{width:100%}table{font-size:.84em}th,td{padding:7px 6px}.kpi{grid-template-columns:1fr}.file-drop{padding:14px 10px}}
 /* ===== Dark theme ===== */
 [data-theme="dark"]{--pri:#90caf9;--acc:#64b5f6;--suc:#a5d6a7;--wrn:#ffb74d;--err:#ef9a9a;--bg:#121212;--card:#1e1e1e;--txt:#e0e0e0;--brd:#424242}
 [data-theme="dark"] body{background:var(--bg);color:var(--txt)}
@@ -289,6 +290,9 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <input type="file" id="csvFile" accept=".csv,.txt" style="display:none" onchange="handleCSV(event)">
 <span id="T_dropTxt">📂 点击选择阶跃测试 CSV 文件（或拖拽到此处）<br><small style="color:#90a4ae">格式：两列（时间,PV）或三列（时间,PV,OP）；首行可为标题</small></span>
 </div>
+<div class="bgrp">
+<button class="btn bo" id="T_examplecsv" onclick="loadExampleCSV()">加载示例 CSV</button>
+</div>
 <div id="identResult" style="display:none">
 <h3 id="T_identres">辨识结果</h3>
 <canvas id="fitCv" class="fit-plot" height="300"></canvas>
@@ -313,6 +317,8 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div id="workflowBox" style="margin-top:10px"></div>
 <div class="bgrp">
 <button class="btn bv" id="T_esum" onclick="expSummary()">导出现场摘要 TXT</button>
+<button class="btn bv" id="T_emd" onclick="expSummaryMd()">导出现场摘要 MD</button>
+<button class="btn bo" id="T_copyrec" onclick="copySummary()">复制现场摘要</button>
 </div>
 </div>
 
@@ -778,6 +784,13 @@ workflow_export:'导出现场摘要',
 workflow_done:'已完成',
 workflow_todo:'待完成',
 summary_export:'导出现场摘要 TXT',
+summary_title:'PID 现场摘要',
+summary_params:'推荐下装参数',
+summary_md:'导出现场摘要 MD',
+copy_summary:'复制现场摘要',
+copy_ok:'已复制到剪贴板',
+example_csv:'加载示例 CSV',
+err_field:'请检查字段：{field}',
 err_avgki_sign:'Ki 符号错误：液位控制中 Ki 应为正数。液位上升时应增加出流（或减少进流）。',
 fit_tau_negative:'<strong>模型建议：</strong>识别得到延迟 τ &lt; 0，可能表示被测对象是<strong>积分型 (IPDT)</strong>。',
 fit_switch_ipdt:'切换到 IPDT 模型',
@@ -986,6 +999,13 @@ workflow_export:'Export field summary',
 workflow_done:'Done',
 workflow_todo:'To do',
 summary_export:'Export Field Summary TXT',
+summary_title:'PID Field Summary',
+summary_params:'Recommended Parameters',
+summary_md:'Export Field Summary MD',
+copy_summary:'Copy Field Summary',
+copy_ok:'Copied to clipboard',
+example_csv:'Load Example CSV',
+err_field:'Check field: {field}',
 err_avgki_sign:'Ki sign error: in level control, Ki must be positive. When level rises, outlet flow should increase (or inlet decrease).',
 fit_tau_negative:'<strong>Model suggestion:</strong> fitting resulted in negative delay τ &lt; 0, suggesting the process may be <strong>Integrating (IPDT)</strong>.',
 fit_switch_ipdt:'Switch to IPDT Model',
@@ -1134,7 +1154,7 @@ sT('T_relay_kp','relay_kp');sT('T_relay_T','relay_T');sT('T_relay_tau','relay_ta
 sT('T_relay_d','relay_d');sT('T_relay_h','relay_h');sT('T_relay_run','relay_run');
 sT('T_diag_title','diag_title');sT('T_diag_note','diag_note',true);sT('T_diag_show','diag_show');
 sT('T_diag_dt','diag_dt');sT('T_diag_run','diag_run');sT('T_diag_pv','diag_pv');
-sT('T_rec_title','rec_title');sT('T_esum','summary_export');
+sT('T_rec_title','rec_title');sT('T_esum','summary_export');sT('T_emd','summary_md');sT('T_copyrec','copy_summary');sT('T_examplecsv','example_csv');
 var _tb=document.getElementById('themeBtn');if(_tb)_tb.textContent=t(THEME==='dark'?'theme_light':'theme_dark');
 var _sh=document.getElementById('shareBtn');if(_sh)_sh.title=t('share');
 var _pr=document.getElementById('printBtn');if(_pr)_pr.title=t('print_pdf');
@@ -1534,18 +1554,28 @@ var dN=pf('i_dfilt')||10;
 
 var Kp,T,tau,lam,sTc,lKc,lTi,lTd,sKc,sTi,sTd;
 var T_raw=0,T2_raw=0,tau_raw=0;
+function badInput(id,labelId){
+  var lab=document.getElementById(labelId),el=document.getElementById(id);
+  e.textContent=t('err_field').replace('{field}',lab?lab.textContent:id);
+  if(el&&el.focus)el.focus();
+  return true;
+}
 
 if(obj==='fopdt'||obj==='sopdt'){
   var dOP=pf('i_dop'),OPR=pf('i_opr'),dPV=pf('i_dpv'),PVR=pf('i_pvr');
   T_raw=pf('i_T');tau_raw=pf('i_tau');
-  if([dOP,OPR,dPV,PVR,T_raw,tau_raw].some(function(v){return isNaN(v)})||
-     OPR<=0||PVR<=0||T_raw<=0||tau_raw<=0||dOP===0||dPV===0){e.textContent=t('err1');return}
+  if(isNaN(dOP)||dOP===0){badInput('i_dop','T_dop');return}
+  if(isNaN(OPR)||OPR<=0){badInput('i_opr','T_opr');return}
+  if(isNaN(dPV)||dPV===0){badInput('i_dpv','T_dpv');return}
+  if(isNaN(PVR)||PVR<=0){badInput('i_pvr','T_pvr');return}
+  if(isNaN(T_raw)||T_raw<=0){badInput('i_T','T_tc');return}
+  if(isNaN(tau_raw)||tau_raw<=0){badInput('i_tau','T_tau');return}
   Kp=(dPV/PVR)/(dOP/OPR);
 
   // SOPDT: Skogestad half-rule reduction
   if(obj==='sopdt'){
     T2_raw=pf('i_T2');
-    if(isNaN(T2_raw)||T2_raw<=0){e.textContent=t('err1');return}
+    if(isNaN(T2_raw)||T2_raw<=0){badInput('i_T2','T_tc2');return}
 
     T=T_raw+T2_raw/2;
     tau=tau_raw+T2_raw/2;
@@ -1585,7 +1615,8 @@ if(obj==='fopdt'||obj==='sopdt'){
 
 } else if(obj==='ipdt'){
   var Ki=pf('i_ki');tau=pf('i_iptau');tau_raw=tau;T_raw=0;
-  if([Ki,tau].some(function(v){return isNaN(v)})||Ki===0||tau<=0){e.textContent=t('err1');return}
+  if(isNaN(Ki)||Ki===0){badInput('i_ki','T_ki');return}
+  if(isNaN(tau)||tau<=0){badInput('i_iptau','T_iptau');return}
   Kp=Ki;T=0;
   var lm=document.getElementById('s_lm').value;
   if(lm==='3tau')lam=3*tau;else if(lm==='1tau')lam=tau;else if(lm==='2tau')lam=2*tau;else lam=pf('i_lam');
@@ -1600,7 +1631,9 @@ if(obj==='fopdt'||obj==='sopdt'){
 
 } else if(obj==='avg'){
   var Ki=pf('i_avgki'),dPVmax=pf('i_avgdpv'),dOPmax=pf('i_avgdop');
-  if([Ki,dPVmax,dOPmax].some(function(v){return isNaN(v)})||Ki===0||dPVmax<=0||dOPmax<=0){e.textContent=t('err1');return}
+  if(isNaN(Ki)||Ki===0){badInput('i_avgki','T_avgki');return}
+  if(isNaN(dPVmax)||dPVmax<=0){badInput('i_avgdpv','T_avgdpv');return}
+  if(isNaN(dOPmax)||dOPmax<=0){badInput('i_avgdop','T_avgdop');return}
 
   // Sign check: Ki must be positive for level control
   if(Ki<0){
@@ -2177,6 +2210,18 @@ for(var i=0;i<lines.length;i++){
 }
 if(data.length<10){alert(t('fit_err_pts'));return}
 fitFOPDT(data);
+}
+function loadExampleCSV(){
+var rows=['time,pv,op'];
+var pv0=20,op0=50,dop=10,kp=0.45,T=35,tau=6,stepT=20;
+for(var i=0;i<=180;i++){
+  var tm=i,pv=pv0,op=tm<stepT?op0:op0+dop;
+  var x=tm-stepT-tau;
+  if(x>0)pv=pv0+kp*dop*(1-Math.exp(-x/T));
+  pv+=0.03*Math.sin(i/7);
+  rows.push(tm+','+pv.toFixed(4)+','+op.toFixed(2));
+}
+parseCSV(rows.join('\n'));
 }
 function fitFOPDT(data){
 // data: array of [t, pv, op?]
@@ -3004,9 +3049,54 @@ lines.push('');
 lines.push(t('checklist_title')+': '+t('checklist_txt'));
 return lines.join('\n');
 }
+function buildSummaryMarkdown(){
+if(!R)return t('rec_no_calc');
+var rec=getRecommendation();
+var str=currentStructure();
+var useSimc=rec.key==='simc';
+var vals=useSimc?convertController(R.sKc,R.sTi,R.sTd,str):convertController(R.lKc,R.lTi,R.lTd,str);
+var lines=['# '+t('summary_title'),''];
+lines.push('- Loop: '+(R.name||'-'));
+lines.push('- Object: '+R.obj.toUpperCase());
+lines.push('- Structure: '+structureName(str));
+lines.push('- '+t('rec_method')+': '+rec.method);
+lines.push('- '+t('rec_score')+': Lambda '+(rec.lScore||'—')+' / SIMC '+(rec.sScore||'—'));
+lines.push('- '+t('rec_reason')+': '+rec.reason.replace(/<[^>]*>/g,''));
+lines.push('');
+lines.push('## '+t('summary_params'));
+lines.push('| Item | Value |');
+lines.push('|---|---:|');
+lines.push('| Kc/P | '+fmt(vals.p)+' |');
+lines.push('| Ti/I | '+fmt(vals.i)+' |');
+lines.push('| Td/D | '+fmt(vals.d)+' |');
+lines.push('| '+t('cact')+' | '+controllerAction(useSimc?R.sKc:R.lKc)+' |');
+if(R.obj!=='avg'&&SD){
+  lines.push('');
+  lines.push('## '+t('risk_title'));
+  var riskRows=getRiskRows();
+  for(var i=0;i<riskRows.length;i++)lines.push('- '+riskRows[i][0]+': '+riskRows[i][1]+'; '+t('risk_action')+': '+riskRows[i][3]);
+}
+lines.push('');
+lines.push('## '+t('checklist_title'));
+lines.push(t('checklist_txt'));
+return lines.join('\n');
+}
 function expSummary(){
 if(!R){alert(t('pleasecalc'));return}
 dl_file('PID_Field_Summary_'+(R.name||'loop')+'.txt',buildSummaryText(),'text/plain');
+}
+function expSummaryMd(){
+if(!R){alert(t('pleasecalc'));return}
+dl_file('PID_Field_Summary_'+(R.name||'loop')+'.md',buildSummaryMarkdown(),'text/markdown');
+}
+function copySummary(){
+if(!R){alert(t('pleasecalc'));return}
+var text=buildSummaryText();
+if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(text).then(function(){alert(t('copy_ok'))},function(){prompt(t('copy_summary'),text)});
+}else{
+  prompt(t('copy_summary'),text);
+}
 }
 
 function expPar(){
