@@ -749,6 +749,26 @@ rec_avg_reason:'平均液位目标是平稳出流，不追求紧密液位控制�
 rec_lambda_reason:'Lambda 更稳健，适合作为首轮下装参数；当前鲁棒性或饱和风险不适合追求更快响应。',
 rec_simc_reason:'SIMC 响应更快且当前鲁棒性指标可接受，可作为首选；现场仍需小阶跃验证。',
 rec_review_reason:'当前指标或仿真提示风险较高，建议先增大 λ 或复核模型后再下装。',
+rec_score:'综合评分',
+risk_title:'现场风险总览',
+risk_direction:'控制方向',
+risk_deadtime:'τ/T 风险',
+risk_saturation:'OP 饱和',
+risk_robust:'鲁棒性',
+risk_noise:'噪声/滤波',
+risk_deadband:'死区/卡滞',
+risk_ok:'正常',
+risk_review:'需复核',
+risk_high:'高风险',
+risk_action:'建议动作',
+risk_act_direction:'下装前做小阶跃，确认正/反作用方向。',
+risk_act_deadtime:'增大 λ，必要时考虑 Smith/前馈，不要追求最快响应。',
+risk_act_sat:'减小阶跃幅度、检查阀门余量，或增大 λ。',
+risk_act_robust:'优先增大 λ，目标 Ms≤2、GM≥2、PM≥30°。',
+risk_act_noise:'优先 D-on-PV；现场有噪声时启用 PV 一阶滤波。',
+risk_act_deadband:'检查阀门卡滞/死区，必要时做定位器标定或 Dither。',
+checklist_title:'下装前检查清单',
+checklist_txt:'确认方向；确认 Kc/PB 与秒/分钟单位；确认 OP 余量；启用抗积分饱和；按建议设置 PV 滤波；先做小阶跃验证。',
 workflow_title:'最小现场流程',
 workflow_ident:'识别/输入模型',
 workflow_tune:'计算整定参数',
@@ -763,6 +783,19 @@ fit_tau_negative:'<strong>模型建议：</strong>识别得到延迟 τ &lt; 0�
 fit_switch_ipdt:'切换到 IPDT 模型',
 fit_use_fopdt:'使用 FOPDT (自动调整)',
 fit_unsteady:'<strong>⚠️ 末端未稳态：</strong>最后数据段波动约为阶跃幅值的 {pct}%，Kp/T/τ 可能偏差。建议延长阶跃测试或重新选择稳态区间。',
+fit_score:'识别质量评分',
+fit_steady:'稳态评分',
+fit_stepok:'阶跃幅度',
+fit_model_rec:'推荐模型',
+fit_model_fopdt:'FOPDT：当前数据适合一阶惯性+滞后模型。',
+fit_model_ipdt:'IPDT：识别出现负滞后或积分趋势，建议切换积分对象。',
+fit_model_sopdt:'SOPDT：残差自相关明显，建议尝试二阶对象或重新做阶跃测试。',
+fit_apply_model:'应用推荐模型',
+fit_csv_note:'数据预处理提示',
+fit_note_presamples:'阶跃前样本偏少，建议保留更多阶跃前稳态数据。',
+fit_note_uneven:'采样间隔不均，建议先重采样或导出等间隔趋势。',
+fit_note_short:'阶跃后观察时间不足 5T，建议延长测试。',
+fit_note_step_small:'阶跃幅度偏小，建议增大阶跃或提高量程分辨率。',
 bumpless_title:'无扰切换诊断（Bumpless Transfer）',bumpless_init:'建议的积分器初值（无扰切换）',bumpless_warn:'积分器初值过大({val})，可能导致快速超调。建议缓慢过渡。',
 robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>灵敏度峰值过高（过于激进）。建议增大 λ {sug}s。',
 robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>增益裕度不足。建议增大 λ {sug}s。',
@@ -924,6 +957,26 @@ rec_avg_reason:'Averaging level control smooths outlet flow rather than tightly 
 rec_lambda_reason:'Lambda is more robust and suitable for first commissioning; current robustness or saturation risk does not favor a faster response.',
 rec_simc_reason:'SIMC is faster and current robustness metrics are acceptable, so it can be the first choice; still validate with a small field step.',
 rec_review_reason:'Current metrics or simulation indicate elevated risk. Increase λ or review the process model before commissioning.',
+rec_score:'Composite score',
+risk_title:'Field Risk Overview',
+risk_direction:'Control action',
+risk_deadtime:'τ/T risk',
+risk_saturation:'OP saturation',
+risk_robust:'Robustness',
+risk_noise:'Noise/filter',
+risk_deadband:'Dead-band/stiction',
+risk_ok:'OK',
+risk_review:'Review',
+risk_high:'High risk',
+risk_action:'Recommended action',
+risk_act_direction:'Before download, run a small step to confirm direct/reverse action.',
+risk_act_deadtime:'Increase λ; consider Smith/feedforward if needed. Do not chase fastest response.',
+risk_act_sat:'Reduce step size, check valve headroom, or increase λ.',
+risk_act_robust:'Increase λ first. Target Ms≤2, GM≥2, PM≥30°.',
+risk_act_noise:'Prefer D-on-PV; enable first-order PV filtering when field noise exists.',
+risk_act_deadband:'Check valve stiction/dead-band; calibrate positioner or add dither if needed.',
+checklist_title:'Pre-download checklist',
+checklist_txt:'Confirm action direction; verify Kc/PB and sec/min units; confirm OP headroom; enable anti-windup; set PV filter; validate with a small step first.',
 workflow_title:'Minimum field workflow',
 workflow_ident:'Identify/input model',
 workflow_tune:'Calculate tuning',
@@ -938,6 +991,19 @@ fit_tau_negative:'<strong>Model suggestion:</strong> fitting resulted in negativ
 fit_switch_ipdt:'Switch to IPDT Model',
 fit_use_fopdt:'Use FOPDT (auto-adjust)',
 fit_unsteady:'<strong>⚠️ Final data not steady:</strong> final-window variation is about {pct}% of the step response. Kp/T/τ may be biased. Extend the step test or choose a steadier window.',
+fit_score:'Identification quality score',
+fit_steady:'Steady-state score',
+fit_stepok:'Step size',
+fit_model_rec:'Recommended model',
+fit_model_fopdt:'FOPDT: data is suitable for a first-order-plus-dead-time model.',
+fit_model_ipdt:'IPDT: negative delay or integrating trend detected; switch to integrating model.',
+fit_model_sopdt:'SOPDT: residual autocorrelation is significant; try SOPDT or repeat the step test.',
+fit_apply_model:'Apply recommended model',
+fit_csv_note:'Data preprocessing notes',
+fit_note_presamples:'Too few pre-step samples. Keep more steady-state data before the step.',
+fit_note_uneven:'Sampling interval is uneven. Resample or export an even-interval trend.',
+fit_note_short:'Post-step observation is shorter than 5T. Extend the test.',
+fit_note_step_small:'Step amplitude is small. Increase the step or improve range resolution.',
 bumpless_title:'Bumpless Transfer Diagnostic',bumpless_init:'Suggested integrator initial value (bumpless transfer)',bumpless_warn:'Integrator ramp-up may be too large ({val}). Suggest gradual transition.',
 robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>Sensitivity peak too high (over-aggressive). Recommend increasing λ by {sug}s.',
 robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>Gain margin marginal. Recommend increasing λ by {sug}s.',
@@ -2118,6 +2184,16 @@ var ts=data.map(function(r){return r[0]});
 var pv=data.map(function(r){return r[1]});
 var hasOP=data[0].length>=3;
 var op=hasOP?data.map(function(r){return r[2]}):null;
+var csvNotes=[];
+if(ts.length>3){
+  var dts=[];
+  for(var di=1;di<ts.length;di++)if(isFinite(ts[di]-ts[di-1])&&ts[di]>ts[di-1])dts.push(ts[di]-ts[di-1]);
+  if(dts.length>2){
+    var dtMean=dts.reduce(function(s,v){return s+v},0)/dts.length;
+    var dtStd=Math.sqrt(dts.reduce(function(s,v){return s+Math.pow(v-dtMean,2)},0)/dts.length);
+    if(dtMean>0&&dtStd/dtMean>0.1)csvNotes.push(t('fit_note_uneven'));
+  }
+}
 
 // Detect step: find largest OP change if OP available, else ask for step time
 var stepIdx=0,opBefore,opAfter,dOP;
@@ -2129,6 +2205,7 @@ if(hasOP){
   }
   // average pre/post OP
   var preN=Math.min(5,stepIdx),postN=Math.min(5,op.length-stepIdx);
+  if(stepIdx<5)csvNotes.push(t('fit_note_presamples'));
   opBefore=0;for(var i=stepIdx-preN;i<stepIdx;i++)opBefore+=op[i];opBefore/=Math.max(preN,1);
   opAfter=0;for(var i=stepIdx;i<stepIdx+postN;i++)opAfter+=op[i];opAfter/=Math.max(postN,1);
   dOP=opAfter-opBefore;
@@ -2141,6 +2218,7 @@ if(hasOP){
   if(!isFinite(reqStepT))return;
   stepIdx=ts.length-1;
   for(var si=0;si<ts.length;si++){if(ts[si]>=reqStepT){stepIdx=si;break}}
+  if(stepIdx<5)csvNotes.push(t('fit_note_presamples'));
   opBefore=0;opAfter=dOP;
 }
 if(!isFinite(dOP)||Math.abs(dOP)<1e-12){alert(t('fit_err_fit'));return}
@@ -2206,6 +2284,7 @@ if(t283<0||t632<0){alert(t('fit_err_fit'));return}
 // Smith's method
 var T=1.5*(t632-t283);
 var tau=t632-stepT-T;
+var rawTau=tau;
 var tauHintHtml='';
 if(tau<0){
   tauHintHtml='<div class="nb" style="margin-top:8px">'+t('fit_tau_negative')+
@@ -2240,9 +2319,23 @@ var dwClass=(dw>=1.5&&dw<=2.5)?'sb':(dw>=1.0&&dw<=3.0?'wb':'eb');
 var dwNote=(dw<1.0||dw>3.0)?t('fit_dw_bad'):(dw<1.5||dw>2.5)?t('fit_dw_warn'):t('fit_dw_ok');
 var fitClass=(r2>=0.98&&dw>=1.5&&dw<=2.5)?'sb':((r2>=0.95)?'wb':'eb');
 var fitQuality=(r2>=0.98)?t('fit_q_good'):((r2>=0.95)?t('fit_q_ok'):t('fit_q_bad'));
+var steadyPct=(Math.abs(dPV)>1e-9)?variance/Math.abs(dPV)*100:999;
+var stepOk=Math.abs(dPV)>=1;
+if(!stepOk)csvNotes.push(t('fit_note_step_small'));
+if((ts[ts.length-1]-stepT)<5*T)csvNotes.push(t('fit_note_short'));
+var modelKey=rawTau<0?'ipdt':((dw<1.0||dw>3.0)?'sopdt':'fopdt');
+var score=100;
+if(r2<0.98)score-=Math.min(35,(0.98-r2)*500);
+if(dw<1.5||dw>2.5)score-=20;
+if(steadyPct>1)score-=Math.min(25,(steadyPct-1)*4);
+if(!stepOk)score-=15;
+if(rawTau<0)score-=10;
+score=Math.max(0,Math.round(score));
+var scoreClass=score>=85?'sb':(score>=65?'wb':'eb');
 
 FIT={Kp:Kp,T:T,tau:tau,dOP:dOP,pv0:pv0,pvInf:pvInf,data:data,stepIdx:stepIdx,stepT:stepT,
-     fitPv:fitPv,residuals:residuals,r2:r2,rmse:rmse,maxAbsRes:maxAbsRes,dw:dw};
+     fitPv:fitPv,residuals:residuals,r2:r2,rmse:rmse,maxAbsRes:maxAbsRes,dw:dw,
+     score:score,steadyPct:steadyPct,stepOk:stepOk,modelKey:modelKey,csvNotes:csvNotes};
 
 var msg=document.getElementById('fitMsg');
 var html='<div class="'+fitClass+'">';
@@ -2257,6 +2350,14 @@ html+=t('fit_maxres')+' = <strong>'+maxAbsRes.toFixed(4)+'</strong><br>';
 html+=t('fit_dw')+' = <strong>'+dw.toFixed(3)+'</strong> <span class="'+dwClass+'" style="font-size:.85em">'+dwNote+'</span><br>';
 html+='<span>'+fitQuality+'</span>';
 html+='</div>';
+html+='<div class="'+scoreClass+'" style="margin-top:8px"><strong>'+t('fit_score')+': '+score+'/100</strong><br>'+
+  t('fit_steady')+' = '+(100-Math.min(100,steadyPct)).toFixed(0)+'/100; '+
+  t('fit_stepok')+' = '+(stepOk?'OK':'< 1%PV')+'<br>'+
+  t('fit_model_rec')+': '+t('fit_model_'+modelKey)+
+  '<br><button style="margin-top:4px;padding:4px 8px" onclick="applyRecommendedFitModel()">'+t('fit_apply_model')+'</button></div>';
+if(csvNotes.length){
+  html+='<div class="wb" style="margin-top:8px"><strong>'+t('fit_csv_note')+':</strong><br>'+csvNotes.map(escHtml).join('<br>')+'</div>';
+}
 html+=fitWarnHtml;
 html+=tauHintHtml;
 msg.innerHTML=html;
@@ -2361,6 +2462,33 @@ document.getElementById('i_dpv').value=(FIT.pvInf-FIT.pv0).toFixed(2);
 document.getElementById('i_pvr').value=100;
 document.getElementById('i_T').value=FIT.T.toFixed(2);
 document.getElementById('i_tau').value=FIT.tau.toFixed(2);
+lmChg();
+calc();
+window.scrollTo({top:document.getElementById('resCard').offsetTop-20,behavior:'smooth'});
+}
+function applyRecommendedFitModel(){
+if(!FIT)return;
+if(FIT.modelKey==='ipdt'){
+  document.getElementById('s_obj').value='ipdt';
+  objChg();
+  var dt=Math.max(1e-9,(FIT.data[FIT.data.length-1][0]-FIT.stepT));
+  var ki=(FIT.pvInf-FIT.pv0)/(Math.max(Math.abs(FIT.dOP),1e-9)*dt);
+  document.getElementById('i_ki').value=ki.toFixed(5);
+  document.getElementById('i_iptau').value=Math.max(0.01,FIT.tau).toFixed(2);
+} else if(FIT.modelKey==='sopdt'){
+  document.getElementById('s_obj').value='sopdt';
+  objChg();
+  document.getElementById('i_dop').value=FIT.dOP.toFixed(2);
+  document.getElementById('i_opr').value=100;
+  document.getElementById('i_dpv').value=(FIT.pvInf-FIT.pv0).toFixed(2);
+  document.getElementById('i_pvr').value=100;
+  document.getElementById('i_T').value=Math.max(0.01,FIT.T*0.75).toFixed(2);
+  document.getElementById('i_T2').value=Math.max(0.01,FIT.T*0.5).toFixed(2);
+  document.getElementById('i_tau').value=Math.max(0.01,FIT.tau-FIT.T*0.25).toFixed(2);
+} else {
+  useFit();
+  return;
+}
 lmChg();
 calc();
 window.scrollTo({top:document.getElementById('resCard').offsetTop-20,behavior:'smooth'});
@@ -2761,13 +2889,48 @@ function getRecommendation(){
 if(!R)return{method:t('rec_manual'),reason:t('rec_no_calc'),key:'manual'};
 if(R.obj==='avg')return{method:t('rec_avg'),reason:t('rec_avg_reason'),key:'lambda'};
 var sat=Math.max(SD&&SD.l?SD.l.satPct:0,SD&&SD.s?SD.s.satPct:0);
-var simcRobust=(R.sMs&&R.sMs<=2&&R.sGM>=2&&R.sPM>=30);
-var lambdaRobust=(!R.lMs)||(R.lMs<=2&&R.lGM>=2&&R.lPM>=30);
-if(!lambdaRobust||sat>15)return{method:t('rec_manual'),reason:t('rec_review_reason'),key:'lambda'};
-if(simcRobust&&isFinite(R.sIAE)&&isFinite(R.lIAE)&&R.sIAE<R.lIAE*0.95&&sat<10){
-  return{method:t('rec_simc'),reason:t('rec_simc_reason'),key:'simc'};
+function methodScore(prefix){
+  var ms=R[prefix+'Ms'],gm=R[prefix+'GM'],pm=R[prefix+'PM'],iae=R[prefix+'IAE'],os=R[prefix+'OS'];
+  var score=100;
+  if(ms>2)score-=30;else if(ms>1.4)score-=10;
+  if(gm<2)score-=25;else if(gm<3)score-=8;
+  if(pm<30)score-=25;else if(pm<45)score-=8;
+  if(os>20)score-=12;else if(os>5)score-=5;
+  if(prefix==='s'&&isFinite(iae)&&isFinite(R.lIAE)&&iae<R.lIAE*0.95)score+=8;
+  if(prefix==='s'&&sat>10)score-=10;
+  return Math.round(Math.max(0,score));
 }
-return{method:t('rec_lambda'),reason:t('rec_lambda_reason'),key:'lambda'};
+var lScore=methodScore('l'),sScore=methodScore('s');
+var lambdaRobust=(!R.lMs)||(R.lMs<=2&&R.lGM>=2&&R.lPM>=30);
+if(!lambdaRobust||sat>15)return{method:t('rec_manual'),reason:t('rec_review_reason'),key:'lambda',lScore:lScore,sScore:sScore};
+if(sScore>=lScore+5){
+  return{method:t('rec_simc'),reason:t('rec_simc_reason'),key:'simc',lScore:lScore,sScore:sScore};
+}
+return{method:t('rec_lambda'),reason:t('rec_lambda_reason'),key:'lambda',lScore:lScore,sScore:sScore};
+}
+function getRiskRows(){
+if(!R)return[];
+var rows=[];
+function add(label,val,cls,action){rows.push([label,val,cls,action]);}
+add(t('risk_direction'),controllerAction(R.lKc),'sb',t('risk_act_direction'));
+if(R.obj==='fopdt'||R.obj==='sopdt'){
+  var ratio=R.tau/Math.max(R.T,1e-12);
+  add(t('risk_deadtime'),'τ/T='+ratio.toFixed(2),ratio>1?'eb':(ratio>0.5?'wb':'sb'),ratio>0.5?t('risk_act_deadtime'):t('risk_ok'));
+} else if(R.obj==='ipdt'){
+  add(t('risk_deadtime'),'IPDT τ='+fmt(R.tau)+'s',R.tau>0?'wb':'sb',t('risk_act_deadtime'));
+}
+if(R.obj!=='avg'&&SD){
+  var sat=Math.max(SD.l?SD.l.satPct:0,SD.s?SD.s.satPct:0);
+  add(t('risk_saturation'),sat.toFixed(1)+'%',sat>15?'eb':(sat>5?'wb':'sb'),sat>5?t('risk_act_sat'):t('risk_ok'));
+  var ms=R.sMs||R.lMs,gm=R.sGM||R.lGM,pm=R.sPM||R.lPM;
+  var robustCls=(ms>2||gm<2||pm<30)?'eb':((ms>1.4||gm<3||pm<45)?'wb':'sb');
+  add(t('risk_robust'),'Ms '+fmt(ms)+' / GM '+fmt(gm)+' / PM '+fmt(pm)+'°',robustCls,robustCls==='sb'?t('risk_ok'):t('risk_act_robust'));
+  var nf=(R.lTd>0)?('τf '+fmt(R.lTd/(R.dN||10))+'s'):('τf '+fmt(0.1*R.tau)+'s');
+  add(t('risk_noise'),nf,(R.lTd>0&&R.dMode==='err')?'wb':'sb',t('risk_act_noise'));
+  var db=diagnoseDeadband(SD.s);
+  add(t('risk_deadband'),db?t('risk_review'):t('risk_ok'),db?'wb':'sb',db?t('risk_act_deadband'):t('risk_ok'));
+}
+return rows;
 }
 function renderRecommendation(){
 var card=document.getElementById('recCard'),box=document.getElementById('recBox'),wf=document.getElementById('workflowBox');
@@ -2776,10 +2939,19 @@ if(!R){card.style.display='none';return}
 card.style.display='';
 var rec=getRecommendation();
 var vals=rec.key==='simc'?convertController(R.sKc,R.sTi,R.sTd,currentStructure()):convertController(R.lKc,R.lTi,R.lTd,currentStructure());
-var rows=[[t('rec_method'),escHtml(rec.method)],[t('rec_reason'),rec.reason],['Kc / P',fmt(vals.p)],['Ti / I',fmt(vals.i)],['Td / D',fmt(vals.d)]];
+var rows=[[t('rec_method'),escHtml(rec.method)],[t('rec_score'),'Lambda '+(rec.lScore||'—')+' / SIMC '+(rec.sScore||'—')],[t('rec_reason'),rec.reason],['Kc / P',fmt(vals.p)],['Ti / I',fmt(vals.i)],['Td / D',fmt(vals.d)]];
 var html='<table><tbody>';
 for(var i=0;i<rows.length;i++)html+='<tr><td><strong>'+escHtml(rows[i][0])+'</strong></td><td>'+rows[i][1]+'</td></tr>';
 html+='</tbody></table>';
+var riskRows=getRiskRows();
+if(riskRows.length){
+  html+='<div class="nb" style="margin-top:8px"><strong>'+t('risk_title')+'</strong></div><table><tbody>';
+  for(var k=0;k<riskRows.length;k++){
+    html+='<tr><td><strong>'+escHtml(riskRows[k][0])+'</strong></td><td><span class="'+riskRows[k][2]+'">'+escHtml(riskRows[k][1])+'</span><br><small>'+escHtml(riskRows[k][3])+'</small></td></tr>';
+  }
+  html+='</tbody></table>';
+}
+html+='<div class="nb" style="margin-top:8px"><strong>'+t('checklist_title')+'</strong><br>'+t('checklist_txt')+'</div>';
 box.innerHTML=html;
 var steps=[[t('workflow_ident'),FIT||R],[t('workflow_tune'),R],[t('workflow_sim'),R.obj==='avg'||SD],[t('workflow_dcs'),R],[t('workflow_export'),R]];
 var wh='<div class="nb"><strong>'+t('workflow_title')+'</strong><br>';
@@ -2802,6 +2974,7 @@ lines.push('Loop: '+(R.name||'-'));
 lines.push('Object: '+R.obj.toUpperCase());
 lines.push('Structure: '+structureName(str));
 lines.push(t('rec_method')+': '+rec.method);
+lines.push(t('rec_score')+': Lambda '+(rec.lScore||'—')+' / SIMC '+(rec.sScore||'—'));
 lines.push(t('rec_reason')+': '+rec.reason.replace(/<[^>]*>/g,''));
 lines.push('Process Kp/Ki: '+fmt(R.Kp));
 if(R.obj==='sopdt'){
@@ -2822,9 +2995,13 @@ if(R.obj!=='avg'&&SD){
   lines.push('Simulation sat(%): '+fmt(dat.satPct));
   lines.push('Ms/GM/PM: '+fmt(useSimc?R.sMs:R.lMs)+' / '+fmt(useSimc?R.sGM:R.lGM)+' / '+fmt(useSimc?R.sPM:R.lPM));
   lines.push('IAE/Overshoot/Settling: '+fmt(useSimc?R.sIAE:R.lIAE)+' / '+fmt(useSimc?R.sOS:R.lOS)+'% / '+fmt(useSimc?R.sST:R.lST)+'s');
+  lines.push('');
+  lines.push(t('risk_title')+':');
+  var riskRows=getRiskRows();
+  for(var i=0;i<riskRows.length;i++)lines.push('- '+riskRows[i][0]+': '+riskRows[i][1]+'; '+t('risk_action')+': '+riskRows[i][3]);
 }
 lines.push('');
-lines.push(L==='zh'?'下装前检查：小阶跃验证、方向确认、OP 余量、抗积分饱和、PV 滤波。':'Before commissioning: small-step validation, action direction, OP headroom, anti-windup, PV filtering.');
+lines.push(t('checklist_title')+': '+t('checklist_txt'));
 return lines.join('\n');
 }
 function expSummary(){
@@ -2912,6 +3089,7 @@ if(!canSaveToStorage()){
 }
 var h=readHist();
 var curStr=currentStructure();
+var rec=getRecommendation();
 var e={
   ts:new Date().toLocaleString(),
   name:R.name||t('hist_untitled'),
@@ -2919,6 +3097,10 @@ var e={
   Kp:R.Kp,T:R.T,tau:R.tau,lam:R.lam,sTc:R.sTc,
   lKc:R.lKc,lTi:R.lTi,lTd:R.lTd,
   sKc:R.sKc,sTi:R.sTi,sTd:R.sTd,
+  recMethod:rec.method,recKey:rec.key,lScore:rec.lScore,sScore:rec.sScore,
+  fitScore:FIT&&isFinite(FIT.score)?FIT.score:null,
+  fitModel:FIT&&FIT.modelKey?FIT.modelKey:null,
+  risk:getRiskRows().map(function(r){return{label:r[0],value:r[1],cls:r[2],action:r[3]}}),
   // raw inputs for reload
   raw:{
     dop:pf('i_dop'),opr:pf('i_opr'),dpv:pf('i_dpv'),pvr:pf('i_pvr'),
@@ -2952,9 +3134,14 @@ var html='';
 h.forEach(function(e,i){
   var sumLbls=controllerLabels(e.str||'isa');
   var sumVals=convertController(e.lKc,e.lTi,e.lTd,e.str||'isa');
+  var meta=[];
+  if(e.recMethod)meta.push(e.recMethod);
+  if(typeof e.lScore==='number'&&typeof e.sScore==='number')meta.push('L/S '+e.lScore+'/'+e.sScore);
+  if(typeof e.fitScore==='number')meta.push('Fit '+e.fitScore);
   html+='<div class="hist-item">'+
     '<span onclick="loadHist('+i+')" style="flex:1"><strong>'+e.name+'</strong> · '+e.obj.toUpperCase()+
-    ' · '+sumLbls.pCode+'='+fmt(sumVals.p)+' · '+sumLbls.iCode+'='+fmt(sumVals.i)+(e.str==='par'?'':'s')+' <small style="color:#90a4ae">('+e.ts+')</small></span>'+
+    ' · '+sumLbls.pCode+'='+fmt(sumVals.p)+' · '+sumLbls.iCode+'='+fmt(sumVals.i)+(e.str==='par'?'':'s')+
+    (meta.length?' · '+meta.join(' · '):'')+' <small style="color:#90a4ae">('+e.ts+')</small></span>'+
     '<span class="hist-del" onclick="delHist('+i+')" title="'+t('hist_del')+'">✕</span>'+
   '</div>';
 });
