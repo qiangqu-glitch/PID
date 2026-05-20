@@ -133,7 +133,8 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
   .wrap{max-width:none;padding:0}
   header,.lbtn,.bgrp,#T_tmpl,#T_ident,#testBtns,.g4.sim-cfg,.g3.mc-cfg,#T_casc,#T_ff,#T_hist,#T_doc,footer,#T_sym,#bodeLeg,.tab-hd,#fitCv{display:none!important}
   .card{box-shadow:none!important;border:1px solid #ddd;page-break-inside:avoid;margin-bottom:12px}
-  #warnCard,#resCard,#compCard,#dcsCard,#kpiCard,#chtCard{display:block!important}
+  #warnCard,#recCard,#resCard,#compCard,#dcsCard,#kpiCard,#chtCard{display:block!important}
+  #recCard .bgrp,#dcsCard .g2{display:none!important}
   .print-hdr{display:block;text-align:center;padding:8px 0 12px;border-bottom:2px solid #1565c0;margin-bottom:16px;font-size:1.1em;font-weight:700}
   .print-hdr small{display:block;font-size:.75em;font-weight:400;color:#546e7a;margin-top:4px}
 
@@ -291,6 +292,13 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <span id="T_dropTxt">📂 点击选择阶跃测试 CSV 文件（或拖拽到此处）<br><small style="color:#90a4ae">格式：两列（时间,PV）或三列（时间,PV,OP）；首行可为标题</small></span>
 </div>
 <div class="bgrp">
+<select id="s_example" style="max-width:220px">
+<option value="flow" id="T_ex_flow">流量 FOPDT</option>
+<option value="temp" id="T_ex_temp">温度慢回路</option>
+<option value="level" id="T_ex_level">液位积分对象</option>
+<option value="deadtime" id="T_ex_deadtime">大滞后对象</option>
+<option value="noisy" id="T_ex_noisy">带噪声数据</option>
+</select>
 <button class="btn bo" id="T_examplecsv" onclick="loadExampleCSV()">加载示例 CSV</button>
 </div>
 <div id="identResult" style="display:none">
@@ -352,6 +360,13 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="card" id="dcsCard" style="display:none">
 <h2 id="T_dcs_title">🖥️ DCS 厂商参数对照（Lambda 法）</h2>
 <div class="nb" id="T_dcs_note"></div>
+<div class="g2">
+<div class="fg"><label id="T_unitmode">工程单位显示</label><select id="s_unit_mode" onchange="if(R){showRes();renderRecommendation();showDCSTable();}">
+<option value="sec" id="T_unit_sec">秒</option>
+<option value="min" id="T_unit_min">分钟</option>
+<option value="rpm" id="T_unit_rpm">重复/分钟</option>
+</select></div>
+</div>
 <div style="overflow-x:auto"><table id="dcsTbl">
 <thead><tr id="dcsHead"></tr></thead>
 <tbody id="dcsBody"></tbody>
@@ -790,6 +805,25 @@ summary_md:'导出现场摘要 MD',
 copy_summary:'复制现场摘要',
 copy_ok:'已复制到剪贴板',
 example_csv:'加载示例 CSV',
+ex_flow:'流量 FOPDT',
+ex_temp:'温度慢回路',
+ex_level:'液位积分对象',
+ex_deadtime:'大滞后对象',
+ex_noisy:'带噪声数据',
+unitmode:'工程单位显示',
+unit_sec:'秒',
+unit_min:'分钟',
+unit_rpm:'重复/分钟',
+download_card:'现场下装卡片',
+redline_title:'参数红线校验',
+redline_block:'不建议直接下装',
+redline_ok:'未发现红线',
+hist_compare:'与上次保存对比',
+fit_gate_ok:'拟合质量可直接使用。',
+fit_gate_review:'拟合质量需复核，建议重做阶跃或使用精确拟合。',
+fit_gate_block:'拟合质量不足，已阻止一键使用。',
+fit_window:'自动窗口',
+check_done:'已勾选 {n}/{m} 项',
 err_field:'请检查字段：{field}',
 err_avgki_sign:'Ki 符号错误：液位控制中 Ki 应为正数。液位上升时应增加出流（或减少进流）。',
 fit_tau_negative:'<strong>模型建议：</strong>识别得到延迟 τ &lt; 0，可能表示被测对象是<strong>积分型 (IPDT)</strong>。',
@@ -1005,6 +1039,25 @@ summary_md:'Export Field Summary MD',
 copy_summary:'Copy Field Summary',
 copy_ok:'Copied to clipboard',
 example_csv:'Load Example CSV',
+ex_flow:'Flow FOPDT',
+ex_temp:'Slow temperature loop',
+ex_level:'Integrating level',
+ex_deadtime:'High dead-time process',
+ex_noisy:'Noisy data',
+unitmode:'Engineering unit display',
+unit_sec:'Seconds',
+unit_min:'Minutes',
+unit_rpm:'Repeats/min',
+download_card:'Field Download Card',
+redline_title:'Parameter Redline Check',
+redline_block:'Do not download directly',
+redline_ok:'No redline found',
+hist_compare:'Compare with last saved',
+fit_gate_ok:'Fit quality is ready to use.',
+fit_gate_review:'Fit quality needs review; repeat step test or run precise fit.',
+fit_gate_block:'Fit quality is too weak; one-click use is blocked.',
+fit_window:'Auto window',
+check_done:'Checked {n}/{m} items',
 err_field:'Check field: {field}',
 err_avgki_sign:'Ki sign error: in level control, Ki must be positive. When level rises, outlet flow should increase (or inlet decrease).',
 fit_tau_negative:'<strong>Model suggestion:</strong> fitting resulted in negative delay τ &lt; 0, suggesting the process may be <strong>Integrating (IPDT)</strong>.',
@@ -1132,6 +1185,7 @@ sT('T_usepid','usepid');sT('T_pid_no','pid_no');sT('T_pid_yes','pid_yes');sT('T_
 sT('T_stepamp','stepamp');sT('T_opbias','opbias');sT('T_oplo','oplo');sT('T_ophi','ophi');
 sT('T_ident','ident');sT('T_identnote','identnote',true);sT('T_dropTxt','dropTxt',true);
 sT('T_identres','identres');sT('T_usefit','usefit');
+sT('T_ex_flow','ex_flow');sT('T_ex_temp','ex_temp');sT('T_ex_level','ex_level');sT('T_ex_deadtime','ex_deadtime');sT('T_ex_noisy','ex_noisy');
 sT('T_mcen','mcen');sT('T_mcon','mcon');sT('T_mcoff','mcoff');sT('T_mcn','mcn');sT('T_mcspan','mcspan');sT('T_emc','emc');
 sT('T_tsp','tsp');sT('T_tld','tld');sT('T_tns','tns');
 sT('T_kpi','kpi');sT('T_kpinote','kpinote',true);sT('T_kpilam','kpilam');sT('T_kpisimc','kpisimc');
@@ -1147,6 +1201,7 @@ sT('T_ffm_Kp','ffm_Kp');sT('T_ffm_T','ffm_T');sT('T_ffm_tau','ffm_tau');
 sT('T_ffd_Kd','ffd_Kd');sT('T_ffd_T','ffd_T');sT('T_ffd_tau','ffd_tau');
 sT('T_ffcalc','ffcalc');
 sT('T_spbeta','spbeta');sT('T_dcs_title','dcs_title');sT('T_dcs_note','dcs_note',true);
+sT('T_unitmode','unitmode');sT('T_unit_sec','unit_sec');sT('T_unit_min','unit_min');sT('T_unit_rpm','unit_rpm');
 sT('T_bode_title','bode_title');sT('T_lsfit','lsfit');
 sT('T_comp_title','comp_title');sT('T_comp_note','comp_note',true);
 sT('T_relay_title','relay_title');sT('T_relay_note','relay_note',true);sT('T_relay_show','relay_show');
@@ -1320,6 +1375,21 @@ if(str==='ser'&&td>0){
   return{p:kc*alpha,i:ti*alpha,d:td/Math.max(alpha,1e-12)};
 }
 return{p:kc,i:ti,d:td};
+}
+function unitMode(){
+var e=document.getElementById('s_unit_mode');
+return e?e.value:'sec';
+}
+function fmtTi(ti){
+var m=unitMode();
+if(m==='min')return fmt(ti/60)+' min';
+if(m==='rpm')return ti>0?fmt(60/ti)+' rep/min':'—';
+return fmt(ti)+' s';
+}
+function fmtTd(td){
+var m=unitMode();
+if(m==='min')return fmt(td/60)+' min';
+return fmt(td)+' s';
 }
 function setStructureHeader(str){
 var hdr=document.getElementById('T_strconv');
@@ -2213,12 +2283,20 @@ fitFOPDT(data);
 }
 function loadExampleCSV(){
 var rows=['time,pv,op'];
-var pv0=20,op0=50,dop=10,kp=0.45,T=35,tau=6,stepT=20;
-for(var i=0;i<=180;i++){
+var kind=(document.getElementById('s_example')||{}).value||'flow';
+var cfg={
+  flow:{pv0:20,op0:50,dop:10,kp:0.45,T:35,tau:6,stepT:20,n:180,noise:0.03},
+  temp:{pv0:80,op0:40,dop:8,kp:1.2,T:180,tau:25,stepT:60,n:900,noise:0.08},
+  level:{pv0:45,op0:55,dop:-8,kp:-0.018,T:9999,tau:8,stepT:30,n:420,noise:0.04,integrating:true},
+  deadtime:{pv0:30,op0:45,dop:12,kp:0.5,T:45,tau:55,stepT:30,n:360,noise:0.03},
+  noisy:{pv0:20,op0:50,dop:10,kp:0.45,T:35,tau:6,stepT:20,n:180,noise:0.18}
+}[kind];
+var pv0=cfg.pv0,op0=cfg.op0,dop=cfg.dop,kp=cfg.kp,T=cfg.T,tau=cfg.tau,stepT=cfg.stepT;
+for(var i=0;i<=cfg.n;i++){
   var tm=i,pv=pv0,op=tm<stepT?op0:op0+dop;
   var x=tm-stepT-tau;
-  if(x>0)pv=pv0+kp*dop*(1-Math.exp(-x/T));
-  pv+=0.03*Math.sin(i/7);
+  if(x>0)pv=cfg.integrating?pv0+kp*dop*x:(pv0+kp*dop*(1-Math.exp(-x/T)));
+  pv+=(cfg.noise||0)*Math.sin(i/7);
   rows.push(tm+','+pv.toFixed(4)+','+op.toFixed(2));
 }
 parseCSV(rows.join('\n'));
@@ -2267,6 +2345,27 @@ if(hasOP){
   opBefore=0;opAfter=dOP;
 }
 if(!isFinite(dOP)||Math.abs(dOP)<1e-12){alert(t('fit_err_fit'));return}
+var origLen=data.length;
+var cropStart=Math.max(0,stepIdx-30);
+var cropEnd=data.length;
+if(hasOP&&data.length>80){
+  var tailStart=Math.min(data.length-1,stepIdx+20);
+  for(var ci=tailStart;ci<data.length-10;ci++){
+    var stable=true;
+    for(var cj=ci;cj<Math.min(data.length,ci+10);cj++){
+      if(Math.abs(op[cj]-opAfter)>Math.max(0.05,Math.abs(dOP)*0.03)){stable=false;break}
+    }
+    if(stable){cropEnd=data.length;break}
+  }
+}
+if(cropStart>0||cropEnd<data.length){
+  data=data.slice(cropStart,cropEnd);
+  stepIdx-=cropStart;
+  ts=data.map(function(r){return r[0]});
+  pv=data.map(function(r){return r[1]});
+  op=hasOP?data.map(function(r){return r[2]}):null;
+  csvNotes.push(t('fit_window')+': '+origLen+' → '+data.length);
+}
 
 // PV initial and final
 var preN=Math.min(10,stepIdx);
@@ -2377,10 +2476,12 @@ if(!stepOk)score-=15;
 if(rawTau<0)score-=10;
 score=Math.max(0,Math.round(score));
 var scoreClass=score>=85?'sb':(score>=65?'wb':'eb');
+var useAllowed=score>=65&&r2>=0.9&&stepOk;
+var gateText=useAllowed?(score>=85?t('fit_gate_ok'):t('fit_gate_review')):t('fit_gate_block');
 
 FIT={Kp:Kp,T:T,tau:tau,dOP:dOP,pv0:pv0,pvInf:pvInf,data:data,stepIdx:stepIdx,stepT:stepT,
      fitPv:fitPv,residuals:residuals,r2:r2,rmse:rmse,maxAbsRes:maxAbsRes,dw:dw,
-     score:score,steadyPct:steadyPct,stepOk:stepOk,modelKey:modelKey,csvNotes:csvNotes};
+     score:score,steadyPct:steadyPct,stepOk:stepOk,modelKey:modelKey,csvNotes:csvNotes,useAllowed:useAllowed};
 
 var msg=document.getElementById('fitMsg');
 var html='<div class="'+fitClass+'">';
@@ -2398,6 +2499,7 @@ html+='</div>';
 html+='<div class="'+scoreClass+'" style="margin-top:8px"><strong>'+t('fit_score')+': '+score+'/100</strong><br>'+
   t('fit_steady')+' = '+(100-Math.min(100,steadyPct)).toFixed(0)+'/100; '+
   t('fit_stepok')+' = '+(stepOk?'OK':'< 1%PV')+'<br>'+
+  gateText+'<br>'+
   t('fit_model_rec')+': '+t('fit_model_'+modelKey)+
   '<br><button style="margin-top:4px;padding:4px 8px" onclick="applyRecommendedFitModel()">'+t('fit_apply_model')+'</button></div>';
 if(csvNotes.length){
@@ -2499,6 +2601,7 @@ c.fillStyle='#6a1b9a';c.fillText(t('fit_resid'),ml+10,resY+14);
 }
 function useFit(){
 if(!FIT)return;
+if(FIT.useAllowed===false){alert(t('fit_gate_block'));return;}
 document.getElementById('s_obj').value='fopdt';
 objChg();
 document.getElementById('i_dop').value=FIT.dOP.toFixed(2);
@@ -2977,6 +3080,50 @@ if(R.obj!=='avg'&&SD){
 }
 return rows;
 }
+function getRedlineRows(vals){
+if(!R)return[];
+vals=vals||convertController(R.lKc,R.lTi,R.lTd,currentStructure());
+var rows=[];
+function add(msg){rows.push(msg);}
+if(!isFinite(vals.p)||Math.abs(vals.p)>100)add('Kc/P '+fmt(vals.p));
+if(!isFinite(vals.i)||Math.abs(vals.i)<0.05)add('Ti/I '+fmt(vals.i));
+if(isFinite(vals.d)&&isFinite(vals.i)&&Math.abs(vals.i)>1e-12&&Math.abs(vals.d/vals.i)>0.25)add('Td/Ti '+fmt(vals.d/vals.i));
+if(R.obj!=='avg'&&R.lam<R.tau*1.05)add('λ/τ '+fmt(R.lam/R.tau));
+if(R.obj!=='avg'&&SD&&Math.max(SD.l?SD.l.satPct:0,SD.s?SD.s.satPct:0)>15)add(t('risk_saturation'));
+return rows;
+}
+function buildDownloadCardHtml(rec,vals){
+var red=getRedlineRows(vals);
+var nf=R.lTd>0?fmtTd(R.lTd/(R.dN||10)):fmtTd(0.1*R.tau);
+var html='<div class="'+(red.length?'wb':'sb')+'" style="margin-top:8px"><strong>'+t('download_card')+'</strong><br>';
+html+='Kc/P: <strong>'+fmt(vals.p)+'</strong> · Ti/I: <strong>'+fmtTi(vals.i)+'</strong> · Td/D: <strong>'+fmtTd(vals.d)+'</strong><br>';
+html+=t('rec_method')+': '+escHtml(rec.method)+' · '+t('cact')+': '+escHtml(controllerAction(rec.key==='simc'?R.sKc:R.lKc))+'<br>';
+html+=t('risk_act_sat')+' '+t('risk_act_noise')+' PV filter '+nf+'</div>';
+html+='<div class="'+(red.length?'eb':'sb')+'" style="margin-top:8px"><strong>'+t('redline_title')+': </strong>'+(red.length?t('redline_block')+' - '+red.map(escHtml).join(', '):t('redline_ok'))+'</div>';
+return html;
+}
+function buildChecklistHtml(){
+var parts=t('checklist_txt').split(/[;；]/).map(function(s){return s.trim();}).filter(Boolean);
+var html='<div class="nb" style="margin-top:8px"><strong>'+t('checklist_title')+'</strong><br>';
+for(var i=0;i<parts.length;i++)html+='<label style="display:block;margin-top:4px"><input type="checkbox" class="precheck" onchange="updateChecklistStatus()"> '+escHtml(parts[i])+'</label>';
+html+='<div id="checkStatus" style="margin-top:6px">'+t('check_done').replace('{n}',0).replace('{m}',parts.length)+'</div></div>';
+return html;
+}
+function updateChecklistStatus(){
+var boxes=document.querySelectorAll('.precheck'),n=0;
+for(var i=0;i<boxes.length;i++)if(boxes[i].checked)n++;
+var s=document.getElementById('checkStatus');
+if(s)s.textContent=t('check_done').replace('{n}',n).replace('{m}',boxes.length);
+}
+function historyCompareHtml(vals){
+var h=readHist();
+if(!h.length)return'';
+var old=h[0],oldVals=convertController(old.lKc,old.lTi,old.lTd,old.str||'isa');
+function pct(a,b){return isFinite(a)&&isFinite(b)&&Math.abs(b)>1e-12?(((a-b)/Math.abs(b))*100).toFixed(1)+'%':'—'}
+return '<div class="nb" style="margin-top:8px"><strong>'+t('hist_compare')+'</strong><br>'+
+  'Kc/P '+pct(vals.p,oldVals.p)+' · Ti/I '+pct(vals.i,oldVals.i)+' · Td/D '+pct(vals.d,oldVals.d)+
+  ' · λ '+pct(R.lam,old.lam)+'</div>';
+}
 function renderRecommendation(){
 var card=document.getElementById('recCard'),box=document.getElementById('recBox'),wf=document.getElementById('workflowBox');
 if(!card||!box||!wf)return;
@@ -2988,6 +3135,8 @@ var rows=[[t('rec_method'),escHtml(rec.method)],[t('rec_score'),'Lambda '+(rec.l
 var html='<table><tbody>';
 for(var i=0;i<rows.length;i++)html+='<tr><td><strong>'+escHtml(rows[i][0])+'</strong></td><td>'+rows[i][1]+'</td></tr>';
 html+='</tbody></table>';
+html+=buildDownloadCardHtml(rec,vals);
+html+=historyCompareHtml(vals);
 var riskRows=getRiskRows();
 if(riskRows.length){
   html+='<div class="nb" style="margin-top:8px"><strong>'+t('risk_title')+'</strong></div><table><tbody>';
@@ -2996,7 +3145,7 @@ if(riskRows.length){
   }
   html+='</tbody></table>';
 }
-html+='<div class="nb" style="margin-top:8px"><strong>'+t('checklist_title')+'</strong><br>'+t('checklist_txt')+'</div>';
+html+=buildChecklistHtml();
 box.innerHTML=html;
 var steps=[[t('workflow_ident'),FIT||R],[t('workflow_tune'),R],[t('workflow_sim'),R.obj==='avg'||SD],[t('workflow_dcs'),R],[t('workflow_export'),R]];
 var wh='<div class="nb"><strong>'+t('workflow_title')+'</strong><br>';
@@ -3032,9 +3181,11 @@ if(R.obj==='sopdt'){
 lines.push('tau(s): '+fmt(R.tau));
 lines.push('lambda(s): '+fmt(R.lam));
 lines.push('Kc/P: '+fmt(vals.p));
-lines.push('Ti/I: '+fmt(vals.i));
-lines.push('Td/D: '+fmt(vals.d));
+lines.push('Ti/I: '+fmtTi(vals.i));
+lines.push('Td/D: '+fmtTd(vals.d));
 lines.push('Controller action: '+controllerAction(useSimc?R.sKc:R.lKc));
+var red=getRedlineRows(vals);
+lines.push(t('redline_title')+': '+(red.length?red.join(', '):t('redline_ok')));
 if(R.obj!=='avg'&&SD){
   var dat=useSimc?SD.s:SD.l;
   lines.push('Simulation sat(%): '+fmt(dat.satPct));
@@ -3067,9 +3218,11 @@ lines.push('## '+t('summary_params'));
 lines.push('| Item | Value |');
 lines.push('|---|---:|');
 lines.push('| Kc/P | '+fmt(vals.p)+' |');
-lines.push('| Ti/I | '+fmt(vals.i)+' |');
-lines.push('| Td/D | '+fmt(vals.d)+' |');
+lines.push('| Ti/I | '+fmtTi(vals.i)+' |');
+lines.push('| Td/D | '+fmtTd(vals.d)+' |');
 lines.push('| '+t('cact')+' | '+controllerAction(useSimc?R.sKc:R.lKc)+' |');
+var red=getRedlineRows(vals);
+lines.push('| '+t('redline_title')+' | '+(red.length?red.join(', '):t('redline_ok'))+' |');
 if(R.obj!=='avg'&&SD){
   lines.push('');
   lines.push('## '+t('risk_title'));
@@ -3477,13 +3630,13 @@ function showDCSTable(){
   var thead=document.getElementById('dcsHead');
   thead.innerHTML='<th>'+t('dcs_platform')+'</th><th>'+t('dcs_gain')+'</th><th>'+t('dcs_reset')+'</th><th>'+t('dcs_rate')+'</th><th>'+t('dcs_unit')+'</th>';
   var rows=[
-    ['ISA '+(L==='zh'?'基准（本工具）':'Baseline (this tool)'), 'Kc = '+fmt(Kc), 'Ti = '+fmt(Ti)+' s', 'Td = '+Td_s, '—'],
-    ['Emerson DeltaV', 'Gain = '+fmt(Kc), 'Reset = '+fmt(Ti)+' s', 'Rate = '+Td_s, L==='zh'?'Reset 默认用秒':'Reset defaults sec'],
+    ['ISA '+(L==='zh'?'基准（本工具）':'Baseline (this tool)'), 'Kc = '+fmt(Kc), 'Ti = '+fmtTi(Ti), 'Td = '+fmtTd(Td), '—'],
+    ['Emerson DeltaV', 'Gain = '+fmt(Kc), 'Reset = '+fmtTi(Ti), 'Rate = '+fmtTd(Td), L==='zh'?'Reset 默认用秒':'Reset defaults sec'],
     ['Honeywell Experion', 'K = '+fmt(Kc), 'T1 = '+Ti_min+' min', 'T2 = '+Td_m, L==='zh'?'注意分钟单位':'Note: minutes'],
-    ['Yokogawa CENTUM', 'PB = '+PB, 'I = '+fmt(Ti)+' s', 'D = '+Td_s, 'PB = 100/|Kc|'],
-    ['Siemens S7 / PCS7', 'KP = '+fmt(Kc), 'TN = '+fmt(Ti)+' s', 'TV = '+Td_s, ''],
-    ['ABB 800xA / Freelance', 'Gain = '+fmt(Kc), 'Ti = '+fmt(Ti)+' s', 'Td = '+Td_s, ''],
-    [L==='zh'?'中控 ECS-700':'Supcon ECS-700', 'PB = '+PB, 'I = '+fmt(Ti)+' s', 'D = '+Td_s, 'PB = 100/|Kc|']
+    ['Yokogawa CENTUM', 'PB = '+PB, 'I = '+fmtTi(Ti), 'D = '+fmtTd(Td), 'PB = 100/|Kc|'],
+    ['Siemens S7 / PCS7', 'KP = '+fmt(Kc), 'TN = '+fmtTi(Ti), 'TV = '+fmtTd(Td), ''],
+    ['ABB 800xA / Freelance', 'Gain = '+fmt(Kc), 'Ti = '+fmtTi(Ti), 'Td = '+fmtTd(Td), ''],
+    [L==='zh'?'中控 ECS-700':'Supcon ECS-700', 'PB = '+PB, 'I = '+fmtTi(Ti), 'D = '+fmtTd(Td), 'PB = 100/|Kc|']
   ];
   var tbody=document.getElementById('dcsBody');tbody.innerHTML='';
   rows.forEach(function(row,i){
