@@ -7,89 +7,90 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--pri:#0d47a1;--acc:#1976d2;--suc:#2e7d32;--wrn:#ef6c00;--err:#c62828;--bg:#f4f6f8;--card:#fff;--txt:#263238;--brd:#cfd8dc;--r:10px}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--txt);line-height:1.6;font-size:14px}
-.wrap{width:100%;margin:0;padding:12px;box-sizing:border-box}
-header{background:linear-gradient(135deg,#0d47a1,#1976d2);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-radius:var(--r);margin-bottom:12px}
-header h1{font-size:1.25em;font-weight:700;letter-spacing:0.3px}
-.lbtn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);color:#fff;padding:6px 14px;border-radius:5px;cursor:pointer;font-size:.88em;transition:.2s}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--txt);line-height:1.6;font-size:15px}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+header{background:linear-gradient(135deg,#0d47a1,#1976d2);color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-radius:var(--r)}
+header h1{font-size:1.35em;font-weight:700;letter-spacing:0.5px}
+.lbtn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);color:#fff;padding:7px 18px;border-radius:5px;cursor:pointer;font-size:.9em;transition:.2s}
 .lbtn:hover{background:rgba(255,255,255,.35)}
-.sbox{background:#fffde7;border:1px solid #fbc02d;border-radius:var(--r);padding:8px 12px;margin:10px 0;font-size:.88em}
-.card{background:var(--card);border-radius:var(--r);box-shadow:0 2px 12px rgba(0,0,0,.07);padding:14px;margin-bottom:12px}
-.card h2{font-size:1.0em;color:var(--pri);margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid var(--acc)}
-.card h3{font-size:.95em;color:var(--pri);margin:10px 0 6px}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.fg{margin-bottom:8px}
-label{display:block;font-size:.82em;color:#546e7a;margin-bottom:3px;font-weight:600}
-input,select{width:100%;padding:7px 10px;border:1px solid var(--brd);border-radius:6px;font-size:.93em;background:#fff;transition:.2s}
+.sbox{background:#fffde7;border:1px solid #fbc02d;border-radius:var(--r);padding:10px 16px;margin:12px 0;font-size:.9em}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 2px 12px rgba(0,0,0,.07);padding:20px;margin-bottom:16px}
+.card h2{font-size:1.1em;color:var(--pri);margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--acc)}
+.card h3{font-size:1.0em;color:var(--pri);margin:14px 0 8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.fg{margin-bottom:10px}
+label{display:block;font-size:.84em;color:#546e7a;margin-bottom:4px;font-weight:600}
+input,select{width:100%;padding:9px 12px;border:1px solid var(--brd);border-radius:6px;font-size:.95em;background:#fff;transition:.2s}
 input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(30,136,229,.12)}
 input:disabled,input:read-only{background:#eceff1;color:#546e7a}
-.btn{display:inline-flex;align-items:center;justify-content:center;padding:8px 18px;border:none;border-radius:6px;cursor:pointer;font-size:.93em;font-weight:600;transition:.15s;gap:5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 22px;border:none;border-radius:6px;cursor:pointer;font-size:.95em;font-weight:600;transition:.15s;gap:6px}
 .bp{background:var(--acc);color:#fff}.bp:hover{background:#1565c0}
 .bs{background:var(--suc);color:#fff}.bs:hover{background:#1b5e20}
 .bw{background:var(--wrn);color:#fff}.bw:hover{background:#e65100}
 .bv{background:#6a1b9a;color:#fff}.bv:hover{background:#4a148c}
 .bo{background:#455a64;color:#fff}.bo:hover{background:#263238}
-.bgrp{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-table{width:100%;border-collapse:collapse;font-size:.90em}
-th,td{padding:8px 8px;border:1px solid #e0e0e0;text-align:center}
+.bgrp{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:.92em}
+th,td{padding:9px 10px;border:1px solid #e0e0e0;text-align:center}
 th{background:var(--pri);color:#fff;font-weight:600}
 tr:nth-child(even){background:#f5f5f5}
 .hl{background:#e8f5e9;font-weight:700;color:var(--suc)}
 canvas{width:100%;display:block;border:1px solid var(--brd);border-radius:var(--r);background:#fff}
-.leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:.86em}
-.legi{display:flex;align-items:center;gap:5px}
-.legl{width:24px;height:2px;border-radius:1px}
-.nb{background:#e3f2fd;border-left:4px solid var(--acc);padding:8px 12px;margin:8px 0;font-size:.88em;border-radius:0 var(--r) var(--r) 0}
-.wb{background:#fff3e0;border-left:4px solid var(--wrn);padding:8px 12px;margin:8px 0;font-size:.88em;border-radius:0 var(--r) var(--r) 0}
-.eb{background:#ffebee;border-left:4px solid var(--err);padding:8px 12px;margin:8px 0;font-size:.88em;border-radius:0 var(--r) var(--r) 0}
-.sb{background:#e8f5e9;border-left:4px solid var(--suc);padding:8px 12px;margin:8px 0;font-size:.88em;border-radius:0 var(--r) var(--r) 0}
-.em{color:var(--err);font-size:.83em;margin-top:4px;font-weight:600}
-.doc p{margin:4px 0}
-.fm{background:#fafafa;border:1px solid #e0e0e0;border-radius:6px;padding:10px 12px;margin:6px 0;font-family:"Courier New",Consolas,monospace;overflow-x:auto;line-height:1.8;font-size:.90em}
-.tmpl-tbl th,.tmpl-tbl td{font-size:.85em;padding:6px 7px;text-align:left}
-.tmpl-tbl .btn{padding:4px 10px;font-size:.80em}
-.tag{display:inline-block;padding:2px 7px;border-radius:10px;font-size:.76em;font-weight:600;margin:0 2px}
+button,input,select,textarea{max-width:100%}
+.leg{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:.88em}
+.legi{display:flex;align-items:center;gap:6px}
+.legl{width:28px;height:3px;border-radius:2px}
+.nb{background:#e3f2fd;border-left:4px solid var(--acc);padding:10px 16px;margin:10px 0;font-size:.9em;border-radius:0 var(--r) var(--r) 0}
+.wb{background:#fff3e0;border-left:4px solid var(--wrn);padding:10px 16px;margin:10px 0;font-size:.9em;border-radius:0 var(--r) var(--r) 0}
+.eb{background:#ffebee;border-left:4px solid var(--err);padding:10px 16px;margin:10px 0;font-size:.9em;border-radius:0 var(--r) var(--r) 0}
+.sb{background:#e8f5e9;border-left:4px solid var(--suc);padding:10px 16px;margin:10px 0;font-size:.9em;border-radius:0 var(--r) var(--r) 0}
+.em{color:var(--err);font-size:.85em;margin-top:6px;font-weight:600}
+.doc p{margin:6px 0}
+.fm{background:#fafafa;border:1px solid #e0e0e0;border-radius:6px;padding:12px 16px;margin:8px 0;font-family:"Courier New",Consolas,monospace;overflow-x:auto;line-height:1.9;font-size:.92em}
+.tmpl-tbl th,.tmpl-tbl td{font-size:.87em;padding:7px 8px;text-align:left}
+.tmpl-tbl .btn{padding:5px 12px;font-size:.82em}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.78em;font-weight:600;margin:0 3px}
 .tag-f{background:#e3f2fd;color:#1565c0}
 .tag-i{background:#fff3e0;color:#ef6c00}
 .tag-a{background:#f3e5f5;color:#6a1b9a}
 .tag-s{background:#e8f5e9;color:#2e7d32}
-footer{text-align:center;padding:12px;font-size:.78em;color:#90a4ae}
-.hist-item{padding:6px 10px;background:#f5f5f5;border-radius:6px;margin:3px 0;font-size:.83em;cursor:pointer;transition:.2s;display:flex;justify-content:space-between;align-items:center;gap:6px}
+footer{text-align:center;padding:20px;font-size:.8em;color:#90a4ae}
+.hist-item{padding:8px 12px;background:#f5f5f5;border-radius:6px;margin:4px 0;font-size:.85em;cursor:pointer;transition:.2s;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .hist-item:hover{background:#e3f2fd}
-.hist-del{color:var(--err);cursor:pointer;padding:0 4px;font-weight:700}
-details{margin:6px 0}
-summary{cursor:pointer;padding:6px 10px;background:#eceff1;border-radius:6px;font-weight:600;color:var(--pri);user-select:none;font-size:.93em}
+.hist-del{color:var(--err);cursor:pointer;padding:0 6px;font-weight:700}
+details{margin:8px 0}
+summary{cursor:pointer;padding:8px 12px;background:#eceff1;border-radius:6px;font-weight:600;color:var(--pri);user-select:none}
 summary:hover{background:#cfd8dc}
-details[open] summary{margin-bottom:6px}
+details[open] summary{margin-bottom:8px}
 /* v0.2 新增样式 */
-.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}
-.kpi-item{background:#f5f9ff;border:1px solid #bbdefb;border-radius:8px;padding:8px 10px;text-align:center}
-.kpi-item .v{font-size:1.1em;font-weight:700;color:var(--pri)}
-.kpi-item .k{font-size:.76em;color:#546e7a;margin-top:2px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}
+.kpi-item{background:#f5f9ff;border:1px solid #bbdefb;border-radius:8px;padding:10px 12px;text-align:center}
+.kpi-item .v{font-size:1.2em;font-weight:700;color:var(--pri)}
+.kpi-item .k{font-size:.78em;color:#546e7a;margin-top:2px}
 .kpi-item.g{background:#e8f5e9;border-color:#a5d6a7}
 .kpi-item.g .v{color:var(--suc)}
 .kpi-item.y{background:#fff8e1;border-color:#ffe082}
 .kpi-item.y .v{color:var(--wrn)}
 .kpi-item.r{background:#ffebee;border-color:#ef9a9a}
 .kpi-item.r .v{color:var(--err)}
-.sub-card{background:#fafafa;border:1px solid #e0e0e0;border-radius:8px;padding:10px;margin:8px 0}
-.sub-card h4{color:var(--pri);margin-bottom:6px;font-size:.93em}
-.test-btns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-.test-btn{padding:6px 12px;border:1.5px solid var(--brd);background:#fff;border-radius:6px;cursor:pointer;font-size:.86em;font-weight:600;color:#546e7a;transition:.15s}
+.sub-card{background:#fafafa;border:1px solid #e0e0e0;border-radius:8px;padding:14px;margin:10px 0}
+.sub-card h4{color:var(--pri);margin-bottom:8px;font-size:.95em}
+.test-btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.test-btn{padding:8px 16px;border:1.5px solid var(--brd);background:#fff;border-radius:6px;cursor:pointer;font-size:.88em;font-weight:600;color:#546e7a;transition:.15s}
 .test-btn.active{background:var(--acc);color:#fff;border-color:var(--acc)}
 .test-btn:hover:not(.active){background:#eceff1}
-.tab-hd{display:flex;gap:2px;border-bottom:2px solid var(--brd);margin-bottom:10px;flex-wrap:wrap}
-.tab-btn{padding:6px 12px;cursor:pointer;font-size:.88em;font-weight:600;color:#546e7a;border:none;background:none;border-bottom:3px solid transparent;margin-bottom:-2px;transition:.15s}
+.tab-hd{display:flex;gap:4px;border-bottom:2px solid var(--brd);margin-bottom:12px;flex-wrap:wrap}
+.tab-btn{padding:8px 16px;cursor:pointer;font-size:.9em;font-weight:600;color:#546e7a;border:none;background:none;border-bottom:3px solid transparent;margin-bottom:-2px;transition:.15s}
 .tab-btn.active{color:var(--pri);border-bottom-color:var(--pri)}
 .tab-btn:hover:not(.active){color:var(--acc)}
 .tab-pane{display:none}
 .tab-pane.active{display:block}
-.file-drop{border:2px dashed var(--brd);border-radius:8px;padding:16px;text-align:center;cursor:pointer;transition:.2s;background:#fafafa;font-size:.93em}
+.file-drop{border:2px dashed var(--brd);border-radius:8px;padding:20px;text-align:center;cursor:pointer;transition:.2s;background:#fafafa}
 .file-drop:hover{border-color:var(--acc);background:#e3f2fd}
-.fit-plot{border:1px solid var(--brd);border-radius:6px;margin:8px 0;background:#fff}
-@media(max-width:720px){.g2,.g3,.g4{grid-template-columns:1fr}.wrap{padding:8px}header h1{font-size:1.05em}.card{padding:10px}.bgrp{flex-direction:column}.btn{width:100%}}
+.fit-plot{border:1px solid var(--brd);border-radius:6px;margin:10px 0;background:#fff}
+@media(max-width:720px){.g2,.g3,.g4{grid-template-columns:1fr}.wrap{padding:10px}header{padding:14px}.lbtn{padding:7px 10px}.card{padding:14px;overflow-x:hidden}header h1{font-size:1.1em}.bgrp{flex-direction:column}.btn{width:100%}table{font-size:.84em}th,td{padding:7px 6px}.kpi{grid-template-columns:1fr}.file-drop{padding:14px 10px}}
 /* ===== Dark theme ===== */
 [data-theme="dark"]{--pri:#90caf9;--acc:#64b5f6;--suc:#a5d6a7;--wrn:#ffb74d;--err:#ef9a9a;--bg:#121212;--card:#1e1e1e;--txt:#e0e0e0;--brd:#424242}
 [data-theme="dark"] body{background:var(--bg);color:var(--txt)}
@@ -124,17 +125,19 @@ details[open] summary{margin-bottom:6px}
 [data-theme="dark"] .test-btn.active{background:var(--acc);color:#fff}
 /* ===== Embed mode (?embed=1) ===== */
 body.embed header,body.embed #T_hist,body.embed #T_doc,body.embed #T_sym{display:none!important}
-body.embed .wrap{padding:6px}
+body.embed .wrap{padding:8px}
 body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 /* ===== Print ===== */
 .print-hdr{display:none}
 @media print{
-  .wrap{width:100%;padding:0}
+  .wrap{max-width:none;padding:0}
   header,.lbtn,.bgrp,#T_tmpl,#T_ident,#testBtns,.g4.sim-cfg,.g3.mc-cfg,#T_casc,#T_ff,#T_hist,#T_doc,footer,#T_sym,#bodeLeg,.tab-hd,#fitCv{display:none!important}
-  .card{box-shadow:none!important;border:1px solid #ddd;page-break-inside:avoid;margin-bottom:10px}
-  #warnCard,#resCard,#compCard,#dcsCard,#kpiCard,#chtCard{display:block!important}
-  .print-hdr{display:block;text-align:center;padding:6px 0 10px;border-bottom:2px solid #1565c0;margin-bottom:12px;font-size:1.0em;font-weight:700}
-  .print-hdr small{display:block;font-size:.72em;font-weight:400;color:#546e7a;margin-top:3px}
+  .card{box-shadow:none!important;border:1px solid #ddd;page-break-inside:avoid;margin-bottom:12px}
+  #warnCard,#recCard,#resCard,#compCard,#dcsCard,#kpiCard,#chtCard{display:block!important}
+  #recCard .bgrp,#dcsCard .g2{display:none!important}
+  .print-hdr{display:block;text-align:center;padding:8px 0 12px;border-bottom:2px solid #1565c0;margin-bottom:16px;font-size:1.1em;font-weight:700}
+  .print-hdr small{display:block;font-size:.75em;font-weight:400;color:#546e7a;margin-top:4px}
+
 }
 </style>
 </head>
@@ -288,6 +291,16 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <input type="file" id="csvFile" accept=".csv,.txt" style="display:none" onchange="handleCSV(event)">
 <span id="T_dropTxt">📂 点击选择阶跃测试 CSV 文件（或拖拽到此处）<br><small style="color:#90a4ae">格式：两列（时间,PV）或三列（时间,PV,OP）；首行可为标题</small></span>
 </div>
+<div class="bgrp">
+<select id="s_example" style="max-width:220px">
+<option value="flow" id="T_ex_flow">流量 FOPDT</option>
+<option value="temp" id="T_ex_temp">温度慢回路</option>
+<option value="level" id="T_ex_level">液位积分对象</option>
+<option value="deadtime" id="T_ex_deadtime">大滞后对象</option>
+<option value="noisy" id="T_ex_noisy">带噪声数据</option>
+</select>
+<button class="btn bo" id="T_examplecsv" onclick="loadExampleCSV()">加载示例 CSV</button>
+</div>
 <div id="identResult" style="display:none">
 <h3 id="T_identres">辨识结果</h3>
 <canvas id="fitCv" class="fit-plot" height="300"></canvas>
@@ -303,6 +316,18 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div id="warnCard" class="card" style="display:none">
 <h2 id="T_warn">⚠️ 工程提示与预警</h2>
 <div id="warnBox"></div>
+</div>
+
+<!-- FIELD RECOMMENDATION -->
+<div id="recCard" class="card" style="display:none">
+<h2 id="T_rec_title">工程建议与现场摘要</h2>
+<div id="recBox"></div>
+<div id="workflowBox" style="margin-top:10px"></div>
+<div class="bgrp">
+<button class="btn bv" id="T_esum" onclick="expSummary()">导出现场摘要 TXT</button>
+<button class="btn bv" id="T_emd" onclick="expSummaryMd()">导出现场摘要 MD</button>
+<button class="btn bo" id="T_copyrec" onclick="copySummary()">复制现场摘要</button>
+</div>
 </div>
 
 <!-- RESULTS -->
@@ -335,6 +360,13 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="card" id="dcsCard" style="display:none">
 <h2 id="T_dcs_title">🖥️ DCS 厂商参数对照（Lambda 法）</h2>
 <div class="nb" id="T_dcs_note"></div>
+<div class="g2">
+<div class="fg"><label id="T_unitmode">工程单位显示</label><select id="s_unit_mode" onchange="if(R){showRes();renderRecommendation();showDCSTable();}">
+<option value="sec" id="T_unit_sec">秒</option>
+<option value="min" id="T_unit_min">分钟</option>
+<option value="rpm" id="T_unit_rpm">重复/分钟</option>
+</select></div>
+</div>
 <div style="overflow-x:auto"><table id="dcsTbl">
 <thead><tr id="dcsHead"></tr></thead>
 <tbody id="dcsBody"></tbody>
@@ -675,6 +707,8 @@ casc_err:'请填入所有参数（均为正数）',casc_res:'📊 整定结果',
 casc_ts:'⏱ 时间尺度分离校验：',casc_sep_ok:'✅ ≥ 3，时间尺度充分分离，串级结构合理。',casc_sep_bad:'❌ &lt; 3，内外环时间尺度太接近，可能出现耦合振荡。建议：① 加快内环（减小内环 λ）；② 放慢外环（增大外环 λ）；③ 重新评估是否需要串级。',
 casc_tips:'💡 工程实施提示：',casc_tips_txt:'1. 先整定内环（手动→观察→切自动验证）；2. 内环稳定后再切外环自动；3. 内环 SP 由外环控制器输出提供（跟踪模式）；4. 下装到 DCS 时确认 SP 跟踪与无扰切换。',
 ff_err:'请填入所有参数',ff_box:'📊 前馈补偿器',ff_static:'静态前馈增益',ff_dyn:'动态前馈 (Lead-Lag)',ff_lead:'Lead time',ff_lag:'Lag time',ff_extra:'额外滞后',
+ff_td_small:'<strong>⚠️ Td 过小：</strong>Td={v}s &lt; 0.01s，lead-lag 滤波器截止频率过高，可能不稳定。建议 Td ≥ 0.01s。',
+ff_tp_small:'<strong>⚠️ Tp 过小：</strong>Tp={v}s &lt; 0.01s，动态补偿能力受限。',
 ff_feas:'🔍 可行性评估：',ff_feas_ok:'✅ 完全补偿可行（τd &gt; τp）。扰动在主通道感受到之前先被测到，前馈可完全对消静态与动态部分。',
 ff_feas_par:'⚠️ 部分补偿（τd ≈ τp）。可实现静态前馈和部分动态补偿，但对完整消除扰动影响有限。',
 ff_feas_no:'❌ 前馈无法超前（τd &lt; τp）。扰动比主通道快，Lead-Lag 无法完整补偿需要负延迟。建议：① 仅使用静态前馈；② 考虑 MPC 或 Smith Predictor；③ 检查是否有更早的扰动测量点（前置测量）。',
@@ -712,26 +746,108 @@ relay_ku:'Ku 极限增益',relay_pu:'Pu 极限周期 (s)',relay_amp:'振荡半�
 relay_rule:'整定方法',relay_warn:'Tyreus-Luyben 参数为推荐首选（保守鲁棒）；ZN 参数偏激进，现场使用须谨慎减小 Kc（-30%~-50%）再验证。',
 relay_nosc:'⚠ 未检测到稳定振荡。请适当增大继电幅值 d 或检查过程参数。',
 diag_title:'🔍 在线趋势诊断',
-diag_note:'粘贴 DCS 实时趋势导出的 PV 数据（≥20 点），工具自动检测振荡、估计周期，并初步诊断：<strong>阀门粘滞 / 整定过激 / 外部扰动 / 稳定</strong>。',
+diag_note:'粘贴 DCS 实时趋势导出的 PV 数据（≥20 点），工具自动检测振荡、估计周期，并初步分类：<strong>非线性振荡特征 / 整定过激 / 外部扰动 / 稳定</strong>。仅凭 PV 不能确认阀门粘滞，需结合 OP/阀位趋势复核。',
 diag_show:'展开趋势诊断向导',diag_dt:'采样间隔 (s)',diag_run:'▶ 诊断',
 diag_pv:'粘贴 PV 数据（每行或逗号分隔，≥20 个采样值）',
-diag_k_mean:'均值',diag_k_std:'标准差 σ',diag_k_period:'主振荡周期 (s)',diag_k_osc:'振荡指数',diag_k_flat:'平段占比（粘滞指示）',
+diag_k_mean:'均值',diag_k_std:'标准差 σ',diag_k_period:'主振荡周期 (s)',diag_k_osc:'振荡指数',diag_k_flat:'平段占比（需 OP 复核）',
 diag_stable:'✅ <strong>稳定回路：</strong>PV 波动较小，未检测到明显振荡。建议定期检查运行趋势。',
-diag_stiction:'🔴 <strong>疑似阀门粘滞（Stiction）：</strong>检测到振荡且 PV 存在大量"停滞-突跳"特征（平段占比高）。建议：① 现场检查阀门执行机构；② 做阀门标定；③ 若无法维修，考虑 Knocker/Dither 补偿算法。',
+diag_stiction:'<strong>非线性/粘滑特征需复核：</strong>PV 存在周期振荡与大量平段，但仅凭 PV 不能确认阀门粘滞。请同时检查 OP/阀位趋势与定位器反馈，再决定是否检修或补偿。',
 diag_tuning:'🟠 <strong>疑似整定过激：</strong>检测到稳定周期性振荡，波形近似正弦。建议：① 增大 λ 或减小 Kc（约 -30%~-50%）；② 重新运行本工具重整定；③ 检查 Ms 值是否 > 2.0。',
 diag_disturbance:'🟡 <strong>疑似外部扰动：</strong>检测到不规则变动，无明显稳定周期。建议：① 检查上下游工况变化；② 如有可测扰动，考虑添加前馈；③ 适当减小 Ti（提高积分速度）。',
 diag_nodata:'数据不足（需 ≥ 20 个有效数值），请重新粘贴。',
 diag_const:'PV 信号几乎恒定（σ ≈ 0），可能是仪表故障或量程设置问题。',
 print_name:'回路：',print_date:'日期：',
 sat_warn:'<strong>⚠️ OP 积分饱和风险：</strong>仿真表明控制输出在 {pct}% 的时间内触及饱和。建议：① 检查阀门可用余量；② 增大 λ（放慢响应）；③ 在 DCS 中启用抗积分饱和（Anti-windup）算法。',
+rec_title:'工程建议与现场摘要',
+rec_method:'推荐方案',
+rec_reason:'推荐原因',
+rec_lambda:'Lambda 法',
+rec_simc:'SIMC 法',
+rec_avg:'Averaging 液位法',
+rec_manual:'手工复核',
+rec_no_calc:'请先计算，再生成现场摘要。',
+rec_avg_reason:'平均液位目标是平稳出流，不追求紧密液位控制；使用当前 Kc/Ti，并在现场确认允许液位波动。',
+rec_lambda_reason:'Lambda 更稳健，适合作为首轮下装参数；当前鲁棒性或饱和风险不适合追求更快响应。',
+rec_simc_reason:'SIMC 响应更快且当前鲁棒性指标可接受，可作为首选；现场仍需小阶跃验证。',
+rec_review_reason:'当前指标或仿真提示风险较高，建议先增大 λ 或复核模型后再下装。',
+rec_score:'综合评分',
+risk_title:'现场风险总览',
+risk_direction:'控制方向',
+risk_deadtime:'τ/T 风险',
+risk_saturation:'OP 饱和',
+risk_robust:'鲁棒性',
+risk_noise:'噪声/滤波',
+risk_ok:'正常',
+risk_review:'需复核',
+risk_high:'高风险',
+risk_action:'建议动作',
+risk_act_direction:'下装前做小阶跃，确认正/反作用方向。',
+risk_act_deadtime:'增大 λ，必要时考虑 Smith/前馈，不要追求最快响应。',
+risk_act_sat:'减小阶跃幅度、检查阀门余量，或增大 λ。',
+risk_act_robust:'优先增大 λ，目标 Ms≤2、GM≥2、PM≥30°。',
+risk_act_noise:'优先 D-on-PV；现场有噪声时启用 PV 一阶滤波。',
+checklist_title:'下装前检查清单',
+checklist_txt:'确认方向；确认 Kc/PB 与秒/分钟单位；确认 OP 余量；启用抗积分饱和；按建议设置 PV 滤波；先做小阶跃验证。',
+workflow_title:'最小现场流程',
+workflow_ident:'识别/输入模型',
+workflow_tune:'计算整定参数',
+workflow_sim:'仿真验证',
+workflow_dcs:'DCS 参数换算',
+workflow_export:'导出现场摘要',
+workflow_done:'已完成',
+workflow_todo:'待完成',
+summary_export:'导出现场摘要 TXT',
+summary_title:'PID 现场摘要',
+summary_params:'推荐下装参数',
+summary_md:'导出现场摘要 MD',
+copy_summary:'复制现场摘要',
+copy_ok:'已复制到剪贴板',
+example_csv:'加载示例 CSV',
+ex_flow:'流量 FOPDT',
+ex_temp:'温度慢回路',
+ex_level:'液位积分对象',
+ex_deadtime:'大滞后对象',
+ex_noisy:'带噪声数据',
+unitmode:'工程单位显示',
+unit_sec:'秒',
+unit_min:'分钟',
+unit_rpm:'重复/分钟',
+download_card:'现场下装卡片',
+redline_title:'参数红线校验',
+redline_block:'不建议直接下装',
+redline_ok:'未发现红线',
+hist_compare:'与上次保存对比',
+fit_gate_ok:'拟合质量可直接使用。',
+fit_gate_review:'拟合质量需复核，建议重做阶跃或使用精确拟合。',
+fit_gate_block:'拟合质量不足，已阻止一键使用。',
+fit_window:'自动窗口',
+check_done:'已勾选 {n}/{m} 项',
+err_field:'请检查字段：{field}',
+err_avgki_sign:'Ki 符号错误：液位控制中 Ki 应为正数。液位上升时应增加出流（或减少进流）。',
+fit_tau_negative:'<strong>模型建议：</strong>识别得到延迟 τ &lt; 0，可能表示被测对象是<strong>积分型 (IPDT)</strong>。',
+fit_switch_ipdt:'切换到 IPDT 模型',
+fit_use_fopdt:'使用 FOPDT (自动调整)',
+fit_unsteady:'<strong>⚠️ 末端未稳态：</strong>最后数据段波动约为阶跃幅值的 {pct}%，Kp/T/τ 可能偏差。建议延长阶跃测试或重新选择稳态区间。',
+fit_score:'识别质量评分',
+fit_steady:'稳态评分',
+fit_stepok:'阶跃幅度',
+fit_model_rec:'推荐模型',
+fit_model_fopdt:'FOPDT：当前数据适合一阶惯性+滞后模型。',
+fit_model_ipdt:'IPDT：识别出现负滞后或积分趋势，建议切换积分对象。',
+fit_model_sopdt:'SOPDT：残差自相关明显，建议尝试二阶对象或重新做阶跃测试。',
+fit_apply_model:'应用推荐模型',
+fit_sopdt_manual:'当前结果仅提示可能为 SOPDT，尚未执行二阶模型辨识；请手动输入经确认的 T1/T2/τ 后再计算。',
+fit_csv_note:'数据预处理提示',
+fit_note_presamples:'阶跃前样本偏少，建议保留更多阶跃前稳态数据。',
+fit_note_uneven:'采样间隔不均，建议先重采样或导出等间隔趋势。',
+fit_note_short:'阶跃后观察时间不足 5T，建议延长测试。',
+fit_note_step_small:'阶跃幅度偏小，建议增大阶跃或提高量程分辨率。',
 bumpless_title:'无扰切换诊断（Bumpless Transfer）',bumpless_init:'建议的积分器初值（无扰切换）',bumpless_warn:'积分器初值过大({val})，可能导致快速超调。建议缓慢过渡。',
 robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>灵敏度峰值过高（过于激进）。建议增大 λ {sug}s。',
 robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>增益裕度不足。建议增大 λ {sug}s。',
 robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>相位裕度不足。建议增大 λ {sug}s。',
 sopdt_pole_extreme:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>两极点严重非对称。建议：① 重新用 FOPDT 辨识；② 在仿真中验证 Td = T2/2 的有效性；③ 必要时用多个 FOPDT 叠加。',
-sopdt_pole_moderate:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>中等非对称。建议在仿真中验证 Skogestad 半规则的有效性。',
-deadband_title:'⚙️ 死区与滞后诊断',deadband_detect:'OP 通道可能存在死区或滞后：估计值约 {db}%。建议：① 现场检查阀门是否卡顿；② 做传感器标定；③ 考虑加 Knocker/Dither 补偿。',
-deadband_recommend:'当前 OP 振荡提示可能的阀门粘滞或死区（估计 {estimated}%）。在现场整定时启用 Dither 或 Knocker 补偿算法。'},
+sopdt_pole_moderate:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>中等非对称。建议在仿真中验证 Skogestad 半规则的有效性。'},
 
 en:{title:'PID Tuning v0.2',lang:'中文',
 sym:'<strong>Symbols:</strong> T = time constant(s) · τ (tau) = dead time(s) · λ (lambda) = closed-loop time const(s) · Kp = process gain · Ki = integrator rate',
@@ -822,6 +938,8 @@ casc_err:'Please fill all parameters (positive values)',casc_res:'📊 Results',
 casc_ts:'⏱ Time-Scale Separation Check:',casc_sep_ok:'✅ ≥ 3, adequate separation, cascade structure is valid.',casc_sep_bad:'❌ &lt; 3, inner/outer loops too close in time scale, risk of coupling oscillation. Suggestions: ① Speed up inner loop (decrease λ_inner); ② Slow outer loop (increase λ_outer); ③ Reconsider whether cascade is needed.',
 casc_tips:'💡 Engineering Implementation Tips:',casc_tips_txt:'1. Tune inner first (manual → observe → auto verify); 2. After inner stable, then switch outer to auto; 3. Inner SP driven by outer PID output (tracking mode); 4. In DCS: verify SP tracking and bumpless transfer.',
 ff_err:'Please fill all parameters',ff_box:'📊 Feedforward Compensator',ff_static:'Static FF Gain',ff_dyn:'Dynamic FF (Lead-Lag)',ff_lead:'Lead time',ff_lag:'Lag time',ff_extra:'Extra delay',
+ff_td_small:'<strong>⚠️ Td too small:</strong> Td={v}s &lt; 0.01s. Lead-lag cutoff may be too high and unstable. Recommend Td ≥ 0.01s.',
+ff_tp_small:'<strong>⚠️ Tp too small:</strong> Tp={v}s &lt; 0.01s. Dynamic compensation capability is limited.',
 ff_feas:'🔍 Feasibility Assessment:',ff_feas_ok:'✅ Full compensation feasible (τd &gt; τp). Disturbance is detected before the process channel sees it; FF can cancel both static and dynamic parts.',
 ff_feas_par:'⚠️ Partial compensation (τd ≈ τp). Static FF and partial dynamic compensation achievable; full cancellation limited.',
 ff_feas_no:'❌ FF cannot lead (τd &lt; τp). Disturbance faster than process channel; Lead-Lag cannot provide the required negative delay. Suggestions: ① Use static FF only; ② Consider MPC or Smith Predictor; ③ Seek an earlier disturbance measurement point (upstream sensing).',
@@ -859,26 +977,108 @@ relay_ku:'Ku Ultimate Gain',relay_pu:'Pu Ultimate Period (s)',relay_amp:'Oscilla
 relay_rule:'Tuning Method',relay_warn:'Tyreus-Luyben is the recommended first choice (conservative, robust). ZN parameters are aggressive — if used in field, reduce Kc by 30–50% and validate carefully.',
 relay_nosc:'⚠ No stable oscillation detected. Try increasing relay amplitude d or check process parameters.',
 diag_title:'🔍 Online Trend Diagnostics',
-diag_note:'Paste PV trend data exported from your DCS (≥20 points). The tool auto-detects oscillation, estimates period, and gives a preliminary diagnosis: <strong>Valve Stiction / Aggressive Tuning / External Disturbance / Stable</strong>.',
+diag_note:'Paste PV trend data exported from your DCS (≥20 points). The tool detects oscillation, estimates period, and classifies <strong>nonlinear oscillation signatures / aggressive tuning / external disturbance / stable</strong>. PV alone cannot confirm valve stiction; review OP/valve-position trends.',
 diag_show:'Open Trend Diagnostics',diag_dt:'Sample Interval (s)',diag_run:'▶ Diagnose',
 diag_pv:'Paste PV data (one per line or comma-separated, ≥20 samples)',
-diag_k_mean:'Mean',diag_k_std:'Std Dev σ',diag_k_period:'Dominant Period (s)',diag_k_osc:'Oscillation Index',diag_k_flat:'Flat-Band Ratio (stiction)',
+diag_k_mean:'Mean',diag_k_std:'Std Dev σ',diag_k_period:'Dominant Period (s)',diag_k_osc:'Oscillation Index',diag_k_flat:'Flat-Band Ratio (review OP)',
 diag_stable:'✅ <strong>Stable loop:</strong> PV variation is small, no significant oscillation detected. Monitor trend periodically.',
-diag_stiction:'🔴 <strong>Suspected Valve Stiction:</strong> Oscillation detected with significant "stick-slip" pattern (high flat-band ratio). Recommendations: ① Check valve actuator on-site; ② Perform valve calibration; ③ If repair not possible, consider Knocker/Dither compensation.',
+diag_stiction:'<strong>Nonlinear/stick-slip signature requires review:</strong> PV shows periodic oscillation with a high flat-band ratio, but PV alone cannot confirm valve stiction. Review OP/valve-position trends and positioner feedback before repair or compensation.',
 diag_tuning:'🟠 <strong>Suspected Aggressive Tuning:</strong> Stable periodic oscillation with near-sinusoidal waveform detected. Recommendations: ① Increase λ or reduce Kc (−30–50%); ② Re-run this tool to retune; ③ Check if Ms > 2.0.',
 diag_disturbance:'🟡 <strong>Suspected External Disturbance:</strong> Irregular variation with no consistent period. Recommendations: ① Check upstream/downstream process upsets; ② Add feedforward if disturbance is measurable; ③ Slightly reduce Ti (faster integration).',
 diag_nodata:'Insufficient data (need ≥ 20 valid numbers). Please re-paste.',
 diag_const:'PV appears constant (σ ≈ 0). Possible instrument fault or range issue.',
 print_name:'Loop: ',print_date:'Date: ',
 sat_warn:'<strong>⚠️ OP Saturation Risk：</strong>Based on simulation, the integral saturation rate is {pct}%. Recommend: ① check valve availability; ② increase λ (slower response); ③ enable anti-windup in DCS.',
+rec_title:'Engineering Recommendation & Field Summary',
+rec_method:'Recommended method',
+rec_reason:'Reason',
+rec_lambda:'Lambda method',
+rec_simc:'SIMC method',
+rec_avg:'Averaging level method',
+rec_manual:'Manual review',
+rec_no_calc:'Calculate first to generate the field summary.',
+rec_avg_reason:'Averaging level control smooths outlet flow rather than tightly holding level; use the current Kc/Ti and confirm allowed level swing in the field.',
+rec_lambda_reason:'Lambda is more robust and suitable for first commissioning; current robustness or saturation risk does not favor a faster response.',
+rec_simc_reason:'SIMC is faster and current robustness metrics are acceptable, so it can be the first choice; still validate with a small field step.',
+rec_review_reason:'Current metrics or simulation indicate elevated risk. Increase λ or review the process model before commissioning.',
+rec_score:'Composite score',
+risk_title:'Field Risk Overview',
+risk_direction:'Control action',
+risk_deadtime:'τ/T risk',
+risk_saturation:'OP saturation',
+risk_robust:'Robustness',
+risk_noise:'Noise/filter',
+risk_ok:'OK',
+risk_review:'Review',
+risk_high:'High risk',
+risk_action:'Recommended action',
+risk_act_direction:'Before download, run a small step to confirm direct/reverse action.',
+risk_act_deadtime:'Increase λ; consider Smith/feedforward if needed. Do not chase fastest response.',
+risk_act_sat:'Reduce step size, check valve headroom, or increase λ.',
+risk_act_robust:'Increase λ first. Target Ms≤2, GM≥2, PM≥30°.',
+risk_act_noise:'Prefer D-on-PV; enable first-order PV filtering when field noise exists.',
+checklist_title:'Pre-download checklist',
+checklist_txt:'Confirm action direction; verify Kc/PB and sec/min units; confirm OP headroom; enable anti-windup; set PV filter; validate with a small step first.',
+workflow_title:'Minimum field workflow',
+workflow_ident:'Identify/input model',
+workflow_tune:'Calculate tuning',
+workflow_sim:'Simulation check',
+workflow_dcs:'DCS parameter conversion',
+workflow_export:'Export field summary',
+workflow_done:'Done',
+workflow_todo:'To do',
+summary_export:'Export Field Summary TXT',
+summary_title:'PID Field Summary',
+summary_params:'Recommended Parameters',
+summary_md:'Export Field Summary MD',
+copy_summary:'Copy Field Summary',
+copy_ok:'Copied to clipboard',
+example_csv:'Load Example CSV',
+ex_flow:'Flow FOPDT',
+ex_temp:'Slow temperature loop',
+ex_level:'Integrating level',
+ex_deadtime:'High dead-time process',
+ex_noisy:'Noisy data',
+unitmode:'Engineering unit display',
+unit_sec:'Seconds',
+unit_min:'Minutes',
+unit_rpm:'Repeats/min',
+download_card:'Field Download Card',
+redline_title:'Parameter Redline Check',
+redline_block:'Do not download directly',
+redline_ok:'No redline found',
+hist_compare:'Compare with last saved',
+fit_gate_ok:'Fit quality is ready to use.',
+fit_gate_review:'Fit quality needs review; repeat step test or run precise fit.',
+fit_gate_block:'Fit quality is too weak; one-click use is blocked.',
+fit_window:'Auto window',
+check_done:'Checked {n}/{m} items',
+err_field:'Check field: {field}',
+err_avgki_sign:'Ki sign error: in level control, Ki must be positive. When level rises, outlet flow should increase (or inlet decrease).',
+fit_tau_negative:'<strong>Model suggestion:</strong> fitting resulted in negative delay τ &lt; 0, suggesting the process may be <strong>Integrating (IPDT)</strong>.',
+fit_switch_ipdt:'Switch to IPDT Model',
+fit_use_fopdt:'Use FOPDT (auto-adjust)',
+fit_unsteady:'<strong>⚠️ Final data not steady:</strong> final-window variation is about {pct}% of the step response. Kp/T/τ may be biased. Extend the step test or choose a steadier window.',
+fit_score:'Identification quality score',
+fit_steady:'Steady-state score',
+fit_stepok:'Step size',
+fit_model_rec:'Recommended model',
+fit_model_fopdt:'FOPDT: data is suitable for a first-order-plus-dead-time model.',
+fit_model_ipdt:'IPDT: negative delay or integrating trend detected; switch to integrating model.',
+fit_model_sopdt:'SOPDT: residual autocorrelation is significant; try SOPDT or repeat the step test.',
+fit_apply_model:'Apply recommended model',
+fit_sopdt_manual:'This result only suggests possible SOPDT behavior; no second-order identification has been performed. Enter verified T1/T2/tau values before calculating.',
+fit_csv_note:'Data preprocessing notes',
+fit_note_presamples:'Too few pre-step samples. Keep more steady-state data before the step.',
+fit_note_uneven:'Sampling interval is uneven. Resample or export an even-interval trend.',
+fit_note_short:'Post-step observation is shorter than 5T. Extend the test.',
+fit_note_step_small:'Step amplitude is small. Increase the step or improve range resolution.',
 bumpless_title:'Bumpless Transfer Diagnostic',bumpless_init:'Suggested integrator initial value (bumpless transfer)',bumpless_warn:'Integrator ramp-up may be too large ({val}). Suggest gradual transition.',
 robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>Sensitivity peak too high (over-aggressive). Recommend increasing λ by {sug}s.',
 robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>Gain margin marginal. Recommend increasing λ by {sug}s.',
 robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>Phase margin marginal. Recommend increasing λ by {sug}s.',
 sopdt_pole_extreme:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Poles severely asymmetric. Recommend: ① re-identify with FOPDT; ② verify Td = T2/2 effectiveness in simulation; ③ use multiple FOPDT cascade if needed.',
-sopdt_pole_moderate:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Moderate asymmetry. Verify Skogestad half-rule effectiveness in simulation.',
-deadband_title:'⚙️ Dead-Band & Hysteresis Diagnosis',deadband_detect:'Likely dead-band or hysteresis present in OP channel: estimated {db}%. Recommendations: ① valve seat stiction or hysteresis; ② instrument calibration; ③ consider Knocker/dither compensation.',
-deadband_recommend:'Current OP oscillation suggests possible valve stiction or dead-band ({estimated}%). Enable dither or Knocker compensation in field tuning.'}
+sopdt_pole_moderate:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Moderate asymmetry. Verify Skogestad half-rule effectiveness in simulation.'}
 };
 function t(k){return TX[L][k]||k}
 
@@ -979,6 +1179,7 @@ sT('T_usepid','usepid');sT('T_pid_no','pid_no');sT('T_pid_yes','pid_yes');sT('T_
 sT('T_stepamp','stepamp');sT('T_opbias','opbias');sT('T_oplo','oplo');sT('T_ophi','ophi');
 sT('T_ident','ident');sT('T_identnote','identnote',true);sT('T_dropTxt','dropTxt',true);
 sT('T_identres','identres');sT('T_usefit','usefit');
+sT('T_ex_flow','ex_flow');sT('T_ex_temp','ex_temp');sT('T_ex_level','ex_level');sT('T_ex_deadtime','ex_deadtime');sT('T_ex_noisy','ex_noisy');
 sT('T_mcen','mcen');sT('T_mcon','mcon');sT('T_mcoff','mcoff');sT('T_mcn','mcn');sT('T_mcspan','mcspan');sT('T_emc','emc');
 sT('T_tsp','tsp');sT('T_tld','tld');sT('T_tns','tns');
 sT('T_kpi','kpi');sT('T_kpinote','kpinote',true);sT('T_kpilam','kpilam');sT('T_kpisimc','kpisimc');
@@ -994,6 +1195,7 @@ sT('T_ffm_Kp','ffm_Kp');sT('T_ffm_T','ffm_T');sT('T_ffm_tau','ffm_tau');
 sT('T_ffd_Kd','ffd_Kd');sT('T_ffd_T','ffd_T');sT('T_ffd_tau','ffd_tau');
 sT('T_ffcalc','ffcalc');
 sT('T_spbeta','spbeta');sT('T_dcs_title','dcs_title');sT('T_dcs_note','dcs_note',true);
+sT('T_unitmode','unitmode');sT('T_unit_sec','unit_sec');sT('T_unit_min','unit_min');sT('T_unit_rpm','unit_rpm');
 sT('T_bode_title','bode_title');sT('T_lsfit','lsfit');
 sT('T_comp_title','comp_title');sT('T_comp_note','comp_note',true);
 sT('T_relay_title','relay_title');sT('T_relay_note','relay_note',true);sT('T_relay_show','relay_show');
@@ -1001,6 +1203,7 @@ sT('T_relay_kp','relay_kp');sT('T_relay_T','relay_T');sT('T_relay_tau','relay_ta
 sT('T_relay_d','relay_d');sT('T_relay_h','relay_h');sT('T_relay_run','relay_run');
 sT('T_diag_title','diag_title');sT('T_diag_note','diag_note',true);sT('T_diag_show','diag_show');
 sT('T_diag_dt','diag_dt');sT('T_diag_run','diag_run');sT('T_diag_pv','diag_pv');
+sT('T_rec_title','rec_title');sT('T_esum','summary_export');sT('T_emd','summary_md');sT('T_copyrec','copy_summary');sT('T_examplecsv','example_csv');
 var _tb=document.getElementById('themeBtn');if(_tb)_tb.textContent=t(THEME==='dark'?'theme_light':'theme_dark');
 var _sh=document.getElementById('shareBtn');if(_sh)_sh.title=t('share');
 var _pr=document.getElementById('printBtn');if(_pr)_pr.title=t('print_pdf');
@@ -1010,9 +1213,9 @@ updateKpiNote(TEST_MODE);
 
 // language switch triggers refresh of already-rendered dynamic content
 if(R){
+  if(R.obj!=='avg'&&SD){computeMetrics();drawChart();}
   showWarnings();
   showRes();
-  if(R.obj!=='avg'&&SD){drawChart();computeMetrics();}
 }
 // rebuild template table
 buildTmplTable();
@@ -1167,6 +1370,21 @@ if(str==='ser'&&td>0){
 }
 return{p:kc,i:ti,d:td};
 }
+function unitMode(){
+var e=document.getElementById('s_unit_mode');
+return e?e.value:'sec';
+}
+function fmtTi(ti){
+var m=unitMode();
+if(m==='min')return fmt(ti/60)+' min';
+if(m==='rpm')return ti>0?fmt(60/ti)+' rep/min':'—';
+return fmt(ti)+' s';
+}
+function fmtTd(td){
+var m=unitMode();
+if(m==='min')return fmt(td/60)+' min';
+return fmt(td)+' s';
+}
 function setStructureHeader(str){
 var hdr=document.getElementById('T_strconv');
 var nm=document.getElementById('T_strname');
@@ -1198,17 +1416,17 @@ var inp=document.getElementById('i_mc_pct');if(inp&&String(inp.value)!==String(p
 
 /* #13: Integral Saturation Pre-Check */
 function checkSaturation(r,simData){
-  if(!simData||!simData.length||r.obj==='avg')return null;
+  if(!simData||!simData.op||!simData.N||r.obj==='avg')return null;
   var opLo=parseFloat(document.getElementById('i_oplo').value)||0;
   var opHi=parseFloat(document.getElementById('i_ophi').value)||100;
   var satCount=0;
-  for(var i=0;i<simData.length;i++){
-    if(simData[i].op!==undefined&&(simData[i].op<=opLo+0.01||simData[i].op>=opHi-0.01)){
+  for(var i=0;i<simData.N;i++){
+    if(simData.op[i]<=opLo+0.01||simData.op[i]>=opHi-0.01){
       satCount++;
     }
   }
   if(satCount>0){
-    var satPct=(100*satCount/simData.length).toFixed(1);
+    var satPct=(100*satCount/simData.N).toFixed(1);
     if(satPct>10){
       return t('sat_warn').replace('{pct}',satPct);
     }
@@ -1221,7 +1439,7 @@ function calcBumpless(r,spVal){
   if(r.obj==='avg'||r.obj==='ipdt'||!r.lKc||r.lKc===0||!r.lTi||r.lTi===0)return null;
   var kcAbs=Math.abs(r.lKc);
   var opCurrent=parseFloat(document.getElementById('i_opbias').value)||50;
-  var pvCurrent=parseFloat(document.getElementById('i_pvinit').value)||0;
+  var pvCurrent=0;
   var spNew=spVal||pvCurrent;
   var error=spNew-pvCurrent;
   var initI=(opCurrent-kcAbs*error)/(kcAbs+1e-12);
@@ -1264,35 +1482,14 @@ function checkSopdtPoles(r){
   return null;
 }
 
-/* #17: Dead-Band & Hysteresis Diagnosis */
-function diagnoseDeadband(simData){
-  if(!simData||simData.length<20)return null;
-  var opValues=[];
-  for(var i=0;i<simData.length;i++){
-    if(simData[i].op!==undefined)opValues.push(simData[i].op);
-  }
-  if(opValues.length<20)return null;
-  var threshold=0.2;
-  var flatCount=0;
-  for(var i=1;i<opValues.length;i++){
-    if(Math.abs(opValues[i]-opValues[i-1])<threshold){
-      flatCount++;
-    }
-  }
-  var flatRatio=flatCount/opValues.length;
-  if(flatRatio>0.3){
-    var estDb=(flatRatio*100).toFixed(1);
-    return t('deadband_detect').replace('{db}',estDb);
-  }
-  return null;
-}
-
 function simCfgChg(){
 readMcConfig();
 if(R&&R.obj!=='avg'){
   R.simCfg=readSimConfig();
   runSim();
   computeMetrics();
+  showWarnings();
+  renderRecommendation();
 }
 }
 function mcChg(){
@@ -1301,6 +1498,8 @@ updateKpiNote(TEST_MODE);
 if(R&&R.obj!=='avg'){
   runSim();
   computeMetrics();
+  showWarnings();
+  renderRecommendation();
  }
 }
 function mcRand(seedObj){
@@ -1400,30 +1599,28 @@ var dN=pf('i_dfilt')||10;
 
 var Kp,T,tau,lam,sTc,lKc,lTi,lTd,sKc,sTi,sTd;
 var T_raw=0,T2_raw=0,tau_raw=0;
+function badInput(id,labelId){
+  var lab=document.getElementById(labelId),el=document.getElementById(id);
+  e.textContent=t('err_field').replace('{field}',lab?lab.textContent:id);
+  if(el&&el.focus)el.focus();
+  return true;
+}
 
 if(obj==='fopdt'||obj==='sopdt'){
   var dOP=pf('i_dop'),OPR=pf('i_opr'),dPV=pf('i_dpv'),PVR=pf('i_pvr');
   T_raw=pf('i_T');tau_raw=pf('i_tau');
-  if([dOP,OPR,dPV,PVR,T_raw,tau_raw].some(function(v){return isNaN(v)})||
-     OPR<=0||PVR<=0||T_raw<=0||tau_raw<=0||dOP===0||dPV===0){e.textContent=t('err1');return}
+  if(isNaN(dOP)||dOP===0){badInput('i_dop','T_dop');return}
+  if(isNaN(OPR)||OPR<=0){badInput('i_opr','T_opr');return}
+  if(isNaN(dPV)||dPV===0){badInput('i_dpv','T_dpv');return}
+  if(isNaN(PVR)||PVR<=0){badInput('i_pvr','T_pvr');return}
+  if(isNaN(T_raw)||T_raw<=0){badInput('i_T','T_tc');return}
+  if(isNaN(tau_raw)||tau_raw<=0){badInput('i_tau','T_tau');return}
   Kp=(dPV/PVR)/(dOP/OPR);
 
   // SOPDT: Skogestad half-rule reduction
   if(obj==='sopdt'){
     T2_raw=pf('i_T2');
-    if(isNaN(T2_raw)||T2_raw<=0){e.textContent=t('err1');return}
-
-    // Asymmetry warning: if T2 > 1.5*T1, Skogestad half-rule may cause underdamping
-    if(T2_raw > T_raw*1.5){
-      var warn=document.createElement('div');
-      warn.className='wb';
-      warn.innerHTML='<strong>⚠️ '+(L==='zh'?'SOPDT 严重非对称：':'SOPDT Severe Asymmetry: ')+
-        '</strong>'+(L==='zh'?
-          'T₂='+T2_raw.toFixed(2)+'s &gt; T₁='+T_raw.toFixed(2)+'s。Skogestad 半规则可能导致欠阻尼。请在仿真中验证闭环响应。':
-          'T₂='+T2_raw.toFixed(2)+'s &gt; T₁='+T_raw.toFixed(2)+'s. Skogestad half-rule may cause underdamping. Verify closed-loop response in simulation.')+
-        '</div>';
-      document.getElementById('resultBox').appendChild(warn);
-    }
+    if(isNaN(T2_raw)||T2_raw<=0){badInput('i_T2','T_tc2');return}
 
     T=T_raw+T2_raw/2;
     tau=tau_raw+T2_raw/2;
@@ -1463,7 +1660,8 @@ if(obj==='fopdt'||obj==='sopdt'){
 
 } else if(obj==='ipdt'){
   var Ki=pf('i_ki');tau=pf('i_iptau');tau_raw=tau;T_raw=0;
-  if([Ki,tau].some(function(v){return isNaN(v)})||Ki===0||tau<=0){e.textContent=t('err1');return}
+  if(isNaN(Ki)||Ki===0){badInput('i_ki','T_ki');return}
+  if(isNaN(tau)||tau<=0){badInput('i_iptau','T_iptau');return}
   Kp=Ki;T=0;
   var lm=document.getElementById('s_lm').value;
   if(lm==='3tau')lam=3*tau;else if(lm==='1tau')lam=tau;else if(lm==='2tau')lam=2*tau;else lam=pf('i_lam');
@@ -1478,18 +1676,13 @@ if(obj==='fopdt'||obj==='sopdt'){
 
 } else if(obj==='avg'){
   var Ki=pf('i_avgki'),dPVmax=pf('i_avgdpv'),dOPmax=pf('i_avgdop');
-  if([Ki,dPVmax,dOPmax].some(function(v){return isNaN(v)})||Ki===0||dPVmax<=0||dOPmax<=0){e.textContent=t('err1');return}
+  if(isNaN(Ki)||Ki===0){badInput('i_avgki','T_avgki');return}
+  if(isNaN(dPVmax)||dPVmax<=0){badInput('i_avgdpv','T_avgdpv');return}
+  if(isNaN(dOPmax)||dOPmax<=0){badInput('i_avgdop','T_avgdop');return}
 
   // Sign check: Ki must be positive for level control
   if(Ki<0){
-    var warn=document.createElement('div');
-    warn.className='eb';
-    warn.innerHTML='<strong>❌ '+(L==='zh'?'Ki 符号错误：':'Ki sign error: ')+
-      '</strong>'+(L==='zh'?
-        '液位控制中 Ki 应为正数。液位上升时应增加出流（或减少进流）。':
-        'In level control, Ki must be positive. When level rises, outlet flow should increase (or inlet decrease).')+
-      '</div>';
-    document.getElementById('resultBox').appendChild(warn);
+    e.textContent=t('err_avgki_sign');
     return;
   }
 
@@ -1505,10 +1698,10 @@ R={obj:obj,str:str,name:name,Kp:Kp,T:T,tau:tau,lam:lam,sTc:sTc,
    T_raw:T_raw,T2_raw:T2_raw,tau_raw:tau_raw,
    usePID:usePID,dMode:dMode,dN:dN,simCfg:readSimConfig()};
 
+if(obj!=='avg'){runSim();computeMetrics();}
+else{SD=null;MC=null;document.getElementById('chtCard').style.display='none';document.getElementById('kpiCard').style.display='none';document.getElementById('bodeCard').style.display='none';}
 showWarnings();
 showRes();
-if(obj!=='avg'){runSim();computeMetrics();}
-else{SD=null;MC=null;document.getElementById('chtCard').style.display='none';document.getElementById('kpiCard').style.display='none';}
 }
 
 /* ===== WARNINGS ===== */
@@ -1584,18 +1777,10 @@ w.innerHTML=html;
 
 // #13: Saturation warning (requires SD which is available after simulation)
 setTimeout(function(){
-  if(SD&&SD.s&&SD.s.length>0){
+  if(SD&&SD.s&&SD.s.N>0){
     var satWarn=checkSaturation(r,SD.s);
     if(satWarn){
       var wb=document.createElement('div');wb.className='wb';wb.innerHTML=satWarn;
-      w.appendChild(wb);
-    }
-  }
-  // #17: Dead-band diagnosis
-  if(SD&&SD.s&&SD.s.length>0){
-    var dbWarn=diagnoseDeadband(SD.s);
-    if(dbWarn){
-      var wb=document.createElement('div');wb.className='wb';wb.innerHTML=dbWarn;
       w.appendChild(wb);
     }
   }
@@ -1682,6 +1867,7 @@ showCompTable();
 showDCSTable();
 updateNoiseFilter();
 updatePrintHdr();
+renderRecommendation();
 }
 
 /* ===== SIMULATION (with SOPDT, D-on-PV, load disturbance, noise) ===== */
@@ -1803,7 +1989,7 @@ var btns=document.querySelectorAll('#testBtns .test-btn');
 btns.forEach(function(b){b.classList.remove('active')});
 var id={'sp':'T_tsp','load':'T_tld','noise':'T_tns'}[m];
 document.getElementById(id).classList.add('active');
-if(R)runSim();
+if(R&&R.obj!=='avg'){runSim();computeMetrics();showWarnings();renderRecommendation();}
 }
 
 /* ===== ROBUSTNESS METRICS (Ms, GM, PM, IAE, Overshoot, Settling) ===== */
@@ -1975,6 +2161,8 @@ r.lMs=mL.Ms;r.lGM=mL.GM;r.lPM=mL.PM;
 r.sMs=mS.Ms;r.sGM=mS.GM;r.sPM=mS.PM;
 var tL=computeTimeMetrics(SD.l);
 var tS=computeTimeMetrics(SD.s);
+r.lIAE=tL.IAE;r.lOS=tL.overshoot;r.lST=tL.settling;
+r.sIAE=tS.IAE;r.sOS=tS.overshoot;r.sST=tS.settling;
 
 function kpiClass(key,v){
   if(key==='Ms'){if(v<1.4)return'g';if(v<2.0)return'y';return'r';}
@@ -2060,12 +2248,42 @@ for(var i=0;i<lines.length;i++){
 if(data.length<10){alert(t('fit_err_pts'));return}
 fitFOPDT(data);
 }
+function loadExampleCSV(){
+var rows=['time,pv,op'];
+var kind=(document.getElementById('s_example')||{}).value||'flow';
+var cfg={
+  flow:{pv0:20,op0:50,dop:10,kp:0.45,T:35,tau:6,stepT:20,n:180,noise:0.03},
+  temp:{pv0:80,op0:40,dop:8,kp:1.2,T:180,tau:25,stepT:60,n:900,noise:0.08},
+  level:{pv0:45,op0:55,dop:-8,kp:-0.018,T:9999,tau:8,stepT:30,n:420,noise:0.04,integrating:true},
+  deadtime:{pv0:30,op0:45,dop:12,kp:0.5,T:45,tau:55,stepT:30,n:360,noise:0.03},
+  noisy:{pv0:20,op0:50,dop:10,kp:0.45,T:35,tau:6,stepT:20,n:180,noise:0.18}
+}[kind];
+var pv0=cfg.pv0,op0=cfg.op0,dop=cfg.dop,kp=cfg.kp,T=cfg.T,tau=cfg.tau,stepT=cfg.stepT;
+for(var i=0;i<=cfg.n;i++){
+  var tm=i,pv=pv0,op=tm<stepT?op0:op0+dop;
+  var x=tm-stepT-tau;
+  if(x>0)pv=cfg.integrating?pv0+kp*dop*x:(pv0+kp*dop*(1-Math.exp(-x/T)));
+  pv+=(cfg.noise||0)*Math.sin(i/7);
+  rows.push(tm+','+pv.toFixed(4)+','+op.toFixed(2));
+}
+parseCSV(rows.join('\n'));
+}
 function fitFOPDT(data){
 // data: array of [t, pv, op?]
 var ts=data.map(function(r){return r[0]});
 var pv=data.map(function(r){return r[1]});
 var hasOP=data[0].length>=3;
 var op=hasOP?data.map(function(r){return r[2]}):null;
+var csvNotes=[];
+if(ts.length>3){
+  var dts=[];
+  for(var di=1;di<ts.length;di++)if(isFinite(ts[di]-ts[di-1])&&ts[di]>ts[di-1])dts.push(ts[di]-ts[di-1]);
+  if(dts.length>2){
+    var dtMean=dts.reduce(function(s,v){return s+v},0)/dts.length;
+    var dtStd=Math.sqrt(dts.reduce(function(s,v){return s+Math.pow(v-dtMean,2)},0)/dts.length);
+    if(dtMean>0&&dtStd/dtMean>0.1)csvNotes.push(t('fit_note_uneven'));
+  }
+}
 
 // Detect step: find largest OP change if OP available, else ask for step time
 var stepIdx=0,opBefore,opAfter,dOP;
@@ -2077,6 +2295,7 @@ if(hasOP){
   }
   // average pre/post OP
   var preN=Math.min(5,stepIdx),postN=Math.min(5,op.length-stepIdx);
+  if(stepIdx<5)csvNotes.push(t('fit_note_presamples'));
   opBefore=0;for(var i=stepIdx-preN;i<stepIdx;i++)opBefore+=op[i];opBefore/=Math.max(preN,1);
   opAfter=0;for(var i=stepIdx;i<stepIdx+postN;i++)opAfter+=op[i];opAfter/=Math.max(postN,1);
   dOP=opAfter-opBefore;
@@ -2089,9 +2308,31 @@ if(hasOP){
   if(!isFinite(reqStepT))return;
   stepIdx=ts.length-1;
   for(var si=0;si<ts.length;si++){if(ts[si]>=reqStepT){stepIdx=si;break}}
+  if(stepIdx<5)csvNotes.push(t('fit_note_presamples'));
   opBefore=0;opAfter=dOP;
 }
 if(!isFinite(dOP)||Math.abs(dOP)<1e-12){alert(t('fit_err_fit'));return}
+var origLen=data.length;
+var cropStart=Math.max(0,stepIdx-30);
+var cropEnd=data.length;
+if(hasOP&&data.length>80){
+  var tailStart=Math.min(data.length-1,stepIdx+20);
+  for(var ci=tailStart;ci<data.length-10;ci++){
+    var stable=true;
+    for(var cj=ci;cj<Math.min(data.length,ci+10);cj++){
+      if(Math.abs(op[cj]-opAfter)>Math.max(0.05,Math.abs(dOP)*0.03)){stable=false;break}
+    }
+    if(stable){cropEnd=data.length;break}
+  }
+}
+if(cropStart>0||cropEnd<data.length){
+  data=data.slice(cropStart,cropEnd);
+  stepIdx-=cropStart;
+  ts=data.map(function(r){return r[0]});
+  pv=data.map(function(r){return r[1]});
+  op=hasOP?data.map(function(r){return r[2]}):null;
+  csvNotes.push(t('fit_window')+': '+origLen+' → '+data.length);
+}
 
 // PV initial and final
 var preN=Math.min(10,stepIdx);
@@ -2109,13 +2350,16 @@ var pvInf=0;for(var i=pv.length-finN;i<pv.length;i++)pvInf+=pv[i];pvInf/=finN;
 var variance=0;for(var i=pv.length-finN;i<pv.length;i++)variance+=Math.pow(pv[i]-pvInf,2);
 variance=Math.sqrt(variance/finN);
 var dPV=pvInf-pv0;
+var fitWarnHtml='';
 if(Math.abs(dPV)>1e-9&&variance/Math.abs(dPV)>0.01){
-  console.warn('⚠️ 数据末尾可能未达稳态，变异:',((variance/Math.abs(dPV))*100).toFixed(1)+'%');
+  fitWarnHtml='<div class="wb" style="margin-top:8px">'+t('fit_unsteady').replace('{pct}',((variance/Math.abs(dPV))*100).toFixed(1))+'</div>';
 }
 
 if(Math.abs(dPV)<1e-9){alert(t('fit_err_pv'));return}
 
-var Kp=dPV/dOP;
+var opRange=Math.max(parseFloat(document.getElementById('i_opr').value)||100,1e-9);
+var pvRange=Math.max(parseFloat(document.getElementById('i_pvr').value)||100,1e-9);
+var Kp=(dPV/pvRange)/(dOP/opRange);
 // find t28.3% and t63.2%
 var target283=pv0+0.283*dPV;
 var target632=pv0+0.632*dPV;
@@ -2153,21 +2397,15 @@ if(t283<0||t632<0){alert(t('fit_err_fit'));return}
 // Smith's method
 var T=1.5*(t632-t283);
 var tau=t632-stepT-T;
+var rawTau=tau;
+var tauHintHtml='';
 if(tau<0){
-  // Show model suggestion dialog
-  var hint=document.createElement('div');
-  hint.className='nb';
-  hint.style.marginTop='8px';
-  hint.innerHTML='<strong>💡 '+(L==='zh'?'模型建议：':'Model Suggestion: ')+
-    '</strong>'+(L==='zh'?
-      '识别得到延迟 τ &lt; 0，可能表示被测对象是<strong>积分型 (IPDT)</strong>。':
-      'Fitting resulted in negative delay τ &lt; 0, suggesting the process may be <strong>Integrating (IPDT)</strong>.')+
+  tauHintHtml='<div class="nb" style="margin-top:8px">'+t('fit_tau_negative')+
     '<br/><button style="margin-top:4px;padding:4px 8px" onclick="switchModel(\'ipdt\')">'+
-    (L==='zh'?'✓ 切换到 IPDT 模型':'✓ Switch to IPDT Model')+
+    t('fit_switch_ipdt')+
     '</button>&nbsp;<button style="margin-top:4px;padding:4px 8px" onclick="switchModel(\'fopdt\')">'+
-    (L==='zh'?'使用 FOPDT (自动调整)':'Use FOPDT (auto-adjust)')+
+    t('fit_use_fopdt')+
     '</button></div>';
-  document.getElementById('fitBox').appendChild(hint);
   tau=Math.max(0.01,0.5*(t283-stepT)); // fallback for display
 }
 
@@ -2176,7 +2414,7 @@ for(var i=0;i<pv.length;i++)pvMean+=pv[i];
 pvMean/=Math.max(pv.length,1);
 for(var i=0;i<pv.length;i++){
   var te=ts[i]-stepT-tau;
-  var yHat=(te<=0)?pv0:(pv0+Kp*dOP*(1-Math.exp(-te/T)));
+  var yHat=(te<=0)?pv0:(pv0+Kp*(dOP/opRange)*pvRange*(1-Math.exp(-te/T)));
   var res=pv[i]-yHat;
   fitPv.push(yHat);
   residuals.push(res);
@@ -2194,9 +2432,25 @@ var dwClass=(dw>=1.5&&dw<=2.5)?'sb':(dw>=1.0&&dw<=3.0?'wb':'eb');
 var dwNote=(dw<1.0||dw>3.0)?t('fit_dw_bad'):(dw<1.5||dw>2.5)?t('fit_dw_warn'):t('fit_dw_ok');
 var fitClass=(r2>=0.98&&dw>=1.5&&dw<=2.5)?'sb':((r2>=0.95)?'wb':'eb');
 var fitQuality=(r2>=0.98)?t('fit_q_good'):((r2>=0.95)?t('fit_q_ok'):t('fit_q_bad'));
+var steadyPct=(Math.abs(dPV)>1e-9)?variance/Math.abs(dPV)*100:999;
+var stepOk=Math.abs(dPV)>=1;
+if(!stepOk)csvNotes.push(t('fit_note_step_small'));
+if((ts[ts.length-1]-stepT)<5*T)csvNotes.push(t('fit_note_short'));
+var modelKey=rawTau<0?'ipdt':((dw<1.0||dw>3.0)?'sopdt':'fopdt');
+var score=100;
+if(r2<0.98)score-=Math.min(35,(0.98-r2)*500);
+if(dw<1.5||dw>2.5)score-=20;
+if(steadyPct>1)score-=Math.min(25,(steadyPct-1)*4);
+if(!stepOk)score-=15;
+if(rawTau<0)score-=10;
+score=Math.max(0,Math.round(score));
+var scoreClass=score>=85?'sb':(score>=65?'wb':'eb');
+var useAllowed=score>=65&&r2>=0.9&&stepOk;
+var gateText=useAllowed?(score>=85?t('fit_gate_ok'):t('fit_gate_review')):t('fit_gate_block');
 
-FIT={Kp:Kp,T:T,tau:tau,dOP:dOP,pv0:pv0,pvInf:pvInf,data:data,stepIdx:stepIdx,stepT:stepT,
-     fitPv:fitPv,residuals:residuals,r2:r2,rmse:rmse,maxAbsRes:maxAbsRes,dw:dw};
+FIT={Kp:Kp,T:T,tau:tau,dOP:dOP,dPV:dPV,opRange:opRange,pvRange:pvRange,pv0:pv0,pvInf:pvInf,data:data,stepIdx:stepIdx,stepT:stepT,
+     fitPv:fitPv,residuals:residuals,r2:r2,rmse:rmse,maxAbsRes:maxAbsRes,dw:dw,
+     score:score,steadyPct:steadyPct,stepOk:stepOk,modelKey:modelKey,csvNotes:csvNotes,useAllowed:useAllowed};
 
 var msg=document.getElementById('fitMsg');
 var html='<div class="'+fitClass+'">';
@@ -2211,6 +2465,17 @@ html+=t('fit_maxres')+' = <strong>'+maxAbsRes.toFixed(4)+'</strong><br>';
 html+=t('fit_dw')+' = <strong>'+dw.toFixed(3)+'</strong> <span class="'+dwClass+'" style="font-size:.85em">'+dwNote+'</span><br>';
 html+='<span>'+fitQuality+'</span>';
 html+='</div>';
+html+='<div class="'+scoreClass+'" style="margin-top:8px"><strong>'+t('fit_score')+': '+score+'/100</strong><br>'+
+  t('fit_steady')+' = '+(100-Math.min(100,steadyPct)).toFixed(0)+'/100; '+
+  t('fit_stepok')+' = '+(stepOk?'OK':'< 1%PV')+'<br>'+
+  gateText+'<br>'+
+  t('fit_model_rec')+': '+t('fit_model_'+modelKey)+
+  (modelKey==='sopdt'?'<br>'+t('fit_sopdt_manual'):'<br><button style="margin-top:4px;padding:4px 8px" onclick="applyRecommendedFitModel()">'+t('fit_apply_model')+'</button>')+'</div>';
+if(csvNotes.length){
+  html+='<div class="wb" style="margin-top:8px"><strong>'+t('fit_csv_note')+':</strong><br>'+csvNotes.map(escHtml).join('<br>')+'</div>';
+}
+html+=fitWarnHtml;
+html+=tauHintHtml;
 msg.innerHTML=html;
 
 document.getElementById('identResult').style.display='';
@@ -2305,14 +2570,36 @@ c.fillStyle='#6a1b9a';c.fillText(t('fit_resid'),ml+10,resY+14);
 }
 function useFit(){
 if(!FIT)return;
+if(FIT.useAllowed===false){alert(t('fit_gate_block'));return;}
 document.getElementById('s_obj').value='fopdt';
 objChg();
 document.getElementById('i_dop').value=FIT.dOP.toFixed(2);
-document.getElementById('i_opr').value=100;
-document.getElementById('i_dpv').value=(FIT.pvInf-FIT.pv0).toFixed(2);
-document.getElementById('i_pvr').value=100;
+document.getElementById('i_opr').value=FIT.opRange;
+document.getElementById('i_dpv').value=FIT.dPV.toFixed(2);
+document.getElementById('i_pvr').value=FIT.pvRange;
 document.getElementById('i_T').value=FIT.T.toFixed(2);
 document.getElementById('i_tau').value=FIT.tau.toFixed(2);
+lmChg();
+calc();
+window.scrollTo({top:document.getElementById('resCard').offsetTop-20,behavior:'smooth'});
+}
+function applyRecommendedFitModel(){
+if(!FIT)return;
+if(FIT.useAllowed===false){alert(t('fit_gate_block'));return;}
+if(FIT.modelKey==='ipdt'){
+  document.getElementById('s_obj').value='ipdt';
+  objChg();
+  var dt=Math.max(1e-9,(FIT.data[FIT.data.length-1][0]-FIT.stepT));
+  var ki=(FIT.dPV/FIT.pvRange)/((FIT.dOP/FIT.opRange)*dt);
+  document.getElementById('i_ki').value=ki.toFixed(5);
+  document.getElementById('i_iptau').value=Math.max(0.01,FIT.tau).toFixed(2);
+} else if(FIT.modelKey==='sopdt'){
+  alert(t('fit_sopdt_manual'));
+  return;
+} else {
+  useFit();
+  return;
+}
 lmChg();
 calc();
 window.scrollTo({top:document.getElementById('resCard').offsetTop-20,behavior:'smooth'});
@@ -2408,13 +2695,11 @@ if([Kp,Tp,taup,Kd,Td,taud].some(function(v){return isNaN(v)})||Kp===0||Kd===0||T
 
 // 极端参数检查
 if(Td<0.01){
-  box.innerHTML='<div class="wb"><strong>⚠️ Td 过小：</strong>'+
-    'Td='+Td.toFixed(4)+'s < 0.01s，lead-lag 滤波器 cutoff 过高，可能不稳定。建议 Td ≥ 0.01s。</div>';
+  box.innerHTML='<div class="wb">'+t('ff_td_small').replace('{v}',Td.toFixed(4))+'</div>';
   return;
 }
 if(Tp<0.01){
-  box.innerHTML='<div class="wb"><strong>⚠️ Tp 过小：</strong>'+
-    'Tp='+Tp.toFixed(4)+'s < 0.01s，动态补偿能力受限。</div>';
+  box.innerHTML='<div class="wb">'+t('ff_tp_small').replace('{v}',Tp.toFixed(4))+'</div>';
   return;
 }
 
@@ -2708,6 +2993,229 @@ addExtRows('SIMC',mcs,ds);
 dl_file(t('mc_file')+'_'+(R&&R.name?R.name:'loop')+'.csv',csv,'text/csv');
 }
 
+function escHtml(s){
+return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]});
+}
+function getRecommendation(){
+if(!R)return{method:t('rec_manual'),reason:t('rec_no_calc'),key:'manual'};
+if(R.obj==='avg')return{method:t('rec_avg'),reason:t('rec_avg_reason'),key:'lambda'};
+var sat=Math.max(SD&&SD.l?SD.l.satPct:0,SD&&SD.s?SD.s.satPct:0);
+function methodScore(prefix){
+  var ms=R[prefix+'Ms'],gm=R[prefix+'GM'],pm=R[prefix+'PM'],iae=R[prefix+'IAE'],os=R[prefix+'OS'];
+  var score=100;
+  if(ms>2)score-=30;else if(ms>1.4)score-=10;
+  if(gm<2)score-=25;else if(gm<3)score-=8;
+  if(pm<30)score-=25;else if(pm<45)score-=8;
+  if(os>20)score-=12;else if(os>5)score-=5;
+  if(prefix==='s'&&isFinite(iae)&&isFinite(R.lIAE)&&iae<R.lIAE*0.95)score+=8;
+  if(prefix==='s'&&sat>10)score-=10;
+  return Math.round(Math.max(0,score));
+}
+var lScore=methodScore('l'),sScore=methodScore('s');
+var lambdaRobust=(!R.lMs)||(R.lMs<=2&&R.lGM>=2&&R.lPM>=30);
+if(!lambdaRobust||sat>15)return{method:t('rec_manual'),reason:t('rec_review_reason'),key:'lambda',lScore:lScore,sScore:sScore};
+if(sScore>=lScore+5){
+  return{method:t('rec_simc'),reason:t('rec_simc_reason'),key:'simc',lScore:lScore,sScore:sScore};
+}
+return{method:t('rec_lambda'),reason:t('rec_lambda_reason'),key:'lambda',lScore:lScore,sScore:sScore};
+}
+function getRiskRows(){
+if(!R)return[];
+var rows=[];
+var rec=getRecommendation();
+var useSimc=rec&&rec.key==='simc';
+function add(label,val,cls,action){rows.push([label,val,cls,action]);}
+add(t('risk_direction'),controllerAction(useSimc?R.sKc:R.lKc),'sb',t('risk_act_direction'));
+if(R.obj==='fopdt'||R.obj==='sopdt'){
+  var ratio=R.tau/Math.max(R.T,1e-12);
+  add(t('risk_deadtime'),'τ/T='+ratio.toFixed(2),ratio>1?'eb':(ratio>0.5?'wb':'sb'),ratio>0.5?t('risk_act_deadtime'):t('risk_ok'));
+} else if(R.obj==='ipdt'){
+  add(t('risk_deadtime'),'IPDT τ='+fmt(R.tau)+'s',R.tau>0?'wb':'sb',t('risk_act_deadtime'));
+}
+if(R.obj!=='avg'&&SD){
+  var sat=Math.max(SD.l?SD.l.satPct:0,SD.s?SD.s.satPct:0);
+  add(t('risk_saturation'),sat.toFixed(1)+'%',sat>15?'eb':(sat>5?'wb':'sb'),sat>5?t('risk_act_sat'):t('risk_ok'));
+  var ms=useSimc?(R.sMs||R.lMs):(R.lMs||R.sMs),gm=useSimc?(R.sGM||R.lGM):(R.lGM||R.sGM),pm=useSimc?(R.sPM||R.lPM):(R.lPM||R.sPM);
+  var robustCls=(ms>2||gm<2||pm<30)?'eb':((ms>1.4||gm<3||pm<45)?'wb':'sb');
+  add(t('risk_robust'),'Ms '+fmt(ms)+' / GM '+fmt(gm)+' / PM '+fmt(pm)+'°',robustCls,robustCls==='sb'?t('risk_ok'):t('risk_act_robust'));
+  var tdSel=useSimc?R.sTd:R.lTd;
+  var nf=(tdSel>0)?('τf '+fmt(tdSel/(R.dN||10))+'s'):('τf '+fmt(0.1*R.tau)+'s');
+  add(t('risk_noise'),nf,(tdSel>0&&R.dMode==='err')?'wb':'sb',t('risk_act_noise'));
+}
+return rows;
+}
+function getRedlineRows(vals){
+if(!R)return[];
+vals=vals||convertController(R.lKc,R.lTi,R.lTd,currentStructure());
+var rows=[];
+function add(msg){rows.push(msg);}
+if(!isFinite(vals.p)||Math.abs(vals.p)>100)add('Kc/P '+fmt(vals.p));
+if(!isFinite(vals.i)||Math.abs(vals.i)<0.05)add('Ti/I '+fmt(vals.i));
+if(isFinite(vals.d)&&isFinite(vals.i)&&Math.abs(vals.i)>1e-12&&Math.abs(vals.d/vals.i)>0.25)add('Td/Ti '+fmt(vals.d/vals.i));
+if(R.obj!=='avg'&&R.lam<R.tau*1.05)add('λ/τ '+fmt(R.lam/R.tau));
+if(R.obj!=='avg'&&SD&&Math.max(SD.l?SD.l.satPct:0,SD.s?SD.s.satPct:0)>15)add(t('risk_saturation'));
+return rows;
+}
+function buildDownloadCardHtml(rec,vals){
+var red=getRedlineRows(vals);
+var nf=R.lTd>0?fmtTd(R.lTd/(R.dN||10)):fmtTd(0.1*R.tau);
+var html='<div class="'+(red.length?'wb':'sb')+'" style="margin-top:8px"><strong>'+t('download_card')+'</strong><br>';
+html+='Kc/P: <strong>'+fmt(vals.p)+'</strong> · Ti/I: <strong>'+fmtTi(vals.i)+'</strong> · Td/D: <strong>'+fmtTd(vals.d)+'</strong><br>';
+html+=t('rec_method')+': '+escHtml(rec.method)+' · '+t('cact')+': '+escHtml(controllerAction(rec.key==='simc'?R.sKc:R.lKc))+'<br>';
+html+=t('risk_act_sat')+' '+t('risk_act_noise')+' PV filter '+nf+'</div>';
+html+='<div class="'+(red.length?'eb':'sb')+'" style="margin-top:8px"><strong>'+t('redline_title')+': </strong>'+(red.length?t('redline_block')+' - '+red.map(escHtml).join(', '):t('redline_ok'))+'</div>';
+return html;
+}
+function buildChecklistHtml(){
+var parts=t('checklist_txt').split(/[;；]/).map(function(s){return s.trim();}).filter(Boolean);
+var html='<div class="nb" style="margin-top:8px"><strong>'+t('checklist_title')+'</strong><br>';
+for(var i=0;i<parts.length;i++)html+='<label style="display:block;margin-top:4px"><input type="checkbox" class="precheck" onchange="updateChecklistStatus()"> '+escHtml(parts[i])+'</label>';
+html+='<div id="checkStatus" style="margin-top:6px">'+t('check_done').replace('{n}',0).replace('{m}',parts.length)+'</div></div>';
+return html;
+}
+function updateChecklistStatus(){
+var boxes=document.querySelectorAll('.precheck'),n=0;
+for(var i=0;i<boxes.length;i++)if(boxes[i].checked)n++;
+var s=document.getElementById('checkStatus');
+if(s)s.textContent=t('check_done').replace('{n}',n).replace('{m}',boxes.length);
+}
+function historyCompareHtml(vals){
+var h=readHist();
+if(!h.length)return'';
+var old=h[0],oldVals=convertController(old.lKc,old.lTi,old.lTd,old.str||'isa');
+function pct(a,b){return isFinite(a)&&isFinite(b)&&Math.abs(b)>1e-12?(((a-b)/Math.abs(b))*100).toFixed(1)+'%':'—'}
+return '<div class="nb" style="margin-top:8px"><strong>'+t('hist_compare')+'</strong><br>'+
+  'Kc/P '+pct(vals.p,oldVals.p)+' · Ti/I '+pct(vals.i,oldVals.i)+' · Td/D '+pct(vals.d,oldVals.d)+
+  ' · λ '+pct(R.lam,old.lam)+'</div>';
+}
+function renderRecommendation(){
+var card=document.getElementById('recCard'),box=document.getElementById('recBox'),wf=document.getElementById('workflowBox');
+if(!card||!box||!wf)return;
+if(!R){card.style.display='none';return}
+card.style.display='';
+var rec=getRecommendation();
+var vals=rec.key==='simc'?convertController(R.sKc,R.sTi,R.sTd,currentStructure()):convertController(R.lKc,R.lTi,R.lTd,currentStructure());
+var rows=[[t('rec_method'),escHtml(rec.method)],[t('rec_score'),'Lambda '+(rec.lScore||'—')+' / SIMC '+(rec.sScore||'—')],[t('rec_reason'),rec.reason],['Kc / P',fmt(vals.p)],['Ti / I',fmt(vals.i)],['Td / D',fmt(vals.d)]];
+var html='<table><tbody>';
+for(var i=0;i<rows.length;i++)html+='<tr><td><strong>'+escHtml(rows[i][0])+'</strong></td><td>'+rows[i][1]+'</td></tr>';
+html+='</tbody></table>';
+html+=buildDownloadCardHtml(rec,vals);
+html+=historyCompareHtml(vals);
+var riskRows=getRiskRows();
+if(riskRows.length){
+  html+='<div class="nb" style="margin-top:8px"><strong>'+t('risk_title')+'</strong></div><table><tbody>';
+  for(var k=0;k<riskRows.length;k++){
+    html+='<tr><td><strong>'+escHtml(riskRows[k][0])+'</strong></td><td><span class="'+riskRows[k][2]+'">'+escHtml(riskRows[k][1])+'</span><br><small>'+escHtml(riskRows[k][3])+'</small></td></tr>';
+  }
+  html+='</tbody></table>';
+}
+html+=buildChecklistHtml();
+box.innerHTML=html;
+var steps=[[t('workflow_ident'),FIT||R],[t('workflow_tune'),R],[t('workflow_sim'),R.obj==='avg'||SD],[t('workflow_dcs'),R],[t('workflow_export'),R]];
+var wh='<div class="nb"><strong>'+t('workflow_title')+'</strong><br>';
+for(var j=0;j<steps.length;j++){
+  wh+=(j+1)+'. '+steps[j][0]+' - <strong>'+(steps[j][1]?t('workflow_done'):t('workflow_todo'))+'</strong>';
+  if(j<steps.length-1)wh+='<br>';
+}
+wh+='</div>';
+wf.innerHTML=wh;
+}
+function buildSummaryText(){
+if(!R)return t('rec_no_calc');
+var rec=getRecommendation();
+var str=currentStructure();
+var useSimc=rec.key==='simc';
+var vals=useSimc?convertController(R.sKc,R.sTi,R.sTd,str):convertController(R.lKc,R.lTi,R.lTd,str);
+var lines=[];
+lines.push(L==='zh'?'PID 现场摘要':'PID Field Summary');
+lines.push('Loop: '+(R.name||'-'));
+lines.push('Object: '+R.obj.toUpperCase());
+lines.push('Structure: '+structureName(str));
+lines.push(t('rec_method')+': '+rec.method);
+lines.push(t('rec_score')+': Lambda '+(rec.lScore||'—')+' / SIMC '+(rec.sScore||'—'));
+lines.push(t('rec_reason')+': '+rec.reason.replace(/<[^>]*>/g,''));
+lines.push('Process Kp/Ki: '+fmt(R.Kp));
+if(R.obj==='sopdt'){
+  lines.push('T1(s): '+fmt(R.T_raw));
+  lines.push('T2(s): '+fmt(R.T2_raw));
+  lines.push('T_eff(s): '+fmt(R.T));
+} else if(R.obj==='fopdt'){
+  lines.push('T(s): '+fmt(R.T));
+}
+lines.push('tau(s): '+fmt(R.tau));
+lines.push('lambda(s): '+fmt(R.lam));
+lines.push('Kc/P: '+fmt(vals.p));
+lines.push('Ti/I: '+fmtTi(vals.i));
+lines.push('Td/D: '+fmtTd(vals.d));
+lines.push('Controller action: '+controllerAction(useSimc?R.sKc:R.lKc));
+var red=getRedlineRows(vals);
+lines.push(t('redline_title')+': '+(red.length?red.join(', '):t('redline_ok')));
+if(R.obj!=='avg'&&SD){
+  var dat=useSimc?SD.s:SD.l;
+  lines.push('Simulation sat(%): '+fmt(dat.satPct));
+  lines.push('Ms/GM/PM: '+fmt(useSimc?R.sMs:R.lMs)+' / '+fmt(useSimc?R.sGM:R.lGM)+' / '+fmt(useSimc?R.sPM:R.lPM));
+  lines.push('IAE/Overshoot/Settling: '+fmt(useSimc?R.sIAE:R.lIAE)+' / '+fmt(useSimc?R.sOS:R.lOS)+'% / '+fmt(useSimc?R.sST:R.lST)+'s');
+  lines.push('');
+  lines.push(t('risk_title')+':');
+  var riskRows=getRiskRows();
+  for(var i=0;i<riskRows.length;i++)lines.push('- '+riskRows[i][0]+': '+riskRows[i][1]+'; '+t('risk_action')+': '+riskRows[i][3]);
+}
+lines.push('');
+lines.push(t('checklist_title')+': '+t('checklist_txt'));
+return lines.join('\n');
+}
+function buildSummaryMarkdown(){
+if(!R)return t('rec_no_calc');
+var rec=getRecommendation();
+var str=currentStructure();
+var useSimc=rec.key==='simc';
+var vals=useSimc?convertController(R.sKc,R.sTi,R.sTd,str):convertController(R.lKc,R.lTi,R.lTd,str);
+var lines=['# '+t('summary_title'),''];
+lines.push('- Loop: '+(R.name||'-'));
+lines.push('- Object: '+R.obj.toUpperCase());
+lines.push('- Structure: '+structureName(str));
+lines.push('- '+t('rec_method')+': '+rec.method);
+lines.push('- '+t('rec_score')+': Lambda '+(rec.lScore||'—')+' / SIMC '+(rec.sScore||'—'));
+lines.push('- '+t('rec_reason')+': '+rec.reason.replace(/<[^>]*>/g,''));
+lines.push('');
+lines.push('## '+t('summary_params'));
+lines.push('| Item | Value |');
+lines.push('|---|---:|');
+lines.push('| Kc/P | '+fmt(vals.p)+' |');
+lines.push('| Ti/I | '+fmtTi(vals.i)+' |');
+lines.push('| Td/D | '+fmtTd(vals.d)+' |');
+lines.push('| '+t('cact')+' | '+controllerAction(useSimc?R.sKc:R.lKc)+' |');
+var red=getRedlineRows(vals);
+lines.push('| '+t('redline_title')+' | '+(red.length?red.join(', '):t('redline_ok'))+' |');
+if(R.obj!=='avg'&&SD){
+  lines.push('');
+  lines.push('## '+t('risk_title'));
+  var riskRows=getRiskRows();
+  for(var i=0;i<riskRows.length;i++)lines.push('- '+riskRows[i][0]+': '+riskRows[i][1]+'; '+t('risk_action')+': '+riskRows[i][3]);
+}
+lines.push('');
+lines.push('## '+t('checklist_title'));
+lines.push(t('checklist_txt'));
+return lines.join('\n');
+}
+function expSummary(){
+if(!R){alert(t('pleasecalc'));return}
+dl_file('PID_Field_Summary_'+(R.name||'loop')+'.txt',buildSummaryText(),'text/plain');
+}
+function expSummaryMd(){
+if(!R){alert(t('pleasecalc'));return}
+dl_file('PID_Field_Summary_'+(R.name||'loop')+'.md',buildSummaryMarkdown(),'text/markdown');
+}
+function copySummary(){
+if(!R){alert(t('pleasecalc'));return}
+var text=buildSummaryText();
+if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(text).then(function(){alert(t('copy_ok'))},function(){prompt(t('copy_summary'),text)});
+}else{
+  prompt(t('copy_summary'),text);
+}
+}
+
 function expPar(){
 if(!R)return;var r=R,str=currentStructure(),lbls=controllerLabels(str);
 var lOut=convertController(r.lKc,r.lTi,r.lTd,str);
@@ -2788,6 +3296,7 @@ if(!canSaveToStorage()){
 }
 var h=readHist();
 var curStr=currentStructure();
+var rec=getRecommendation();
 var e={
   ts:new Date().toLocaleString(),
   name:R.name||t('hist_untitled'),
@@ -2795,6 +3304,10 @@ var e={
   Kp:R.Kp,T:R.T,tau:R.tau,lam:R.lam,sTc:R.sTc,
   lKc:R.lKc,lTi:R.lTi,lTd:R.lTd,
   sKc:R.sKc,sTi:R.sTi,sTd:R.sTd,
+  recMethod:rec.method,recKey:rec.key,lScore:rec.lScore,sScore:rec.sScore,
+  fitScore:FIT&&isFinite(FIT.score)?FIT.score:null,
+  fitModel:FIT&&FIT.modelKey?FIT.modelKey:null,
+  risk:getRiskRows().map(function(r){return{label:r[0],value:r[1],cls:r[2],action:r[3]}}),
   // raw inputs for reload
   raw:{
     dop:pf('i_dop'),opr:pf('i_opr'),dpv:pf('i_dpv'),pvr:pf('i_pvr'),
@@ -2828,9 +3341,14 @@ var html='';
 h.forEach(function(e,i){
   var sumLbls=controllerLabels(e.str||'isa');
   var sumVals=convertController(e.lKc,e.lTi,e.lTd,e.str||'isa');
+  var meta=[];
+  if(e.recMethod)meta.push(e.recMethod);
+  if(typeof e.lScore==='number'&&typeof e.sScore==='number')meta.push('L/S '+e.lScore+'/'+e.sScore);
+  if(typeof e.fitScore==='number')meta.push('Fit '+e.fitScore);
   html+='<div class="hist-item">'+
     '<span onclick="loadHist('+i+')" style="flex:1"><strong>'+e.name+'</strong> · '+e.obj.toUpperCase()+
-    ' · '+sumLbls.pCode+'='+fmt(sumVals.p)+' · '+sumLbls.iCode+'='+fmt(sumVals.i)+(e.str==='par'?'':'s')+' <small style="color:#90a4ae">('+e.ts+')</small></span>'+
+    ' · '+sumLbls.pCode+'='+fmt(sumVals.p)+' · '+sumLbls.iCode+'='+fmt(sumVals.i)+(e.str==='par'?'':'s')+
+    (meta.length?' · '+meta.join(' · '):'')+' <small style="color:#90a4ae">('+e.ts+')</small></span>'+
     '<span class="hist-del" onclick="delHist('+i+')" title="'+t('hist_del')+'">✕</span>'+
   '</div>';
 });
@@ -2976,6 +3494,8 @@ function updatePrintHdr(){
 function showCompTable(){
   var card=document.getElementById('compCard');
   if(!card)return;
+  var oldSopdtNote=document.getElementById('compSopdtNote');
+  if(oldSopdtNote)oldSopdtNote.remove();
   var r=R;
   if(!r||r.obj==='avg'){card.style.display='none';return;}
   card.style.display='';
@@ -3027,6 +3547,7 @@ function showCompTable(){
   });
   if(r.obj==='sopdt'){
     var sNote=document.createElement('div');
+    sNote.id='compSopdtNote';
     sNote.className='nb';sNote.style.fontSize='.85em';sNote.style.marginTop='6px';
     sNote.innerHTML=L==='zh'
       ?'⚠ 当前对象为 SOPDT，上表 T/τ 使用 Skogestad 半规则简化后的等效 FOPDT 值（T_eff = T₁ + T₂/2，τ_eff = τ₀ + T₂/2），ZN/CC/AMIGO 参数为近似值。'
@@ -3039,6 +3560,8 @@ function showCompTable(){
 function showDCSTable(){
   var card=document.getElementById('dcsCard');
   if(!R||!card)return;
+  var oldWarn=document.getElementById('dcsPrecisionWarn');
+  if(oldWarn)oldWarn.remove();
   card.style.display='';
   document.getElementById('T_dcs_note').innerHTML=t('dcs_note');
   var Kc=R.lKc,Ti=R.lTi,Td=R.lTd;
@@ -3071,13 +3594,13 @@ function showDCSTable(){
   var thead=document.getElementById('dcsHead');
   thead.innerHTML='<th>'+t('dcs_platform')+'</th><th>'+t('dcs_gain')+'</th><th>'+t('dcs_reset')+'</th><th>'+t('dcs_rate')+'</th><th>'+t('dcs_unit')+'</th>';
   var rows=[
-    ['ISA '+(L==='zh'?'基准（本工具）':'Baseline (this tool)'), 'Kc = '+fmt(Kc), 'Ti = '+fmt(Ti)+' s', 'Td = '+Td_s, '—'],
-    ['Emerson DeltaV', 'Gain = '+fmt(Kc), 'Reset = '+fmt(Ti)+' s', 'Rate = '+Td_s, L==='zh'?'Reset 默认用秒':'Reset defaults sec'],
+    ['ISA '+(L==='zh'?'基准（本工具）':'Baseline (this tool)'), 'Kc = '+fmt(Kc), 'Ti = '+fmtTi(Ti), 'Td = '+fmtTd(Td), '—'],
+    ['Emerson DeltaV', 'Gain = '+fmt(Kc), 'Reset = '+fmtTi(Ti), 'Rate = '+fmtTd(Td), L==='zh'?'Reset 默认用秒':'Reset defaults sec'],
     ['Honeywell Experion', 'K = '+fmt(Kc), 'T1 = '+Ti_min+' min', 'T2 = '+Td_m, L==='zh'?'注意分钟单位':'Note: minutes'],
-    ['Yokogawa CENTUM', 'PB = '+PB, 'I = '+fmt(Ti)+' s', 'D = '+Td_s, 'PB = 100/|Kc|'],
-    ['Siemens S7 / PCS7', 'KP = '+fmt(Kc), 'TN = '+fmt(Ti)+' s', 'TV = '+Td_s, ''],
-    ['ABB 800xA / Freelance', 'Gain = '+fmt(Kc), 'Ti = '+fmt(Ti)+' s', 'Td = '+Td_s, ''],
-    [L==='zh'?'中控 ECS-700':'Supcon ECS-700', 'PB = '+PB, 'I = '+fmt(Ti)+' s', 'D = '+Td_s, 'PB = 100/|Kc|']
+    ['Yokogawa CENTUM', 'PB = '+PB, 'I = '+fmtTi(Ti), 'D = '+fmtTd(Td), 'PB = 100/|Kc|'],
+    ['Siemens S7 / PCS7', 'KP = '+fmt(Kc), 'TN = '+fmtTi(Ti), 'TV = '+fmtTd(Td), ''],
+    ['ABB 800xA / Freelance', 'Gain = '+fmt(Kc), 'Ti = '+fmtTi(Ti), 'Td = '+fmtTd(Td), ''],
+    [L==='zh'?'中控 ECS-700':'Supcon ECS-700', 'PB = '+PB, 'I = '+fmtTi(Ti), 'D = '+fmtTd(Td), 'PB = 100/|Kc|']
   ];
   var tbody=document.getElementById('dcsBody');tbody.innerHTML='';
   rows.forEach(function(row,i){
@@ -3090,6 +3613,7 @@ function showDCSTable(){
   // Display precision warning if applicable
   if(precisionWarning){
     var warn=document.createElement('div');
+    warn.id='dcsPrecisionWarn';
     warn.className='wb';
     warn.style.marginTop='8px';
     warn.innerHTML='<strong>⚠️ '+(L==='zh'?'单位转换精度损失：':'Unit conversion precision loss: ')+
@@ -3132,7 +3656,7 @@ function computeBodeData(Kc,Ti,Td,r){
   for(var i=0;i<N;i++){
     var w=Math.pow(10,logMin+(logMax-logMin)*i/(N-1));
     wList.push(w);
-    var G=processFreqResp(r.obj,r.Kp,r.T||1,r.tau,w);
+    var G=processFreqResp(r.obj,r.Kp,r.obj==='sopdt'?(r.T_raw||r.T||1):(r.T||1),r.tau,w,r.T2_raw||0);
     var C=controllerFreqResp(Kc,Ti,Td,dN,w);
     var Lre=C[0]*G[0]-C[1]*G[1],Lim=C[0]*G[1]+C[1]*G[0];
     var Lmag=Math.sqrt(Lre*Lre+Lim*Lim);
@@ -3310,6 +3834,7 @@ function nmMinimize(f,x0,opts){
 function lsFitFOPDT(){
   if(!FIT){return;}
   var d=FIT.data,stepT=FIT.stepT,dOP=FIT.dOP,pv0=FIT.pv0;
+  var gainScale=(dOP/FIT.opRange)*FIT.pvRange;
   var pvArr=d.map(function(r){return r[1];});
   var tsArr=d.map(function(r){return r[0];});
   function obj(p){
@@ -3317,7 +3842,7 @@ function lsFitFOPDT(){
     var sse=0;
     for(var i=0;i<tsArr.length;i++){
       var te=tsArr[i]-stepT-tau;
-      var yH=te<=0?pv0:(pv0+Kp*dOP*(1-Math.exp(-te/T)));
+      var yH=te<=0?pv0:(pv0+Kp*gainScale*(1-Math.exp(-te/T)));
       var re=pvArr[i]-yH;sse+=re*re;
     }
     return sse;
@@ -3328,7 +3853,7 @@ function lsFitFOPDT(){
   for(var i=0;i<pvArr.length;i++)pvMean+=pvArr[i];pvMean/=pvArr.length;
   for(var i=0;i<tsArr.length;i++){
     var te=tsArr[i]-stepT-tauN;
-    var yH=te<=0?pv0:(pv0+KpN*dOP*(1-Math.exp(-te/TN)));
+    var yH=te<=0?pv0:(pv0+KpN*gainScale*(1-Math.exp(-te/TN)));
     fitPvN.push(yH);
     var re=pvArr[i]-yH;ssRes+=re*re;ssTot+=(pvArr[i]-pvMean)*(pvArr[i]-pvMean);
     if(Math.abs(re)>maxRes)maxRes=Math.abs(re);
@@ -3352,7 +3877,23 @@ function lsFitFOPDT(){
       t('lsfit_comp')+oldR2.toFixed(4)+t('lsfit_vs')+r2.toFixed(4)+t('lsfit_used')+'</div>';
   }
   document.getElementById('fitMsg').innerHTML+=extra;
-  FIT.Kp=KpN;FIT.T=TN;FIT.tau=tauN;FIT.fitPv=fitPvN;
+  var residualsN=[],dwNumN=0;
+  for(var i=0;i<tsArr.length;i++){
+    residualsN[i]=pvArr[i]-fitPvN[i];
+    if(i>0)dwNumN+=Math.pow(residualsN[i]-residualsN[i-1],2);
+  }
+  var dwN=(ssRes>1e-12)?(dwNumN/ssRes):2;
+  var modelKeyN=tauN<=0?'ipdt':((dwN<1.0||dwN>3.0)?'sopdt':'fopdt');
+  var steadyPctN=isFinite(FIT.steadyPct)?FIT.steadyPct:100;
+  var scoreN=100;
+  if(r2<0.98)scoreN-=Math.min(35,(0.98-r2)*500);
+  if(dwN<1.5||dwN>2.5)scoreN-=20;
+  if(steadyPctN>1)scoreN-=Math.min(25,(steadyPctN-1)*4);
+  if(!(FIT.stepOk))scoreN-=15;
+  if(tauN<=0)scoreN-=10;
+  scoreN=Math.max(0,Math.round(scoreN));
+  var useAllowedN=scoreN>=65&&r2>=0.9&&(FIT.stepOk!==false);
+  FIT.Kp=KpN;FIT.T=TN;FIT.tau=tauN;FIT.fitPv=fitPvN;FIT.residuals=residualsN;FIT.r2=r2;FIT.rmse=rmse;FIT.maxAbsRes=maxRes;FIT.dw=dwN;FIT.modelKey=modelKeyN;FIT.score=scoreN;FIT.useAllowed=useAllowedN;
   drawFit();
 }
 
@@ -3392,7 +3933,7 @@ Ti = 4·ΔPV_max / (|Ki|·ΔOP_max)</div>
 <h3>四、τ/T 比值的工程含义</h3>
 <p><strong>τ/T &lt; 0.3（低滞后）：</strong>时间常数主导，PI 即可，Lambda/SIMC 均适用。</p>
 <p><strong>0.3 ≤ τ/T ≤ 1.0（中等滞后）：</strong>需谨慎选择 λ，推荐 λ ≥ 2τ。</p>
-<p><strong>τ/T &gt; 1.0（纯滞后主导）：</strong>Pure PID 效果有限，考虑 Smith Predictor、IMC-dead-time 或 MPC。本工具仅给出保守 PID 参数，不能替代更高级控制结构。</p>
+<p><strong>τ/T &gt; 1.0（纯滞后主导）：</strong>纯 PID 效果有限，建议考虑 Smith Predictor、IMC-dead-time 或 MPC。本工具仅给出保守 PID 参数，不能替代更高级控制结构。</p>
 
 <h3>五、典型过程回路整定要点</h3>
 <p><strong>流量回路：</strong>τ/T 极小（通常 &lt; 0.1），首选 SIMC τc=τ 或 Lambda λ=τ。响应要快，确认阀门可用余量足够。</p>
@@ -3425,7 +3966,7 @@ Supcon/中控 ECS:     PB(%)=100/Kc, I=Ti(秒), D=Td(秒)</div>
 <p>2. 本工具参数为"起点"，现场需实际微调（±30% 以内）。</p>
 <p>3. 下装顺序：先手动→观察 PV→切自动→观察无扰→小幅 SP 扰动验证。</p>
 <p>4. 抗积分饱和（Anti-windup）：工业 PID 必须启用，推荐 back-calculation 方式。</p>
-<p>5. 记录每次整定前后参数与现场工况，建立 loop tuning log。</p>
+<p>5. 记录每次整定前后参数与现场工况，建立回路整定记录。</p>
 
 <h3>九、参考文献</h3>
 <p>1. Åström, K.J., Hägglund, T. <em>Advanced PID Control</em>, ISA, 2006.</p>
@@ -3437,15 +3978,17 @@ Supcon/中控 ECS:     PB(%)=100/Kc, I=Ti(秒), D=Td(秒)</div>
 
 <h3>十、版本说明</h3>
 <p><strong>v0.2：</strong>13 条典型过程回路模板（流量/压力/温度/液位/成分/机械）、FOPDT/SOPDT/IPDT/Averaging Level 四种对象、Lambda 与 SIMC 双方法对比、PID 三种结构转换（ISA/Series/Parallel）、闭环仿真（SP 阶跃/负载扰动/噪声）、鲁棒性指标（Ms/GM/PM/IAE/Overshoot/Settling）、CSV 阶跃测试自动辨识（Smith 两点法）、串级整定向导（2 层）、前馈补偿分析（静态 + 动态 Lead-Lag）、localStorage 历史记录、中英文界面切换。</p>
+<p><strong>当前增强：</strong>新增 CSV 质量评分与模型推荐、自动窗口提示、示例 CSV、拟合质量门槛、现场风险总览、推荐下装卡片、参数红线校验、DCS 单位显示切换、现场摘要 TXT/Markdown 导出、摘要复制、历史参数对比和可勾选下装前检查清单。</p>
 
 <h3>十一、主要功能使用指南</h3>
 <p><strong>1. SOPDT 对象：</strong>适用温度/精馏塔等二阶过程。工具用 Skogestad 半规则将 SOPDT 归一化为 FOPDT：T_eff = T1 + T2/2, τ_eff = τ + T2/2，然后按 FOPDT 公式整定，并可选自动加入 Td = T2/2 消除第二阶。闭环仿真使用原始二阶对象；Ms/GM/PM 频域指标仍基于半规则近似模型。</p>
 <p><strong>2. D on PV vs D on Error：</strong>SP 变化时 D-on-Error 会产生 setpoint kick（阀门剧烈动作），D-on-PV 完全避免此问题。工业 DCS 默认均为 D-on-PV，本工具默认亦如此。</p>
 <p><strong>3. 扰动抑制测试：</strong>SP 阶跃测试只能看伺服性能；负载扰动测试看 regulatory 性能（更贴近实际工艺运行）；噪声测试看抗干扰能力。SIMC 法在负载扰动下通常优于 Lambda 法。</p>
 <p><strong>4. Ms 指标：</strong>最大灵敏度 Ms 是鲁棒性的黄金标准。Ms &lt; 1.4：非常保守；1.4-2.0：工程推荐；&gt; 2.0：偏激进，对模型误差敏感。下装前 Ms 应 ≤ 2.0。</p>
-<p><strong>5. CSV 辨识：</strong>从 DCS 历史导出三列（时间,PV,OP）CSV，拖入即自动拟合 FOPDT；若只有两列（时间,PV），需手动输入带符号 ΔOP 与阶跃发生时间。要求：阶跃前 ≥ 30s 稳态，阶跃后观测 ≥ 5T。拟合成功后点击"使用辨识结果"一键填入整定参数。</p>
+<p><strong>5. CSV 辨识：</strong>从 DCS 历史导出三列（时间,PV,OP）CSV，拖入即自动拟合 FOPDT；若只有两列（时间,PV），需手动输入带符号 ΔOP 与阶跃发生时间。要求：阶跃前 ≥ 30s 稳态，阶跃后观测 ≥ 5T。工具会给出 R²、RMSE、残差自相关、稳态评分、阶跃幅度检查、推荐模型和自动窗口提示；低质量拟合会阻止一键使用。也可加载流量、温度、液位积分、大滞后、带噪声示例 CSV 学习流程。</p>
 <p><strong>6. 串级整定：</strong>先填内环参数（快速回路如流量、压力），选方法（推荐 SIMC 快速）；再填外环参数（慢回路如温度、成分），外环的"额外滞后"指外环本身的滞后（不含内环等效）。工具自动把内环等效时间常数（约 λ_inner）加到外环总滞后里并计算外环参数，同时校验时间尺度分离 λ_outer ≥ 3·λ_inner。</p>
 <p><strong>7. 前馈补偿：</strong>需要扰动通道和主通道的传递函数（均 FOPDT 形式）。工具给出静态前馈 K_ff = -Kd/Kp，动态 Lead-Lag 补偿器 (Tp·s+1)/(Td·s+1)，延迟项 e<sup>-(τd-τp)s</sup>，并根据 τd vs τp 判断三种情形（可行 / 部分可行 / 不可行）。典型应用：进料流量前馈到温度控制、扰动流量前馈到成分控制。</p>
+<p><strong>8. 现场下装与导出：</strong>计算后优先查看"工程建议与现场摘要"。其中包含推荐方法、Kc/Ti/Td、控制方向、PV 滤波建议、参数红线、风险总览、历史对比和下装前检查清单。DCS 参数表支持秒、分钟、重复/分钟显示；现场摘要可导出 TXT/Markdown 或复制到工单记录。</p>
 `;
 else d.innerHTML=`
 <h3>1. Lambda Tuning Principle</h3>
@@ -3525,15 +4068,17 @@ Supcon ECS:          PB(%)=100/Kc, I=Ti(sec), D=Td(sec)</div>
 
 <h3>10. Version Notes</h3>
 <p><strong>v0.2:</strong> 13 typical process loop templates (Flow/Pressure/Temperature/Level/Composition/Machinery), FOPDT/SOPDT/IPDT/Averaging Level process types, Lambda &amp; SIMC dual-method comparison, PID structure conversion (ISA/Series/Parallel), closed-loop simulation (SP step / load disturbance / noise), robustness metrics (Ms/GM/PM/IAE/Overshoot/Settling), CSV step test auto-identification (Smith two-point), cascade tuning wizard (2-layer), feedforward analysis (static + dynamic Lead-Lag), localStorage history, bilingual CN/EN interface.</p>
+<p><strong>Current enhancements:</strong> Adds CSV quality scoring and model recommendation, automatic window notes, example CSV datasets, fit-quality gate, field risk overview, field download card, parameter redline check, DCS unit display switch, TXT/Markdown field-summary export, summary copy, historical parameter comparison, and a pre-download checklist.</p>
 
 <h3>11. Feature Guide</h3>
 <p><strong>1. SOPDT:</strong> For temperature/column processes. Tool uses Skogestad half-rule: T_eff = T1 + T2/2, τ_eff = τ + T2/2, then FOPDT formulas; optional Td = T2/2 to cancel 2nd lag. Closed-loop simulation uses the original second-order plant; Ms/GM/PM frequency metrics still use the half-rule approximation.</p>
 <p><strong>2. D on PV vs D on Error:</strong> D-on-Error causes setpoint kick (valve slamming) on SP changes. D-on-PV eliminates this. Industrial default is D-on-PV; tool default same.</p>
 <p><strong>3. Disturbance Testing:</strong> SP step shows servo performance; load disturbance shows regulatory (closer to actual operation); noise shows noise rejection. SIMC typically outperforms Lambda for load disturbance.</p>
 <p><strong>4. Ms Metric:</strong> Max sensitivity Ms is the robustness gold standard. Ms &lt; 1.4: very conservative; 1.4-2.0: recommended; &gt; 2.0: aggressive, model-error sensitive. Before commissioning, Ms ≤ 2.0.</p>
-<p><strong>5. CSV Identification:</strong> Export 3-col (time, PV, OP) CSV from DCS, or 2-col (time, PV) with manual signed ΔOP and step time. Drag to drop zone → auto-fits FOPDT. Requires ≥30s pre-step steady state, ≥5T post-step observation. Click "Use Fit" to auto-populate.</p>
+<p><strong>5. CSV Identification:</strong> Export 3-col (time, PV, OP) CSV from DCS, or 2-col (time, PV) with manual signed ΔOP and step time. Drag to the drop zone to fit FOPDT automatically. Requires ≥30s pre-step steady state and ≥5T post-step observation. The tool reports R², RMSE, residual autocorrelation, steady-state score, step-size check, recommended model, and automatic window notes; weak fits are blocked from one-click use. Example CSV datasets cover flow, temperature, integrating level, high-dead-time, and noisy cases.</p>
 <p><strong>6. Cascade Tuning:</strong> Inner loop first (fast loop: flow, pressure), recommend SIMC; outer loop (slow: temp, composition), "extra dead time" is outer's own delay (excluding inner equivalent). Tool adds inner equivalent time constant (≈λ_inner) to outer total delay and verifies time-scale separation λ_outer ≥ 3·λ_inner.</p>
 <p><strong>7. Feedforward:</strong> Requires disturbance and process channel FOPDT models. Tool outputs static K_ff = -Kd/Kp, dynamic Lead-Lag (Tp·s+1)/(Td·s+1), delay term e<sup>-(τd-τp)s</sup>, and judges feasibility by τd vs τp (three cases). Typical use: feed flow FF to temperature, disturbance flow FF to composition control.</p>
+<p><strong>8. Field Download and Export:</strong> After calculation, start from Engineering Recommendation &amp; Field Summary. It includes recommended method, Kc/Ti/Td, controller action, PV filter suggestion, parameter redline check, risk overview, historical comparison, and pre-download checklist. The DCS table supports seconds, minutes, and repeats-per-minute display. Field summaries can be exported as TXT/Markdown or copied into a work order.</p>
 `;
 }
 
