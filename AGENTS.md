@@ -17,20 +17,12 @@
 
 ## Git safety rules
 
-- By default, modify only the working tree.
-- Do not create a local commit unless the user explicitly says "commit" or "提交".
-- Never push unless the user explicitly says "push", "推送", "发布", or "ship".
-- Before committing:
-  - summarize the staged diff;
-  - check that no secret, token, .env file, certificate, private key, or credential is included;
-  - write a short and accurate commit message.
-- Before pushing:
-  - check again for sensitive information;
-  - list the commits to be pushed;
-  - state the remote and branch;
-  - wait for explicit confirmation.
+- This is a personal repository. Work directly on `main` unless the user explicitly requests a branch or pull request.
+- Before starting requested code changes, if the worktree is clean, fetch `origin/main` and fast-forward local `main` to match it. If the worktree is not clean or the branches have diverged, stop and report instead of overwriting, rebasing, or merging changes.
+- After completing a requested code change and passing the smallest relevant verification, stage only files changed for that task, inspect the staged diff for secrets, create a concise commit, and run `git push origin main` without asking for a second confirmation.
+- Do not create a pull request unless the user explicitly requests one.
+- Stop before committing or pushing if verification fails, unrelated changes would be included, secrets are detected, or resolving the situation would require merge, rebase, reset, force-push, or another destructive Git operation.
 - Do not run these commands without explicit authorization:
-  - git push
   - git reset --hard
   - git clean
   - git rebase
