@@ -1490,9 +1490,18 @@ function checkSopdtPoles(r){
 
 /* #17: Dead-Band & Hysteresis Diagnosis */
 function diagnoseDeadband(simData){
-  if(!simData||!simData.op||simData.N<20)return null;
+  if(!simData||!simData.op||!simData.pv||simData.N<30)return null;
   var opValues=simData.op;
+  var pvValues=simData.pv;
   var threshold=0.2;
+  var pvDiffSq=0,pvDiffN=0;
+  for(var j=1;j<simData.N;j++){
+    var dpv=pvValues[j]-pvValues[j-1];
+    pvDiffSq+=dpv*dpv;
+    pvDiffN++;
+  }
+  var pvStepSigma=Math.sqrt(pvDiffSq/Math.max(1,pvDiffN));
+  if(pvStepSigma<0.03)return null;
   var flatCount=0;
   for(var i=1;i<simData.N;i++){
     if(Math.abs(opValues[i]-opValues[i-1])<threshold){
@@ -1500,7 +1509,7 @@ function diagnoseDeadband(simData){
     }
   }
   var flatRatio=flatCount/simData.N;
-  if(flatRatio>0.3){
+  if(flatRatio>0.45){
     var estDb=(flatRatio*100).toFixed(1);
     return t('deadband_detect').replace('{db}',estDb);
   }
@@ -2390,7 +2399,9 @@ if(Math.abs(dPV)>1e-9&&variance/Math.abs(dPV)>0.01){
 
 if(Math.abs(dPV)<1e-9){alert(t('fit_err_pv'));return}
 
-var Kp=dPV/dOP;
+var opRange=Math.max(parseFloat(document.getElementById('i_opr').value)||100,1e-9);
+var pvRange=Math.max(parseFloat(document.getElementById('i_pvr').value)||100,1e-9);
+var Kp=(dPV/pvRange)/(dOP/opRange);
 // find t28.3% and t63.2%
 var target283=pv0+0.283*dPV;
 var target632=pv0+0.632*dPV;
@@ -2479,7 +2490,7 @@ var scoreClass=score>=85?'sb':(score>=65?'wb':'eb');
 var useAllowed=score>=65&&r2>=0.9&&stepOk;
 var gateText=useAllowed?(score>=85?t('fit_gate_ok'):t('fit_gate_review')):t('fit_gate_block');
 
-FIT={Kp:Kp,T:T,tau:tau,dOP:dOP,pv0:pv0,pvInf:pvInf,data:data,stepIdx:stepIdx,stepT:stepT,
+FIT={Kp:Kp,T:T,tau:tau,dOP:dOP,dPV:dPV,opRange:opRange,pvRange:pvRange,pv0:pv0,pvInf:pvInf,data:data,stepIdx:stepIdx,stepT:stepT,
      fitPv:fitPv,residuals:residuals,r2:r2,rmse:rmse,maxAbsRes:maxAbsRes,dw:dw,
      score:score,steadyPct:steadyPct,stepOk:stepOk,modelKey:modelKey,csvNotes:csvNotes,useAllowed:useAllowed};
 
@@ -3059,8 +3070,10 @@ return{method:t('rec_lambda'),reason:t('rec_lambda_reason'),key:'lambda',lScore:
 function getRiskRows(){
 if(!R)return[];
 var rows=[];
+var rec=getRecommendation();
+var useSimc=rec&&rec.key==='simc';
 function add(label,val,cls,action){rows.push([label,val,cls,action]);}
-add(t('risk_direction'),controllerAction(R.lKc),'sb',t('risk_act_direction'));
+add(t('risk_direction'),controllerAction(useSimc?R.sKc:R.lKc),'sb',t('risk_act_direction'));
 if(R.obj==='fopdt'||R.obj==='sopdt'){
   var ratio=R.tau/Math.max(R.T,1e-12);
   add(t('risk_deadtime'),'τ/T='+ratio.toFixed(2),ratio>1?'eb':(ratio>0.5?'wb':'sb'),ratio>0.5?t('risk_act_deadtime'):t('risk_ok'));
@@ -3070,12 +3083,13 @@ if(R.obj==='fopdt'||R.obj==='sopdt'){
 if(R.obj!=='avg'&&SD){
   var sat=Math.max(SD.l?SD.l.satPct:0,SD.s?SD.s.satPct:0);
   add(t('risk_saturation'),sat.toFixed(1)+'%',sat>15?'eb':(sat>5?'wb':'sb'),sat>5?t('risk_act_sat'):t('risk_ok'));
-  var ms=R.sMs||R.lMs,gm=R.sGM||R.lGM,pm=R.sPM||R.lPM;
+  var ms=useSimc?(R.sMs||R.lMs):(R.lMs||R.sMs),gm=useSimc?(R.sGM||R.lGM):(R.lGM||R.sGM),pm=useSimc?(R.sPM||R.lPM):(R.lPM||R.sPM);
   var robustCls=(ms>2||gm<2||pm<30)?'eb':((ms>1.4||gm<3||pm<45)?'wb':'sb');
   add(t('risk_robust'),'Ms '+fmt(ms)+' / GM '+fmt(gm)+' / PM '+fmt(pm)+'°',robustCls,robustCls==='sb'?t('risk_ok'):t('risk_act_robust'));
-  var nf=(R.lTd>0)?('τf '+fmt(R.lTd/(R.dN||10))+'s'):('τf '+fmt(0.1*R.tau)+'s');
-  add(t('risk_noise'),nf,(R.lTd>0&&R.dMode==='err')?'wb':'sb',t('risk_act_noise'));
-  var db=diagnoseDeadband(SD.s);
+  var tdSel=useSimc?R.sTd:R.lTd;
+  var nf=(tdSel>0)?('τf '+fmt(tdSel/(R.dN||10))+'s'):('τf '+fmt(0.1*R.tau)+'s');
+  add(t('risk_noise'),nf,(tdSel>0&&R.dMode==='err')?'wb':'sb',t('risk_act_noise'));
+  var db=diagnoseDeadband(useSimc?SD.s:SD.l);
   add(t('risk_deadband'),db?t('risk_review'):t('risk_ok'),db?'wb':'sb',db?t('risk_act_deadband'):t('risk_ok'));
 }
 return rows;
@@ -3912,7 +3926,23 @@ function lsFitFOPDT(){
       t('lsfit_comp')+oldR2.toFixed(4)+t('lsfit_vs')+r2.toFixed(4)+t('lsfit_used')+'</div>';
   }
   document.getElementById('fitMsg').innerHTML+=extra;
-  FIT.Kp=KpN;FIT.T=TN;FIT.tau=tauN;FIT.fitPv=fitPvN;
+  var residualsN=[],dwNumN=0;
+  for(var i=0;i<tsArr.length;i++){
+    residualsN[i]=pvArr[i]-fitPvN[i];
+    if(i>0)dwNumN+=Math.pow(residualsN[i]-residualsN[i-1],2);
+  }
+  var dwN=(ssRes>1e-12)?(dwNumN/ssRes):2;
+  var modelKeyN=tauN<=0?'ipdt':((dwN<1.0||dwN>3.0)?'sopdt':'fopdt');
+  var steadyPctN=isFinite(FIT.steadyPct)?FIT.steadyPct:100;
+  var scoreN=100;
+  if(r2<0.98)scoreN-=Math.min(35,(0.98-r2)*500);
+  if(dwN<1.5||dwN>2.5)scoreN-=20;
+  if(steadyPctN>1)scoreN-=Math.min(25,(steadyPctN-1)*4);
+  if(!(FIT.stepOk))scoreN-=15;
+  if(tauN<=0)scoreN-=10;
+  scoreN=Math.max(0,Math.round(scoreN));
+  var useAllowedN=scoreN>=65&&r2>=0.9&&(FIT.stepOk!==false);
+  FIT.Kp=KpN;FIT.T=TN;FIT.tau=tauN;FIT.fitPv=fitPvN;FIT.residuals=residualsN;FIT.r2=r2;FIT.rmse=rmse;FIT.maxAbsRes=maxRes;FIT.dw=dwN;FIT.modelKey=modelKeyN;FIT.score=scoreN;FIT.useAllowed=useAllowedN;
   drawFit();
 }
 
