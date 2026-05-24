@@ -746,12 +746,12 @@ relay_ku:'Ku 极限增益',relay_pu:'Pu 极限周期 (s)',relay_amp:'振荡半�
 relay_rule:'整定方法',relay_warn:'Tyreus-Luyben 参数为推荐首选（保守鲁棒）；ZN 参数偏激进，现场使用须谨慎减小 Kc（-30%~-50%）再验证。',
 relay_nosc:'⚠ 未检测到稳定振荡。请适当增大继电幅值 d 或检查过程参数。',
 diag_title:'🔍 在线趋势诊断',
-diag_note:'粘贴 DCS 实时趋势导出的 PV 数据（≥20 点），工具自动检测振荡、估计周期，并初步诊断：<strong>阀门粘滞 / 整定过激 / 外部扰动 / 稳定</strong>。',
+diag_note:'粘贴 DCS 实时趋势导出的 PV 数据（≥20 点），工具自动检测振荡、估计周期，并初步分类：<strong>非线性振荡特征 / 整定过激 / 外部扰动 / 稳定</strong>。仅凭 PV 不能确认阀门粘滞，需结合 OP/阀位趋势复核。',
 diag_show:'展开趋势诊断向导',diag_dt:'采样间隔 (s)',diag_run:'▶ 诊断',
 diag_pv:'粘贴 PV 数据（每行或逗号分隔，≥20 个采样值）',
-diag_k_mean:'均值',diag_k_std:'标准差 σ',diag_k_period:'主振荡周期 (s)',diag_k_osc:'振荡指数',diag_k_flat:'平段占比（粘滞指示）',
+diag_k_mean:'均值',diag_k_std:'标准差 σ',diag_k_period:'主振荡周期 (s)',diag_k_osc:'振荡指数',diag_k_flat:'平段占比（需 OP 复核）',
 diag_stable:'✅ <strong>稳定回路：</strong>PV 波动较小，未检测到明显振荡。建议定期检查运行趋势。',
-diag_stiction:'🔴 <strong>疑似阀门粘滞（Stiction）：</strong>检测到振荡且 PV 存在大量"停滞-突跳"特征（平段占比高）。建议：① 现场检查阀门执行机构；② 做阀门标定；③ 若无法维修，考虑 Knocker/Dither 补偿算法。',
+diag_stiction:'<strong>非线性/粘滑特征需复核：</strong>PV 存在周期振荡与大量平段，但仅凭 PV 不能确认阀门粘滞。请同时检查 OP/阀位趋势与定位器反馈，再决定是否检修或补偿。',
 diag_tuning:'🟠 <strong>疑似整定过激：</strong>检测到稳定周期性振荡，波形近似正弦。建议：① 增大 λ 或减小 Kc（约 -30%~-50%）；② 重新运行本工具重整定；③ 检查 Ms 值是否 > 2.0。',
 diag_disturbance:'🟡 <strong>疑似外部扰动：</strong>检测到不规则变动，无明显稳定周期。建议：① 检查上下游工况变化；② 如有可测扰动，考虑添加前馈；③ 适当减小 Ti（提高积分速度）。',
 diag_nodata:'数据不足（需 ≥ 20 个有效数值），请重新粘贴。',
@@ -777,7 +777,6 @@ risk_deadtime:'τ/T 风险',
 risk_saturation:'OP 饱和',
 risk_robust:'鲁棒性',
 risk_noise:'噪声/滤波',
-risk_deadband:'死区/卡滞',
 risk_ok:'正常',
 risk_review:'需复核',
 risk_high:'高风险',
@@ -787,7 +786,6 @@ risk_act_deadtime:'增大 λ，必要时考虑 Smith/前馈，不要追求最快
 risk_act_sat:'减小阶跃幅度、检查阀门余量，或增大 λ。',
 risk_act_robust:'优先增大 λ，目标 Ms≤2、GM≥2、PM≥30°。',
 risk_act_noise:'优先 D-on-PV；现场有噪声时启用 PV 一阶滤波。',
-risk_act_deadband:'检查阀门卡滞/死区，必要时做定位器标定或 Dither。',
 checklist_title:'下装前检查清单',
 checklist_txt:'确认方向；确认 Kc/PB 与秒/分钟单位；确认 OP 余量；启用抗积分饱和；按建议设置 PV 滤波；先做小阶跃验证。',
 workflow_title:'最小现场流程',
@@ -838,6 +836,7 @@ fit_model_fopdt:'FOPDT：当前数据适合一阶惯性+滞后模型。',
 fit_model_ipdt:'IPDT：识别出现负滞后或积分趋势，建议切换积分对象。',
 fit_model_sopdt:'SOPDT：残差自相关明显，建议尝试二阶对象或重新做阶跃测试。',
 fit_apply_model:'应用推荐模型',
+fit_sopdt_manual:'当前结果仅提示可能为 SOPDT，尚未执行二阶模型辨识；请手动输入经确认的 T1/T2/τ 后再计算。',
 fit_csv_note:'数据预处理提示',
 fit_note_presamples:'阶跃前样本偏少，建议保留更多阶跃前稳态数据。',
 fit_note_uneven:'采样间隔不均，建议先重采样或导出等间隔趋势。',
@@ -848,9 +847,7 @@ robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>灵敏度峰值过
 robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>增益裕度不足。建议增大 λ {sug}s。',
 robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>相位裕度不足。建议增大 λ {sug}s。',
 sopdt_pole_extreme:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>两极点严重非对称。建议：① 重新用 FOPDT 辨识；② 在仿真中验证 Td = T2/2 的有效性；③ 必要时用多个 FOPDT 叠加。',
-sopdt_pole_moderate:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>中等非对称。建议在仿真中验证 Skogestad 半规则的有效性。',
-deadband_title:'⚙️ 死区与滞后诊断',deadband_detect:'OP 通道可能存在死区或滞后：估计值约 {db}%。建议：① 现场检查阀门是否卡顿；② 做传感器标定；③ 考虑加 Knocker/Dither 补偿。',
-deadband_recommend:'当前 OP 振荡提示可能的阀门粘滞或死区（估计 {estimated}%）。在现场整定时启用 Dither 或 Knocker 补偿算法。'},
+sopdt_pole_moderate:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>中等非对称。建议在仿真中验证 Skogestad 半规则的有效性。'},
 
 en:{title:'PID Tuning v0.2',lang:'中文',
 sym:'<strong>Symbols:</strong> T = time constant(s) · τ (tau) = dead time(s) · λ (lambda) = closed-loop time const(s) · Kp = process gain · Ki = integrator rate',
@@ -980,12 +977,12 @@ relay_ku:'Ku Ultimate Gain',relay_pu:'Pu Ultimate Period (s)',relay_amp:'Oscilla
 relay_rule:'Tuning Method',relay_warn:'Tyreus-Luyben is the recommended first choice (conservative, robust). ZN parameters are aggressive — if used in field, reduce Kc by 30–50% and validate carefully.',
 relay_nosc:'⚠ No stable oscillation detected. Try increasing relay amplitude d or check process parameters.',
 diag_title:'🔍 Online Trend Diagnostics',
-diag_note:'Paste PV trend data exported from your DCS (≥20 points). The tool auto-detects oscillation, estimates period, and gives a preliminary diagnosis: <strong>Valve Stiction / Aggressive Tuning / External Disturbance / Stable</strong>.',
+diag_note:'Paste PV trend data exported from your DCS (≥20 points). The tool detects oscillation, estimates period, and classifies <strong>nonlinear oscillation signatures / aggressive tuning / external disturbance / stable</strong>. PV alone cannot confirm valve stiction; review OP/valve-position trends.',
 diag_show:'Open Trend Diagnostics',diag_dt:'Sample Interval (s)',diag_run:'▶ Diagnose',
 diag_pv:'Paste PV data (one per line or comma-separated, ≥20 samples)',
-diag_k_mean:'Mean',diag_k_std:'Std Dev σ',diag_k_period:'Dominant Period (s)',diag_k_osc:'Oscillation Index',diag_k_flat:'Flat-Band Ratio (stiction)',
+diag_k_mean:'Mean',diag_k_std:'Std Dev σ',diag_k_period:'Dominant Period (s)',diag_k_osc:'Oscillation Index',diag_k_flat:'Flat-Band Ratio (review OP)',
 diag_stable:'✅ <strong>Stable loop:</strong> PV variation is small, no significant oscillation detected. Monitor trend periodically.',
-diag_stiction:'🔴 <strong>Suspected Valve Stiction:</strong> Oscillation detected with significant "stick-slip" pattern (high flat-band ratio). Recommendations: ① Check valve actuator on-site; ② Perform valve calibration; ③ If repair not possible, consider Knocker/Dither compensation.',
+diag_stiction:'<strong>Nonlinear/stick-slip signature requires review:</strong> PV shows periodic oscillation with a high flat-band ratio, but PV alone cannot confirm valve stiction. Review OP/valve-position trends and positioner feedback before repair or compensation.',
 diag_tuning:'🟠 <strong>Suspected Aggressive Tuning:</strong> Stable periodic oscillation with near-sinusoidal waveform detected. Recommendations: ① Increase λ or reduce Kc (−30–50%); ② Re-run this tool to retune; ③ Check if Ms > 2.0.',
 diag_disturbance:'🟡 <strong>Suspected External Disturbance:</strong> Irregular variation with no consistent period. Recommendations: ① Check upstream/downstream process upsets; ② Add feedforward if disturbance is measurable; ③ Slightly reduce Ti (faster integration).',
 diag_nodata:'Insufficient data (need ≥ 20 valid numbers). Please re-paste.',
@@ -1011,7 +1008,6 @@ risk_deadtime:'τ/T risk',
 risk_saturation:'OP saturation',
 risk_robust:'Robustness',
 risk_noise:'Noise/filter',
-risk_deadband:'Dead-band/stiction',
 risk_ok:'OK',
 risk_review:'Review',
 risk_high:'High risk',
@@ -1021,7 +1017,6 @@ risk_act_deadtime:'Increase λ; consider Smith/feedforward if needed. Do not cha
 risk_act_sat:'Reduce step size, check valve headroom, or increase λ.',
 risk_act_robust:'Increase λ first. Target Ms≤2, GM≥2, PM≥30°.',
 risk_act_noise:'Prefer D-on-PV; enable first-order PV filtering when field noise exists.',
-risk_act_deadband:'Check valve stiction/dead-band; calibrate positioner or add dither if needed.',
 checklist_title:'Pre-download checklist',
 checklist_txt:'Confirm action direction; verify Kc/PB and sec/min units; confirm OP headroom; enable anti-windup; set PV filter; validate with a small step first.',
 workflow_title:'Minimum field workflow',
@@ -1072,6 +1067,7 @@ fit_model_fopdt:'FOPDT: data is suitable for a first-order-plus-dead-time model.
 fit_model_ipdt:'IPDT: negative delay or integrating trend detected; switch to integrating model.',
 fit_model_sopdt:'SOPDT: residual autocorrelation is significant; try SOPDT or repeat the step test.',
 fit_apply_model:'Apply recommended model',
+fit_sopdt_manual:'This result only suggests possible SOPDT behavior; no second-order identification has been performed. Enter verified T1/T2/tau values before calculating.',
 fit_csv_note:'Data preprocessing notes',
 fit_note_presamples:'Too few pre-step samples. Keep more steady-state data before the step.',
 fit_note_uneven:'Sampling interval is uneven. Resample or export an even-interval trend.',
@@ -1082,9 +1078,7 @@ robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>Sensitivity peak t
 robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>Gain margin marginal. Recommend increasing λ by {sug}s.',
 robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>Phase margin marginal. Recommend increasing λ by {sug}s.',
 sopdt_pole_extreme:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Poles severely asymmetric. Recommend: ① re-identify with FOPDT; ② verify Td = T2/2 effectiveness in simulation; ③ use multiple FOPDT cascade if needed.',
-sopdt_pole_moderate:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Moderate asymmetry. Verify Skogestad half-rule effectiveness in simulation.',
-deadband_title:'⚙️ Dead-Band & Hysteresis Diagnosis',deadband_detect:'Likely dead-band or hysteresis present in OP channel: estimated {db}%. Recommendations: ① valve seat stiction or hysteresis; ② instrument calibration; ③ consider Knocker/dither compensation.',
-deadband_recommend:'Current OP oscillation suggests possible valve stiction or dead-band ({estimated}%). Enable dither or Knocker compensation in field tuning.'}
+sopdt_pole_moderate:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Moderate asymmetry. Verify Skogestad half-rule effectiveness in simulation.'}
 };
 function t(k){return TX[L][k]||k}
 
@@ -1488,34 +1482,6 @@ function checkSopdtPoles(r){
   return null;
 }
 
-/* #17: Dead-Band & Hysteresis Diagnosis */
-function diagnoseDeadband(simData){
-  if(!simData||!simData.op||!simData.pv||simData.N<30)return null;
-  var opValues=simData.op;
-  var pvValues=simData.pv;
-  var threshold=0.2;
-  var pvDiffSq=0,pvDiffN=0;
-  for(var j=1;j<simData.N;j++){
-    var dpv=pvValues[j]-pvValues[j-1];
-    pvDiffSq+=dpv*dpv;
-    pvDiffN++;
-  }
-  var pvStepSigma=Math.sqrt(pvDiffSq/Math.max(1,pvDiffN));
-  if(pvStepSigma<0.03)return null;
-  var flatCount=0;
-  for(var i=1;i<simData.N;i++){
-    if(Math.abs(opValues[i]-opValues[i-1])<threshold){
-      flatCount++;
-    }
-  }
-  var flatRatio=flatCount/simData.N;
-  if(flatRatio>0.45){
-    var estDb=(flatRatio*100).toFixed(1);
-    return t('deadband_detect').replace('{db}',estDb);
-  }
-  return null;
-}
-
 function simCfgChg(){
 readMcConfig();
 if(R&&R.obj!=='avg'){
@@ -1815,14 +1781,6 @@ setTimeout(function(){
     var satWarn=checkSaturation(r,SD.s);
     if(satWarn){
       var wb=document.createElement('div');wb.className='wb';wb.innerHTML=satWarn;
-      w.appendChild(wb);
-    }
-  }
-  // #17: Dead-band diagnosis
-  if(SD&&SD.s&&SD.s.N>0){
-    var dbWarn=diagnoseDeadband(SD.s);
-    if(dbWarn){
-      var wb=document.createElement('div');wb.className='wb';wb.innerHTML=dbWarn;
       w.appendChild(wb);
     }
   }
@@ -2456,7 +2414,7 @@ for(var i=0;i<pv.length;i++)pvMean+=pv[i];
 pvMean/=Math.max(pv.length,1);
 for(var i=0;i<pv.length;i++){
   var te=ts[i]-stepT-tau;
-  var yHat=(te<=0)?pv0:(pv0+Kp*dOP*(1-Math.exp(-te/T)));
+  var yHat=(te<=0)?pv0:(pv0+Kp*(dOP/opRange)*pvRange*(1-Math.exp(-te/T)));
   var res=pv[i]-yHat;
   fitPv.push(yHat);
   residuals.push(res);
@@ -2512,7 +2470,7 @@ html+='<div class="'+scoreClass+'" style="margin-top:8px"><strong>'+t('fit_score
   t('fit_stepok')+' = '+(stepOk?'OK':'< 1%PV')+'<br>'+
   gateText+'<br>'+
   t('fit_model_rec')+': '+t('fit_model_'+modelKey)+
-  '<br><button style="margin-top:4px;padding:4px 8px" onclick="applyRecommendedFitModel()">'+t('fit_apply_model')+'</button></div>';
+  (modelKey==='sopdt'?'<br>'+t('fit_sopdt_manual'):'<br><button style="margin-top:4px;padding:4px 8px" onclick="applyRecommendedFitModel()">'+t('fit_apply_model')+'</button>')+'</div>';
 if(csvNotes.length){
   html+='<div class="wb" style="margin-top:8px"><strong>'+t('fit_csv_note')+':</strong><br>'+csvNotes.map(escHtml).join('<br>')+'</div>';
 }
@@ -2616,9 +2574,9 @@ if(FIT.useAllowed===false){alert(t('fit_gate_block'));return;}
 document.getElementById('s_obj').value='fopdt';
 objChg();
 document.getElementById('i_dop').value=FIT.dOP.toFixed(2);
-document.getElementById('i_opr').value=100;
-document.getElementById('i_dpv').value=(FIT.pvInf-FIT.pv0).toFixed(2);
-document.getElementById('i_pvr').value=100;
+document.getElementById('i_opr').value=FIT.opRange;
+document.getElementById('i_dpv').value=FIT.dPV.toFixed(2);
+document.getElementById('i_pvr').value=FIT.pvRange;
 document.getElementById('i_T').value=FIT.T.toFixed(2);
 document.getElementById('i_tau').value=FIT.tau.toFixed(2);
 lmChg();
@@ -2627,23 +2585,17 @@ window.scrollTo({top:document.getElementById('resCard').offsetTop-20,behavior:'s
 }
 function applyRecommendedFitModel(){
 if(!FIT)return;
+if(FIT.useAllowed===false){alert(t('fit_gate_block'));return;}
 if(FIT.modelKey==='ipdt'){
   document.getElementById('s_obj').value='ipdt';
   objChg();
   var dt=Math.max(1e-9,(FIT.data[FIT.data.length-1][0]-FIT.stepT));
-  var ki=(FIT.pvInf-FIT.pv0)/(Math.max(Math.abs(FIT.dOP),1e-9)*dt);
+  var ki=(FIT.dPV/FIT.pvRange)/((FIT.dOP/FIT.opRange)*dt);
   document.getElementById('i_ki').value=ki.toFixed(5);
   document.getElementById('i_iptau').value=Math.max(0.01,FIT.tau).toFixed(2);
 } else if(FIT.modelKey==='sopdt'){
-  document.getElementById('s_obj').value='sopdt';
-  objChg();
-  document.getElementById('i_dop').value=FIT.dOP.toFixed(2);
-  document.getElementById('i_opr').value=100;
-  document.getElementById('i_dpv').value=(FIT.pvInf-FIT.pv0).toFixed(2);
-  document.getElementById('i_pvr').value=100;
-  document.getElementById('i_T').value=Math.max(0.01,FIT.T*0.75).toFixed(2);
-  document.getElementById('i_T2').value=Math.max(0.01,FIT.T*0.5).toFixed(2);
-  document.getElementById('i_tau').value=Math.max(0.01,FIT.tau-FIT.T*0.25).toFixed(2);
+  alert(t('fit_sopdt_manual'));
+  return;
 } else {
   useFit();
   return;
@@ -3089,8 +3041,6 @@ if(R.obj!=='avg'&&SD){
   var tdSel=useSimc?R.sTd:R.lTd;
   var nf=(tdSel>0)?('τf '+fmt(tdSel/(R.dN||10))+'s'):('τf '+fmt(0.1*R.tau)+'s');
   add(t('risk_noise'),nf,(tdSel>0&&R.dMode==='err')?'wb':'sb',t('risk_act_noise'));
-  var db=diagnoseDeadband(useSimc?SD.s:SD.l);
-  add(t('risk_deadband'),db?t('risk_review'):t('risk_ok'),db?'wb':'sb',db?t('risk_act_deadband'):t('risk_ok'));
 }
 return rows;
 }
@@ -3884,6 +3834,7 @@ function nmMinimize(f,x0,opts){
 function lsFitFOPDT(){
   if(!FIT){return;}
   var d=FIT.data,stepT=FIT.stepT,dOP=FIT.dOP,pv0=FIT.pv0;
+  var gainScale=(dOP/FIT.opRange)*FIT.pvRange;
   var pvArr=d.map(function(r){return r[1];});
   var tsArr=d.map(function(r){return r[0];});
   function obj(p){
@@ -3891,7 +3842,7 @@ function lsFitFOPDT(){
     var sse=0;
     for(var i=0;i<tsArr.length;i++){
       var te=tsArr[i]-stepT-tau;
-      var yH=te<=0?pv0:(pv0+Kp*dOP*(1-Math.exp(-te/T)));
+      var yH=te<=0?pv0:(pv0+Kp*gainScale*(1-Math.exp(-te/T)));
       var re=pvArr[i]-yH;sse+=re*re;
     }
     return sse;
@@ -3902,7 +3853,7 @@ function lsFitFOPDT(){
   for(var i=0;i<pvArr.length;i++)pvMean+=pvArr[i];pvMean/=pvArr.length;
   for(var i=0;i<tsArr.length;i++){
     var te=tsArr[i]-stepT-tauN;
-    var yH=te<=0?pv0:(pv0+KpN*dOP*(1-Math.exp(-te/TN)));
+    var yH=te<=0?pv0:(pv0+KpN*gainScale*(1-Math.exp(-te/TN)));
     fitPvN.push(yH);
     var re=pvArr[i]-yH;ssRes+=re*re;ssTot+=(pvArr[i]-pvMean)*(pvArr[i]-pvMean);
     if(Math.abs(re)>maxRes)maxRes=Math.abs(re);
