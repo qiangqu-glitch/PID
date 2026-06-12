@@ -724,7 +724,7 @@ fitwindow:'辨识窗口（时间）',fitprestart:'阶跃前起点',fitpreend:'�
 mcen:'Monte Carlo 包络',mcon:'开启（推荐）',mcoff:'关闭',mcn:'Monte Carlo 样本数',mcspan:'K/T/τ 扰动范围 (±%)',emc:'导出 Monte Carlo CSV',
 tsp:'SP 阶跃',tld:'负载扰动',tns:'测量噪声',
 kpi:'📊 鲁棒性与性能指标',
-kpinote:'<strong>指标说明：</strong>Ms = 最大灵敏度（金标准，Ms<1.4 保守 / 1.4-2.0 可接受 / >2.0 过于激进）；GM = 增益裕度（推荐 >2）；PM = 相位裕度（推荐 >30°）；IAE = 绝对误差积分（越小越好）；Overshoot = 超调（0 最好）；Settling = 调节时间（到±2%）。',
+kpinote:'<strong>指标说明：</strong>Ms = 最大灵敏度（金标准，Ms&lt;1.4 保守 / 1.4-2.0 可接受 / &gt;2.0 过于激进；注：Ms 对 λ=3τ 的典型值约 1.4，但实际随 τ/T 变化：τ/T 小时可低至 1.2，τ/T 近 1 时可达 1.6）；GM = 增益裕度（推荐 >2）；PM = 相位裕度（推荐 >30°）；IAE = 绝对误差积分（越小越好）；Overshoot = 超调（0 最好）；Settling = 调节时间（到±2%）。',
 kpinote_load:'<strong>指标说明（负载扰动）：</strong>Ms / GM / PM 仍反映鲁棒性；IAE = 扰动后绝对误差积分；Peak Dev = 扰动后的最大偏差；Recovery = PV 回到并保持在峰值偏差 ±2% 带内所需时间。',
 kpinote_mc:'<strong>Monte Carlo 包络：</strong>对 FOPDT 按配置对 K/T/τ 分别做 ±{pct}% 独立扰动；对 SOPDT 对 K/T1/T2/τ 分别扰动；对积分对象则对 Ki/τ 做 ±{pct}% 扰动。图上的阴影带表示扰动样本下的 PV 包络，用于快速判断模型失配下的最坏偏差与恢复能力。',
 kpilam:'Lambda 法',kpisimc:'SIMC 法',
@@ -963,7 +963,7 @@ fitwindow:'Identification Windows (Time)',fitprestart:'Pre-step Start',fitpreend
 mcen:'Monte Carlo Envelope',mcon:'On (Recommended)',mcoff:'Off',mcn:'Monte Carlo Samples',mcspan:'K/T/τ Perturbation Range (±%)',emc:'Export Monte Carlo CSV',
 tsp:'SP Step',tld:'Load Disturbance',tns:'Measurement Noise',
 kpi:'📊 Robustness & Performance Metrics',
-kpinote:'<strong>Metrics:</strong> Ms = Max Sensitivity (gold standard: <1.4 conservative / 1.4-2.0 acceptable / >2.0 aggressive); GM = Gain Margin (>2 recommended); PM = Phase Margin (>30° recommended); IAE = Integral Abs Error (lower=better); Overshoot (0=best); Settling = ±2% settling time.',
+kpinote:'<strong>Metrics:</strong> Ms = Max Sensitivity (gold standard: &lt;1.4 conservative / 1.4-2.0 acceptable / &gt;2.0 aggressive; note: Ms ≈ 1.4 for λ=3τ is a τ/T-dependent approximation — ~1.2 at low τ/T, ~1.6 near τ/T=1); GM = Gain Margin (>2 recommended); PM = Phase Margin (>30° recommended); IAE = Integral Abs Error (lower=better); Overshoot (0=best); Settling = ±2% settling time.',
 kpinote_load:'<strong>Metrics (load disturbance):</strong> Ms / GM / PM still reflect robustness; IAE is post-disturbance absolute error integral; Peak Dev is the maximum excursion after the disturbance; Recovery is the time required for PV to re-enter and stay within a ±2% band of peak deviation.',
 kpinote_mc:'<strong>Monte Carlo envelope:</strong> For FOPDT the tool applies independent ±{pct}% perturbations on K/T/tau; for SOPDT it perturbs K/T1/T2/tau separately; for integrating objects it perturbs Ki/tau by ±{pct}%. The shaded band shows the PV envelope from perturbed samples, giving an engineering view of worst mismatch and recovery robustness.',
 kpilam:'Lambda Method',kpisimc:'SIMC Method',
@@ -1719,10 +1719,11 @@ if(obj==='fopdt'||obj==='sopdt'){
     //            and may degrade with noisy PV. We still support user's explicit choice.
     // For SOPDT after half-rule, Td = T2/2 exactly cancels the 2nd lag (IMC-PID theory).
     if(obj==='sopdt'){
-      lTd=T2_raw/2;sTd=T2_raw/2;
-      // boost Kc slightly for D (common IMC-PID rule)
-      lKc=lKc*(1+lTd/lTi);
-      sKc=sKc*(1+sTd/sTi);
+      // Skogestad SOPDT-PID: Td=T2/2 cancels 2nd pole; redesign PI on residual FOPDT(T1,tau_eff)
+      // Correct: use T_raw (=T1) for Kc/Ti, not T_eff=T1+T2/2
+      lTd=T2_raw/2; sTd=T2_raw/2;
+      lKc=T_raw/(Kp*(lam+tau)); lTi=T_raw;
+      sKc=(1/Kp)*T_raw/(sTc+tau); sTi=Math.min(T_raw,4*(sTc+tau));
     } else {
       // FOPDT 理论最优控制器是 PI，无需 Td
       lTd=0;sTd=0;
@@ -1744,8 +1745,10 @@ if(obj==='fopdt'||obj==='sopdt'){
   // Hard enforcement: λ ≥ τ (IMC stability requirement)
   if(lam<tau){e.textContent=t('err_lam_lt_tau').replace('{lam}',lam.toFixed(2)).replace('{tau}',tau.toFixed(2));return;}
 
-  lKc=(2*lam+tau)/(Ki*Math.pow(lam+tau,2)); lTi=2*lam+tau; lTd=0;
-  sKc=1/(Ki*(sTc+tau)); sTi=4*(sTc+tau); sTd=0;
+  lKc=(2*lam+tau)/(Ki*Math.pow(lam+tau,2)); lTi=2*lam+tau;
+  // Rivera et al.(1986) 2nd-order IMC: Td = λτ/(2λ+τ), only apply when user explicitly enables PID
+  lTd=(usePID&&dMode!=='off') ? lam*tau/(2*lam+tau) : 0;
+  sKc=1/(Ki*(sTc+tau)); sTi=4*(sTc+tau); sTd=0; // SIMC IPDT has no standard Td formula → PI only
 
 } else if(obj==='avg'){
   var Ki=pf('i_avgki'),dPVmax=pf('i_avgdpv'),dOPmax=pf('i_avgdop');
@@ -2032,8 +2035,8 @@ for(var i=0;i<N;i++){
     pvSt+=dt*Kp*opEff;
   }
 
-  bi=(bi+1)%(dly+1);
   buf[bi]=pvSt;
+  bi=(bi+1)%(dly+1);
 }
 return{sp:sp,pv:pv,op:op,N:N,dt:dt,horizon:horizon,
        satPct:satCount/N*100,stepAmp:STEP_AMP*100,opHi:OP_HI*100,opLo:OP_LO*100,opBias:OP_BIAS*100,
@@ -2119,8 +2122,10 @@ if(ROBUSTNESS_CACHE_FOR===cacheKey&&MS_CACHED!==null){
 var dN=r.dN||10;
 var _Tp=r.obj==='sopdt'?(r.T_raw||r.T||1):(r.T||1);
 var _T2=r.T2_raw||0;
+// For SOPDT, use original dead time (tau_raw); r.tau contains half-rule augmented tau_eff
+var _tau=r.obj==='sopdt'?(r.tau_raw||r.tau):r.tau;
 function evalL(w){
-  var G=processFreqResp(r.obj,r.Kp,_Tp,r.tau,w,_T2);
+  var G=processFreqResp(r.obj,r.Kp,_Tp,_tau,w,_T2);
   var C=controllerFreqResp(Kc,Ti,Td,dN,w);
   var Lre=C[0]*G[0]-C[1]*G[1],Lim=C[0]*G[1]+C[1]*G[0];
   return{re:Lre,im:Lim,mag:Math.sqrt(Lre*Lre+Lim*Lim),ph:Math.atan2(Lim,Lre)};
@@ -4117,9 +4122,9 @@ Ti = 4·ΔPV_max / (|Ki|·ΔOP_max)</div>
 <p>适用于缓冲罐、塔釜、闪蒸罐等容量罐液位——目标是平稳下游流量，而非严控液位。</p>
 
 <h3>三、λ 与 τc 选择指南</h3>
-<p><strong>λ = 3τ（稳健推荐）：</strong>适用大多数工况，Ms ≈ 1.4，性能与鲁棒性平衡。</p>
-<p><strong>λ = 2τ（平衡）：</strong>响应稍快，Ms ≈ 1.6。</p>
-<p><strong>λ = τ（最快）：</strong>Ms ≈ 2.0，接近稳定极限，不推荐高噪声/高不确定性回路。</p>
+<p><strong>λ = 3τ（稳健推荐）：</strong>适用大多数工况，Ms ≈ 1.4（该近似值在 τ/T ≈ 0.3–0.5 时最准确；τ/T 较小时 Ms 可低至 1.2，τ/T 接近 1 时可达 1.6），性能与鲁棒性平衡。</p>
+<p><strong>λ = 2τ（平衡）：</strong>响应稍快，Ms ≈ 1.6（同样依赖 τ/T）。</p>
+<p><strong>λ = τ（最快）：</strong>Ms ≈ 2.0（τ/T 大时可能更高），接近稳定极限，不推荐高噪声/高不确定性回路。</p>
 <p><strong>工程原则：</strong>λ ≥ τ 始终成立；λ 越大越稳健但响应越慢；如果对象 τ/T &gt; 1，λ 应取更大或改用 Smith Predictor。</p>
 
 <h3>四、τ/T 比值的工程含义</h3>
@@ -4169,11 +4174,11 @@ Supcon/中控 ECS:     PB(%)=100/Kc, I=Ti(秒), D=Td(秒)</div>
 <p>6. controlguru.com 系列在线教程.</p>
 
 <h3>十、版本说明</h3>
+<p><strong>v0.3（2026-06）：</strong>专家级 Bug 修复批次：① SOPDT 频域指标（Ms/GM/PM）改用真实 tau_raw，消除混合模型误差；② 仿真延迟缓冲区差一步修正，快速回路精度提升；③ SOPDT PID Kc/Ti 改为基于 T1（Skogestad 标准），不再错误乘倍数；④ IPDT Lambda PID 新增 Td = λτ/(2λ+τ)（Rivera 1986）；⑤ Ms≈1.4 说明补充 τ/T 依赖性；⑥ 前馈可行性阈值修正（±5%/±15%）；⑦ 串级分离 4 级渐进警告；⑧ Monte Carlo 下界动态化。</p>
 <p><strong>v0.2：</strong>13 条典型过程回路模板（流量/压力/温度/液位/成分/机械）、FOPDT/SOPDT/IPDT/Averaging Level 四种对象、Lambda 与 SIMC 双方法对比、PID 三种结构转换（ISA/Series/Parallel）、闭环仿真（SP 阶跃/负载扰动/噪声）、鲁棒性指标（Ms/GM/PM/IAE/Overshoot/Settling）、CSV 阶跃测试自动辨识（Smith 两点法）、串级整定向导（2 层）、前馈补偿分析（静态 + 动态 Lead-Lag）、localStorage 历史记录、中英文界面切换。</p>
-<p><strong>当前增强：</strong>新增 CSV 质量评分与模型推荐、自动窗口提示、示例 CSV、拟合质量门槛、现场风险总览、推荐下装卡片、参数红线校验、DCS 单位显示切换、现场摘要 TXT/Markdown 导出、摘要复制、历史参数对比和可勾选下装前检查清单。</p>
 
 <h3>十一、主要功能使用指南</h3>
-<p><strong>1. SOPDT 对象：</strong>适用温度/精馏塔等二阶过程。工具用 Skogestad 半规则将 SOPDT 归一化为 FOPDT：T_eff = T1 + T2/2, τ_eff = τ + T2/2，然后按 FOPDT 公式整定，并可选自动加入 Td = T2/2 消除第二阶。闭环仿真使用原始二阶对象；Ms/GM/PM 频域指标仍基于半规则近似模型。</p>
+<p><strong>1. SOPDT 对象：</strong>适用温度/精馏塔等二阶过程。工具用 Skogestad 半规则将 SOPDT 归一化为 FOPDT：T_eff = T1 + T2/2, τ_eff = τ + T2/2，然后按 FOPDT 公式整定，并可选自动加入 Td = T2/2 消除第二阶。闭环仿真使用原始二阶对象；Ms/GM/PM 频域指标使用真实 SOPDT 模型（T1, T2, tau_raw）计算，v0.3 已修正。</p>
 <p><strong>2. D on PV vs D on Error：</strong>SP 变化时 D-on-Error 会产生 setpoint kick（阀门剧烈动作），D-on-PV 完全避免此问题。工业 DCS 默认均为 D-on-PV，本工具默认亦如此。</p>
 <p><strong>3. 扰动抑制测试：</strong>SP 阶跃测试只能看伺服性能；负载扰动测试看 regulatory 性能（更贴近实际工艺运行）；噪声测试看抗干扰能力。SIMC 法在负载扰动下通常优于 Lambda 法。</p>
 <p><strong>4. Ms 指标：</strong>最大灵敏度 Ms 是鲁棒性的黄金标准。Ms &lt; 1.4：非常保守；1.4-2.0：工程推荐；&gt; 2.0：偏激进，对模型误差敏感。下装前 Ms 应 ≤ 2.0。</p>
@@ -4207,9 +4212,9 @@ Ti = 4·ΔPV_max / (|Ki|·ΔOP_max)</div>
 <p>For buffer/surge tanks (column sumps, flash drums, receiver vessels) — smooth outflow, not tight level control.</p>
 
 <h3>3. λ and τc Selection Guide</h3>
-<p><strong>λ = 3τ (Robust, recommended):</strong> Ms ≈ 1.4, balanced.</p>
-<p><strong>λ = 2τ (Balanced):</strong> Ms ≈ 1.6.</p>
-<p><strong>λ = τ (Fastest):</strong> Ms ≈ 2.0, near stability limit.</p>
+<p><strong>λ = 3τ (Robust, recommended):</strong> Ms ≈ 1.4 (most accurate for τ/T ≈ 0.3–0.5; can be ~1.2 for small τ/T and ~1.6 near τ/T = 1), balanced performance and robustness.</p>
+<p><strong>λ = 2τ (Balanced):</strong> Ms ≈ 1.6 (also τ/T-dependent).</p>
+<p><strong>λ = τ (Fastest):</strong> Ms ≈ 2.0 (may exceed 2.0 at high τ/T), near stability limit.</p>
 <p><strong>Rule:</strong> λ ≥ τ always; larger λ = more robust but slower; if τ/T &gt; 1, use larger λ or Smith Predictor.</p>
 
 <h3>4. τ/T Ratio Engineering Meaning</h3>
