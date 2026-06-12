@@ -3852,7 +3852,8 @@ function computeBodeData(Kc,Ti,Td,r){
   for(var i=0;i<N;i++){
     var w=Math.pow(10,logMin+(logMax-logMin)*i/(N-1));
     wList.push(w);
-    var G=processFreqResp(r.obj,r.Kp,r.obj==='sopdt'?(r.T_raw||r.T||1):(r.T||1),r.tau,w,r.T2_raw||0);
+    var _tauB=r.obj==='sopdt'?(r.tau_raw||r.tau):r.tau; // SOPDT: use original tau, not half-rule tau_eff
+    var G=processFreqResp(r.obj,r.Kp,r.obj==='sopdt'?(r.T_raw||r.T||1):(r.T||1),_tauB,w,r.T2_raw||0);
     var C=controllerFreqResp(Kc,Ti,Td,dN,w);
     var Lre=C[0]*G[0]-C[1]*G[1],Lim=C[0]*G[1]+C[1]*G[0];
     var Lmag=Math.sqrt(Lre*Lre+Lim*Lim);
