@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PID 参数整定 v0.5</title>
+<title>PID 参数整定 v0.5.1</title>
 <!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
 <script defer data-domain="pid.chemcalc.cn" src="https://plausible.io/js/plausible.js"></script>
 <!-- Cloudflare Web Analytics -->
@@ -150,7 +150,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v0.5</h1>
+<h1 id="T_title">PID 参数整定 v0.5.1</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
@@ -635,7 +635,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v0.5（更新于 2026-07-04）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
+<footer id="T_foot">PID 参数整定 v0.5.1（更新于 2026-07-04）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
@@ -674,7 +674,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布（push）必须更新 APP_VER / APP_DATE，并在 TX.zh/TX.en 的 chlog 键追加记录 ===== */
-var APP_VER='v0.5',APP_DATE='2026-07-04';
+var APP_VER='v0.5.1',APP_DATE='2026-07-04';
 
 /* ===== i18n ===== */
 var L='zh';
@@ -711,6 +711,7 @@ hist:'📋 计算历史（最近 10 条，本地存储）',histempty:'暂无历�
 doc:'📖 工程说明与公式',foot:'PID 参数整定 {ver}（更新于 {date}）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 chlog_title:'🗓 版本与更新记录',
 chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v0.5.1（2026-07-04）</strong>：整理"工程说明与公式"文档——删除与本区块重复且已过期的"版本说明"章节（原第十节），修正串级整定说明（内环死时间计入 + 4 级分离警告口径），补充 FOPDT+PID、继电自整定、在线趋势诊断、控制周期死时间预算等此前未写入说明的功能条目。</li>'+
 '<li><strong>v0.5（2026-07-04）</strong>：修复 IPDT Ki 量级警告失效、整定时间判据改为 ±2%×ΔSP、AMIGO 公式修正；串级外环计入内环死时间；SOPDT PID 改为标准 SIMC（串联 Td′=T2 → ISA 转换）；新增 DCS 控制周期 Ts 死时间预算（τ+Ts/2，默认 1s）；继电测试磁滞修正并支持 IPDT；FOPDT 启用 PID 时按 Rivera IMC-PID 给参；τ/T&gt;1 时输出 Smith Predictor 主控 PI 参数；GM/PM=∞ 显示"∞ 稳定"；平均液位 Ki 量级示例。页面版本号与本记录区同步上线。</li>'+
 '<li><strong>v0.4（2026-06-12）</strong>：IPDT Ki 量级警告、CSV 拟合网格精化、SOPDT T2&gt;T1 警告、CSV→IPDT 自动填参、负载扰动幅值显示、GM/PM ∞ 显示。</li>'+
 '<li><strong>v0.3（2026-06-12）</strong>：SOPDT 频域 τ 修正、仿真延迟差一步修正、SOPDT PID Kc 修正、IPDT Lambda PID 选项。</li>'+
@@ -963,6 +964,7 @@ hist:'📋 Calculation History (last 10, local storage)',histempty:'No history',
 doc:'📖 Documentation & Formulas',foot:'PID Tuning {ver} (updated {date}) — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 chlog_title:'🗓 Version & Changelog',
 chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v0.5.1 (2026-07-04)</strong>: cleaned up the Engineering Notes &amp; Formulas doc — removed the stale "Version Notes" section (formerly section 10), which duplicated and contradicted this changelog; fixed the cascade tuning note (inner dead time now counted, 4-level separation wording corrected); documented previously-missing features: FOPDT+PID, relay auto-tuning, online trend diagnostics, and the scan-period dead-time budget.</li>'+
 '<li><strong>v0.5 (2026-07-04)</strong>: fixed dead IPDT Ki magnitude warning, settling criterion now ±2%×ΔSP, AMIGO formulas corrected; cascade outer loop counts inner dead time; SOPDT PID rewritten to standard SIMC (series Td′=T2 → ISA); new DCS scan period Ts dead-time budget (τ+Ts/2, default 1s); relay hysteresis correction + IPDT relay model; FOPDT with PID uses Rivera IMC-PID; Smith Predictor master PI parameters for τ/T&gt;1; GM/PM=∞ shown as "∞ stable"; averaging-level Ki example. On-page version badge and this changelog shipped together.</li>'+
 '<li><strong>v0.4 (2026-06-12)</strong>: IPDT Ki magnitude warning, CSV fit grid refinement, SOPDT T2&gt;T1 warning, CSV→IPDT auto-fill, load disturbance amplitude display, GM/PM ∞ display.</li>'+
 '<li><strong>v0.3 (2026-06-12)</strong>: SOPDT frequency-domain τ fix, simulation delay off-by-one fix, SOPDT PID Kc fix, IPDT Lambda PID option.</li>'+
