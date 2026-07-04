@@ -1,15 +1,15 @@
 # CLAUDE.md — PID 参数整定工具
 
-本文档为 Claude Code 提供项目指导。最后更新：2026-06-12
+本文档为 Claude Code 提供项目指导。最后更新：2026-07-04
 
 ## 项目概览
 
-单文件纯客户端 Web 应用：`index.html` (~3500 行)。无构建系统、无依赖、无包管理。浏览器直接打开。
+单文件纯客户端 Web 应用：`index.html` (~4600 行)。无构建系统、无依赖、无包管理。浏览器直接打开。
 
 **工具名称：** PID 参数整定 / PID Tuning  
-**版本：** v0.3  
-**最后更新：** 2026-06-12（PDF 专家审查完成，9 项 ROI 修复全部落地）  
-**目标可用性：** 化工领域常用 PID 整定功能的 80–90%（当前估计 ~93%）
+**版本：** v0.5  
+**最后更新：** 2026-07-04（第二轮专家审查完成，14 项 ROI 修复/提升全部落地）  
+**目标可用性：** 化工领域常用 PID 整定功能的 80–90%（当前估计 ~95%）
 
 ---
 
@@ -60,15 +60,15 @@
 
 ### FOPDT/SOPDT 对象 (`obj==='fopdt'||'sopdt'`)
 - **公式**: G(s) = Kp·e^(-τs) / (Ts+1)
-- **Lambda 法**: Kc = T/[Kp·(λ+τ)]，Ti = T，Td = 0（**FOPDT 理论最优为 PI，usePID=yes 时 lTd 仍为 0**，见行 1726–1729）
+- **Lambda 法（PI，默认）**: Kc = T/[Kp·(λ+τ)]，Ti = T，Td = 0
+- **FOPDT + usePID=yes（v0.5）**: Lambda 列改用 Rivera et al.(1986) IMC-PID（1 阶 Padé）：Kc = (2T+τ)/[Kp·(2λ+τ)]，Ti = T+τ/2，Td = Tτ/(2T+τ)；SIMC 无 FOPDT 标准 Td，保持 PI
 - **SIMC 法**: Kc = (1/Kp)·T/(τc+τ)，Ti = min{T, 4(τc+τ)}
 - **约束**: **λ ≥ τ（严格强制）**；违反时 `calc()` 提前返回并显示错误
+- **死时间预算（v0.5）**: `i_scan` 输入 DCS 控制周期 Ts（默认 1s），`calc()` 入口 tau_raw += Ts/2（EnTech/ISA 惯例）；Ts>0 时警告区显示 `w_scan_note`
 - **SOPDT 特殊处理**:
-  - Skogestad 半规则：T_eff = T1 + T2/2，τ_eff = τ + T2/2（用于 λ 约束和 FOPDT PI 计算）
-  - 启用 PID 时：Td = T2/2 消除第二阶；**Kc/Ti 重新基于 T1（T_raw），不用 T_eff**（v0.3 修正）
-    - Lambda: Kc = T1/[Kp·(λ+τ_eff)]，Ti = T1
-    - SIMC:   Kc = (1/Kp)·T1/(τc+τ_eff)，Ti = min{T1, 4(τc+τ_eff)}
-  - ⚠️ **当 T2 > T1（严重非对称）时，Td 可能欠阻尼；查看 SOPDT 极点比警告**
+  - PI 模式：Skogestad 半规则 T_eff = T1 + T2/2，τ_eff = τ + T2/2，按 FOPDT PI 公式
+  - **PID 模式（v0.5 重写为标准 SIMC）**：不做半规则，直接在原模型上取串联形 Kc' = (1/Kp)·T1/(τc+τ_raw)，Ti' = min{T1, 4(τc+τ_raw)}，Td' = T2，再转 ISA：Kc = Kc'(1+Td'/Ti')，Ti = Ti'+Td'，Td = Ti'Td'/(Ti'+Td')。Lambda 侧同式以 λ 代 τc。λ 约束此时对 tau_raw 检查（`tauChk`）
+  - ⚠️ **当 T2 > T1（严重非对称）时查看 SOPDT 极点比警告**
 - **频域指标（Ms/GM/PM）**：使用真实 SOPDT 极点（T1_raw, T2_raw）+ tau_raw（v0.3 修正，之前错误使用 tau_eff）
 
 ### IPDT 对象 (`obj==='ipdt'`)
@@ -111,120 +111,38 @@
 
 ---
 
-## 待处理事项（v0.4 候选）
+## v0.4 修复记录（2026-06-12）
 
-> 按工程价值从高到低排列。每项标注：**位置 / 代价 / 影响**。
-
----
-
-### 🔴 遗留 Bug（必须修复）
-
-#### Bug-B1：Bode 图 tau_raw（已在 v0.3+修复）
-**状态**: ✅ 已修复（2026-06-12，同 computeMs_GM_PM 的修法）  
-**位置**: `computeBodeData()` 行 ~3855，`_tauB` 变量
+H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网格精化 `refineFOPDT_LS`）、H3（SOPDT T2>T1 PI 模式警告）、M1（CSV→IPDT 自动填 Ki/τ）、M2（负载扰动幅值显示）、M3（GM/PM ∞ 显示）均已落地。
 
 ---
 
-### 🟠 高 ROI（每项 ≤ 10 行，收益显著）
+## v0.5 修复记录（2026-07-04，第二轮专家审查 14 项）
 
-#### H1. IPDT Ki 量级验证
-**问题**: Ki 单位是 %PV/s / %OP，典型范围 0.001–0.1。用户若误输 0.0005（应为 0.005），Kc 被放大 10 倍，下装即振荡。  
-**现象**: 计算正常通过，无任何警告，但参数已偏 10–100 倍。  
-**修复**:
-```javascript
-// 在 calc() IPDT 分支入口，Ki 合法性检查后添加：
-if(Math.abs(Ki)<1e-4||Math.abs(Ki)>10){
-  var warnEl=document.getElementById('warnBox');
-  // 追加量级警告（不阻止计算）
-  warnHtml += '<div class="wb">'+t('w_ipdt_ki_mag')+'</div>';
-}
-```
-同时在 TX.zh/TX.en 中添加 `w_ipdt_ki_mag` 键。  
-**位置**: `calc()` 约行 1737，`showWarnings()` 约行 1822  
-**代价**: 5–8 行（含 i18n）  
-**影响**: 防止最常见的 IPDT 现场失败场景
-
-#### H2. CSV 识别：Smith 两点法 + 最小二乘迭代精化
-**问题**: Smith 两点法仅用 t28.3% 和 t63.2% 两点，噪声数据下误差可达 20–40%。工具已计算 R²/RMSE，但未用于改善 T/tau 估计。  
-**现状**: `fitFOPDT()` 行 2486–2521，Smith 方法得到初始 T/tau 后无任何迭代。  
-**修复方向**: 在 Smith 初始值基础上做 Nelder-Mead 或 golden section 搜索，最小化 SSE：
-```javascript
-// 伪代码（约 25–30 行）：
-function refineFOPDT(ts, pvNorm, T0, tau0, stepT) {
-  // 目标：minimize Σ(pvNorm[i] - (1-exp(-(ts[i]-tau0-stepT)/T0))²
-  // 搜索空间：T ∈ [T0*0.3, T0*3], tau ∈ [max(0,tau0*0.3), tau0*3]
-  // 用 30×30 grid search 找到更好的 (T, tau)，再做 2 次 bisect 精化
-}
-```
-**位置**: `fitFOPDT()` 约行 2518 之后  
-**代价**: ~25–35 行  
-**影响**: R² 典型从 0.92 → 0.98，RMSE 降 30–50%；CSV 工作流主要瓶颈
-
-#### H3. SOPDT T2 > T1 时扩展警告
-**问题**: v0.3 修正了 PID Kc 使用 T1，但当 T2 > T1 时 Ti = T1 < T2，积分速度可能过快导致闭环欠阻尼。现有 SOPDT 极点比警告（`checkSopdtPoles`）仅在 PID 使能时触发。  
-**修复**: 在 PI 模式下也检测 T2 > T1：
-```javascript
-// 在 showWarnings() SOPDT 分支追加：
-if(r.T2_raw && r.T2_raw > r.T_raw) {
-  html += '<div class="wb">'+t('w_sopdt_t2_gt_t1')+'</div>';
-}
-```
-**位置**: `showWarnings()` 约行 1818  
-**代价**: 3–4 行（含 i18n）  
-**影响**: SOPDT 用户看到非对称极点时立即知道需仿真验证
+| # | 描述 | 类型 | 关键点 |
+|---|------|------|--------|
+| 1 | IPDT Ki 量级警告死代码（`r.Ki` 未定义）| 🔴 Bug | `showWarnings()` 改用 `r.Kp`（IPDT 时即 Ki） |
+| 2 | Settling 判据 ±2% 全量程 → ±2%×ΔSP | 🔴 Bug | `computeTimeMetrics()` + `buildMonteCarlo()` 的 `servoBand` |
+| 3 | AMIGO 行公式错误（PI 标签配 PID Kc、Ti 漏分母）| 🔴 Bug | 改为完整 AMIGO PID：Ti=τ(0.4τ+0.8T)/(τ+0.1T)，Td=0.5τT/(0.3τ+T) |
+| 4 | 串级外环有效滞后漏加内环 τ | 🟠 修正 | `tauClosedInner=iLam+ciTau`；分离比改用 (λ+τ) 响应时间 |
+| 5 | SOPDT PID 对齐标准 SIMC（消除 T2 双重计入）| 🟠 修正 | 串联形 Td'=T2 + series→ISA 转换，死时间用 tau_raw |
+| 6 | DCS 控制周期 Ts 死时间预算 | 🟠 新增 | `i_scan` 输入，τ += Ts/2，默认 1s |
+| 7 | 继电磁滞修正 + IPDT 继电模型 | 🟡 改进 | Ku=4d/(π√(a²−ε²))，ε=h/2；`s_relay_obj` 选择 FOPDT/IPDT |
+| 8 | 鲁棒性警告对齐推荐方法 | 🟡 改进 | `checkRobustnessConstraints` 按 `getRecommendation().key` 选 l/s 指标 |
+| 9 | FOPDT usePID 提供 Rivera IMC-PID | 🟡 新增 | Kc=(2T+τ)/(Kp(2λ+τ))，Ti=T+τ/2，Td=Tτ/(2T+τ)；SIMC 保持 PI |
+| 10 | Smith Predictor 主控 PI 参数输出 | 🟢 新增 | τ/T>1 details 块给出 λ'=T/2 与 λ'=T 两档 Kc/Ti |
+| 11 | 饱和检查复用 satPct 并查双方法 | 🟢 修正 | 移除 `checkSaturation`+setTimeout，直接 max(SD.l, SD.s).satPct |
+| 12 | Bumpless 公式修正 | 🟢 修正 | I₀ = OP − Kc·e（不再除 Kc）；越界判据改 0–100% |
+| 13 | GM/PM=∞ 显示"∞ 稳定/∞ stable" | 🟢 收尾 | `kpi_inf` i18n 键 |
+| 14 | Averaging Level Ki 量级示例 | 🟢 收尾 | `w_avg_ki_ex` i18n 键 |
 
 ---
 
-### 🟡 中 ROI（有价值但不紧急）
+## 待处理事项（v0.6 候选）
 
-#### M1. CSV 负延迟：完善 IPDT 切换交互流程
-**问题**: `τ < 0` 时已有"切换 IPDT"按钮（行 2526），但切换后不自动填入 Ki/tau 估算值，用户仍需手动。  
-**修复**: `switchModel('ipdt')` 中追加 `ipdtKi`（行 2548）和 `ipdtTau`（行 2547）自动填入到 `#i_ki` 和 `#i_iptau`。  
-**位置**: `switchModel()` 函数（搜索 `function switchModel`）  
-**代价**: 3–5 行  
-**影响**: CSV 识别 IPDT 流程从 4 步变 1 步
-
-#### M2. 仿真：负载扰动幅值对用户可见
-**问题**: `dAmp = 0.05`（5% OP 等效扰动）硬编码，用户看到仿真图但不知道扰动大小，无法与真实工况类比。  
-**修复**: 在仿真图标题或说明区显示 "Load: 5% OP step at t=X s"（已有 `dStepT` 变量）。  
-**位置**: `drawChart()` 或 `updateKpiNote()` 约行 1150–1160  
-**代价**: 2–3 行  
-**影响**: 用户能判断"这个扰动大不大"
-
-#### M3. 频域指标 ∞ → "N/A (stable)" 显示
-**问题**: 无增益交叉（GM=∞）或无相位交叉（PM=∞）时显示原始 `Infinity`，用户无法判断是好事（系统足够稳定）还是计算失败。  
-**修复**:
-```javascript
-// 在 showKpi() 中，格式化 GM/PM 时：
-var gmStr = (isFinite(r.lGM) && r.lGM < 100) ? r.lGM.toFixed(2) : 'N/A (∞)';
-```
-**位置**: KPI 渲染函数约行 2240  
-**代价**: 3–5 行  
-**影响**: 消除工程师的困惑（∞ 是好事不是 bug）
-
----
-
-### 🟢 低 ROI / 长期特性
-
-#### L1. Smith Predictor 完整参数计算器
-**问题**: 当前 τ/T > 1 时仅有文字建议和伪代码，不能自动生成 SP 参数。  
-**建议**: 添加 Smith Predictor 专用模块（输入 FOPDT 参数，输出内模 PI 参数和 DCS 实现伪代码）。  
-**代价**: ~50 行 + UI  
-**影响**: 高滞后回路（τ/T > 1）用户目前无法从工具获得可直接用的参数
-
-#### L2. Averaging Level：Ki 量级说明
-**问题**: Averaging Level 的 Ki 和 IPDT 的 Ki 定义相同（%PV/s / %OP），但无量级指引。  
-**建议**: 在 Averaging Level 说明区添加计算示例（类似 IPDT 的 `w_ipdt_ki` 提示）。  
-**代价**: 2 行 i18n + 1 行 HTML  
-**影响**: 减少 Averaging Level 场景下的 Ki 误输入
-
-#### L3. FOPDT + usePID=yes 时的 Td 显示
-**问题**: 用户启用 PID 选项但选的是 FOPDT 时，Td 输出为 0，与用户预期不符（用户以为会给 Td 建议值）。  
-**建议**: 加提示 "FOPDT 理论最优为 PI（Td=0）；若需 PID 请检查是否应切换 SOPDT"。  
-**代价**: 1 行 i18n + 1 行警告  
-**影响**: 消除用户困惑，减少误操作
-
----
+- **CSV 三列自动辨识 SOPDT**：FOPDT 精化已落地，SOPDT Gauss-Newton ~100 行（原"不做项"，现为唯一显著缺口）
+- **继电测试支持 SOPDT 模型**：当前 FOPDT/IPDT
+- **PV 滤波时间常数并入死时间预算**：当前仅 Ts/2；已知 τf 时可再 += τf
 
 ### 已知不做项
 
@@ -233,7 +151,6 @@ var gmStr = (isFinite(r.lGM) && r.lGM < 100) ? r.lGM.toFixed(2) : 'N/A (∞)';
 | **增益调度 (Gain Scheduling)** | 需要多工况建模，超出单文件工具范围 |
 | **MPC 参数计算** | 完全不同的控制框架，需独立模块 |
 | **SOPDT 从 ω_n/ζ 输入** | 实际工程师多用 T1/T2 形式，ROI 低 |
-| **CSV 三列自动辨识 SOPDT** | Gauss-Newton for SOPDT 复杂 ~100 行，优先做 FOPDT 精化 |
 
 ---
 
@@ -254,8 +171,8 @@ var gmStr = (isFinite(r.lGM) && r.lGM < 100) ? r.lGM.toFixed(2) : 'N/A (∞)';
 | **继电自整定** | ✅ | Åström-Hägglund | ✅ ~90% |
 | **在线诊断** | ✅ | 振荡检测 + 诊断 | ✅ ~85% |
 
-**总体现有**: ~93%（v0.3，超出目标 80–90%）  
-**下一步**: v0.4 候选项见上方"待处理事项"
+**总体现有**: ~95%（v0.5，超出目标 80–90%）  
+**下一步**: v0.6 候选项见上方"待处理事项"
 
 ---
 
@@ -334,6 +251,8 @@ var gmStr = (isFinite(r.lGM) && r.lGM < 100) ? r.lGM.toFixed(2) : 'N/A (∞)';
 
 | 版本 | 日期 | 修改 |
 |-----|------|------|
+| v0.5 | 2026-07-04 | 第二轮专家审查 14 项：修复 IPDT Ki 警告死代码、Settling 带宽口径、AMIGO 公式；串级内环 τ、SIMC SOPDT PID 标准化、Ts/2 死时间预算；继电磁滞修正+IPDT、鲁棒性警告对齐推荐方法、FOPDT Rivera IMC-PID；SP 主控 PI 输出、饱和/bumpless/∞ 显示/AVG Ki 收尾 |
+| v0.4 | 2026-06-12 | H1/H2/H3/M1/M2/M3：Ki 量级警告、CSV 网格精化、T2>T1 警告、IPDT 自动填参、负载幅值显示、∞ 显示 |
 | v0.3+ | 2026-06-12 | Bode 图 tau_raw bug 修复（同 computeMs_GM_PM）；CLAUDE.md 全量重写交接文档 |
 | v0.3 | 2026-06-12 | Bug修复：SOPDT频域tau、仿真延迟差一步、SOPDT PID Kc；新增IPDT Lambda PID；文档Ms≈1.4的τ/T依赖说明 |
 | v0.2 | 2026-05 | 去除分析代码、版本号更新、术语统一（Rules → Methods）、Lambda/SIMC 优先级提升 |

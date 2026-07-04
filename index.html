@@ -277,6 +277,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </select></div>
 <div class="fg"><label id="T_lv">Lambda λ (秒)</label><input type="number" id="i_lam" value="30" step="any" min="0.001"></div>
 <div class="fg" id="blk_stc"><label id="T_stc">SIMC τc (秒)</label><input type="number" id="i_stc" value="10" step="any" min="0.001"></div>
+<div class="fg"><label id="T_scan">DCS 控制周期 Ts (秒，0=忽略)</label><input type="number" id="i_scan" value="1" step="any" min="0"></div>
 </div>
 </div>
 
@@ -488,8 +489,10 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <summary id="T_relay_show">展开继电测试向导</summary>
 <div style="margin-top:10px">
 <div class="g3">
-<div class="fg"><label id="T_relay_kp">过程增益 Kp</label><input id="i_relay_kp" type="number" value="1" step="any"></div>
-<div class="fg"><label id="T_relay_T">时间常数 T (s)</label><input id="i_relay_T" type="number" value="60" step="any" min="0.1"></div>
+<div class="fg"><label id="T_relay_obj">对象模型</label>
+<select id="s_relay_obj"><option value="fopdt">FOPDT</option><option value="ipdt">IPDT</option></select></div>
+<div class="fg"><label id="T_relay_kp">过程增益 Kp（IPDT 时为 Ki）</label><input id="i_relay_kp" type="number" value="1" step="any"></div>
+<div class="fg"><label id="T_relay_T">时间常数 T (s)（IPDT 忽略）</label><input id="i_relay_T" type="number" value="60" step="any" min="0.1"></div>
 <div class="fg"><label id="T_relay_tau">纯滞后 τ (s)</label><input id="i_relay_tau" type="number" value="10" step="any" min="0"></div>
 </div>
 <div class="g2">
@@ -687,6 +690,8 @@ avgnote:'<strong>Averaging Level：</strong>适用于缓冲罐、塔釜、闪蒸
 avgki:'积分速率 Ki (%PV/秒 / %OP)',avgdpv:'允许 PV 最大偏差 (%)',avgdop:'允许 OP 最大变化 (%)',
 lmhg:'Lambda / SIMC 参数',lm:'Lambda 模式',m1:'λ = 3τ (稳健推荐)',m2:'λ = τ (最快)',m4:'λ = 2τ (平衡)',m3:'自定义',
 lv:'Lambda λ (秒)',stc:'SIMC τc (秒)',
+scan:'DCS 控制周期 Ts (秒，0=忽略)',
+w_scan_note:'ℹ <strong>死时间预算：</strong>已计入控制周期补偿，整定用死时间 τ = τ_过程 + Ts/2 = <strong>{v} s</strong>（EnTech/ISA 惯例；快速回路尤其重要）。',
 stepamp:'SP 阶跃幅度 ΔSP (%)',opbias:'OP 工作点 (%)',oplo:'OP 下限 (%)',ophi:'OP 上限 (%)',
 calc:'计 算',save:'保存到历史',
 warn:'⚠️ 工程提示与预警',
@@ -708,6 +713,7 @@ w_tauT_mid:'<strong>🟡 τ/T = {v} （中等滞后）：</strong>建议 λ ≥ 
 w_tauT_lo:'<strong>🟢 τ/T = {v} （容易控制）：</strong>对象属于滞后较小、时间常数主导型，PI/PID 均可良好工作。',
 w_agg:'<strong>🟠 控制激进度预警：</strong>当前 λ = {lam}s 对应 OP 峰值估算约 {peak}×ΔSP，可能导致阀门剧烈动作。建议：① 增大 λ 至 2τ 以上；② 检查阀门响应能力（大口径控制阀慎用）。',
 w_avg:'<strong>📘 Averaging 模式说明：</strong>本模式下 Kc 较小，Ti 较大，目标是让液位缓慢漂移以平抑下游扰动，而非严控液位。如果实际工况要求严格液位控制，请切换为 IPDT 模式。',
+w_avg_ki_ex:'<strong>ℹ Ki 量级示例：</strong>Ki = (ΔPV%/s) ÷ ΔOP%。例：出口阀开大 10%（ΔOP=10%），液位以每分钟 3% 下降 → Ki = (3/60) ÷ 10 = 0.005 s⁻¹。典型缓冲罐 0.001–0.02 s⁻¹；若算出 &gt;0.1 或 &lt;0.0001 请核查单位。',
 w_lam_sm:'<strong>🟠 λ &lt; τ 警告：</strong>λ 小于 τ 在理论上可行但鲁棒性差，多数工业场合不推荐。建议 λ ≥ τ。',
 err_lam_lt_tau:'λ 必须 ≥ τ（当前 λ={lam}s < τ={tau}s）。本工具按稳健工业整定建议强制 λ ≥ τ；请增大 λ 或减小 τ。',
 w_ipdt_ki:'<strong>🔵 IPDT 提示：</strong>如果不知道 Ki，可通过阶跃测试反算：阶跃后 PV 呈线性增长阶段，Ki = 斜率 / ΔOP%.',
@@ -749,6 +755,7 @@ ffcalc:'计算前馈补偿器',
 srow_isa:'本工具公式输出 (ISA 理想型)',srow_ser:'常见于老式 DCS / 控制器',srow_ser_bad:'不可直接等效：Series PID 需要 Td/Ti ≤ 0.25，请改用 ISA/Parallel 或降低 Td、增大 Ti。',srow_par:'独立增益 Kp, Ki, Kd',
 srow_pi_isa:'PI: 与 ISA 等价',srow_pi_par:'Kp=Kc, Ki=Kc/Ti',
 k_ms:'Ms 最大灵敏度',k_gm:'GM 增益裕度',k_pm:'PM 相位裕度',k_iae:'IAE 绝对误差积分',k_os:'Overshoot 超调',k_st:'Settling 调节时间',k_dev:'Peak Dev 峰值偏差',k_rec:'Recovery 恢复时间',
+kpi_inf:'∞ 稳定',
 mc_cases:'样本数',mc_peak:'最差峰值',mc_wiae:'最差 IAE',mc_wrec:'最差恢复',mc_band:'最大包络宽度',mc_env_l:'Lambda 包络',mc_env_s:'SIMC 包络',
 mc_ext_page:'极值发生时间点',mc_ext_metric:'指标',mc_ext_time:'时间(s)',mc_ext_value:'数值',mc_ext_maxpv:'PV 包络上沿最大值',mc_ext_minpv:'PV 包络下沿最小值',mc_ext_band:'包络宽度最大值',
 mc_disabled:'Monte Carlo 已关闭',mc_noexp:'当前未开启 Monte Carlo，无法导出。',mc_file:'MonteCarlo_Envelope',
@@ -768,7 +775,7 @@ ff_feas:'🔍 可行性评估：',ff_feas_ok:'✅ 完全补偿可行（τd &gt; 
 ff_feas_par:'⚠️ 部分补偿（τd ≈ τp）。可实现静态前馈和部分动态补偿，但对完整消除扰动影响有限。',
 ff_feas_no:'❌ 前馈无法超前（τd &lt; τp）。扰动比主通道快，Lead-Lag 无法完整补偿需要负延迟。建议：① 仅使用静态前馈；② 考虑 MPC 或 Smith Predictor；③ 检查是否有更早的扰动测量点（前置测量）。',
 ff_impl:'💡 工程实施提示：',ff_impl_txt:'1. 前馈 + 反馈 (PID) 并联：总 OP = PID 输出 + FF 输出；2. 先禁用 FF 做 PID 整定，再开启 FF 验证扰动抑制改善；3. FF 参数现场需按实际扰动阶跃测试微调（±30%）；4. 非线性工况建议使用增益调度（Gain Scheduling）或多段 Lead-Lag。',
-w_fopdt_pid:'<strong>⚠️ FOPDT + PID 启用提示：</strong>根据 IMC 理论，对 FOPDT 对象理想控制器是 PI（非 PID）。当前 Td = τ/2 为经验值，在噪声较大 PV 上反而可能降低性能。建议：① FOPDT 默认用 PI（禁用微分）；② 如确信噪声较小且需快速响应，再启用 PID。',
+w_fopdt_pid:'<strong>⚠️ FOPDT + PID 启用提示：</strong>Lambda 列已按 Rivera et al.(1986) IMC-PID 给出参数（Kc=(2T+τ)/(Kp(2λ+τ))，Ti=T+τ/2，Td=Tτ/(2T+τ)）；SIMC 无 FOPDT 标准 Td，保持 PI。微分仅在 τ/T 较大且 PV 噪声小时有实际收益；一般 FOPDT 回路建议 PI（关闭本选项）。若需 PID 请优先确认对象是否应为 SOPDT。',
 w_op_sat:'<strong>🟠 OP 饱和提示：</strong>当前仿真中控制输出曾触碰上下限（{pct}% 的时间），意味着回路在此激励下无法追踪。实际运行建议：① 减小 SP 阶跃幅度；② 检查阀门可用余量；③ 考虑增大 λ。',
 w_sopdt_model:'<strong>🔵 SOPDT 说明：</strong>整定公式使用 Skogestad 半规则后的 FOPDT 近似；闭环仿真使用原始二阶对象。频域鲁棒性指标 Ms/GM/PM 仍基于近似模型，T2 较大时请以时域仿真和现场阶跃验证为准。',
 w_series_bad:'<strong>🔴 Series PID 不可实现：</strong>当前 Td/Ti = {ratio}，超过串联型 PID 的实数等效上限 0.25。请下装 ISA/Parallel 参数，或降低 Td、增大 Ti 后重新计算。',
@@ -795,7 +802,7 @@ comp_zn:'激进·振荡风险↑',comp_cc:'中等·大时滞偏差',comp_amigo:'
 comp_lam:'⭐ 推荐·鲁棒',comp_simc:'⭐ 推荐·高效',
 relay_title:'⚡ 继电反馈自整定（Åström-Hägglund）',
 relay_note:'虚拟继电测试：对输入的 FOPDT 过程模型施加继电反馈仿真，自动检测极限增益 Ku 和极限周期 Pu，然后给出 Tyreus-Luyben 和 ZN 参数。<strong>仅供教学 / 快速估算，不连接真实现场。</strong>',
-relay_show:'展开继电测试向导',relay_kp:'过程增益 Kp',relay_T:'时间常数 T (s)',relay_tau:'纯滞后 τ (s)',
+relay_show:'展开继电测试向导',relay_obj:'对象模型',relay_kp:'过程增益 Kp（IPDT 时为 Ki）',relay_T:'时间常数 T (s)（IPDT 忽略）',relay_tau:'纯滞后 τ (s)',
 relay_d:'继电幅值 d (%OP)',relay_h:'磁滞 h (%PV，0=理想)',relay_run:'▶ 运行虚拟继电测试',
 relay_ku:'Ku 极限增益',relay_pu:'Pu 极限周期 (s)',relay_amp:'振荡半幅 a',
 relay_rule:'整定方法',relay_warn:'Tyreus-Luyben 参数为推荐首选（保守鲁棒）；ZN 参数偏激进，现场使用须谨慎减小 Kc（-30%~-50%）再验证。',
@@ -903,10 +910,10 @@ fit_note_short:'阶跃后观察时间不足 5T，建议延长测试。',
 fit_note_step_small:'阶跃幅度偏小，建议增大阶跃或提高量程分辨率。',
 fit_used:'实际采用数据',fit_columns:'列映射',fit_ranges:'量程 / 单位',fit_selected_window:'采用窗口',fit_ipdt_trend:'末端仍保持线性变化，已按积分对象趋势评估。',fit_ls_ipdt:'推荐模型为 IPDT，FOPDT 最小二乘拟合不适用于该结果。',
 bumpless_title:'无扰切换诊断（Bumpless Transfer）',bumpless_init:'建议的积分器初值（无扰切换）',bumpless_warn:'积分器初值过大({val})，可能导致快速超调。建议缓慢过渡。',
-robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>灵敏度峰值过高（过于激进）。建议增大 λ {sug}s。',
-robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>增益裕度不足。建议增大 λ {sug}s。',
-robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>相位裕度不足。建议增大 λ {sug}s。',
-sopdt_pole_extreme:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>两极点严重非对称。建议：① 重新用 FOPDT 辨识；② 在仿真中验证 Td = T2/2 的有效性；③ 必要时用多个 FOPDT 叠加。',
+robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>灵敏度峰值过高（过于激进）。建议将所选方法的 λ/τc 增大约 {sug}s（粗估，调整后请重算）。',
+robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>增益裕度不足。建议将所选方法的 λ/τc 增大约 {sug}s（粗估，调整后请重算）。',
+robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>相位裕度不足。建议将所选方法的 λ/τc 增大约 {sug}s（粗估，调整后请重算）。',
+sopdt_pole_extreme:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>两极点严重非对称。建议：① 重新用 FOPDT 辨识；② 在仿真中验证 Td（PID 模式按 SIMC 串联形 Td\'=T2 转 ISA）的有效性；③ 必要时用多个 FOPDT 叠加。',
 sopdt_pole_moderate:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>中等非对称。建议在仿真中验证 Skogestad 半规则的有效性。'},
 
 en:{title:'PID Tuning v0.2',lang:'中文',
@@ -929,6 +936,8 @@ avgnote:'<strong>Averaging Level:</strong> For buffer/surge tanks (column sumps,
 avgki:'Integrator Rate Ki (%PV/sec / %OP)',avgdpv:'Max Allowed ΔPV (%)',avgdop:'Max Allowed ΔOP (%)',
 lmhg:'Lambda / SIMC Parameters',lm:'Lambda Mode',m1:'λ = 3τ (Robust, Recommended)',m2:'λ = τ (Fastest)',m4:'λ = 2τ (Balanced)',m3:'Custom',
 lv:'Lambda λ (sec)',stc:'SIMC τc (sec)',
+scan:'DCS scan period Ts (sec, 0=ignore)',
+w_scan_note:'ℹ <strong>Dead-time budget:</strong> scan-period compensation included; tuning dead time τ = τ_process + Ts/2 = <strong>{v} s</strong> (EnTech/ISA practice; critical for fast loops).',
 stepamp:'SP Step Size ΔSP (%)',opbias:'OP Working Point (%)',oplo:'OP Lower Limit (%)',ophi:'OP Upper Limit (%)',
 calc:'Calculate',save:'Save to History',
 warn:'⚠️ Engineering Alerts',
@@ -950,6 +959,7 @@ w_tauT_mid:'<strong>🟡 τ/T = {v} (Moderate Delay):</strong> Recommend λ ≥ 
 w_tauT_lo:'<strong>🟢 τ/T = {v} (Easy to Control):</strong> Time-constant-dominant process. PI/PID works well.',
 w_agg:'<strong>🟠 Aggressiveness Alert:</strong> Current λ = {lam}s → estimated OP peak ≈ {peak}×ΔSP, may cause excessive valve action. Recommend: ① Increase λ to ≥2τ; ② Check valve response (large valves especially).',
 w_avg:'<strong>📘 Averaging Mode:</strong> Low Kc, large Ti — lets level drift slowly to smooth outflow, not for tight level control. If tight control is needed, switch to IPDT mode.',
+w_avg_ki_ex:'<strong>ℹ Ki magnitude example:</strong> Ki = (ΔPV%/s) ÷ ΔOP%. E.g. outlet valve opened +10% (ΔOP=10%), level falls 3% per minute → Ki = (3/60) ÷ 10 = 0.005 s⁻¹. Typical surge drums: 0.001–0.02 s⁻¹; if you get &gt;0.1 or &lt;0.0001, re-check units.',
 w_lam_sm:'<strong>🟠 λ &lt; τ Warning:</strong> λ < τ is theoretically possible but lacks robustness. Not recommended for most industrial cases. Suggest λ ≥ τ.',
 err_lam_lt_tau:'λ must be ≥ τ (current λ={lam}s < τ={tau}s). This tool enforces λ ≥ τ as a robust industrial tuning recommendation; please increase λ or decrease τ.',
 w_ipdt_ki:'<strong>🔵 IPDT Hint:</strong> If Ki unknown, calc from step test: during linear PV rise after step, Ki = slope / ΔOP%.',
@@ -991,6 +1001,7 @@ ffcalc:'Calculate FF Compensator',
 srow_isa:'Tool baseline (ISA ideal)',srow_ser:'Common in legacy DCS / controllers',srow_ser_bad:'No direct real-valued equivalent: Series PID requires Td/Ti ≤ 0.25. Use ISA/Parallel, or reduce Td / increase Ti.',srow_par:'Independent gains Kp, Ki, Kd',
 srow_pi_isa:'PI: same as ISA',srow_pi_par:'Kp=Kc, Ki=Kc/Ti',
 k_ms:'Ms Max Sensitivity',k_gm:'GM Gain Margin',k_pm:'PM Phase Margin',k_iae:'IAE Integral Abs Error',k_os:'Overshoot',k_st:'Settling Time',k_dev:'Peak Deviation',k_rec:'Recovery Time',
+kpi_inf:'∞ stable',
 mc_cases:'Cases',mc_peak:'Worst Peak',mc_wiae:'Worst IAE',mc_wrec:'Worst Recovery',mc_band:'Max Envelope Width',mc_env_l:'Lambda Envelope',mc_env_s:'SIMC Envelope',
 mc_ext_page:'Extrema Timepoints',mc_ext_metric:'Metric',mc_ext_time:'Time(s)',mc_ext_value:'Value',mc_ext_maxpv:'Max upper PV envelope',mc_ext_minpv:'Min lower PV envelope',mc_ext_band:'Max envelope width',
 mc_disabled:'Monte Carlo disabled',mc_noexp:'Monte Carlo is currently disabled, nothing to export.',mc_file:'MonteCarlo_Envelope',
@@ -1010,7 +1021,7 @@ ff_feas:'🔍 Feasibility Assessment:',ff_feas_ok:'✅ Full compensation feasibl
 ff_feas_par:'⚠️ Partial compensation (τd ≈ τp). Static FF and partial dynamic compensation achievable; full cancellation limited.',
 ff_feas_no:'❌ FF cannot lead (τd &lt; τp). Disturbance faster than process channel; Lead-Lag cannot provide the required negative delay. Suggestions: ① Use static FF only; ② Consider MPC or Smith Predictor; ③ Seek an earlier disturbance measurement point (upstream sensing).',
 ff_impl:'💡 Implementation Tips:',ff_impl_txt:'1. FF + FB (PID) in parallel: Total OP = PID output + FF output; 2. First tune PID with FF disabled, then enable FF to verify disturbance-rejection improvement; 3. Field-tune FF parameters by actual disturbance step test (±30%); 4. For nonlinear processes, use Gain Scheduling or multi-segment Lead-Lag.',
-w_fopdt_pid:'<strong>⚠️ FOPDT + PID Notice:</strong> By IMC theory, the ideal controller for an FOPDT object is PI, not PID. Current Td = τ/2 is empirical and may degrade performance on noisy PV. Recommendations: ① Default to PI for FOPDT (disable derivative); ② Enable PID only if noise is low and fast response is required.',
+w_fopdt_pid:'<strong>⚠️ FOPDT + PID Notice:</strong> Lambda column uses Rivera et al.(1986) IMC-PID (Kc=(2T+τ)/(Kp(2λ+τ)), Ti=T+τ/2, Td=Tτ/(2T+τ)); SIMC has no standard FOPDT Td and stays PI. Derivative pays off only for τ-dominant loops with low PV noise; for typical FOPDT loops prefer PI (disable this option). If you need PID, first check whether the process is actually SOPDT.',
 w_op_sat:'<strong>🟠 OP Saturation Notice:</strong> During simulation the controller output hit the valve limits for about {pct}% of the time, meaning the loop cannot track this setpoint step with available actuator range. Recommendations: ① Reduce SP step size; ② Check valve headroom; ③ Consider increasing λ.',
 w_sopdt_model:'<strong>🔵 SOPDT Note:</strong> Tuning formulas use the Skogestad half-rule FOPDT approximation; closed-loop simulation uses the original second-order plant. Frequency-domain robustness metrics Ms/GM/PM still use the approximate model, so when T2 is large, rely on time-domain simulation and field step validation.',
 w_series_bad:'<strong>🔴 Series PID infeasible:</strong> Current Td/Ti = {ratio}, above the real-valued Series PID equivalence limit of 0.25. Download ISA/Parallel parameters, or reduce Td / increase Ti and recalculate.',
@@ -1037,7 +1048,7 @@ comp_zn:'Aggressive · oscillation risk↑',comp_cc:'Moderate · high-deadtime b
 comp_lam:'⭐ Recommended · robust',comp_simc:'⭐ Recommended · efficient',
 relay_title:'⚡ Relay Feedback Auto-Tuning (Åström-Hägglund)',
 relay_note:'Virtual relay test: applies relay feedback to the input FOPDT model, auto-detects ultimate gain Ku and ultimate period Pu, then outputs Tyreus-Luyben and ZN parameters. <strong>For teaching / rapid estimation only — does not connect to real plant.</strong>',
-relay_show:'Open Relay Test Wizard',relay_kp:'Process Gain Kp',relay_T:'Time Constant T (s)',relay_tau:'Dead Time τ (s)',
+relay_show:'Open Relay Test Wizard',relay_obj:'Process Model',relay_kp:'Process Gain Kp (Ki for IPDT)',relay_T:'Time Constant T (s) (ignored for IPDT)',relay_tau:'Dead Time τ (s)',
 relay_d:'Relay Amplitude d (%OP)',relay_h:'Hysteresis h (%PV, 0=ideal)',relay_run:'▶ Run Virtual Relay Test',
 relay_ku:'Ku Ultimate Gain',relay_pu:'Pu Ultimate Period (s)',relay_amp:'Oscillation Half-Amp a',
 relay_rule:'Tuning Method',relay_warn:'Tyreus-Luyben is the recommended first choice (conservative, robust). ZN parameters are aggressive — if used in field, reduce Kc by 30–50% and validate carefully.',
@@ -1145,10 +1156,10 @@ fit_note_short:'Post-step observation is shorter than 5T. Extend the test.',
 fit_note_step_small:'Step amplitude is small. Increase the step or improve range resolution.',
 fit_used:'Data Actually Used',fit_columns:'Column Mapping',fit_ranges:'Spans / Units',fit_selected_window:'Selected Windows',fit_ipdt_trend:'The response continues with a linear end trend and was assessed as an integrating process.',fit_ls_ipdt:'The recommended model is IPDT; FOPDT least-squares fitting does not apply to this result.',
 bumpless_title:'Bumpless Transfer Diagnostic',bumpless_init:'Suggested integrator initial value (bumpless transfer)',bumpless_warn:'Integrator ramp-up may be too large ({val}). Suggest gradual transition.',
-robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>Sensitivity peak too high (over-aggressive). Recommend increasing λ by {sug}s.',
-robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>Gain margin marginal. Recommend increasing λ by {sug}s.',
-robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>Phase margin marginal. Recommend increasing λ by {sug}s.',
-sopdt_pole_extreme:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Poles severely asymmetric. Recommend: ① re-identify with FOPDT; ② verify Td = T2/2 effectiveness in simulation; ③ use multiple FOPDT cascade if needed.',
+robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>Sensitivity peak too high (over-aggressive). Recommend increasing λ/τc of the selected method by ~{sug}s (rough estimate; recalculate after adjusting).',
+robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>Gain margin marginal. Recommend increasing λ/τc of the selected method by ~{sug}s (rough estimate; recalculate after adjusting).',
+robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>Phase margin marginal. Recommend increasing λ/τc of the selected method by ~{sug}s (rough estimate; recalculate after adjusting).',
+sopdt_pole_extreme:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Poles severely asymmetric. Recommend: ① re-identify with FOPDT; ② verify Td (PID mode: SIMC series Td\'=T2 converted to ISA) in simulation; ③ use multiple FOPDT cascade if needed.',
 sopdt_pole_moderate:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Moderate asymmetry. Verify Skogestad half-rule effectiveness in simulation.'}
 };
 function t(k){return TX[L][k]||k}
@@ -1246,7 +1257,7 @@ document.getElementById('T_foot').innerHTML=t('foot');
 
 // additional labels (defensive: check existence)
 function sT(id,k,html){var e=document.getElementById(id);if(!e)return;if(html)e.innerHTML=t(k);else e.textContent=t(k);}
-sT('T_o4','o4');sT('T_tc2','tc2');sT('T_sopdtnote','sopdtnote');
+sT('T_o4','o4');sT('T_tc2','tc2');sT('T_sopdtnote','sopdtnote');sT('T_scan','scan');
 sT('T_dmode','dmode');sT('T_dpv1','dpv1');sT('T_derr','derr');sT('T_doff','doff');
 sT('T_usepid','usepid');sT('T_pid_no','pid_no');sT('T_pid_yes','pid_yes');sT('T_dfilt','dfilt');
 sT('T_stepamp','stepamp');sT('T_opbias','opbias');sT('T_oplo','oplo');sT('T_ophi','ophi');
@@ -1276,7 +1287,7 @@ sT('T_unitmode','unitmode');sT('T_unit_sec','unit_sec');sT('T_unit_min','unit_mi
 sT('T_bode_title','bode_title');sT('T_lsfit','lsfit');
 sT('T_comp_title','comp_title');sT('T_comp_note','comp_note',true);
 sT('T_relay_title','relay_title');sT('T_relay_note','relay_note',true);sT('T_relay_show','relay_show');
-sT('T_relay_kp','relay_kp');sT('T_relay_T','relay_T');sT('T_relay_tau','relay_tau');
+sT('T_relay_obj','relay_obj');sT('T_relay_kp','relay_kp');sT('T_relay_T','relay_T');sT('T_relay_tau','relay_tau');
 sT('T_relay_d','relay_d');sT('T_relay_h','relay_h');sT('T_relay_run','relay_run');
 sT('T_diag_title','diag_title');sT('T_diag_note','diag_note',true);sT('T_diag_show','diag_show');
 sT('T_diag_dt','diag_dt');sT('T_diag_run','diag_run');sT('T_diag_pv','diag_pv');sT('T_diag_op','diag_op');sT('T_diag_oplo','diag_oplo');sT('T_diag_ophi','diag_ophi');
@@ -1502,58 +1513,44 @@ MC_SPAN=pct/100;
 var inp=document.getElementById('i_mc_pct');if(inp&&String(inp.value)!==String(pct))inp.value=pct;
 }
 
-/* #13: Integral Saturation Pre-Check */
-function checkSaturation(r,simData){
-  if(!simData||!simData.op||!simData.N||r.obj==='avg')return null;
-  var opLo=parseFloat(document.getElementById('i_oplo').value)||0;
-  var opHi=parseFloat(document.getElementById('i_ophi').value)||100;
-  var satCount=0;
-  for(var i=0;i<simData.N;i++){
-    if(simData.op[i]<=opLo+0.01||simData.op[i]>=opHi-0.01){
-      satCount++;
-    }
-  }
-  if(satCount>0){
-    var satPct=(100*satCount/simData.N).toFixed(1);
-    if(satPct>10){
-      return t('sat_warn').replace('{pct}',satPct);
-    }
-  }
-  return null;
-}
-
 /* #14: Bumpless Transfer Calculator */
 function calcBumpless(r,spVal){
   if(r.obj==='avg'||r.obj==='ipdt'||!r.lKc||r.lKc===0||!r.lTi||r.lTi===0)return null;
-  var kcAbs=Math.abs(r.lKc);
+  var kc=r.lKc;
   var opCurrent=parseFloat(document.getElementById('i_opbias').value)||50;
   var pvCurrent=0;
   var spNew=spVal||pvCurrent;
   var error=spNew-pvCurrent;
-  var initI=(opCurrent-kcAbs*error)/(kcAbs+1e-12);
+  // ISA positional form at switchover: OP = Kc·e + I ⇒ integrator preload I₀ = OP − Kc·e (in %OP)
+  var initI=opCurrent-kc*error;
   var warn=null;
-  if(Math.abs(initI)>50){
+  if(initI<0||initI>100){
     warn=t('bumpless_warn').replace('{val}',initI.toFixed(1));
   }
   return{initI:initI.toFixed(2),warn:warn};
 }
 
-/* #15: Robustness Constraint Warnings */
+/* #15: Robustness Constraint Warnings — check the recommended method's metrics, not always SIMC */
 function checkRobustnessConstraints(r){
   var warns=[];
-  if(!r.sMs||!r.sGM||!r.sPM)return warns;
+  var useSimc=false;
+  try{var rec=getRecommendation();useSimc=!!(rec&&rec.key==='simc');}catch(_e){}
+  var p=useSimc?'s':'l';
+  var ms=r[p+'Ms'],gm=r[p+'GM'],pm=r[p+'PM'];
+  var lamRef=useSimc?(r.sTc||r.lam):r.lam; // suggestion applies to the method's own tuning knob
+  if(!ms||!gm||!pm)return warns;
 
-  if(r.sMs>2.0){
-    var sugg=Math.ceil((r.sMs-2.0)*r.lam);
-    warns.push(t('robust_ms_high').replace('{val}',r.sMs.toFixed(2)).replace('{sug}',sugg.toFixed(1)));
+  if(ms>2.0){
+    var sugg=Math.ceil((ms-2.0)*lamRef); // rough estimate; re-run calc after adjusting
+    warns.push(t('robust_ms_high').replace('{val}',ms.toFixed(2)).replace('{sug}',sugg.toFixed(1)));
   }
-  if(r.sGM<2){
-    var sugg=Math.ceil((2-r.sGM)*r.lam);
-    warns.push(t('robust_gm_low').replace('{val}',r.sGM.toFixed(2)).replace('{sug}',sugg.toFixed(1)));
+  if(gm<2){
+    var sugg=Math.ceil((2-gm)*lamRef);
+    warns.push(t('robust_gm_low').replace('{val}',gm.toFixed(2)).replace('{sug}',sugg.toFixed(1)));
   }
-  if(r.sPM<30){
-    var sugg=Math.ceil((30-r.sPM)*r.lam/45);
-    warns.push(t('robust_pm_low').replace('{val}',r.sPM.toFixed(1)).replace('{sug}',sugg.toFixed(1)));
+  if(pm<30){
+    var sugg=Math.ceil((30-pm)*lamRef/45);
+    warns.push(t('robust_pm_low').replace('{val}',pm.toFixed(1)).replace('{sug}',sugg.toFixed(1)));
   }
   return warns;
 }
@@ -1631,11 +1628,12 @@ for(var n=0;n<nCases;n++){
   var IAE=0,peak=-Infinity,settling=-1;
   var N=baseDat.N,dt=baseDat.dt,spFinal=sim.sp[N-1]/100;
   var lastOutServo=-1,startIdx=Math.max(0,Math.min(N-1,Math.round((sim.dStepT||0)/dt))),peakDev=0;
+  var servoBand=Math.max(0.02*Math.abs(spFinal),1e-4); // ±2% of SP step amplitude
   for(var i=0;i<N;i++){
     var pvNorm=sim.pv[i]/100,spNorm=sim.sp[i]/100;
     IAE+=Math.abs(spNorm-pvNorm)*dt;
     if(pvNorm>peak)peak=pvNorm;
-    if(Math.abs(pvNorm-spFinal)>=0.02)lastOutServo=i;
+    if(Math.abs(pvNorm-spFinal)>=servoBand)lastOutServo=i;
     if(i>=startIdx){
       var dev=Math.abs(pvNorm-spFinal);
       if(dev>peakDev)peakDev=dev;
@@ -1703,6 +1701,9 @@ if(obj==='fopdt'||obj==='sopdt'){
   if(isNaN(PVR)||PVR<=0){badInput('i_pvr','T_pvr');return}
   if(isNaN(T_raw)||T_raw<=0){badInput('i_T','T_tc');return}
   if(isNaN(tau_raw)||tau_raw<=0){badInput('i_tau','T_tau');return}
+  // Dead-time budget: sampled control adds ≈ Ts/2 of effective dead time (EnTech/ISA practice)
+  var scanTs=pf('i_scan');if(!isFinite(scanTs)||scanTs<0)scanTs=0;
+  tau_raw+=scanTs/2;
   Kp=(dPV/PVR)/(dOP/OPR);
 
   // SOPDT: Skogestad half-rule reduction
@@ -1722,7 +1723,9 @@ if(obj==='fopdt'||obj==='sopdt'){
   document.getElementById('i_lam').value=lam.toFixed(2);
 
   // Hard enforcement: λ ≥ τ (IMC stability requirement)
-  if(lam<tau){e.textContent=t('err_lam_lt_tau').replace('{lam}',lam.toFixed(2)).replace('{tau}',tau.toFixed(2));return;}
+  // SOPDT+PID uses the raw dead time (no half-rule), so the constraint applies to tau_raw there
+  var tauChk=(obj==='sopdt'&&usePID&&dMode!=='off')?tau_raw:tau;
+  if(lam<tauChk){e.textContent=t('err_lam_lt_tau').replace('{lam}',lam.toFixed(2)).replace('{tau}',tauChk.toFixed(2));return;}
 
   // PI formulas (Lambda / SIMC)
   lKc=T/(Kp*(lam+tau)); lTi=T;
@@ -1732,25 +1735,33 @@ if(obj==='fopdt'||obj==='sopdt'){
   if(usePID&&dMode!=='off'){
     // For FOPDT: theoretically IMC-PID ≡ PI. Td>0 provides no robustness benefit
     //            and may degrade with noisy PV. We still support user's explicit choice.
-    // For SOPDT after half-rule, Td = T2/2 exactly cancels the 2nd lag (IMC-PID theory).
     if(obj==='sopdt'){
-      // Skogestad SOPDT-PID: Td=T2/2 cancels 2nd pole; redesign PI on residual FOPDT(T1,tau_eff)
-      // Correct: use T_raw (=T1) for Kc/Ti, not T_eff=T1+T2/2
-      lTd=T2_raw/2; sTd=T2_raw/2;
-      lKc=T_raw/(Kp*(lam+tau)); lTi=T_raw;
-      sKc=(1/Kp)*T_raw/(sTc+tau); sTi=Math.min(T_raw,4*(sTc+tau));
+      // SIMC SOPDT-PID (Skogestad 2003): series form on the un-reduced model —
+      //   Kc' = (1/Kp)·T1/(τc+τ), Ti' = min(T1, 4(τc+τ)), Td' = T2, dead time = raw τ (no half-rule).
+      // Converted to ISA: Kc = Kc'(1+Td'/Ti'), Ti = Ti'+Td', Td = Ti'Td'/(Ti'+Td').
+      var serToIsa=function(kc,ti,td){var f=1+td/ti;return{kc:kc*f,ti:ti+td,td:ti*td/(ti+td)}};
+      var lIsa=serToIsa(T_raw/(Kp*(lam+tau_raw)),T_raw,T2_raw);
+      var sIsa=serToIsa((1/Kp)*T_raw/(sTc+tau_raw),Math.min(T_raw,4*(sTc+tau_raw)),T2_raw);
+      lKc=lIsa.kc;lTi=lIsa.ti;lTd=lIsa.td;
+      sKc=sIsa.kc;sTi=sIsa.ti;sTd=sIsa.td;
     } else {
-      // FOPDT 理论最优控制器是 PI，无需 Td
-      lTd=0;sTd=0;
+      // FOPDT + explicit PID request: Rivera et al.(1986) improved IMC-PID (1st-order Padé on delay)
+      //   Kc=(1/Kp)(2T+τ)/(2λ+τ), Ti=T+τ/2, Td=Tτ/(2T+τ). Benefit is real mainly for τ-dominant loops.
+      // SIMC has no standard Td for FOPDT → stays PI.
+      lKc=(2*T+tau)/(Kp*(2*lam+tau)); lTi=T+tau/2; lTd=T*tau/(2*T+tau);
+      sTd=0;
     }
   } else {
     lTd=0;sTd=0;
   }
 
 } else if(obj==='ipdt'){
-  var Ki=pf('i_ki');tau=pf('i_iptau');tau_raw=tau;T_raw=0;
+  var Ki=pf('i_ki');tau=pf('i_iptau');T_raw=0;
   if(isNaN(Ki)||Ki===0){badInput('i_ki','T_ki');return}
   if(isNaN(tau)||tau<=0){badInput('i_iptau','T_iptau');return}
+  // Dead-time budget: sampled control adds ≈ Ts/2 of effective dead time
+  var scanTs=pf('i_scan');if(!isFinite(scanTs)||scanTs<0)scanTs=0;
+  tau+=scanTs/2;tau_raw=tau;
   Kp=Ki;T=0;
   var lm=document.getElementById('s_lm').value;
   if(lm==='3tau')lam=3*tau;else if(lm==='1tau')lam=tau;else if(lm==='2tau')lam=2*tau;else lam=pf('i_lam');
@@ -1787,6 +1798,7 @@ if(obj==='fopdt'||obj==='sopdt'){
 R={obj:obj,str:str,name:name,Kp:Kp,T:T,tau:tau,lam:lam,sTc:sTc,
    lKc:lKc,lTi:lTi,lTd:lTd,sKc:sKc,sTi:sTi,sTd:sTd,
    T_raw:T_raw,T2_raw:T2_raw,tau_raw:tau_raw,
+   scanTs:(isFinite(scanTs)?scanTs:0),
    usePID:usePID,dMode:dMode,dN:dN,simCfg:readSimConfig()};
 
 if(obj!=='avg'){runSim();computeMetrics();}
@@ -1801,6 +1813,10 @@ var r=R,w=document.getElementById('warnBox'),card=document.getElementById('warnC
 w.innerHTML='';card.style.display='';
 var html='';
 
+if(r.scanTs>0&&r.obj!=='avg'){
+  html+='<div class="nb">'+t('w_scan_note').replace('{v}',fmt(r.tau_raw))+'</div>';
+}
+
 if(r.obj==='fopdt'||r.obj==='sopdt'){
   var ratio=r.tau/r.T;
   var rStr=ratio.toFixed(2);
@@ -1809,8 +1825,10 @@ if(r.obj==='fopdt'||r.obj==='sopdt'){
     html+='<details style="margin:6px 0"><summary style="cursor:pointer;padding:8px 12px;background:#b71c1c;color:#fff;border-radius:6px;font-weight:600;user-select:none">'+t('smith_impl')+'</summary>'+
       '<div class="nb" style="margin-top:6px"><p>'+t('smith_struct')+'</p>'+
       '<div class="fm" style="font-size:.85em">'+(L==='zh'?
-        'DCS 伪代码（通用）：\n  e_pred = SP - PV - G_m(s)·OP·(1 - e^{-τs})\n  OP     = PI(e_pred)\n\n  内模参数：Kp_m='+fmt(r.Kp)+'  T_m='+fmt(r.T)+' s  τ_m='+fmt(r.tau)+' s':
-        'DCS pseudocode (generic):\n  e_pred = SP - PV - G_m(s)·OP·(1 - e^{-τs})\n  OP     = PI(e_pred)\n\n  Inner model: Kp_m='+fmt(r.Kp)+'  T_m='+fmt(r.T)+' s  τ_m='+fmt(r.tau)+' s')+
+        'DCS 伪代码（通用）：\n  e_pred = SP - PV - G_m(s)·OP·(1 - e^{-τs})\n  OP     = PI(e_pred)\n\n  内模参数：Kp_m='+fmt(r.Kp)+'  T_m='+fmt(r.T)+' s  τ_m='+fmt(r.tau)+' s'+
+        '\n\n  SP 主控 PI（死时间已由预估器补偿，按无滞后 IMC 整定）：\n  平衡 λ\'=T/2：Kc = '+fmt(2/r.Kp)+'  Ti = '+fmt(r.T)+' s\n  保守 λ\'=T ：Kc = '+fmt(1/r.Kp)+'  Ti = '+fmt(r.T)+' s\n  ⚠ 有效前提：模型误差小（Kp/T/τ 偏差 <20%），否则性能可能劣于普通 PI':
+        'DCS pseudocode (generic):\n  e_pred = SP - PV - G_m(s)·OP·(1 - e^{-τs})\n  OP     = PI(e_pred)\n\n  Inner model: Kp_m='+fmt(r.Kp)+'  T_m='+fmt(r.T)+' s  τ_m='+fmt(r.tau)+' s'+
+        '\n\n  SP master PI (dead time compensated by predictor; delay-free IMC tuning):\n  Balanced λ\'=T/2: Kc = '+fmt(2/r.Kp)+'  Ti = '+fmt(r.T)+' s\n  Conservative λ\'=T: Kc = '+fmt(1/r.Kp)+'  Ti = '+fmt(r.T)+' s\n  ⚠ Valid only with small model error (Kp/T/τ within ~20%); otherwise plain PI may perform better')+
       '</div><p>'+t('smith_dcs')+'</p></div></details>';
   }
   else if(ratio>0.5)html+='<div class="wb">'+t('w_tauT_mid2').replace('{v}',rStr)+'</div>';
@@ -1843,8 +1861,8 @@ if(r.obj==='fopdt'||r.obj==='sopdt'){
 }
 else if(r.obj==='ipdt'){
   html+='<div class="nb">'+t('w_ipdt_ki')+'</div>';
-  // H1: Ki magnitude check
-  var Ki_abs=Math.abs(r.Ki||0);
+  // H1: Ki magnitude check (for IPDT, R.Kp holds Ki)
+  var Ki_abs=Math.abs(r.Kp||0);
   if(Ki_abs>0&&(Ki_abs<1e-4||Ki_abs>10)){
     html+='<div class="wb">'+t('w_ipdt_ki_mag')+'</div>';
   }
@@ -1854,6 +1872,7 @@ else if(r.obj==='ipdt'){
 }
 else if(r.obj==='avg'){
   html+='<div class="nb">'+t('w_avg')+'</div>';
+  html+='<div class="nb">'+t('w_avg_ki_ex')+'</div>';
 }
 
 if(r.str==='ser'&&(!seriesPidFeasible(r.lTi,r.lTd)||!seriesPidFeasible(r.sTi,r.sTd))){
@@ -1873,18 +1892,15 @@ if(r.sMs!==undefined&&r.sGM!==undefined&&r.sPM!==undefined){
 var polewarn=checkSopdtPoles(r);
 if(polewarn){html+='<div class="wb">'+polewarn+'</div>';}
 
-w.innerHTML=html;
-
-// #13: Saturation warning (requires SD which is available after simulation)
-setTimeout(function(){
-  if(SD&&SD.s&&SD.s.N>0){
-    var satWarn=checkSaturation(r,SD.s);
-    if(satWarn){
-      var wb=document.createElement('div');wb.className='wb';wb.innerHTML=satWarn;
-      w.appendChild(wb);
-    }
+// #13: Saturation warning — reuse satPct computed by simulate(), check BOTH Lambda and SIMC runs
+if(r.obj!=='avg'&&SD){
+  var satMax=Math.max(SD.l?SD.l.satPct:0,SD.s?SD.s.satPct:0);
+  if(satMax>10){
+    html+='<div class="wb">'+t('sat_warn').replace('{pct}',satMax.toFixed(1))+'</div>';
   }
-},50);
+}
+
+w.innerHTML=html;
 }
 
 /* ===== SHOW RESULTS ===== */
@@ -2241,9 +2257,10 @@ if(testMode==='load'){
   else settleT=(lastOut<0)?0:Math.max(0,lastOut*dt-(dat.dStepT||0));
   return{IAE:IAE,overshoot:peakDev*100,settling:settleT,mode:'load'};
 }
+// settling band: ±2% of the SP step amplitude (not full range)
+var servoBand=Math.max(0.02*Math.abs(spFinal),1e-4);
 for(var i=0;i<N;i++){
-  // settling: within ±2% of SP
-  if(Math.abs(pv[i]/100-spFinal)<0.02){
+  if(Math.abs(pv[i]/100-spFinal)<servoBand){
     if(settleT<0)settleT=i*dt;
   } else {
     settleT=-1; // reset if exits band
@@ -2278,7 +2295,7 @@ function render(divId,m,tm){
   function add(k,lbl,val,unit){
     var d=document.createElement('div');
     d.className='kpi-item '+kpiClass(k,val);
-    var vStr=isFinite(val)?val.toFixed(k==='IAE'?3:2):((k==='GM'||k==='PM')?'N/A':'∞');
+    var vStr=isFinite(val)?val.toFixed(k==='IAE'?3:2):((k==='GM'||k==='PM')?t('kpi_inf'):'∞');
     d.innerHTML='<div class="v">'+vStr+(unit||'')+'</div><div class="k">'+lbl+'</div>';
     box.appendChild(d);
   }
@@ -2838,10 +2855,10 @@ if(ciMeth==='simc'){
   iTi=ciT;
 }
 
-// Inner closed-loop equivalent time constant ≈ λ_inner
-var tauClosedInner=iLam;
+// Inner closed-loop response time ≈ λ_inner + τ_inner (dead time survives closing the loop)
+var tauClosedInner=iLam+ciTau;
 
-// Outer loop: effective dead time = τ_o_extra + tauClosedInner
+// Outer loop: effective dead time = τ_o_extra + inner closed-loop response time
 var oTauEff=coTauX+tauClosedInner;
 var oLam,oKc,oTi;
 if(coMeth==='simc'){
@@ -2854,7 +2871,9 @@ if(coMeth==='simc'){
   oTi=coT;
 }
 
-var ratio=oLam/iLam;
+// Time-scale separation: compare closed-loop response times (λ+τ), not λ alone
+var innerResp=iLam+ciTau,outerResp=oLam+oTauEff;
+var ratio=outerResp/innerResp;
 var sepClass, sepMsg;
 if(ratio>=3){
   sepClass='sb';
@@ -2880,7 +2899,7 @@ html+='</tbody></table></div>';
 
 html+='<div class="'+sepClass+'">';
 html+='<strong>'+t('casc_ts')+'</strong><br>';
-html+='λ_outer / λ_inner = '+oLam.toFixed(2)+' / '+iLam.toFixed(2)+' = <strong>'+ratio.toFixed(2)+'</strong> ';
+html+='(λ+τ)_outer / (λ+τ)_inner = '+outerResp.toFixed(2)+' / '+innerResp.toFixed(2)+' = <strong>'+ratio.toFixed(2)+'</strong> ';
 html+=sepMsg;
 html+='</div>';
 
@@ -3777,10 +3796,11 @@ function showCompTable(){
       Kc:(T/(Kp*tau))*(4/3+rr/4),
       Ti:tau*(32+6*rr)/(13+8*rr),
       Td:4*tau/(11+2*rr), note:ccNote, cls:''});
-    // AMIGO (Åström-Hägglund 2004)
-    rows.push({n:'AMIGO PI', tp:'PI',
+    // AMIGO PID (Åström-Hägglund 2004): Kc=(0.2+0.45T/τ)/Kp, Ti=τ(0.4τ+0.8T)/(τ+0.1T), Td=0.5τT/(0.3τ+T)
+    rows.push({n:'AMIGO PID', tp:'PID',
       Kc:(0.2+0.45*T/tau)/Kp,
-      Ti:0.4*tau+0.8*T, Td:0, note:t('comp_amigo'), cls:''});
+      Ti:tau*(0.4*tau+0.8*T)/(tau+0.1*T),
+      Td:0.5*tau*T/(0.3*tau+T), note:t('comp_amigo'), cls:''});
   } else if(r.obj==='ipdt'){
     rows.push({n:'Lambda', tp:'PI', Kc:r.lKc, Ti:r.lTi, Td:0, note:t('comp_lam'), cls:'hl'});
     rows.push({n:'SIMC', tp:'PI', Kc:r.sKc, Ti:r.sTi, Td:0, note:t('comp_simc'), cls:'hl'});
@@ -4231,7 +4251,7 @@ Supcon/中控 ECS:     PB(%)=100/Kc, I=Ti(秒), D=Td(秒)</div>
 <p><strong>v0.2：</strong>13 条典型过程回路模板（流量/压力/温度/液位/成分/机械）、FOPDT/SOPDT/IPDT/Averaging Level 四种对象、Lambda 与 SIMC 双方法对比、PID 三种结构转换（ISA/Series/Parallel）、闭环仿真（SP 阶跃/负载扰动/噪声）、鲁棒性指标（Ms/GM/PM/IAE/Overshoot/Settling）、CSV 阶跃测试自动辨识（Smith 两点法）、串级整定向导（2 层）、前馈补偿分析（静态 + 动态 Lead-Lag）、localStorage 历史记录、中英文界面切换。</p>
 
 <h3>十一、主要功能使用指南</h3>
-<p><strong>1. SOPDT 对象：</strong>适用温度/精馏塔等二阶过程。工具用 Skogestad 半规则将 SOPDT 归一化为 FOPDT：T_eff = T1 + T2/2, τ_eff = τ + T2/2，然后按 FOPDT 公式整定，并可选自动加入 Td = T2/2 消除第二阶。闭环仿真使用原始二阶对象；Ms/GM/PM 频域指标使用真实 SOPDT 模型（T1, T2, tau_raw）计算，v0.3 已修正。</p>
+<p><strong>1. SOPDT 对象：</strong>适用温度/精馏塔等二阶过程。PI 模式：用 Skogestad 半规则归一化为 FOPDT（T_eff = T1 + T2/2, τ_eff = τ + T2/2）后按 FOPDT 公式整定。PID 模式（v0.5）：按标准 SIMC 直接在未简化模型上整定串联形 Kc'=(1/Kp)·T1/(τc+τ), Ti'=min(T1, 4(τc+τ)), Td'=T2（死时间用原始 τ），再转换为 ISA 形式输出。闭环仿真使用原始二阶对象；Ms/GM/PM 频域指标使用真实 SOPDT 模型（T1, T2, tau_raw）计算。</p>
 <p><strong>2. D on PV vs D on Error：</strong>SP 变化时 D-on-Error 会产生 setpoint kick（阀门剧烈动作），D-on-PV 完全避免此问题。工业 DCS 默认均为 D-on-PV，本工具默认亦如此。</p>
 <p><strong>3. 扰动抑制测试：</strong>SP 阶跃测试只能看伺服性能；负载扰动测试看 regulatory 性能（更贴近实际工艺运行）；噪声测试看抗干扰能力。SIMC 法在负载扰动下通常优于 Lambda 法。</p>
 <p><strong>4. Ms 指标：</strong>最大灵敏度 Ms 是鲁棒性的黄金标准。Ms &lt; 1.4：非常保守；1.4-2.0：工程推荐；&gt; 2.0：偏激进，对模型误差敏感。下装前 Ms 应 ≤ 2.0。</p>
@@ -4321,7 +4341,7 @@ Supcon ECS:          PB(%)=100/Kc, I=Ti(sec), D=Td(sec)</div>
 <p><strong>Current enhancements:</strong> Adds CSV quality scoring and model recommendation, automatic window notes, example CSV datasets, fit-quality gate, field risk overview, field download card, parameter redline check, DCS unit display switch, TXT/Markdown field-summary export, summary copy, historical parameter comparison, and a pre-download checklist.</p>
 
 <h3>11. Feature Guide</h3>
-<p><strong>1. SOPDT:</strong> For temperature/column processes. Tool uses Skogestad half-rule: T_eff = T1 + T2/2, τ_eff = τ + T2/2, then FOPDT formulas; optional Td = T2/2 to cancel 2nd lag. Closed-loop simulation uses the original second-order plant; Ms/GM/PM frequency metrics still use the half-rule approximation.</p>
+<p><strong>1. SOPDT:</strong> For temperature/column processes. PI mode: Skogestad half-rule reduction (T_eff = T1 + T2/2, τ_eff = τ + T2/2), then FOPDT formulas. PID mode (v0.5): standard SIMC on the un-reduced model — series form Kc'=(1/Kp)·T1/(τc+τ), Ti'=min(T1, 4(τc+τ)), Td'=T2 with raw dead time τ, converted to ISA for output. Closed-loop simulation uses the original second-order plant; Ms/GM/PM use the true SOPDT model (T1, T2, tau_raw).</p>
 <p><strong>2. D on PV vs D on Error:</strong> D-on-Error causes setpoint kick (valve slamming) on SP changes. D-on-PV eliminates this. Industrial default is D-on-PV; tool default same.</p>
 <p><strong>3. Disturbance Testing:</strong> SP step shows servo performance; load disturbance shows regulatory (closer to actual operation); noise shows noise rejection. SIMC typically outperforms Lambda for load disturbance.</p>
 <p><strong>4. Ms Metric:</strong> Max sensitivity Ms is the robustness gold standard. Ms &lt; 1.4: very conservative; 1.4-2.0: recommended; &gt; 2.0: aggressive, model-error sensitive. Before commissioning, Ms ≤ 2.0.</p>
@@ -4342,15 +4362,20 @@ function relayDetailToggle(){
 }
 function runRelayTest(){
   var Kp=pf('i_relay_kp'),T_=pf('i_relay_T'),tau_=pf('i_relay_tau');
+  var relayObj=(document.getElementById('s_relay_obj')||{}).value||'fopdt';
   var d=pf('i_relay_d')/100,h=(pf('i_relay_h')||0)/100;
   var res=document.getElementById('relayResult');
   var msg=document.getElementById('relayMsg');
   if(!isFinite(Kp)||!isFinite(T_)||!isFinite(tau_)||Kp===0||T_<=0||tau_<0){
     if(res)res.style.display='';if(msg)msg.innerHTML='<strong>⚠</strong> '+t('err1');return;
   }
+  if(relayObj==='ipdt'&&tau_<=0){
+    // IPDT needs dead time to oscillate under relay feedback
+    if(res)res.style.display='';if(msg)msg.innerHTML='<strong>⚠</strong> '+t('err1');return;
+  }
   // Simulation setup
   var dt=Math.min(tau_>0?tau_/30:0.05,T_/30,0.1);dt=Math.max(dt,0.0001);
-  var horizon=Math.max(40*(T_+tau_),40);
+  var horizon=relayObj==='ipdt'?Math.max(60*tau_,40):Math.max(40*(T_+tau_),40);
   var N=Math.min(Math.ceil(horizon/dt),600000);dt=horizon/N;
   var dly=Math.max(1,Math.round(tau_/dt));
   var buf=new Float64Array(dly+1);
@@ -4362,7 +4387,8 @@ function runRelayTest(){
     var pvDel=buf[ri];
     var err=-pvDel; // SP=0
     if(err>h/2)relayOut=d;else if(err<-h/2)relayOut=-d;
-    pvSt+=dt*(-pvSt+Kp*relayOut)/T_;
+    if(relayObj==='ipdt')pvSt+=dt*Kp*relayOut;
+    else pvSt+=dt*(-pvSt+Kp*relayOut)/T_;
     buf[bi%(dly+1)]=pvSt;bi=(bi+1)%(dly+1);
     if(i>=skip){pvArr.push(pvDel*100);opArr.push(relayOut*100);}
   }
@@ -4387,7 +4413,9 @@ function runRelayTest(){
   var a=(pMean-vMean)/2/100; // half amplitude in PV fraction
   var pers=[];for(var i=1;i<pk.length;i++)pers.push((pk[i].i-pk[i-1].i)*dt);
   var Pu=pers.reduce(function(s,v){return s+v;},0)/pers.length;
-  var Ku=4*d/(Math.PI*a);
+  // Describing function with hysteresis: relay switches at ±h/2, so Ku = 4d/(π·√(a²−ε²)), ε=h/2
+  var eps=h/2;
+  var Ku=(eps>0&&a>eps)?4*d/(Math.PI*Math.sqrt(a*a-eps*eps)):4*d/(Math.PI*a);
   // Results table rows
   var rows=[
     {n:'Tyreus-Luyben PI',tp:'PI',Kc:Ku/3.2,Ti:2.2*Pu,Td:0},
