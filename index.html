@@ -150,7 +150,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v0.2</h1>
+<h1 id="T_title">PID 参数整定 v0.5</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
@@ -628,8 +628,14 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="doc" id="docBox"></div>
 </div>
 
+<!-- VERSION & CHANGELOG (updated on every release so you can confirm a deploy took effect) -->
+<div class="card">
+<h2 id="T_chlog_title">🗓 版本与更新记录</h2>
+<div class="doc" id="chlogBox"></div>
 </div>
-<footer id="T_foot">PID 参数整定 v0.2 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
+
+</div>
+<footer id="T_foot">PID 参数整定 v0.5（更新于 2026-07-04）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
@@ -667,10 +673,13 @@ var TEMPLATE_CONFIDENCE=[
   {zh:'⭐⭐⭐ (140+ 现场数据)', en:'⭐⭐⭐ (140+ field tests)'}   // Pump
 ];
 
+/* ===== 版本单一来源：每次发布（push）必须更新 APP_VER / APP_DATE，并在 TX.zh/TX.en 的 chlog 键追加记录 ===== */
+var APP_VER='v0.5',APP_DATE='2026-07-04';
+
 /* ===== i18n ===== */
 var L='zh';
 var TX={
-zh:{title:'PID 参数整定 v0.2',lang:'English',
+zh:{title:'PID 参数整定 {ver}',lang:'English',
 sym:'<strong>符号约定：</strong> T = 过程时间常数(s) · τ (tau) = 纯滞后(s) · λ (lambda) = 闭环时间常数(s) · Kp = 过程增益 · Ki = 积分速率',
 tmpl:'🔧 典型过程回路模板（一键加载）',
 tmplNote:'<strong>使用说明：</strong>选择你要整定的回路，点击"加载"即可自动填入典型参数并计算。这些是工业经验值，现场必须用实际阶跃测试数据修正。',
@@ -699,7 +708,13 @@ res:'整定结果',rp:'参数',
 strconv:'PID 结构转换（当前选择：',strp:'结构',strkc:'Kc / PB (%)',strnote:'备注',
 cht:'闭环仿真曲线',ecsv:'导出仿真 CSV',epng:'导出图片 PNG',epar:'导出参数 CSV',
 hist:'📋 计算历史（最近 10 条，本地存储）',histempty:'暂无历史记录',histclr:'清空历史',
-doc:'📖 工程说明与公式',foot:'PID 参数整定 v0.2 — 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
+doc:'📖 工程说明与公式',foot:'PID 参数整定 {ver}（更新于 {date}）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
+chlog_title:'🗓 版本与更新记录',
+chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v0.5（2026-07-04）</strong>：修复 IPDT Ki 量级警告失效、整定时间判据改为 ±2%×ΔSP、AMIGO 公式修正；串级外环计入内环死时间；SOPDT PID 改为标准 SIMC（串联 Td′=T2 → ISA 转换）；新增 DCS 控制周期 Ts 死时间预算（τ+Ts/2，默认 1s）；继电测试磁滞修正并支持 IPDT；FOPDT 启用 PID 时按 Rivera IMC-PID 给参；τ/T&gt;1 时输出 Smith Predictor 主控 PI 参数；GM/PM=∞ 显示"∞ 稳定"；平均液位 Ki 量级示例。页面版本号与本记录区同步上线。</li>'+
+'<li><strong>v0.4（2026-06-12）</strong>：IPDT Ki 量级警告、CSV 拟合网格精化、SOPDT T2&gt;T1 警告、CSV→IPDT 自动填参、负载扰动幅值显示、GM/PM ∞ 显示。</li>'+
+'<li><strong>v0.3（2026-06-12）</strong>：SOPDT 频域 τ 修正、仿真延迟差一步修正、SOPDT PID Kc 修正、IPDT Lambda PID 选项。</li>'+
+'<li><strong>v0.2 / v0.1</strong>：初始版本（13 条模板、FOPDT/SOPDT/IPDT、Lambda/SIMC、仿真、鲁棒性指标）。</li></ul>',
 err1:'请检查输入：时间常数、滞后、量程和限幅必须为正；ΔOP、ΔPV、Ki 可带正负号但不能为 0。',err2:'请确认参数输入完整',
 kp:'过程增益 Kp',kc:'控制器增益 Kc',ti:'积分时间 Ti (秒)',td:'微分时间 Td (秒)',pgain:'比例增益 Kp',igain:'积分增益 Ki (1/秒)',dgain:'微分增益 Kd',
 kpip:"积分对象增益 Kp' = Ki",
@@ -916,7 +931,7 @@ robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>相位裕度不�
 sopdt_pole_extreme:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>两极点严重非对称。建议：① 重新用 FOPDT 辨识；② 在仿真中验证 Td（PID 模式按 SIMC 串联形 Td\'=T2 转 ISA）的有效性；③ 必要时用多个 FOPDT 叠加。',
 sopdt_pole_moderate:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>中等非对称。建议在仿真中验证 Skogestad 半规则的有效性。'},
 
-en:{title:'PID Tuning v0.2',lang:'中文',
+en:{title:'PID Tuning {ver}',lang:'中文',
 sym:'<strong>Symbols:</strong> T = time constant(s) · τ (tau) = dead time(s) · λ (lambda) = closed-loop time const(s) · Kp = process gain · Ki = integrator rate',
 tmpl:'🔧 Typical Process Loop Templates (One-Click Load)',
 tmplNote:'<strong>Usage:</strong> Select the loop you want to tune and click "Load" to auto-fill typical parameters and calculate. These are industry experience values; field must verify with actual step test data.',
@@ -945,7 +960,13 @@ res:'Tuning Results',rp:'Parameter',
 strconv:'PID Structure Conversion (Current: ',strp:'Structure',strkc:'Kc / PB (%)',strnote:'Note',
 cht:'Closed-Loop Simulation',ecsv:'Export Sim CSV',epng:'Export PNG',epar:'Export Params CSV',
 hist:'📋 Calculation History (last 10, local storage)',histempty:'No history',histclr:'Clear History',
-doc:'📖 Documentation & Formulas',foot:'PID Tuning v0.2 — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
+doc:'📖 Documentation & Formulas',foot:'PID Tuning {ver} (updated {date}) — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
+chlog_title:'🗓 Version & Changelog',
+chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v0.5 (2026-07-04)</strong>: fixed dead IPDT Ki magnitude warning, settling criterion now ±2%×ΔSP, AMIGO formulas corrected; cascade outer loop counts inner dead time; SOPDT PID rewritten to standard SIMC (series Td′=T2 → ISA); new DCS scan period Ts dead-time budget (τ+Ts/2, default 1s); relay hysteresis correction + IPDT relay model; FOPDT with PID uses Rivera IMC-PID; Smith Predictor master PI parameters for τ/T&gt;1; GM/PM=∞ shown as "∞ stable"; averaging-level Ki example. On-page version badge and this changelog shipped together.</li>'+
+'<li><strong>v0.4 (2026-06-12)</strong>: IPDT Ki magnitude warning, CSV fit grid refinement, SOPDT T2&gt;T1 warning, CSV→IPDT auto-fill, load disturbance amplitude display, GM/PM ∞ display.</li>'+
+'<li><strong>v0.3 (2026-06-12)</strong>: SOPDT frequency-domain τ fix, simulation delay off-by-one fix, SOPDT PID Kc fix, IPDT Lambda PID option.</li>'+
+'<li><strong>v0.2 / v0.1</strong>: initial releases (13 templates, FOPDT/SOPDT/IPDT, Lambda/SIMC, simulation, robustness metrics).</li></ul>',
 err1:'Check inputs: time constants, dead times, spans, and limits must be positive; ΔOP, ΔPV, and Ki may be signed but cannot be zero.',err2:'Please complete all inputs',
 kp:'Process Gain Kp',kc:'Controller Gain Kc',ti:'Integral Time Ti (sec)',td:'Derivative Time Td (sec)',pgain:'Proportional Gain Kp',igain:'Integral Gain Ki (1/sec)',dgain:'Derivative Gain Kd',
 kpip:"Integrator Gain Kp' = Ki",
@@ -1162,7 +1183,7 @@ robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>Phase margin mar
 sopdt_pole_extreme:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Poles severely asymmetric. Recommend: ① re-identify with FOPDT; ② verify Td (PID mode: SIMC series Td\'=T2 converted to ISA) in simulation; ③ use multiple FOPDT cascade if needed.',
 sopdt_pole_moderate:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Moderate asymmetry. Verify Skogestad half-rule effectiveness in simulation.'}
 };
-function t(k){return TX[L][k]||k}
+function t(k){var s=TX[L][k]||k;return(typeof s==='string')?s.replace(/\{ver\}/g,APP_VER).replace(/\{date\}/g,APP_DATE):s}
 
 function toggleLang(){
   L=L==='zh'?'en':'zh';applyL();
@@ -1189,6 +1210,8 @@ function updateUnitLabels(){
 function applyL(){
 document.title=t('title');
 document.getElementById('T_title').textContent=t('title');
+document.getElementById('T_chlog_title').textContent=t('chlog_title');
+document.getElementById('chlogBox').innerHTML=t('chlog');
 document.getElementById('langBtn').textContent=t('lang');
 document.getElementById('T_sym').innerHTML=t('sym');
 updateUnitLabels();
