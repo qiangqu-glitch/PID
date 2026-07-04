@@ -4221,7 +4221,7 @@ Ti = 4·ΔPV_max / (|Ki|·ΔOP_max)</div>
 <p><strong>λ = 3τ（稳健推荐）：</strong>适用大多数工况，Ms ≈ 1.4（该近似值在 τ/T ≈ 0.3–0.5 时最准确；τ/T 较小时 Ms 可低至 1.2，τ/T 接近 1 时可达 1.6），性能与鲁棒性平衡。</p>
 <p><strong>λ = 2τ（平衡）：</strong>响应稍快，Ms ≈ 1.6（同样依赖 τ/T）。</p>
 <p><strong>λ = τ（最快）：</strong>Ms ≈ 2.0（τ/T 大时可能更高），接近稳定极限，不推荐高噪声/高不确定性回路。</p>
-<p><strong>工程原则：</strong>λ ≥ τ 始终成立；λ 越大越稳健但响应越慢；如果对象 τ/T &gt; 1，λ 应取更大或改用 Smith Predictor。</p>
+<p><strong>工程原则：</strong>λ ≥ τ 始终成立；λ 越大越稳健但响应越慢；如果对象 τ/T &gt; 1，λ 应取更大或改用 Smith Predictor（τ/T &gt; 1 时，警告区会自动给出 Smith Predictor 主控 PI 参数供参考）。</p>
 
 <h3>四、τ/T 比值的工程含义</h3>
 <p><strong>τ/T &lt; 0.3（低滞后）：</strong>时间常数主导，PI 即可，Lambda/SIMC 均适用。</p>
@@ -4260,6 +4260,7 @@ Supcon/中控 ECS:     PB(%)=100/Kc, I=Ti(秒), D=Td(秒)</div>
 <p>3. 下装顺序：先手动→观察 PV→切自动→观察无扰→小幅 SP 扰动验证。</p>
 <p>4. 抗积分饱和（Anti-windup）：工业 PID 必须启用，推荐 back-calculation 方式。</p>
 <p>5. 记录每次整定前后参数与现场工况，建立回路整定记录。</p>
+<p>6. 死时间预算：可在整定输入区填写 DCS 控制周期 Ts（默认 1s），工具自动将 τ 增加 Ts/2 计入整定（EnTech/ISA 惯例）。快速回路（τ 与 Ts 同量级，如流量/压力）该项影响显著；不确定时保持默认值即可。</p>
 
 <h3>九、参考文献</h3>
 <p>1. Åström, K.J., Hägglund, T. <em>Advanced PID Control</em>, ISA, 2006.</p>
@@ -4269,19 +4270,18 @@ Supcon/中控 ECS:     PB(%)=100/Kc, I=Ti(秒), D=Td(秒)</div>
 <p>5. Emerson, "Lambda Tuning—Universal Method for PID Controllers in Industrial Applications", White Paper.</p>
 <p>6. controlguru.com 系列在线教程.</p>
 
-<h3>十、版本说明</h3>
-<p><strong>v0.3（2026-06）：</strong>专家级 Bug 修复批次：① SOPDT 频域指标（Ms/GM/PM）改用真实 tau_raw，消除混合模型误差；② 仿真延迟缓冲区差一步修正，快速回路精度提升；③ SOPDT PID Kc/Ti 改为基于 T1（Skogestad 标准），不再错误乘倍数；④ IPDT Lambda PID 新增 Td = λτ/(2λ+τ)（Rivera 1986）；⑤ Ms≈1.4 说明补充 τ/T 依赖性；⑥ 前馈可行性阈值修正（±5%/±15%）；⑦ 串级分离 4 级渐进警告；⑧ Monte Carlo 下界动态化。</p>
-<p><strong>v0.2：</strong>13 条典型过程回路模板（流量/压力/温度/液位/成分/机械）、FOPDT/SOPDT/IPDT/Averaging Level 四种对象、Lambda 与 SIMC 双方法对比、PID 三种结构转换（ISA/Series/Parallel）、闭环仿真（SP 阶跃/负载扰动/噪声）、鲁棒性指标（Ms/GM/PM/IAE/Overshoot/Settling）、CSV 阶跃测试自动辨识（Smith 两点法）、串级整定向导（2 层）、前馈补偿分析（静态 + 动态 Lead-Lag）、localStorage 历史记录、中英文界面切换。</p>
-
-<h3>十一、主要功能使用指南</h3>
-<p><strong>1. SOPDT 对象：</strong>适用温度/精馏塔等二阶过程。PI 模式：用 Skogestad 半规则归一化为 FOPDT（T_eff = T1 + T2/2, τ_eff = τ + T2/2）后按 FOPDT 公式整定。PID 模式（v0.5）：按标准 SIMC 直接在未简化模型上整定串联形 Kc'=(1/Kp)·T1/(τc+τ), Ti'=min(T1, 4(τc+τ)), Td'=T2（死时间用原始 τ），再转换为 ISA 形式输出。闭环仿真使用原始二阶对象；Ms/GM/PM 频域指标使用真实 SOPDT 模型（T1, T2, tau_raw）计算。</p>
-<p><strong>2. D on PV vs D on Error：</strong>SP 变化时 D-on-Error 会产生 setpoint kick（阀门剧烈动作），D-on-PV 完全避免此问题。工业 DCS 默认均为 D-on-PV，本工具默认亦如此。</p>
-<p><strong>3. 扰动抑制测试：</strong>SP 阶跃测试只能看伺服性能；负载扰动测试看 regulatory 性能（更贴近实际工艺运行）；噪声测试看抗干扰能力。SIMC 法在负载扰动下通常优于 Lambda 法。</p>
-<p><strong>4. Ms 指标：</strong>最大灵敏度 Ms 是鲁棒性的黄金标准。Ms &lt; 1.4：非常保守；1.4-2.0：工程推荐；&gt; 2.0：偏激进，对模型误差敏感。下装前 Ms 应 ≤ 2.0。</p>
-<p><strong>5. CSV 辨识：</strong>从 DCS 历史导出三列（时间,PV,OP）CSV，拖入即自动拟合 FOPDT；若只有两列（时间,PV），需手动输入带符号 ΔOP 与阶跃发生时间。要求：阶跃前 ≥ 30s 稳态，阶跃后观测 ≥ 5T。工具会给出 R²、RMSE、残差自相关、稳态评分、阶跃幅度检查、推荐模型和自动窗口提示；低质量拟合会阻止一键使用。也可加载流量、温度、液位积分、大滞后、带噪声示例 CSV 学习流程。</p>
-<p><strong>6. 串级整定：</strong>先填内环参数（快速回路如流量、压力），选方法（推荐 SIMC 快速）；再填外环参数（慢回路如温度、成分），外环的"额外滞后"指外环本身的滞后（不含内环等效）。工具自动把内环等效时间常数（约 λ_inner）加到外环总滞后里并计算外环参数，同时校验时间尺度分离 λ_outer ≥ 3·λ_inner。</p>
-<p><strong>7. 前馈补偿：</strong>需要扰动通道和主通道的传递函数（均 FOPDT 形式）。工具给出静态前馈 K_ff = -Kd/Kp，动态 Lead-Lag 补偿器 (Tp·s+1)/(Td·s+1)，延迟项 e<sup>-(τd-τp)s</sup>，并根据 τd vs τp 判断三种情形（可行 / 部分可行 / 不可行）。典型应用：进料流量前馈到温度控制、扰动流量前馈到成分控制。</p>
-<p><strong>8. 现场下装与导出：</strong>计算后优先查看"工程建议与现场摘要"。其中包含推荐方法、Kc/Ti/Td、控制方向、PV 滤波建议、参数红线、风险总览、历史对比和下装前检查清单。DCS 参数表支持秒、分钟、重复/分钟显示；现场摘要可导出 TXT/Markdown 或复制到工单记录。</p>
+<h3>十、主要功能使用指南</h3>
+<p><strong>1. SOPDT 对象：</strong>适用温度/精馏塔等二阶过程。PI 模式：用 Skogestad 半规则归一化为 FOPDT（T_eff = T1 + T2/2, τ_eff = τ + T2/2）后按 FOPDT 公式整定。PID 模式：按标准 SIMC 直接在未简化模型上整定串联形 Kc'=(1/Kp)·T1/(τc+τ), Ti'=min(T1, 4(τc+τ)), Td'=T2（死时间用原始 τ），再转换为 ISA 形式输出。闭环仿真使用原始二阶对象；Ms/GM/PM 频域指标使用真实 SOPDT 模型（T1, T2, tau_raw）计算。</p>
+<p><strong>2. FOPDT 启用 PID：</strong>FOPDT 理论最优是 PI（IMC 理论），默认 Td=0。若手动启用 PID，Lambda 列改用 Rivera et al.(1986) IMC-PID：Kc=(2T+τ)/[Kp·(2λ+τ)]，Ti=T+τ/2，Td=Tτ/(2T+τ)；仅对 τ/T 较大、PV 噪声较低的回路有实际收益，一般回路建议保持 PI。SIMC 无对应 FOPDT+Td 公式，始终为 PI。</p>
+<p><strong>3. D on PV vs D on Error：</strong>SP 变化时 D-on-Error 会产生 setpoint kick（阀门剧烈动作），D-on-PV 完全避免此问题。工业 DCS 默认均为 D-on-PV，本工具默认亦如此。</p>
+<p><strong>4. 扰动抑制测试：</strong>SP 阶跃测试只能看伺服性能；负载扰动测试看 regulatory 性能（更贴近实际工艺运行）；噪声测试看抗干扰能力。SIMC 法在负载扰动下通常优于 Lambda 法。</p>
+<p><strong>5. Ms 指标：</strong>最大灵敏度 Ms 是鲁棒性的黄金标准。Ms &lt; 1.4：非常保守；1.4-2.0：工程推荐；&gt; 2.0：偏激进，对模型误差敏感。下装前 Ms 应 ≤ 2.0。若 GM/PM 显示"∞ 稳定"，代表频率扫描范围内未出现增益/相位穿越，属于好事而非计算异常。</p>
+<p><strong>6. CSV 辨识：</strong>从 DCS 历史导出三列（时间,PV,OP）CSV，拖入即自动拟合 FOPDT；若只有两列（时间,PV），需手动输入带符号 ΔOP 与阶跃发生时间。要求：阶跃前 ≥ 30s 稳态，阶跃后观测 ≥ 5T。工具会给出 R²、RMSE、残差自相关、稳态评分、阶跃幅度检查、推荐模型和自动窗口提示；低质量拟合会阻止一键使用。也可加载流量、温度、液位积分、大滞后、带噪声示例 CSV 学习流程。</p>
+<p><strong>7. 串级整定：</strong>先填内环参数（快速回路如流量、压力），选方法（推荐 SIMC 快速）；再填外环参数（慢回路如温度、成分），外环的"额外滞后"指外环本身的滞后（不含内环等效）。工具将内环闭环响应时间（λ_inner+τ_inner，死时间不因闭环消失）计入外环总滞后并计算外环参数，同时按 (λ+τ)_outer/(λ+τ)_inner 比值给出 4 级分离警告：≥3 充分分离，≥2.5 接近界限（可接受但需现场验证），≥2 分离不足（耦合风险高），&lt;2 严重不足（串级无效）。</p>
+<p><strong>8. 前馈补偿：</strong>需要扰动通道和主通道的传递函数（均 FOPDT 形式）。工具给出静态前馈 K_ff = -Kd/Kp，动态 Lead-Lag 补偿器 (Tp·s+1)/(Td·s+1)，延迟项 e<sup>-(τd-τp)s</sup>，并根据 τd vs τp 判断三种情形（可行 / 部分可行 / 不可行）。典型应用：进料流量前馈到温度控制、扰动流量前馈到成分控制。</p>
+<p><strong>9. 继电反馈自整定：</strong>输入过程近似参数（FOPDT 的 Kp/T/τ，或 IPDT 的 Ki/τ），工具虚拟仿真继电振荡，按 Åström-Hägglund 描述函数法（含磁滞修正）反算极限增益 Ku 与极限周期 Pu，给出 Tyreus-Luyben 与 Ziegler-Nichols 参数。适合无法做常规阶跃测试、但可接受短时闭环振荡的回路。</p>
+<p><strong>10. 在线趋势诊断：</strong>粘贴 PV（可选 OP）历史数据，工具估计振荡周期与强度，识别等幅振荡、间歇性扰动、阀门粘滞（stiction）等常见异常模式，并给出 OP 饱和占比，用于快速筛查问题回路，判断是调参问题还是设备/阀门问题。</p>
+<p><strong>11. 现场下装与导出：</strong>计算后优先查看"工程建议与现场摘要"。其中包含推荐方法、Kc/Ti/Td、控制方向、PV 滤波建议、参数红线、风险总览、历史对比和下装前检查清单。DCS 参数表支持秒、分钟、重复/分钟显示；现场摘要可导出 TXT/Markdown 或复制到工单记录。</p>
 `;
 else d.innerHTML=`
 <h3>1. Lambda Tuning Principle</h3>
@@ -4311,7 +4311,7 @@ Ti = 4·ΔPV_max / (|Ki|·ΔOP_max)</div>
 <p><strong>λ = 3τ (Robust, recommended):</strong> Ms ≈ 1.4 (most accurate for τ/T ≈ 0.3–0.5; can be ~1.2 for small τ/T and ~1.6 near τ/T = 1), balanced performance and robustness.</p>
 <p><strong>λ = 2τ (Balanced):</strong> Ms ≈ 1.6 (also τ/T-dependent).</p>
 <p><strong>λ = τ (Fastest):</strong> Ms ≈ 2.0 (may exceed 2.0 at high τ/T), near stability limit.</p>
-<p><strong>Rule:</strong> λ ≥ τ always; larger λ = more robust but slower; if τ/T &gt; 1, use larger λ or Smith Predictor.</p>
+<p><strong>Rule:</strong> λ ≥ τ always; larger λ = more robust but slower; if τ/T &gt; 1, use larger λ or Smith Predictor (for τ/T &gt; 1 the warning panel auto-generates reference Smith Predictor master-PI parameters).</p>
 
 <h3>4. τ/T Ratio Engineering Meaning</h3>
 <p><strong>τ/T &lt; 0.3 (low delay):</strong> Time-constant-dominant, PI works well.</p>
@@ -4350,6 +4350,7 @@ Supcon ECS:          PB(%)=100/Kc, I=Ti(sec), D=Td(sec)</div>
 <p>3. Commissioning: manual → observe PV → auto → verify with small SP changes.</p>
 <p>4. Anti-windup: MUST be enabled, preferably back-calculation type.</p>
 <p>5. Keep a loop tuning log with before/after values.</p>
+<p>6. Dead-time budget: enter the DCS scan period Ts (default 1s) in the tuning inputs; the tool adds Ts/2 to τ automatically (EnTech/ISA practice). Significant for fast loops where τ and Ts are comparable (e.g. flow/pressure); keep the default if unsure.</p>
 
 <h3>9. References</h3>
 <p>1. Åström, K.J., Hägglund, T. <em>Advanced PID Control</em>, ISA, 2006.</p>
@@ -4359,19 +4360,18 @@ Supcon ECS:          PB(%)=100/Kc, I=Ti(sec), D=Td(sec)</div>
 <p>5. Emerson, "Lambda Tuning—Universal Method for PID Controllers", White Paper.</p>
 <p>6. controlguru.com tutorials.</p>
 
-<h3>10. Version Notes</h3>
-<p><strong>v0.2:</strong> 13 typical process loop templates (Flow/Pressure/Temperature/Level/Composition/Machinery), FOPDT/SOPDT/IPDT/Averaging Level process types, Lambda &amp; SIMC dual-method comparison, PID structure conversion (ISA/Series/Parallel), closed-loop simulation (SP step / load disturbance / noise), robustness metrics (Ms/GM/PM/IAE/Overshoot/Settling), CSV step test auto-identification (Smith two-point), cascade tuning wizard (2-layer), feedforward analysis (static + dynamic Lead-Lag), localStorage history, bilingual CN/EN interface.</p>
-<p><strong>Current enhancements:</strong> Adds CSV quality scoring and model recommendation, automatic window notes, example CSV datasets, fit-quality gate, field risk overview, field download card, parameter redline check, DCS unit display switch, TXT/Markdown field-summary export, summary copy, historical parameter comparison, and a pre-download checklist.</p>
-
-<h3>11. Feature Guide</h3>
-<p><strong>1. SOPDT:</strong> For temperature/column processes. PI mode: Skogestad half-rule reduction (T_eff = T1 + T2/2, τ_eff = τ + T2/2), then FOPDT formulas. PID mode (v0.5): standard SIMC on the un-reduced model — series form Kc'=(1/Kp)·T1/(τc+τ), Ti'=min(T1, 4(τc+τ)), Td'=T2 with raw dead time τ, converted to ISA for output. Closed-loop simulation uses the original second-order plant; Ms/GM/PM use the true SOPDT model (T1, T2, tau_raw).</p>
-<p><strong>2. D on PV vs D on Error:</strong> D-on-Error causes setpoint kick (valve slamming) on SP changes. D-on-PV eliminates this. Industrial default is D-on-PV; tool default same.</p>
-<p><strong>3. Disturbance Testing:</strong> SP step shows servo performance; load disturbance shows regulatory (closer to actual operation); noise shows noise rejection. SIMC typically outperforms Lambda for load disturbance.</p>
-<p><strong>4. Ms Metric:</strong> Max sensitivity Ms is the robustness gold standard. Ms &lt; 1.4: very conservative; 1.4-2.0: recommended; &gt; 2.0: aggressive, model-error sensitive. Before commissioning, Ms ≤ 2.0.</p>
-<p><strong>5. CSV Identification:</strong> Export 3-col (time, PV, OP) CSV from DCS, or 2-col (time, PV) with manual signed ΔOP and step time. Drag to the drop zone to fit FOPDT automatically. Requires ≥30s pre-step steady state and ≥5T post-step observation. The tool reports R², RMSE, residual autocorrelation, steady-state score, step-size check, recommended model, and automatic window notes; weak fits are blocked from one-click use. Example CSV datasets cover flow, temperature, integrating level, high-dead-time, and noisy cases.</p>
-<p><strong>6. Cascade Tuning:</strong> Inner loop first (fast loop: flow, pressure), recommend SIMC; outer loop (slow: temp, composition), "extra dead time" is outer's own delay (excluding inner equivalent). Tool adds inner equivalent time constant (≈λ_inner) to outer total delay and verifies time-scale separation λ_outer ≥ 3·λ_inner.</p>
-<p><strong>7. Feedforward:</strong> Requires disturbance and process channel FOPDT models. Tool outputs static K_ff = -Kd/Kp, dynamic Lead-Lag (Tp·s+1)/(Td·s+1), delay term e<sup>-(τd-τp)s</sup>, and judges feasibility by τd vs τp (three cases). Typical use: feed flow FF to temperature, disturbance flow FF to composition control.</p>
-<p><strong>8. Field Download and Export:</strong> After calculation, start from Engineering Recommendation &amp; Field Summary. It includes recommended method, Kc/Ti/Td, controller action, PV filter suggestion, parameter redline check, risk overview, historical comparison, and pre-download checklist. The DCS table supports seconds, minutes, and repeats-per-minute display. Field summaries can be exported as TXT/Markdown or copied into a work order.</p>
+<h3>10. Feature Guide</h3>
+<p><strong>1. SOPDT:</strong> For temperature/column processes. PI mode: Skogestad half-rule reduction (T_eff = T1 + T2/2, τ_eff = τ + T2/2), then FOPDT formulas. PID mode: standard SIMC on the un-reduced model — series form Kc'=(1/Kp)·T1/(τc+τ), Ti'=min(T1, 4(τc+τ)), Td'=T2 with raw dead time τ, converted to ISA for output. Closed-loop simulation uses the original second-order plant; Ms/GM/PM use the true SOPDT model (T1, T2, tau_raw).</p>
+<p><strong>2. FOPDT with PID enabled:</strong> The theoretical optimum for FOPDT is PI (IMC theory); Td=0 by default. If PID is enabled manually, the Lambda column switches to Rivera et al.(1986) IMC-PID: Kc=(2T+τ)/[Kp·(2λ+τ)], Ti=T+τ/2, Td=Tτ/(2T+τ) — real benefit only for τ-dominant, low-noise loops; typical loops should keep PI. SIMC has no FOPDT+Td formula and always stays PI.</p>
+<p><strong>3. D on PV vs D on Error:</strong> D-on-Error causes setpoint kick (valve slamming) on SP changes. D-on-PV eliminates this. Industrial default is D-on-PV; tool default same.</p>
+<p><strong>4. Disturbance Testing:</strong> SP step shows servo performance; load disturbance shows regulatory (closer to actual operation); noise shows noise rejection. SIMC typically outperforms Lambda for load disturbance.</p>
+<p><strong>5. Ms Metric:</strong> Max sensitivity Ms is the robustness gold standard. Ms &lt; 1.4: very conservative; 1.4-2.0: recommended; &gt; 2.0: aggressive, model-error sensitive. Before commissioning, Ms ≤ 2.0. A "∞ stable" GM/PM reading means no gain/phase crossover was found in the swept range — that's a good outcome, not a computation error.</p>
+<p><strong>6. CSV Identification:</strong> Export 3-col (time, PV, OP) CSV from DCS, or 2-col (time, PV) with manual signed ΔOP and step time. Drag to the drop zone to fit FOPDT automatically. Requires ≥30s pre-step steady state and ≥5T post-step observation. The tool reports R², RMSE, residual autocorrelation, steady-state score, step-size check, recommended model, and automatic window notes; weak fits are blocked from one-click use. Example CSV datasets cover flow, temperature, integrating level, high-dead-time, and noisy cases.</p>
+<p><strong>7. Cascade Tuning:</strong> Inner loop first (fast loop: flow, pressure), recommend SIMC; outer loop (slow: temp, composition), "extra dead time" is outer's own delay (excluding inner equivalent). The tool folds the inner closed-loop response time (λ_inner+τ_inner — dead time survives closing a loop) into the outer total delay, then rates time-scale separation by (λ+τ)_outer/(λ+τ)_inner: ≥3 sufficient, ≥2.5 near the limit (acceptable, verify in the field), ≥2 insufficient (high coupling risk), &lt;2 severely insufficient (cascade invalid).</p>
+<p><strong>8. Feedforward:</strong> Requires disturbance and process channel FOPDT models. Tool outputs static K_ff = -Kd/Kp, dynamic Lead-Lag (Tp·s+1)/(Td·s+1), delay term e<sup>-(τd-τp)s</sup>, and judges feasibility by τd vs τp (three cases). Typical use: feed flow FF to temperature, disturbance flow FF to composition control.</p>
+<p><strong>9. Relay Auto-Tuning:</strong> Enter approximate process parameters (FOPDT Kp/T/τ, or IPDT Ki/τ); the tool simulates relay-induced oscillation and back-calculates ultimate gain Ku and ultimate period Pu via the Åström-Hägglund describing-function method (with hysteresis correction), then reports Tyreus-Luyben and Ziegler-Nichols parameters. Useful when a conventional step test isn't practical but a brief closed-loop oscillation is acceptable.</p>
+<p><strong>10. Online Trend Diagnostics:</strong> Paste PV (and optionally OP) history; the tool estimates oscillation period and strength, flags common patterns — sustained oscillation, intermittent upsets, valve stiction — and reports OP saturation percentage, helping you quickly triage whether a problem loop needs re-tuning or a hardware/valve fix.</p>
+<p><strong>11. Field Download and Export:</strong> After calculation, start from Engineering Recommendation &amp; Field Summary. It includes recommended method, Kc/Ti/Td, controller action, PV filter suggestion, parameter redline check, risk overview, historical comparison, and pre-download checklist. The DCS table supports seconds, minutes, and repeats-per-minute display. Field summaries can be exported as TXT/Markdown or copied into a work order.</p>
 `;
 }
 
