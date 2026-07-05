@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PID 参数整定 v0.6</title>
+<title>PID 参数整定 v0.7</title>
 <!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
 <script defer data-domain="pid.chemcalc.cn" src="https://plausible.io/js/plausible.js"></script>
 <!-- Cloudflare Web Analytics -->
@@ -150,7 +150,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v0.6</h1>
+<h1 id="T_title">PID 参数整定 v0.7</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
@@ -539,6 +539,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg"><label id="T_diag_oplo">OP / 阀位下限</label><input id="i_diag_oplo" type="number" value="0" step="any"></div>
 <div class="fg"><label id="T_diag_ophi">OP / 阀位上限</label><input id="i_diag_ophi" type="number" value="100" step="any"></div>
 </div>
+<div class="fg"><label id="T_diag_tau">回路死时间 τ (s，可选，用于 CPM/Harris 性能指数)</label><input id="i_diag_tau" type="number" value="" step="any" min="0"></div>
 <div id="diagResult" style="display:none;margin-top:10px">
 <canvas id="diagCv" style="height:150px"></canvas>
 <div class="kpi" id="diagKpi" style="margin:10px 0"></div>
@@ -616,6 +617,90 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </details>
 </div>
 
+<!-- SMITH PREDICTOR -->
+<div class="card">
+<h2 id="T_smith">🎯 Smith Predictor 设计与仿真</h2>
+<div class="nb" id="T_smithnote"></div>
+<details>
+<summary id="T_smithshow">展开 Smith Predictor 向导</summary>
+<div style="margin-top:10px">
+<div class="sub-card">
+<h4 id="T_smithmodel">📐 内模参数（工程师认为的过程模型）</h4>
+<div class="g4">
+<div class="fg"><label id="T_smith_kp">过程增益 Kp</label><input type="number" id="i_smith_kp" value="1.0" step="any"></div>
+<div class="fg"><label id="T_smith_T">时间常数 T (秒)</label><input type="number" id="i_smith_T" value="60" step="any" min="0.1"></div>
+<div class="fg"><label id="T_smith_tau">纯滞后 τ (秒)</label><input type="number" id="i_smith_tau" value="80" step="any" min="0"></div>
+<div class="fg"><label id="T_smith_lamp">主控 λ' (秒，默认 T/2)</label><input type="number" id="i_smith_lamp" value="" step="any" min="0.001"></div>
+</div>
+<div class="bgrp"><button class="btn bo" id="T_smithimport" onclick="importSmithFromR()">↓ 从当前计算结果导入</button></div>
+</div>
+<div class="sub-card">
+<h4 id="T_smithmismatch">⚠️ 模型失配（模拟真实过程与内模的偏差）</h4>
+<div class="g3">
+<div class="fg"><label id="T_smith_ekp">Kp 误差 (%)</label><input type="number" id="i_smith_ekp" value="0" step="1"></div>
+<div class="fg"><label id="T_smith_et">T 误差 (%)</label><input type="number" id="i_smith_et" value="0" step="1"></div>
+<div class="fg"><label id="T_smith_etau">τ 误差 (%)</label><input type="number" id="i_smith_etau" value="0" step="1"></div>
+</div>
+</div>
+<div class="bgrp">
+<button class="btn bp" id="T_smithcalc" onclick="calcSmith()">▶ 运行仿真</button>
+</div>
+<div id="smithResult"></div>
+</div>
+</details>
+</div>
+
+<!-- SPECIAL CONTROL STRUCTURES -->
+<div class="card">
+<h2 id="T_spec">🔀 特殊控制结构向导（比值 / 分程 / 超驰）</h2>
+<div class="nb" id="T_specnote"></div>
+
+<details>
+<summary id="T_ratioshow">展开比值控制（Ratio Control）</summary>
+<div style="margin-top:10px">
+<div class="g4">
+<div class="fg"><label id="T_ratio_r">目标比值 R = 受控/从动</label><input type="number" id="i_ratio_r" value="0.5" step="any"></div>
+<div class="fg"><label id="T_ratio_wild">从动流量量程</label><input type="number" id="i_ratio_wild" value="100" step="any" min="0.001"></div>
+<div class="fg"><label id="T_ratio_ctrl">受控流量量程</label><input type="number" id="i_ratio_ctrl" value="100" step="any" min="0.001"></div>
+<div class="fg"><label id="T_ratio_pv">示例：从动测量值 (%)</label><input type="number" id="i_ratio_pv" value="60" step="any"></div>
+</div>
+<div class="bgrp"><button class="btn bp" id="T_ratiocalc" onclick="calcRatio()">计算比值继电器参数</button></div>
+<div id="ratioResult"></div>
+</div>
+</details>
+
+<details style="margin-top:10px">
+<summary id="T_splitshow">展开分程控制（Split-Range Control）</summary>
+<div style="margin-top:10px">
+<div class="g3">
+<div class="fg"><label id="T_split_bp">OP 分割点 (%)</label><input type="number" id="i_split_bp" value="50" step="any" min="1" max="99"></div>
+<div class="fg"><label id="T_split_a">阀 A 作用于 OP 区间</label>
+<select id="s_split_a"><option value="lo" id="T_split_a1">0 → 分割点</option><option value="hi" id="T_split_a2">分割点 → 100</option></select></div>
+<div class="fg"><label id="T_split_arev">阀 A 是否反向（OP 增大→阀关小）</label>
+<select id="s_split_arev"><option value="no" id="T_arev_no">否（正向）</option><option value="yes" id="T_arev_yes">是（反向）</option></select></div>
+<div class="fg"><label id="T_split_brev">阀 B 是否反向（OP 增大→阀关小）</label>
+<select id="s_split_brev"><option value="no" id="T_brev_no">否（正向）</option><option value="yes" id="T_brev_yes">是（反向）</option></select></div>
+</div>
+<div class="bgrp"><button class="btn bp" id="T_splitcalc" onclick="calcSplitRange()">生成分程特性表</button></div>
+<div id="splitResult"></div>
+</div>
+</details>
+
+<details style="margin-top:10px">
+<summary id="T_ovshow">展开超驰控制（Override / Selector Control）</summary>
+<div style="margin-top:10px">
+<div class="g2">
+<div class="fg"><label id="T_ov_type">选择器类型</label>
+<select id="s_ov_type"><option value="lo" id="T_ovtype_lo">低选 LS（取两路控制器输出中较小者）</option><option value="hi" id="T_ovtype_hi">高选 HS（取两路控制器输出中较大者）</option></select></div>
+<div class="fg"><label id="T_ov_which">正常工况下应由哪路主导</label>
+<select id="s_ov_which"><option value="normal" id="T_ovwhich_normal">正常回路（约束回路贴边待命）</option><option value="constraint" id="T_ovwhich_constraint">约束回路（正常回路让出）</option></select></div>
+</div>
+<div class="bgrp"><button class="btn bp" id="T_ovcalc" onclick="calcOverride()">生成超驰配置指引</button></div>
+<div id="ovResult"></div>
+</div>
+</details>
+</div>
+
 <!-- HISTORY -->
 <div class="card">
 <h2 id="T_hist">📋 计算历史（最近 10 条，本地存储）</h2>
@@ -638,7 +723,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v0.6（更新于 2026-07-05）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
+<footer id="T_foot">PID 参数整定 v0.7（更新于 2026-07-06）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
@@ -677,7 +762,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布（push）必须更新 APP_VER / APP_DATE，并在 TX.zh/TX.en 的 chlog 键追加记录 ===== */
-var APP_VER='v0.6',APP_DATE='2026-07-05';
+var APP_VER='v0.7',APP_DATE='2026-07-06';
 
 /* ===== i18n ===== */
 var L='zh';
@@ -715,6 +800,7 @@ hist:'📋 计算历史（最近 10 条，本地存储）',histempty:'暂无历�
 doc:'📖 工程说明与公式',foot:'PID 参数整定 {ver}（更新于 {date}）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 chlog_title:'🗓 版本与更新记录',
 chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v0.7（2026-07-06）</strong>：在线趋势诊断新增 <strong>CPM/Harris 最小方差性能指数</strong>（AR 模型 + Levinson-Durbin，需填回路死时间）；新增 <strong>Smith Predictor 设计与仿真</strong>卡片，支持模型失配模拟并与传统 PI 对比响应；新增<strong>特殊控制结构向导</strong>：比值控制（继电器增益换算）、分程控制（OP 分段特性表，支持双阀独立正反作用）、超驰/选择器控制（配置指引 + 抗积分饱和要点）。</li>'+
 '<li><strong>v0.6（2026-07-05）</strong>：CSV 三列数据支持 <strong>SOPDT 自动辨识</strong>（Nelder-Mead 拟合 + 残差改善判据，一键填入）；SOPDT T1/T2 自动排序；IPDT 辨识 τ 改斜率截距法并支持最小二乘精化；辨识给出参数 <strong>95% 置信区间</strong>并据此自动设定 Monte Carlo 扰动范围；趋势诊断新增 <strong>stiction 量化</strong>（OP 峰峰值 + PV 方波度）；串级向导新增<strong>双环闭环仿真</strong>验证；下装卡片补抗积分饱和 Tt 建议；PV 滤波 τf 并入死时间预算；继电测试支持 SOPDT；Bode 卡片可切换 <strong>Nyquist 图</strong>（含 Ms 圆）。</li>'+
 '<li><strong>v0.5.1（2026-07-04）</strong>：整理"工程说明与公式"文档——删除与本区块重复且已过期的"版本说明"章节（原第十节），修正串级整定说明（内环死时间计入 + 4 级分离警告口径），补充 FOPDT+PID、继电自整定、在线趋势诊断、控制周期死时间预算等此前未写入说明的功能条目。</li>'+
 '<li><strong>v0.5（2026-07-04）</strong>：修复 IPDT Ki 量级警告失效、整定时间判据改为 ±2%×ΔSP、AMIGO 公式修正；串级外环计入内环死时间；SOPDT PID 改为标准 SIMC（串联 Td′=T2 → ISA 转换）；新增 DCS 控制周期 Ts 死时间预算（τ+Ts/2，默认 1s）；继电测试磁滞修正并支持 IPDT；FOPDT 启用 PID 时按 Rivera IMC-PID 给参；τ/T&gt;1 时输出 Smith Predictor 主控 PI 参数；GM/PM=∞ 显示"∞ 稳定"；平均液位 Ki 量级示例。页面版本号与本记录区同步上线。</li>'+
@@ -802,6 +888,57 @@ ff_feas:'🔍 可行性评估：',ff_feas_ok:'✅ 完全补偿可行（τd &gt; 
 ff_feas_par:'⚠️ 部分补偿（τd ≈ τp）。可实现静态前馈和部分动态补偿，但对完整消除扰动影响有限。',
 ff_feas_no:'❌ 前馈无法超前（τd &lt; τp）。扰动比主通道快，Lead-Lag 无法完整补偿需要负延迟。建议：① 仅使用静态前馈；② 考虑 MPC 或 Smith Predictor；③ 检查是否有更早的扰动测量点（前置测量）。',
 ff_impl:'💡 工程实施提示：',ff_impl_txt:'1. 前馈 + 反馈 (PID) 并联：总 OP = PID 输出 + FF 输出；2. 先禁用 FF 做 PID 整定，再开启 FF 验证扰动抑制改善；3. FF 参数现场需按实际扰动阶跃测试微调（±30%）；4. 非线性工况建议使用增益调度（Gain Scheduling）或多段 Lead-Lag。',
+smith:'🎯 Smith Predictor 设计与仿真',
+smithnote:'适用 τ/T &gt; 1（纯滞后主导）的回路：主控制器按"内模无滞后"设计（更激进），滞后由内模预估器在反馈通道中补偿。前提是模型较准确——本向导可模拟模型失配对性能的影响。',
+smithshow:'展开 Smith Predictor 向导',
+smithmodel:'📐 内模参数（工程师认为的过程模型）',
+smithmismatch:'⚠️ 模型失配（模拟真实过程与内模的偏差）',
+smith_kp:'过程增益 Kp',smith_T:'时间常数 T (秒)',smith_tau:'纯滞后 τ (秒)',smith_lamp:'主控 λ\' (秒，默认 T/2)',
+smithimport:'↓ 从当前计算结果导入',
+smith_ekp:'Kp 误差 (%)',smith_et:'T 误差 (%)',smith_etau:'τ 误差 (%)',
+smithcalc:'▶ 运行仿真',
+smith_import_err:'请先在上方"过程参数输入"区完成一次 FOPDT 或 SOPDT 计算，再导入。',
+smith_err:'请检查 Kp（≠0）、T（&gt;0）、τ（≥0）输入。',
+smith_res_title:'主控制器参数（IMC-PI，按无滞后模型设计）',
+smith_unstable:'⚠️ 仿真发散：当前模型失配下 Smith Predictor 闭环不稳定。请减小失配或增大 λ\'。',
+smith_mismatch_warn:'⚠️ 模型总失配（|ΔKp|+|ΔT|+|Δτ| ≥ 30%）已进入 Smith Predictor 的已知敏感区间：预估器补偿会明显失准，实际性能可能显著劣于仿真中的"理想模型"预期。现场应用前务必用真实阶跃测试核实模型精度。',
+smith_sim_note:'蓝色实线 = Smith Predictor（本设计），红色虚线 = 传统 PI（Lambda λ=3τ，直接反馈延迟 PV）在同一（可能失配的）实际过程上的响应，灰色虚线 = SP。模型完全准确时 Smith Predictor 通常明显更快；失配增大时优势缩小甚至反转。',
+smith_leg_sp:'Smith Predictor',smith_leg_pi:'传统 PI',
+spec:'🔀 特殊控制结构向导（比值 / 分程 / 超驰）',
+specnote:'这三类结构的关键在于配置与实施细节，而非数值优化——向导给出标准换算公式与现场调试清单。',
+ratioshow:'展开比值控制（Ratio Control）',
+ratio_r:'目标比值 R = 受控/从动',ratio_wild:'从动流量量程',ratio_ctrl:'受控流量量程',ratio_pv:'示例：从动测量值 (%)',
+ratiocalc:'计算比值继电器参数',
+ratio_err:'请检查比值 R（≠0）与两个量程（&gt;0）输入。',
+ratio_res:'比值继电器换算',
+ratio_example:'示例',
+ratio_tips:'💡 工程实施提示：',
+ratio_tips_txt:'1. 静态比值：SP2=K·PV1+Bias，Bias 可用于配比微调（Trim）；2. 动态比值（从动流量突变时）：在 PV1 支路加 Lead-Lag 补偿两流量响应速度差异，原理同前馈；3. 两路通常都是快速流量回路，用 SIMC τc=τ 或 Lambda λ=τ 整定；4. 现场核实两个流量变送器量程与本计算一致，否则比值会系统性偏差。',
+splitshow:'展开分程控制（Split-Range Control）',
+split_bp:'OP 分割点 (%)',split_a:'阀 A 作用于 OP 区间',split_arev:'阀 A 是否反向（OP 增大→阀关小）',split_brev:'阀 B 是否反向（OP 增大→阀关小）',
+splitcalc:'生成分程特性表',
+split_a1:'0 → 分割点',split_a2:'分割点 → 100',
+arev_no:'否（正向）',arev_yes:'是（反向）',
+split_err:'分割点需在 1–99% 之间。',
+split_res:'分程特性表（OP → 阀位）',
+split_valveA:'阀 A 位置',split_valveB:'阀 B 位置',
+split_deadband:'⚠️ 分割点附近建议留 2–5% 重叠死区或确认两阀在分割点均处于全关，避免两阀同时半开导致执行冲突或介质串流。',
+split_tips:'💡 工程实施提示：',
+split_tips_txt:'1. 默认（两阀均不反向）为顺序式分程：阀 A 在 0→分割点区间 0%→100%，阀 B 在分割点→100 区间 0%→100%，分割点处 A=100%/B=0% 交接，不会同时半开；2. 经典冷/热分程（如反应器夹套）常见"一正一反"：例如冷阀在低 OP 段反向（0→分割点内 100%→0%），热阀在高 OP 段正向（分割点→100 内 0%→100%），可分别切换上方两个反向选项复现；3. 两阀 Cv 通常不同 → 控制器在两侧看到的过程增益不同，必要时按较保守一侧整定或考虑阀门特性补偿；4. 现场逐段手动测试两阀行程与分割点动作是否符合本表；5. 与"增益调度"是相关但不同的问题——本工具不做自动增益调度，仅提供分段特性。',
+ovshow:'展开超驰控制（Override / Selector Control）',
+ov_type:'选择器类型',ov_which:'正常工况下应由哪路主导',
+ovcalc:'生成超驰配置指引',
+ovtype_lo:'低选 LS（取两路控制器输出中较小者）',ovtype_hi:'高选 HS（取两路控制器输出中较大者）',
+ovwhich_normal:'正常回路（约束回路贴边待命）',ovwhich_constraint:'约束回路（正常回路让出）',
+ov_res:'超驰（选择器）控制配置',
+ov_lo_desc:'低选 LS：最终 OP = min(正常回路输出, 约束回路输出)。典型场景：约束回路防止某变量过高（如压缩机排气压力上限），一旦逼近上限，约束回路输出被选中接管，抑制正常回路的推高动作。',
+ov_hi_desc:'高选 HS：最终 OP = max(正常回路输出, 约束回路输出)。典型场景：约束回路防止某变量过低（如压缩机入口压力下限/防喘振），一旦逼近下限，约束回路输出被选中接管。',
+ov_which_normal:'正常工况：正常回路的输出被选中主导 OP；约束回路应贴着限值"待命"但其输出应贴近选择器阈值（既不明显偏离也不被选中），依赖其自身的动态抗积分饱和实现平滑接管。',
+ov_which_constraint:'约束触发工况：约束回路输出被选中主导 OP，此时正常回路的积分器必须停止推进（否则退出约束时会有很大冲击），这正是右侧"抗积分饱和"要点的核心。',
+ov_aw_title:'🔴 关键：未被选中控制器的抗积分饱和',
+ov_aw_txt:'未被选中的控制器必须持续跟踪选择器的实际输出（而非继续按自己的误差积分），常用做法：把选择器输出反馈进未选中控制器的积分器作为跟踪信号（tracking / external-reset），使其输出与选择器输出保持一致，一旦被选中即可无扰动接管。若不做此项，退出约束状态时几乎必然出现明显超调或反向冲击。',
+ov_tips:'💡 工程实施提示：',
+ov_tips_txt:'1. 约束回路通常比正常回路整定得更保守（λ 加大 30–50%），避免抢控过于频繁或与正常回路振荡打架；2. 超驰控制不能替代独立的安全仪表系统（SIS）/联锁，两者需分层配置；3. 现场测试：手动逼近约束值，确认接管平滑、退出时无明显冲击，并检查报警与操作员提示是否到位。',
 w_fopdt_pid:'<strong>⚠️ FOPDT + PID 启用提示：</strong>Lambda 列已按 Rivera et al.(1986) IMC-PID 给出参数（Kc=(2T+τ)/(Kp(2λ+τ))，Ti=T+τ/2，Td=Tτ/(2T+τ)）；SIMC 无 FOPDT 标准 Td，保持 PI。微分仅在 τ/T 较大且 PV 噪声小时有实际收益；一般 FOPDT 回路建议 PI（关闭本选项）。若需 PID 请优先确认对象是否应为 SOPDT。',
 w_op_sat:'<strong>🟠 OP 饱和提示：</strong>当前仿真中控制输出曾触碰上下限（{pct}% 的时间），意味着回路在此激励下无法追踪。实际运行建议：① 减小 SP 阶跃幅度；② 检查阀门可用余量；③ 考虑增大 λ。',
 w_sopdt_model:'<strong>🔵 SOPDT 说明：</strong>整定公式使用 Skogestad 半规则后的 FOPDT 近似；闭环仿真使用原始二阶对象。频域鲁棒性指标 Ms/GM/PM 仍基于近似模型，T2 较大时请以时域仿真和现场阶跃验证为准。',
@@ -838,7 +975,7 @@ diag_title:'🔍 在线趋势诊断',
 diag_note:'粘贴 DCS 实时趋势导出的 PV 数据（≥20 点），工具自动检测振荡、估计周期，并初步分类：<strong>非线性振荡特征 / 整定过激 / 外部扰动 / 稳定</strong>。仅凭 PV 不能确认阀门粘滞，需结合 OP/阀位趋势复核。',
 diag_show:'展开趋势诊断向导',diag_dt:'采样间隔 (s)',diag_run:'▶ 诊断',
 diag_pv:'粘贴 PV 数据（每行或逗号分隔，≥20 个采样值）',
-diag_op:'粘贴同步 OP / 阀位数据（可选，与 PV 等长）',diag_oplo:'OP / 阀位下限',diag_ophi:'OP / 阀位上限',
+diag_op:'粘贴同步 OP / 阀位数据（可选，与 PV 等长）',diag_oplo:'OP / 阀位下限',diag_ophi:'OP / 阀位上限',diag_tau:'回路死时间 τ (s，可选，用于 CPM/Harris 性能指数)',
 diag_k_mean:'均值',diag_k_std:'标准差 σ',diag_k_period:'主振荡周期 (s)',diag_k_osc:'振荡指数',diag_k_flat:'平段占比（需 OP 复核）',
 diag_stable:'✅ <strong>稳定回路：</strong>PV 波动较小，未检测到明显振荡。建议定期检查运行趋势。',
 diag_stiction:'<strong>非线性/粘滑特征需复核：</strong>PV 存在周期振荡与大量平段，但仅凭 PV 不能确认阀门粘滞。请同时检查 OP/阀位趋势与定位器反馈，再决定是否检修或补偿。',
@@ -849,6 +986,12 @@ diag_const:'PV 信号几乎恒定（σ ≈ 0），可能是仪表故障或量程
 diag_op_mismatch:'OP / 阀位数据点数与 PV 不一致，本次仅按 PV 诊断。',
 diag_k_sat:'OP 触限占比',diag_with_op:'已结合同步 OP / 阀位数据复核。',
 diag_stiction_quant:'<strong>🔧 Stiction 量化：</strong>OP 峰峰值 ≈ <strong>{amp}%</strong>（stick-slip 振荡中约等于粘滞死区宽度，可作为阀门检修的定量依据）；PV 方波度 <strong>{sq}%</strong>（&gt;60% 强烈提示 stiction；正弦型振荡约 50%）。处置建议：优先检查阀门定位器与填料摩擦——重整定无法消除 stiction 振荡，只会改变其周期。',diag_sat:'<strong>OP / 阀位触限：</strong>同步趋势中有 {pct}% 的样本接近设定上下限，请核查执行机构余量与抗积分饱和配置。',diag_stiction_op:'<strong>疑似执行机构粘滑 / 死区：</strong>PV 周期振荡且存在平段，同步 OP / 阀位持续动作，建议核查定位器反馈与阀门行程测试。',
+diag_k_harris:'Harris 指数 η',
+diag_cpm_title:'📊 CPM 控制性能评估（Harris 最小方差指数）：',
+diag_cpm_good:'η ≥ 0.8：回路已接近最小方差性能，重新整定收益有限；若仍不满意，问题更可能在阀门/执行机构或工艺本身，而非 PID 参数。',
+diag_cpm_ok:'0.4 ≤ η &lt; 0.8：存在一定改进空间，可尝试重新整定；同时检查扰动来源与滤波设置。',
+diag_cpm_poor:'η &lt; 0.4：远低于最小方差基准，重新整定潜力大——建议结合本工具的 CSV 辨识与整定功能重新设计参数。',
+diag_cpm_skip:'ℹ 数据点不足或死时间估计不合理，已跳过 CPM/Harris 计算（需 ≥50 点且死时间对应至少数个采样周期）。',
 print_name:'回路：',print_date:'日期：',
 sat_warn:'<strong>⚠️ OP 积分饱和风险：</strong>仿真表明控制输出在 {pct}% 的时间内触及饱和。建议：① 检查阀门可用余量；② 增大 λ（放慢响应）；③ 在 DCS 中启用抗积分饱和（Anti-windup）算法。',
 rec_title:'工程建议与现场摘要',
@@ -983,6 +1126,7 @@ hist:'📋 Calculation History (last 10, local storage)',histempty:'No history',
 doc:'📖 Documentation & Formulas',foot:'PID Tuning {ver} (updated {date}) — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 chlog_title:'🗓 Version & Changelog',
 chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v0.7 (2026-07-06)</strong>: Online trend diagnostics gains a <strong>CPM/Harris minimum-variance performance index</strong> (AR model + Levinson-Durbin, requires the loop dead time); new <strong>Smith Predictor design &amp; simulation</strong> card with model-mismatch simulation compared against conventional PI; new <strong>Special Control Structures wizard</strong>: Ratio control (relay gain conversion), Split-Range control (OP segment table with independently reversible valves), and Override/Selector control (configuration guidance + anti-windup essentials).</li>'+
 '<li><strong>v0.6 (2026-07-05)</strong>: 3-column CSV now supports <strong>automatic SOPDT identification</strong> (Nelder-Mead fit + residual-improvement gate, one-click apply); SOPDT T1/T2 auto-sorting; IPDT τ now via slope-intercept method with least-squares refinement; fits report <strong>95% confidence intervals</strong> which auto-set the Monte Carlo span; trend diagnostics add <strong>stiction quantification</strong> (OP peak-to-peak + PV squareness); cascade wizard gains a <strong>two-loop closed-loop simulation</strong>; download card adds anti-windup Tt suggestion; PV filter τf folded into the dead-time budget; relay test supports SOPDT; Bode card can switch to a <strong>Nyquist plot</strong> (with Ms circles).</li>'+
 '<li><strong>v0.5.1 (2026-07-04)</strong>: cleaned up the Engineering Notes &amp; Formulas doc — removed the stale "Version Notes" section (formerly section 10), which duplicated and contradicted this changelog; fixed the cascade tuning note (inner dead time now counted, 4-level separation wording corrected); documented previously-missing features: FOPDT+PID, relay auto-tuning, online trend diagnostics, and the scan-period dead-time budget.</li>'+
 '<li><strong>v0.5 (2026-07-04)</strong>: fixed dead IPDT Ki magnitude warning, settling criterion now ±2%×ΔSP, AMIGO formulas corrected; cascade outer loop counts inner dead time; SOPDT PID rewritten to standard SIMC (series Td′=T2 → ISA); new DCS scan period Ts dead-time budget (τ+Ts/2, default 1s); relay hysteresis correction + IPDT relay model; FOPDT with PID uses Rivera IMC-PID; Smith Predictor master PI parameters for τ/T&gt;1; GM/PM=∞ shown as "∞ stable"; averaging-level Ki example. On-page version badge and this changelog shipped together.</li>'+
@@ -1070,6 +1214,57 @@ ff_feas:'🔍 Feasibility Assessment:',ff_feas_ok:'✅ Full compensation feasibl
 ff_feas_par:'⚠️ Partial compensation (τd ≈ τp). Static FF and partial dynamic compensation achievable; full cancellation limited.',
 ff_feas_no:'❌ FF cannot lead (τd &lt; τp). Disturbance faster than process channel; Lead-Lag cannot provide the required negative delay. Suggestions: ① Use static FF only; ② Consider MPC or Smith Predictor; ③ Seek an earlier disturbance measurement point (upstream sensing).',
 ff_impl:'💡 Implementation Tips:',ff_impl_txt:'1. FF + FB (PID) in parallel: Total OP = PID output + FF output; 2. First tune PID with FF disabled, then enable FF to verify disturbance-rejection improvement; 3. Field-tune FF parameters by actual disturbance step test (±30%); 4. For nonlinear processes, use Gain Scheduling or multi-segment Lead-Lag.',
+smith:'🎯 Smith Predictor Design & Simulation',
+smithnote:'For loops with τ/T &gt; 1 (dead-time dominant): the master controller is designed as if the model had no delay (more aggressive), with the delay compensated by an internal-model predictor in the feedback path. This relies on model accuracy — this wizard simulates how model mismatch degrades performance.',
+smithshow:'Open Smith Predictor Wizard',
+smithmodel:'📐 Internal Model Parameters (the engineer\'s belief about the process)',
+smithmismatch:'⚠️ Model Mismatch (simulates the gap between the real process and the internal model)',
+smith_kp:'Process Gain Kp',smith_T:'Time Constant T (sec)',smith_tau:'Dead Time τ (sec)',smith_lamp:'Master λ\' (sec, default T/2)',
+smithimport:'↓ Import from Current Result',
+smith_ekp:'Kp Error (%)',smith_et:'T Error (%)',smith_etau:'τ Error (%)',
+smithcalc:'▶ Run Simulation',
+smith_import_err:'Run an FOPDT or SOPDT calculation in the Process Parameters section above first, then import.',
+smith_err:'Check Kp (≠0), T (&gt;0), τ (≥0).',
+smith_res_title:'Master Controller Parameters (IMC-PI, designed on the delay-free model)',
+smith_unstable:'⚠️ Simulation diverged: the Smith Predictor closed loop is unstable at this model mismatch. Reduce the mismatch or increase λ\'.',
+smith_mismatch_warn:'⚠️ Total model mismatch (|ΔKp|+|ΔT|+|Δτ| ≥ 30%) is in the Smith Predictor\'s known sensitive range: predictor compensation becomes materially inaccurate, and real performance can be notably worse than the "ideal model" expectation in this simulation. Verify model accuracy with a real step test before field deployment.',
+smith_sim_note:'Solid blue = Smith Predictor (this design); dashed red = conventional PI (Lambda λ=3τ, feeding back the raw delayed PV) on the same (possibly mismatched) actual process; dashed gray = SP. With an accurate model the Smith Predictor is usually markedly faster; as mismatch grows the advantage shrinks or reverses.',
+smith_leg_sp:'Smith Predictor',smith_leg_pi:'Conventional PI',
+spec:'🔀 Special Control Structures Wizard (Ratio / Split-Range / Override)',
+specnote:'These three structures are mainly about configuration and commissioning detail rather than numerical optimization — the wizard gives the standard sizing formula plus the field checklist that actually matters.',
+ratioshow:'Open Ratio Control Wizard',
+ratio_r:'Target Ratio R = Controlled/Wild',ratio_wild:'Wild Flow Span',ratio_ctrl:'Controlled Flow Span',ratio_pv:'Example: Wild Measurement (%)',
+ratiocalc:'Compute Ratio Relay Parameters',
+ratio_err:'Check ratio R (≠0) and both spans (&gt;0).',
+ratio_res:'Ratio Relay Conversion',
+ratio_example:'Example',
+ratio_tips:'💡 Implementation Tips:',
+ratio_tips_txt:'1. Static ratio: SP2=K·PV1+Bias; Bias enables trim adjustment; 2. Dynamic ratio (wild flow changes suddenly): add Lead-Lag on the PV1 branch to compensate the two flows\' differing response speeds — same principle as feedforward; 3. Both loops are usually fast flow loops — tune with SIMC τc=τ or Lambda λ=τ; 4. Verify in the field that both flow transmitter spans match this calculation, otherwise the ratio will be systematically off.',
+splitshow:'Open Split-Range Control Wizard',
+split_bp:'OP Split Point (%)',split_a:'Valve A Acts Over OP Range',split_arev:'Valve A Reversed (OP up → valve closes)',split_brev:'Valve B Reversed (OP up → valve closes)',
+splitcalc:'Generate Split-Range Table',
+split_a1:'0 → split point',split_a2:'split point → 100',
+arev_no:'No (direct)',arev_yes:'Yes (reverse)',
+split_err:'Split point must be between 1–99%.',
+split_res:'Split-Range Characteristic Table (OP → Valve Position)',
+split_valveA:'Valve A Position',split_valveB:'Valve B Position',
+split_deadband:'⚠️ Leave a 2–5% overlap deadband near the split point, or confirm both valves are fully closed at the split point — otherwise both valves can crack open simultaneously, causing conflicting action or media crossflow.',
+split_tips:'💡 Implementation Tips:',
+split_tips_txt:'1. Default (neither valve reversed) is sequential split-range: Valve A ramps 0%→100% over 0→split point, Valve B ramps 0%→100% over split point→100, handing off cleanly at A=100%/B=0% with no simultaneous cracking; 2. Classic heating/cooling split-range (e.g. a reactor jacket) is often "one reversed, one direct": e.g. the cooling valve reversed on the low-OP segment (100%→0% over 0→split point) and the heating valve direct on the high-OP segment (0%→100% over split point→100) — toggle the two reversal options above to reproduce this; 3. The two valves usually have different Cv → the controller sees different process gain on each side; tune for the more conservative side or consider valve characterization if needed; 4. Field-test each valve\'s travel and the split-point handoff against this table; 5. Related to but distinct from Gain Scheduling — this tool does not auto-schedule gain, only provides the split characteristic.',
+ovshow:'Open Override / Selector Control Wizard',
+ov_type:'Selector Type',ov_which:'Which Loop Should Dominate Normally',
+ovcalc:'Generate Override Configuration Guidance',
+ovtype_lo:'Low-Select LS (takes the smaller of the two controller outputs)',ovtype_hi:'High-Select HS (takes the larger of the two controller outputs)',
+ovwhich_normal:'Normal loop (constraint loop stands by at the limit)',ovwhich_constraint:'Constraint loop (normal loop yields)',
+ov_res:'Override (Selector) Control Configuration',
+ov_lo_desc:'Low-Select LS: final OP = min(normal loop output, constraint loop output). Typical use: the constraint loop prevents a variable from going too high (e.g. compressor discharge pressure limit) — as it nears the limit, the constraint output is selected and takes over, checking the normal loop\'s push.',
+ov_hi_desc:'High-Select HS: final OP = max(normal loop output, constraint loop output). Typical use: the constraint loop prevents a variable from going too low (e.g. compressor suction pressure / anti-surge limit) — as it nears the limit, the constraint output is selected and takes over.',
+ov_which_normal:'Normal operation: the normal loop\'s output dominates OP; the constraint loop should sit "standing by" near the limit, with its own output tracking close to the selector threshold (neither drifting far away nor being selected), relying on its own dynamic anti-windup for a smooth handoff.',
+ov_which_constraint:'Constraint-triggered operation: the constraint loop\'s output dominates OP; the normal loop\'s integrator must stop advancing (otherwise a large kick occurs when the constraint clears) — this is exactly the anti-windup point on the right.',
+ov_aw_title:'🔴 Critical: Anti-Windup for the Non-Selected Controller',
+ov_aw_txt:'The non-selected controller must continuously track the selector\'s actual output (not keep integrating its own error). Common approach: feed the selector output back into the non-selected controller\'s integrator as a tracking/external-reset signal, so its output matches the selector output and it can take over bumplessly once selected. Without this, exiting the constraint state will almost always produce a significant overshoot or kick.',
+ov_tips:'💡 Implementation Tips:',
+ov_tips_txt:'1. Tune the constraint loop more conservatively than the normal loop (increase λ by 30–50%) to avoid fighting for control too aggressively or oscillating against the normal loop; 2. Override control does not replace an independent Safety Instrumented System (SIS)/interlock — layer them separately; 3. Field test: manually approach the constraint value, confirm a smooth handoff with no significant kick on exit, and verify alarms and operator prompts are in place.',
 w_fopdt_pid:'<strong>⚠️ FOPDT + PID Notice:</strong> Lambda column uses Rivera et al.(1986) IMC-PID (Kc=(2T+τ)/(Kp(2λ+τ)), Ti=T+τ/2, Td=Tτ/(2T+τ)); SIMC has no standard FOPDT Td and stays PI. Derivative pays off only for τ-dominant loops with low PV noise; for typical FOPDT loops prefer PI (disable this option). If you need PID, first check whether the process is actually SOPDT.',
 w_op_sat:'<strong>🟠 OP Saturation Notice:</strong> During simulation the controller output hit the valve limits for about {pct}% of the time, meaning the loop cannot track this setpoint step with available actuator range. Recommendations: ① Reduce SP step size; ② Check valve headroom; ③ Consider increasing λ.',
 w_sopdt_model:'<strong>🔵 SOPDT Note:</strong> Tuning formulas use the Skogestad half-rule FOPDT approximation; closed-loop simulation uses the original second-order plant. Frequency-domain robustness metrics Ms/GM/PM still use the approximate model, so when T2 is large, rely on time-domain simulation and field step validation.',
@@ -1106,7 +1301,7 @@ diag_title:'🔍 Online Trend Diagnostics',
 diag_note:'Paste PV trend data exported from your DCS (≥20 points). The tool detects oscillation, estimates period, and classifies <strong>nonlinear oscillation signatures / aggressive tuning / external disturbance / stable</strong>. PV alone cannot confirm valve stiction; review OP/valve-position trends.',
 diag_show:'Open Trend Diagnostics',diag_dt:'Sample Interval (s)',diag_run:'▶ Diagnose',
 diag_pv:'Paste PV data (one per line or comma-separated, ≥20 samples)',
-diag_op:'Paste Synchronous OP / Valve Data (Optional, Same Length as PV)',diag_oplo:'OP / Valve Lower Limit',diag_ophi:'OP / Valve Upper Limit',
+diag_op:'Paste Synchronous OP / Valve Data (Optional, Same Length as PV)',diag_oplo:'OP / Valve Lower Limit',diag_ophi:'OP / Valve Upper Limit',diag_tau:'Loop Dead Time τ (s, optional — enables CPM/Harris performance index)',
 diag_k_mean:'Mean',diag_k_std:'Std Dev σ',diag_k_period:'Dominant Period (s)',diag_k_osc:'Oscillation Index',diag_k_flat:'Flat-Band Ratio (review OP)',
 diag_stable:'✅ <strong>Stable loop:</strong> PV variation is small, no significant oscillation detected. Monitor trend periodically.',
 diag_stiction:'<strong>Nonlinear/stick-slip signature requires review:</strong> PV shows periodic oscillation with a high flat-band ratio, but PV alone cannot confirm valve stiction. Review OP/valve-position trends and positioner feedback before repair or compensation.',
@@ -1117,6 +1312,12 @@ diag_const:'PV appears constant (σ ≈ 0). Possible instrument fault or range i
 diag_op_mismatch:'OP / valve sample count does not match PV; this run uses PV only.',
 diag_k_sat:'OP Limit Ratio',diag_with_op:'Synchronous OP / valve data was included in this review.',
 diag_stiction_quant:'<strong>🔧 Stiction quantification:</strong> OP peak-to-peak ≈ <strong>{amp}%</strong> (in a stick-slip cycle this approximates the deadband width — a quantitative basis for valve maintenance); PV squareness <strong>{sq}%</strong> (&gt;60% strongly suggests stiction; a sine-like oscillation reads ~50%). Action: check the positioner and packing friction first — re-tuning cannot remove a stiction cycle, it only changes its period.',diag_sat:'<strong>OP / Valve at Limits:</strong> {pct}% of synchronous samples are near configured limits. Review actuator headroom and anti-windup configuration.',diag_stiction_op:'<strong>Suspected actuator stick-slip / dead band:</strong> PV oscillates with flat segments while synchronous OP / valve motion continues. Review positioner feedback and perform a valve travel test.',
+diag_k_harris:'Harris Index η',
+diag_cpm_title:'📊 CPM Performance Assessment (Harris Minimum-Variance Index):',
+diag_cpm_good:'η ≥ 0.8: the loop is already near minimum-variance performance; re-tuning has limited upside. If still unsatisfactory, the issue is more likely the valve/actuator or the process itself, not the PID parameters.',
+diag_cpm_ok:'0.4 ≤ η &lt; 0.8: some room for improvement — re-tuning may help; also check disturbance sources and filter settings.',
+diag_cpm_poor:'η &lt; 0.4: well below the minimum-variance benchmark — significant re-tuning potential. Consider redesigning parameters using this tool\'s CSV identification and tuning features.',
+diag_cpm_skip:'ℹ Skipped CPM/Harris (insufficient data or an unreasonable dead-time estimate — needs ≥50 points and a dead time spanning several sample intervals).',
 print_name:'Loop: ',print_date:'Date: ',
 sat_warn:'<strong>⚠️ OP Saturation Risk：</strong>Based on simulation, the integral saturation rate is {pct}%. Recommend: ① check valve availability; ② increase λ (slower response); ③ enable anti-windup in DCS.',
 rec_title:'Engineering Recommendation & Field Summary',
@@ -1340,6 +1541,18 @@ sT('T_ffmain','ffmain');sT('T_ffdist','ffdist');
 sT('T_ffm_Kp','ffm_Kp');sT('T_ffm_T','ffm_T');sT('T_ffm_tau','ffm_tau');
 sT('T_ffd_Kd','ffd_Kd');sT('T_ffd_T','ffd_T');sT('T_ffd_tau','ffd_tau');
 sT('T_ffcalc','ffcalc');
+sT('T_smith','smith');sT('T_smithnote','smithnote',true);sT('T_smithshow','smithshow');
+sT('T_smithmodel','smithmodel');sT('T_smithmismatch','smithmismatch');
+sT('T_smith_kp','smith_kp');sT('T_smith_T','smith_T');sT('T_smith_tau','smith_tau');sT('T_smith_lamp','smith_lamp');
+sT('T_smithimport','smithimport');
+sT('T_smith_ekp','smith_ekp');sT('T_smith_et','smith_et');sT('T_smith_etau','smith_etau');
+sT('T_smithcalc','smithcalc');
+sT('T_spec','spec');sT('T_specnote','specnote',true);
+sT('T_ratioshow','ratioshow');sT('T_ratio_r','ratio_r');sT('T_ratio_wild','ratio_wild');sT('T_ratio_ctrl','ratio_ctrl');sT('T_ratio_pv','ratio_pv');sT('T_ratiocalc','ratiocalc');
+sT('T_splitshow','splitshow');sT('T_split_bp','split_bp');sT('T_split_a','split_a');sT('T_split_arev','split_arev');sT('T_split_brev','split_brev');sT('T_splitcalc','splitcalc');
+sT('T_split_a1','split_a1');sT('T_split_a2','split_a2');sT('T_arev_no','arev_no');sT('T_arev_yes','arev_yes');sT('T_brev_no','arev_no');sT('T_brev_yes','arev_yes');
+sT('T_ovshow','ovshow');sT('T_ov_type','ov_type');sT('T_ov_which','ov_which');sT('T_ovcalc','ovcalc');
+sT('T_ovtype_lo','ovtype_lo');sT('T_ovtype_hi','ovtype_hi');sT('T_ovwhich_normal','ovwhich_normal');sT('T_ovwhich_constraint','ovwhich_constraint');
 sT('T_spbeta','spbeta');sT('T_dcs_title','dcs_title');sT('T_dcs_note','dcs_note',true);
 sT('T_unitmode','unitmode');sT('T_unit_sec','unit_sec');sT('T_unit_min','unit_min');sT('T_unit_rpm','unit_rpm');
 sT('T_bode_title','bode_title');sT('T_lsfit','lsfit');
@@ -1349,7 +1562,7 @@ sT('T_relay_title','relay_title');sT('T_relay_note','relay_note',true);sT('T_rel
 sT('T_relay_obj','relay_obj');sT('T_relay_kp','relay_kp');sT('T_relay_T','relay_T');sT('T_relay_tau','relay_tau');sT('T_relay_T2','relay_T2');
 sT('T_relay_d','relay_d');sT('T_relay_h','relay_h');sT('T_relay_run','relay_run');
 sT('T_diag_title','diag_title');sT('T_diag_note','diag_note',true);sT('T_diag_show','diag_show');
-sT('T_diag_dt','diag_dt');sT('T_diag_run','diag_run');sT('T_diag_pv','diag_pv');sT('T_diag_op','diag_op');sT('T_diag_oplo','diag_oplo');sT('T_diag_ophi','diag_ophi');
+sT('T_diag_dt','diag_dt');sT('T_diag_run','diag_run');sT('T_diag_pv','diag_pv');sT('T_diag_op','diag_op');sT('T_diag_oplo','diag_oplo');sT('T_diag_ophi','diag_ophi');sT('T_diag_tau','diag_tau');
 sT('T_rec_title','rec_title');sT('T_esum','summary_export');sT('T_emd','summary_md');sT('T_copyrec','copy_summary');sT('T_examplecsv','example_csv');
 sT('T_validation_title','validation_title');sT('T_valkc','valkc');sT('T_valti','valti');sT('T_valtd','valtd');sT('T_valstatus','valstatus');sT('T_valpending','valpending');sT('T_valpass','valpass');sT('T_valfail','valfail');sT('T_valnote','valnote');
 if(CSV_RAW)buildCSVSelectors();
@@ -3260,6 +3473,189 @@ html+='<div class="nb"><strong>'+t('ff_impl')+'</strong><br>'+t('ff_impl_txt')+'
 box.innerHTML=html;
 }
 
+/* ===== SMITH PREDICTOR: DESIGN + CLOSED-LOOP SIMULATION =====
+   Master-loop controller is designed as if the process had no dead time
+   (IMC-PI: Kc=T/(Kp·λ'), Ti=T), because the predictor structure feeds back
+   PV_measured + (undelayed model − delayed model) instead of raw PV_measured.
+   With a perfect model this cancels the delay's effect on the feedback signal;
+   model mismatch (the whole point of the mismatch inputs below) degrades that
+   cancellation and is the classic practical limitation of this structure. */
+function importSmithFromR(){
+  if(!R||(R.obj!=='fopdt'&&R.obj!=='sopdt')){alert(t('smith_import_err'));return;}
+  document.getElementById('i_smith_kp').value=R.Kp.toFixed(4);
+  document.getElementById('i_smith_T').value=R.T.toFixed(2);
+  document.getElementById('i_smith_tau').value=R.tau.toFixed(2);
+  document.getElementById('i_smith_lamp').value=(R.T/2).toFixed(2);
+}
+function simulateSmithPredictor(Kp_m,T_m,tau_m,Kp_act,T_act,tau_act,Kc,Ti,noPredictor){
+  var horizon=Math.max(20*T_m,20*(T_act+tau_act),60);
+  var dt=Math.max(Math.min(T_m/60,T_act/60,tau_m>0?tau_m/15:1e9,tau_act>0?tau_act/15:1e9,horizon/3000),0.001);
+  var N=Math.min(Math.ceil(horizon/dt),60000);
+  var dlyAct=Math.max(1,Math.round(tau_act/dt)),dlyM=Math.max(1,Math.round(tau_m/dt));
+  var bufAct=new Float64Array(dlyAct+1),bufM=new Float64Array(dlyM+1),biAct=0,biM=0;
+  var pvActSt=0,pvMst=0,integ=0,sp=0.1,unstable=false;
+  var spArr=new Float64Array(N),pvArr=new Float64Array(N),opArr=new Float64Array(N);
+  var Nfinal=N;
+  for(var i=0;i<N;i++){
+    var pvActMeasured=bufAct[(biAct+1)%(dlyAct+1)];
+    var pvMdelayed=bufM[(biM+1)%(dlyM+1)];
+    var fb=noPredictor?pvActMeasured:(pvActMeasured+(pvMst-pvMdelayed));
+    var err=sp-fb;
+    integ+=err*dt;
+    var u=Kc*(err+integ/Ti);
+    if((u>0.5&&err*Kc>0)||(u<-0.5&&err*Kc<0))integ-=err*dt;
+    u=Math.max(-0.5,Math.min(0.5,Kc*(err+integ/Ti)));
+
+    pvActSt+=dt*(-pvActSt+Kp_act*u)/T_act;
+    bufAct[biAct]=pvActSt;biAct=(biAct+1)%(dlyAct+1);
+    if(!noPredictor){
+      pvMst+=dt*(-pvMst+Kp_m*u)/T_m;
+      bufM[biM]=pvMst;biM=(biM+1)%(dlyM+1);
+    }
+    spArr[i]=sp*100;pvArr[i]=pvActMeasured*100;opArr[i]=u*100;
+    if(!isFinite(pvActSt)||Math.abs(pvActSt)>1e4){unstable=true;Nfinal=i+1;break;}
+  }
+  var N2=Nfinal,band=Math.max(0.02*sp,1e-4),peak=-1e9,lastOut=-1,IAE=0;
+  for(var j=0;j<N2;j++){var v=pvArr[j]/100;IAE+=Math.abs(sp-v)*dt;if(v>peak)peak=v;if(Math.abs(v-sp)>=band)lastOut=j;}
+  var os=Math.max(0,(peak-sp)/sp*100);
+  var st=(lastOut>=N2-1)?-1:(lastOut+1)*dt;
+  return{N:N2,dt:dt,sp:spArr,pv:pvArr,op:opArr,os:os,st:st,iae:IAE,unstable:unstable};
+}
+function calcSmith(){
+  var Kp=pf('i_smith_kp'),T=pf('i_smith_T'),tau=pf('i_smith_tau');
+  var lamP=pf('i_smith_lamp');if(!isFinite(lamP)||lamP<=0)lamP=Math.max(0.01,T/2);
+  var eKp=pf('i_smith_ekp'),eT=pf('i_smith_et'),eTau=pf('i_smith_etau');
+  eKp=isFinite(eKp)?eKp:0;eT=isFinite(eT)?eT:0;eTau=isFinite(eTau)?eTau:0;
+  var box=document.getElementById('smithResult');
+  if([Kp,T,tau].some(function(v){return !isFinite(v)})||Kp===0||T<=0||tau<0){
+    box.innerHTML='<div class="eb">'+t('smith_err')+'</div>';return;
+  }
+  var Kc=T/(Kp*lamP),Ti=T;
+  var KpAct=Kp*(1+eKp/100),TAct=Math.max(0.01,T*(1+eT/100)),tauAct=Math.max(0,tau*(1+eTau/100));
+
+  var simSP=simulateSmithPredictor(Kp,T,tau,KpAct,TAct,tauAct,Kc,Ti,false);
+  var lamConv=3*tau,KcConv=T/(Kp*(lamConv+tau)),TiConv=T;
+  var simConv=simulateSmithPredictor(Kp,T,tau,KpAct,TAct,tauAct,KcConv,TiConv,true);
+
+  var html='<div class="sub-card"><h4>'+t('smith_res_title')+'</h4>';
+  html+='<div class="fm">Kc = <strong>'+fmt(Kc)+'</strong>  Ti = <strong>'+fmt(Ti)+' s</strong>  (λ\' = '+fmt(lamP)+' s)</div>';
+  html+='</div>';
+
+  if(simSP.unstable){
+    html+='<div class="eb">'+t('smith_unstable')+'</div>';
+  } else {
+    html+='<div class="kpi" style="margin:6px 0">'
+      +'<div class="kpi-item '+(simSP.os<5?'g':(simSP.os<20?'y':'r'))+'"><div class="v">'+simSP.os.toFixed(1)+'%</div><div class="k">'+t('k_os')+' (SP)</div></div>'
+      +'<div class="kpi-item"><div class="v">'+(simSP.st<0?'∞':simSP.st.toFixed(1)+'s')+'</div><div class="k">'+t('k_st')+' (SP)</div></div>'
+      +'<div class="kpi-item '+(simConv.os<5?'g':(simConv.os<20?'y':'r'))+'"><div class="v">'+(simConv.unstable?'∞':simConv.os.toFixed(1)+'%')+'</div><div class="k">'+t('k_os')+' (PI)</div></div>'
+      +'<div class="kpi-item"><div class="v">'+(simConv.unstable||simConv.st<0?'∞':simConv.st.toFixed(1)+'s')+'</div><div class="k">'+t('k_st')+' (PI)</div></div>'
+      +'</div>';
+  }
+  var absErrSum=Math.abs(eKp)+Math.abs(eT)+Math.abs(eTau);
+  if(absErrSum>=30){
+    html+='<div class="wb">'+t('smith_mismatch_warn')+'</div>';
+  }
+  html+='<canvas id="smithCv" style="width:100%;height:220px"></canvas>';
+  html+='<div class="nb" style="font-size:.85em;margin-top:6px">'+t('smith_sim_note')+'</div>';
+  box.innerHTML=html;
+  if(!simSP.unstable||!simConv.unstable)drawSmithSim(simSP,simConv);
+}
+function drawSmithSim(simSP,simConv){
+  var cv=document.getElementById('smithCv');if(!cv)return;
+  var W=cv.offsetWidth||600,H=220;cv.width=W;cv.height=H;
+  var ctx=cv.getContext('2d');ctx.clearRect(0,0,W,H);
+  var ml=42,mr=8,mt=14,mb=22,pw=W-ml-mr,ph=H-mt-mb;
+  var n=Math.max(simSP.N,simConv.N);if(!n)return;
+  var allV=[].concat(Array.from(simSP.pv),Array.from(simConv.pv),Array.from(simSP.sp));
+  var vMin=Math.min.apply(null,allV),vMax=Math.max.apply(null,allV);
+  if(!isFinite(vMin)||!isFinite(vMax)||vMin===vMax){vMin=0;vMax=15;}
+  var pad=(vMax-vMin)*0.1||1;vMin-=pad;vMax+=pad;
+  var maxDt=Math.max(simSP.dt,simConv.dt),maxN=Math.max(simSP.N*simSP.dt,simConv.N*simConv.dt)/maxDt;
+  var scX=function(i,dt){return ml+(i*dt)/(maxN*maxDt)*pw;},scY=function(v){return mt+ph*(1-(v-vMin)/(vMax-vMin));};
+  ctx.strokeStyle='#ccc';ctx.lineWidth=1;ctx.beginPath();
+  ctx.moveTo(ml,mt);ctx.lineTo(ml,mt+ph);ctx.lineTo(ml+pw,mt+ph);ctx.stroke();
+  ctx.fillStyle='#546e7a';ctx.font='10px sans-serif';ctx.textAlign='right';
+  ctx.fillText(vMax.toFixed(1),ml-3,mt+6);ctx.fillText(vMin.toFixed(1),ml-3,mt+ph);
+  function line(arr,N,dt,color,width,dash){
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash||[]);ctx.beginPath();
+    for(var i=0;i<N;i++){var x=scX(i,dt),y=scY(arr[i]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+    ctx.stroke();ctx.setLineDash([]);
+  }
+  line(simSP.sp,simSP.N,simSP.dt,'#90a4ae',1,[5,4]);
+  line(simConv.pv,simConv.N,simConv.dt,'#c62828',1.5,[2,2]);
+  line(simSP.pv,simSP.N,simSP.dt,'#1565c0',2);
+  ctx.font='10px sans-serif';ctx.textAlign='left';
+  var lx=ml+6;
+  ctx.fillStyle='#1565c0';ctx.fillText(t('smith_leg_sp'),lx,mt+10);lx+=70;
+  ctx.fillStyle='#c62828';ctx.fillText(t('smith_leg_pi'),lx,mt+10);lx+=70;
+  ctx.fillStyle='#90a4ae';ctx.fillText('SP',lx,mt+10);
+}
+
+/* ===== SPECIAL CONTROL STRUCTURES: RATIO / SPLIT-RANGE / OVERRIDE =====
+   These are configuration/structural topics more than optimization problems —
+   each wizard gives the standard sizing formula plus the engineering checklist
+   that field commissioning actually depends on. */
+function calcRatio(){
+  var R_=pf('i_ratio_r'),wild=pf('i_ratio_wild'),ctrl=pf('i_ratio_ctrl'),pvEx=pf('i_ratio_pv');
+  var box=document.getElementById('ratioResult');
+  if([R_,wild,ctrl].some(function(v){return !isFinite(v)})||R_===0||wild<=0||ctrl<=0){
+    box.innerHTML='<div class="eb">'+t('ratio_err')+'</div>';return;
+  }
+  if(!isFinite(pvEx))pvEx=50;
+  var K=R_*(wild/ctrl);
+  var sp2=K*pvEx;
+  var html='<div class="sub-card"><h4>'+t('ratio_res')+'</h4><div class="fm">';
+  html+='K (%OP1→%SP2) = R·(量程_从动/量程_受控) = '+fmt(R_)+'·('+wild+'/'+ctrl+') = <strong>'+fmt(K)+'</strong>\n';
+  html+='SP2(%) = K·PV1(%) + Bias(%)\n\n';
+  html+=t('ratio_example')+': PV1='+fmt(pvEx)+'% → SP2 = '+fmt(K)+'×'+fmt(pvEx)+'% = <strong>'+fmt(sp2)+'%</strong>';
+  html+='</div></div>';
+  html+='<div class="nb"><strong>'+t('ratio_tips')+'</strong><br>'+t('ratio_tips_txt')+'</div>';
+  box.innerHTML=html;
+}
+function calcSplitRange(){
+  var bp=pf('i_split_bp');
+  var aRange=document.getElementById('s_split_a').value;
+  var aRev=document.getElementById('s_split_arev').value==='yes';
+  var bRev=document.getElementById('s_split_brev').value==='yes';
+  var box=document.getElementById('splitResult');
+  if(!isFinite(bp)||bp<=1||bp>=99){box.innerHTML='<div class="eb">'+t('split_err')+'</div>';return;}
+  // Default (both non-reversed): each valve ramps 0%→100% direct across its own OP segment,
+  // so both read 0% outside their segment and the handoff at bp is A=100%/B=0% (no double-open).
+  // Toggle either valve's reversal independently to model e.g. cooling(reverse)/heating(direct).
+  function valveA(op){
+    var lo=aRange==='lo'?0:bp,hi=aRange==='lo'?bp:100;
+    if(op<lo)op=lo;if(op>hi)op=hi;
+    var frac=(op-lo)/(hi-lo);
+    return aRev?100*(1-frac):100*frac;
+  }
+  function valveB(op){
+    var lo=aRange==='lo'?bp:0,hi=aRange==='lo'?100:bp;
+    if(op<lo)op=lo;if(op>hi)op=hi;
+    var frac=(op-lo)/(hi-lo);
+    return bRev?100*(1-frac):100*frac;
+  }
+  var sample=[0,25,50,bp,75,100].filter(function(v,i,a){return a.indexOf(v)===i}).sort(function(a,b){return a-b});
+  var rows=sample.map(function(op){return[op,valveA(op).toFixed(1),valveB(op).toFixed(1)];});
+  var html='<div class="sub-card"><h4>'+t('split_res')+'</h4><table><thead><tr><th>OP (%)</th><th>'+t('split_valveA')+'</th><th>'+t('split_valveB')+'</th></tr></thead><tbody>';
+  rows.forEach(function(r){html+='<tr'+(r[0]===bp?' class="hl"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'%</td><td>'+r[2]+'%</td></tr>';});
+  html+='</tbody></table></div>';
+  html+='<div class="wb">'+t('split_deadband')+'</div>';
+  html+='<div class="nb"><strong>'+t('split_tips')+'</strong><br>'+t('split_tips_txt')+'</div>';
+  box.innerHTML=html;
+}
+function calcOverride(){
+  var selType=document.getElementById('s_ov_type').value;
+  var which=document.getElementById('s_ov_which').value;
+  var box=document.getElementById('ovResult');
+  var html='<div class="sub-card"><h4>'+t('ov_res')+'</h4>';
+  html+='<p>'+t(selType==='lo'?'ov_lo_desc':'ov_hi_desc')+'</p>';
+  html+='<p>'+t(which==='normal'?'ov_which_normal':'ov_which_constraint')+'</p>';
+  html+='</div>';
+  html+='<div class="eb"><strong>'+t('ov_aw_title')+'</strong><br>'+t('ov_aw_txt')+'</div>';
+  html+='<div class="nb"><strong>'+t('ov_tips')+'</strong><br>'+t('ov_tips_txt')+'</div>';
+  box.innerHTML=html;
+}
+
 /* ===== CHART ===== */
 function drawChart(){
 var cv=document.getElementById('cv');
@@ -4948,6 +5344,49 @@ function drawRelayPlot(pvArr,opArr,dt){
   ctx.fillStyle='#546e7a';ctx.fillText('OP',ml+72,mt+6);
 }
 
+/* ===== CPM / HARRIS MINIMUM-VARIANCE PERFORMANCE INDEX =====
+   Desborough & Harris (1992): fit an AR(p) model to closed-loop PV data via
+   Yule-Walker/Levinson-Durbin, derive its impulse response ψ_j, and compare the
+   feedback-invariant portion of variance (first b=delay/Δt terms) to the total
+   variance. η→1 means the loop is already near minimum-variance performance
+   (little room for re-tuning to help); low η flags genuine tuning opportunity. */
+function levinsonDurbin(acf,order){
+  var phi=new Array(order+1).fill(0),phiPrev=new Array(order+1).fill(0);
+  var sigma2=acf[0];
+  if(!(sigma2>0))return null;
+  for(var k=1;k<=order;k++){
+    var acc=acf[k];
+    for(var j=1;j<k;j++)acc-=phiPrev[j]*acf[k-j];
+    var refl=acc/sigma2;
+    if(!isFinite(refl))return null;
+    phi[k]=refl;
+    for(var j=1;j<k;j++)phi[j]=phiPrev[j]-refl*phiPrev[k-j];
+    sigma2*=(1-refl*refl);
+    if(sigma2<=0)sigma2=1e-12;
+    for(var j=1;j<=k;j++)phiPrev[j]=phi[j];
+  }
+  return{phi:phi.slice(1,order+1),sigma2:sigma2};
+}
+function harrisIndexCPM(x,delayB,order){
+  var n=x.length,acf=[];
+  for(var k=0;k<=order;k++){
+    var s=0;for(var i=0;i<n-k;i++)s+=x[i]*x[i+k];
+    acf.push(s/n);
+  }
+  var ld=levinsonDurbin(acf,order);
+  if(!ld)return null;
+  var psi=new Array(delayB).fill(0);psi[0]=1;
+  for(var j=1;j<delayB;j++){
+    var s2=0;for(var i=1;i<=Math.min(j,ld.phi.length);i++)s2+=ld.phi[i-1]*(psi[j-i]||0);
+    psi[j]=s2;
+  }
+  var mv=0;for(var j2=0;j2<delayB;j2++)mv+=psi[j2]*psi[j2];
+  mv*=ld.sigma2;
+  var actualVar=acf[0];
+  if(!(actualVar>0))return null;
+  return{eta:Math.min(1,mv/actualVar),mv:mv,actualVar:actualVar,order:order,b:delayB};
+}
+
 /* ===== TREND DIAGNOSTICS ===== */
 function diagnoseTrend(){
   DIAG=null;
@@ -4994,6 +5433,13 @@ function diagnoseTrend(){
     for(var oi=0;oi<n;oi++)if(opVals[oi]<=opLo+opRange*.01||opVals[oi]>=opHi-opRange*.01)satN++;
     satFrac=satN/n;
   }
+  // CPM / Harris index (optional: requires a user-supplied loop dead time and enough data)
+  var tauDelay=pf('i_diag_tau'),harris=null;
+  if(isFinite(tauDelay)&&tauDelay>0&&n>=50){
+    var hB=Math.max(1,Math.round(tauDelay/dt));
+    var hOrder=Math.max(4,Math.min(30,hB+10,Math.floor(n/4)-1));
+    if(hOrder>=hB)harris=harrisIndexCPM(x,hB,hOrder);
+  }
   // Diagnose
   var diagKey,diagClass;
   if(!isOscillating){
@@ -5014,7 +5460,8 @@ function diagnoseTrend(){
     '<div class="kpi-item '+(isOscillating?'y':'g')+'"><div class="v">'+(period?fmtN(period,1)+'s':'—')+'</div><div class="k">'+t('diag_k_period')+'</div></div>'+
     '<div class="kpi-item '+(isOscillating?'y':'g')+'"><div class="v">'+fmtN(oscIdx,1)+'</div><div class="k">'+t('diag_k_osc')+'</div></div>'+
     '<div class="kpi-item '+(flatFrac>0.45?'r':'g')+'"><div class="v">'+fmtN(flatFrac*100,1)+'%</div><div class="k">'+t('diag_k_flat')+'</div></div>'+
-    (hasOP?'<div class="kpi-item '+(satFrac>0.05?'r':'g')+'"><div class="v">'+fmtN(satFrac*100,1)+'%</div><div class="k">'+t('diag_k_sat')+'</div></div>':'');
+    (hasOP?'<div class="kpi-item '+(satFrac>0.05?'r':'g')+'"><div class="v">'+fmtN(satFrac*100,1)+'%</div><div class="k">'+t('diag_k_sat')+'</div></div>':'')+
+    (harris?'<div class="kpi-item '+(harris.eta>=0.8?'g':(harris.eta>=0.4?'y':'r'))+'"><div class="v">'+fmtN(harris.eta,2)+'</div><div class="k">'+t('diag_k_harris')+'</div></div>':'');
   var diagHtml='<div class="'+diagClass+'">'+t(diagKey)+'</div>';
   if(rawOp&&!hasOP)diagHtml+='<div class="wb">'+t('diag_op_mismatch')+'</div>';
   if(hasOP)diagHtml+='<div class="nb">'+t('diag_with_op')+'</div>';
@@ -5031,8 +5478,16 @@ function diagnoseTrend(){
     var sqPct=sqN/n*100;
     diagHtml+='<div class="eb">'+t('diag_stiction_quant').replace('{amp}',opP2P.toFixed(1)).replace('{sq}',sqPct.toFixed(0))+'</div>';
   }
+  if(isFinite(tauDelay)&&tauDelay>0&&n>=50&&!harris){
+    diagHtml+='<div class="nb">'+t('diag_cpm_skip')+'</div>';
+  } else if(harris){
+    var cpmClass=harris.eta>=0.8?'sb':(harris.eta>=0.4?'wb':'eb');
+    var cpmKey=harris.eta>=0.8?'diag_cpm_good':(harris.eta>=0.4?'diag_cpm_ok':'diag_cpm_poor');
+    diagHtml+='<div class="'+cpmClass+'"><strong>'+t('diag_cpm_title')+'</strong> η = '+harris.eta.toFixed(2)+
+      ' (AR('+harris.order+'), b='+harris.b+')<br>'+t(cpmKey)+'</div>';
+  }
   msgDiv.innerHTML=diagHtml;
-  DIAG={hasOP:hasOP,key:diagKey,satPct:satFrac*100,period:period,flatPct:flatFrac*100};
+  DIAG={hasOP:hasOP,key:diagKey,satPct:satFrac*100,period:period,flatPct:flatFrac*100,harrisEta:harris?harris.eta:null};
   drawDiagPlot(vals,dt,hasOP?opVals:null);
 }
 function drawDiagPlot(vals,dt,opVals){
