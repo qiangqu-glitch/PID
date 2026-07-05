@@ -7,9 +7,9 @@
 单文件纯客户端 Web 应用：`index.html` (~4600 行)。无构建系统、无依赖、无包管理。浏览器直接打开。
 
 **工具名称：** PID 参数整定 / PID Tuning  
-**版本：** v0.5  
-**最后更新：** 2026-07-04（第二轮专家审查完成，14 项 ROI 修复/提升全部落地）  
-**目标可用性：** 化工领域常用 PID 整定功能的 80–90%（当前估计 ~95%）
+**版本：** v0.6  
+**最后更新：** 2026-07-05（第三轮：外部模型建议核实 + 11 项 v0.6 落地）  
+**目标可用性：** 化工领域常用 PID 整定功能的 80–90%（当前估计 ~96%）
 
 ---
 
@@ -138,11 +138,31 @@ H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网�
 
 ---
 
-## 待处理事项（v0.6 候选）
+## v0.6 修复记录（2026-07-05，外部模型建议核实 + 11 项）
 
-- **CSV 三列自动辨识 SOPDT**：FOPDT 精化已落地，SOPDT Gauss-Newton ~100 行（原"不做项"，现为唯一显著缺口）
-- **继电测试支持 SOPDT 模型**：当前 FOPDT/IPDT
-- **PV 滤波时间常数并入死时间预算**：当前仅 Ts/2；已知 τf 时可再 += τf
+外部模型 6 项疑点核实：F1 部分属实（T1/T2 排序，已修）、F2/F5 过时（v0.4/v0.5 已修）、F3 已解决、F4/F6 不成立。落地 11 项：
+
+| # | 描述 | 关键点 |
+|---|------|--------|
+| 1 | SOPDT T1/T2 自动排序 | `calc()` 入口 swap + `w_sopdt_swapped` 提示（半规则与 Td'=T2 均要求 T1≥T2） |
+| 2 | CSV SOPDT 自动辨识 | `fitSOPDT_LS`（NM 多起点、增益由 ΔPV 固定）；触发条件 = DW 异常；采纳 = SSE 改善≥20%；`fillSOPDTFromFit` 一键填入。验证：真值 40/15/8 → 39.8/15.2/7.96 |
+| 3 | IPDT 辨识精化 | τ 改斜率线截距法（`tailReg.intercept`）；`lsFitIPDT` 二参数 NM 精化 |
+| 4 | 辨识 95% CI → MC 联动 | `fitCI95`（数值 Jacobian + σ²(JᵀJ)⁻¹ Gauss-Jordan 求逆）；`FIT.mcSuggest`→`applyMcSuggest()` 写 `i_mc_pct`（5–50%） |
+| 5 | Stiction 量化 | OP 峰峰值（5/95 分位）≈ 死区宽度 + PV 方波度（>60% 强提示）；`diag_stiction_quant` |
+| 6 | 串级双环闭环仿真 | `simulateCascade`/`drawCascSim`：外环 PI 输出=内环 SP，双死时间+抗积分饱和，超调/ST KPI + 发散警告 |
+| 7 | 抗积分饱和 Tt 建议 | 下装卡片：Tt≈√(Ti·Td)（PID）或 Ti/3（PI）+ 余量提示（`aw_tt`） |
+| 8 | PV 滤波 τf 入死时间预算 | `i_pvfilt` 输入；τ += Ts/2 + τf；`w_scan_note` 更新 |
+| 9 | 继电测试 SOPDT | `s_relay_obj` 三选项 + `i_relay_T2` + 二阶仿真分支 |
+| 10 | Nyquist 图 | `toggleBodeView`/`drawNyquist`：L(jω) 轨迹 + (−1,0) + 双方法 1/Ms 圆 |
+| 11 | 模板 τ 与 Ts 说明协调 | `tmplNote` 注明模板 τ 为纯过程死时间 |
+
+---
+
+## 待处理事项（v0.7 候选 / backlog）
+
+- CPM/Harris 性能指数（数据要求高、受众较窄）
+- Smith Predictor 闭环仿真验证
+- 比值 / 分程 / 超驰控制向导（广度扩展）
 
 ### 已知不做项
 
@@ -213,6 +233,7 @@ H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网�
 
 每次修改时，确保：
 
+- [ ] **发布标记（必须）**: 每次 push 前更新 `APP_VER`/`APP_DATE`（版本单一来源），并在 `TX.zh`/`TX.en` 的 `chlog` 键最前追加本次变更条目；同步更新静态 `<title>`/`<h1>`/`<footer>` 兜底文本。用户以页面底部"版本与更新记录"卡片核验部署是否生效
 - [ ] **i18n**: 若新增文本，同时添加 `TX.zh` 和 `TX.en` 键
 - [ ] **约束**:若涉及 λ, τ, Ti, Td，检查物理约束（λ ≥ τ, Td ≤ 0.25·Ti 等）
 - [ ] **边界**: 零除、NaN、Infinity、负数是否正确处理
@@ -251,6 +272,8 @@ H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网�
 
 | 版本 | 日期 | 修改 |
 |-----|------|------|
+| v0.6 | 2026-07-05 | 外部模型建议核实（F1 部分属实、F2/F5 过时、F3 已解决、F4/F6 不成立）+ 11 项：SOPDT 排序与 CSV 自动辨识、IPDT τ 截距法+LS、辨识 95% CI→MC 联动、stiction 量化、串级双环仿真、抗积分饱和 Tt、τf 死时间预算、继电 SOPDT、Nyquist 图 |
+| v0.5.1 | 2026-07-04 | 页面版本号单一来源（APP_VER/APP_DATE + chlog 卡片）；文档整理：删重复版本说明章节、修串级说明、补功能条目 |
 | v0.5 | 2026-07-04 | 第二轮专家审查 14 项：修复 IPDT Ki 警告死代码、Settling 带宽口径、AMIGO 公式；串级内环 τ、SIMC SOPDT PID 标准化、Ts/2 死时间预算；继电磁滞修正+IPDT、鲁棒性警告对齐推荐方法、FOPDT Rivera IMC-PID；SP 主控 PI 输出、饱和/bumpless/∞ 显示/AVG Ki 收尾 |
 | v0.4 | 2026-06-12 | H1/H2/H3/M1/M2/M3：Ki 量级警告、CSV 网格精化、T2>T1 警告、IPDT 自动填参、负载幅值显示、∞ 显示 |
 | v0.3+ | 2026-06-12 | Bode 图 tau_raw bug 修复（同 computeMs_GM_PM）；CLAUDE.md 全量重写交接文档 |
