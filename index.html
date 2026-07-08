@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PID 参数整定 v0.7</title>
+<title>PID 参数整定 v0.7.1</title>
 <!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
 <script defer data-domain="pid.chemcalc.cn" src="https://plausible.io/js/plausible.js"></script>
 <!-- Cloudflare Web Analytics -->
@@ -150,7 +150,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v0.7</h1>
+<h1 id="T_title">PID 参数整定 v0.7.1</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
@@ -723,7 +723,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v0.7（更新于 2026-07-06）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
+<footer id="T_foot">PID 参数整定 v0.7.1（更新于 2026-07-08）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn  2026 </footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
@@ -762,7 +762,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布（push）必须更新 APP_VER / APP_DATE，并在 TX.zh/TX.en 的 chlog 键追加记录 ===== */
-var APP_VER='v0.7',APP_DATE='2026-07-06';
+var APP_VER='v0.7.1',APP_DATE='2026-07-08';
 
 /* ===== i18n ===== */
 var L='zh';
@@ -800,6 +800,7 @@ hist:'📋 计算历史（最近 10 条，本地存储）',histempty:'暂无历�
 doc:'📖 工程说明与公式',foot:'PID 参数整定 {ver}（更新于 {date}）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 chlog_title:'🗓 版本与更新记录',
 chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v0.7.1（2026-07-08）</strong>：自查修复——Smith/继电/CSV拟合/趋势诊断图表在大数据量下用 Math.min.apply 求极值可能抛栈溢出，改为循环求值；比值向导修复英文模式残留中文；Smith Predictor 拒绝 τ=0（对比 PI 增益变为 ∞ 的退化情形）；Smith 对比图与 KPI 着色修复发散曲线污染坐标缩放的问题；串级仿真发散时消除末尾虚假跳变；继电波形图纵轴留白方向修正；分享链接与历史记录补齐 DCS 控制周期 Ts、PV 滤波 τf、SP 权重 β 三个此前遗漏的字段，避免重新加载后整定结果不可复现；Nelder-Mead 拟合内部缓存目标函数值，减少重复计算。</li>'+
 '<li><strong>v0.7（2026-07-06）</strong>：在线趋势诊断新增 <strong>CPM/Harris 最小方差性能指数</strong>（AR 模型 + Levinson-Durbin，需填回路死时间）；新增 <strong>Smith Predictor 设计与仿真</strong>卡片，支持模型失配模拟并与传统 PI 对比响应；新增<strong>特殊控制结构向导</strong>：比值控制（继电器增益换算）、分程控制（OP 分段特性表，支持双阀独立正反作用）、超驰/选择器控制（配置指引 + 抗积分饱和要点）。</li>'+
 '<li><strong>v0.6（2026-07-05）</strong>：CSV 三列数据支持 <strong>SOPDT 自动辨识</strong>（Nelder-Mead 拟合 + 残差改善判据，一键填入）；SOPDT T1/T2 自动排序；IPDT 辨识 τ 改斜率截距法并支持最小二乘精化；辨识给出参数 <strong>95% 置信区间</strong>并据此自动设定 Monte Carlo 扰动范围；趋势诊断新增 <strong>stiction 量化</strong>（OP 峰峰值 + PV 方波度）；串级向导新增<strong>双环闭环仿真</strong>验证；下装卡片补抗积分饱和 Tt 建议；PV 滤波 τf 并入死时间预算；继电测试支持 SOPDT；Bode 卡片可切换 <strong>Nyquist 图</strong>（含 Ms 圆）。</li>'+
 '<li><strong>v0.5.1（2026-07-04）</strong>：整理"工程说明与公式"文档——删除与本区块重复且已过期的"版本说明"章节（原第十节），修正串级整定说明（内环死时间计入 + 4 级分离警告口径），补充 FOPDT+PID、继电自整定、在线趋势诊断、控制周期死时间预算等此前未写入说明的功能条目。</li>'+
@@ -912,6 +913,7 @@ ratiocalc:'计算比值继电器参数',
 ratio_err:'请检查比值 R（≠0）与两个量程（&gt;0）输入。',
 ratio_res:'比值继电器换算',
 ratio_example:'示例',
+ratio_wild_ctrl:'量程_从动/量程_受控',
 ratio_tips:'💡 工程实施提示：',
 ratio_tips_txt:'1. 静态比值：SP2=K·PV1+Bias，Bias 可用于配比微调（Trim）；2. 动态比值（从动流量突变时）：在 PV1 支路加 Lead-Lag 补偿两流量响应速度差异，原理同前馈；3. 两路通常都是快速流量回路，用 SIMC τc=τ 或 Lambda λ=τ 整定；4. 现场核实两个流量变送器量程与本计算一致，否则比值会系统性偏差。',
 splitshow:'展开分程控制（Split-Range Control）',
@@ -1126,6 +1128,7 @@ hist:'📋 Calculation History (last 10, local storage)',histempty:'No history',
 doc:'📖 Documentation & Formulas',foot:'PID Tuning {ver} (updated {date}) — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 chlog_title:'🗓 Version & Changelog',
 chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v0.7.1 (2026-07-08)</strong>: Self-review fixes — Smith/relay/CSV-fit/trend-diagnostic charts could throw a stack overflow via Math.min.apply on large arrays, switched to loop-based min/max; Ratio wizard no longer leaks Chinese text in English mode; Smith Predictor now rejects τ=0 (which degenerated the comparison-PI gain to ∞); fixed Smith comparison chart/KPI coloring being skewed by a diverging series; removed a spurious trailing dip when the cascade simulation diverges; fixed relay plot Y-axis padding direction; share links and saved history now include the previously-missing DCS scan period Ts, PV filter τf, and SP weighting β fields so reloaded results reproduce the original tuning; Nelder-Mead fit now caches objective evaluations per vertex to cut redundant computation.</li>'+
 '<li><strong>v0.7 (2026-07-06)</strong>: Online trend diagnostics gains a <strong>CPM/Harris minimum-variance performance index</strong> (AR model + Levinson-Durbin, requires the loop dead time); new <strong>Smith Predictor design &amp; simulation</strong> card with model-mismatch simulation compared against conventional PI; new <strong>Special Control Structures wizard</strong>: Ratio control (relay gain conversion), Split-Range control (OP segment table with independently reversible valves), and Override/Selector control (configuration guidance + anti-windup essentials).</li>'+
 '<li><strong>v0.6 (2026-07-05)</strong>: 3-column CSV now supports <strong>automatic SOPDT identification</strong> (Nelder-Mead fit + residual-improvement gate, one-click apply); SOPDT T1/T2 auto-sorting; IPDT τ now via slope-intercept method with least-squares refinement; fits report <strong>95% confidence intervals</strong> which auto-set the Monte Carlo span; trend diagnostics add <strong>stiction quantification</strong> (OP peak-to-peak + PV squareness); cascade wizard gains a <strong>two-loop closed-loop simulation</strong>; download card adds anti-windup Tt suggestion; PV filter τf folded into the dead-time budget; relay test supports SOPDT; Bode card can switch to a <strong>Nyquist plot</strong> (with Ms circles).</li>'+
 '<li><strong>v0.5.1 (2026-07-04)</strong>: cleaned up the Engineering Notes &amp; Formulas doc — removed the stale "Version Notes" section (formerly section 10), which duplicated and contradicted this changelog; fixed the cascade tuning note (inner dead time now counted, 4-level separation wording corrected); documented previously-missing features: FOPDT+PID, relay auto-tuning, online trend diagnostics, and the scan-period dead-time budget.</li>'+
@@ -1238,6 +1241,7 @@ ratiocalc:'Compute Ratio Relay Parameters',
 ratio_err:'Check ratio R (≠0) and both spans (&gt;0).',
 ratio_res:'Ratio Relay Conversion',
 ratio_example:'Example',
+ratio_wild_ctrl:'Span_wild/Span_controlled',
 ratio_tips:'💡 Implementation Tips:',
 ratio_tips_txt:'1. Static ratio: SP2=K·PV1+Bias; Bias enables trim adjustment; 2. Dynamic ratio (wild flow changes suddenly): add Lead-Lag on the PV1 branch to compensate the two flows\' differing response speeds — same principle as feedforward; 3. Both loops are usually fast flow loops — tune with SIMC τc=τ or Lambda λ=τ; 4. Verify in the field that both flow transmitter spans match this calculation, otherwise the ratio will be systematically off.',
 splitshow:'Open Split-Range Control Wizard',
@@ -1697,6 +1701,8 @@ var R=null,SD=null,MC=null,TEST_MODE='sp',MC_ENABLED=true,MC_SAMPLES=100,MC_SPAN
 function fmt(v){if(v===0)return'0';if(!isFinite(v))return'—';var a=Math.abs(v);if(a>=100)return v.toFixed(2);if(a>=1)return v.toFixed(4);if(a>=0.001)return v.toFixed(5);return v.toExponential(3)}
 function formatTime(t){var a=Math.abs(t);if(a<0.001)return(t*1e6).toFixed(0)+' μs';if(a<1)return(t*1e3).toFixed(1)+' ms';if(a<60)return t.toFixed(2)+' s';if(a<3600)return(t/60).toFixed(1)+' min';return(t/3600).toFixed(1)+' h'}
 function signNZ(v){return v<0?-1:1}
+function arrMin(a){var m=Infinity;for(var i=0;i<a.length;i++)if(a[i]<m)m=a[i];return m}
+function arrMax(a){var m=-Infinity;for(var i=0;i<a.length;i++)if(a[i]>m)m=a[i];return m}
 function controllerAction(kc){return kc>=0?t('reverse_action'):t('direct_action')}
 function readSimConfig(){
 var step=pf('i_stepamp');if(!isFinite(step)||step===0)step=10;step=Math.abs(step);
@@ -3113,11 +3119,11 @@ var d=FIT.data;
 var tMin=d[0][0],tMax=d[d.length-1][0];
 var pvVals=d.map(function(r){return r[1]});
 var fitVals=FIT.fitPv||pvVals;
-var pvMin=Math.min(Math.min.apply(null,pvVals),Math.min.apply(null,fitVals));
-var pvMax=Math.max(Math.max.apply(null,pvVals),Math.max.apply(null,fitVals));
+var pvMin=Math.min(arrMin(pvVals),arrMin(fitVals));
+var pvMax=Math.max(arrMax(pvVals),arrMax(fitVals));
 var pvR=pvMax-pvMin||1;pvMin-=pvR*0.05;pvMax+=pvR*0.05;
 var resVals=FIT.residuals||[0];
-var resAbs=Math.max.apply(null,resVals.map(function(v){return Math.abs(v)}))||1;
+var resAbs=arrMax(resVals.map(function(v){return Math.abs(v)}))||1;
 resAbs*=1.15;
 
 var xS=function(tv){return ml+(tv-tMin)/(tMax-tMin)*pw};
@@ -3373,8 +3379,8 @@ function simulateCascade(iKp,iT,iTau,iKc,iTi,oKp,oT,oTauX,oKc,oTi){
     bufI[biI]=pvIst;biI=(biI+1)%(dlyI+1);
     pvOst+=dt*(-pvOst+oKp*pvIm)/oT;
     bufO[biO]=pvOst;biO=(biO+1)%(dlyO+1);
-    if(!isFinite(pvOst)||Math.abs(pvOst)>1e4){unstable=true;N=i+1;break;}
     spArr[i]=sp*100;pvO[i]=pvOm*100;spI[i]=uO*100;pvI[i]=pvIm*100;
+    if(!isFinite(pvOst)||Math.abs(pvOst)>1e4){unstable=true;N=i+1;break;}
   }
   var band=Math.max(0.02*sp,1e-4),peak=-1e9,lastOut=-1;
   for(var j=0;j<N;j++){var v=pvO[j]/100;if(v>peak)peak=v;if(Math.abs(v-sp)>=band)lastOut=j;}
@@ -3527,7 +3533,7 @@ function calcSmith(){
   var eKp=pf('i_smith_ekp'),eT=pf('i_smith_et'),eTau=pf('i_smith_etau');
   eKp=isFinite(eKp)?eKp:0;eT=isFinite(eT)?eT:0;eTau=isFinite(eTau)?eTau:0;
   var box=document.getElementById('smithResult');
-  if([Kp,T,tau].some(function(v){return !isFinite(v)})||Kp===0||T<=0||tau<0){
+  if([Kp,T,tau].some(function(v){return !isFinite(v)})||Kp===0||T<=0||tau<=0){
     box.innerHTML='<div class="eb">'+t('smith_err')+'</div>';return;
   }
   var Kc=T/(Kp*lamP),Ti=T;
@@ -3547,7 +3553,7 @@ function calcSmith(){
     html+='<div class="kpi" style="margin:6px 0">'
       +'<div class="kpi-item '+(simSP.os<5?'g':(simSP.os<20?'y':'r'))+'"><div class="v">'+simSP.os.toFixed(1)+'%</div><div class="k">'+t('k_os')+' (SP)</div></div>'
       +'<div class="kpi-item"><div class="v">'+(simSP.st<0?'∞':simSP.st.toFixed(1)+'s')+'</div><div class="k">'+t('k_st')+' (SP)</div></div>'
-      +'<div class="kpi-item '+(simConv.os<5?'g':(simConv.os<20?'y':'r'))+'"><div class="v">'+(simConv.unstable?'∞':simConv.os.toFixed(1)+'%')+'</div><div class="k">'+t('k_os')+' (PI)</div></div>'
+      +'<div class="kpi-item '+(simConv.unstable?'r':(simConv.os<5?'g':(simConv.os<20?'y':'r')))+'"><div class="v">'+(simConv.unstable?'∞':simConv.os.toFixed(1)+'%')+'</div><div class="k">'+t('k_os')+' (PI)</div></div>'
       +'<div class="kpi-item"><div class="v">'+(simConv.unstable||simConv.st<0?'∞':simConv.st.toFixed(1)+'s')+'</div><div class="k">'+t('k_st')+' (PI)</div></div>'
       +'</div>';
   }
@@ -3566,8 +3572,10 @@ function drawSmithSim(simSP,simConv){
   var ctx=cv.getContext('2d');ctx.clearRect(0,0,W,H);
   var ml=42,mr=8,mt=14,mb=22,pw=W-ml-mr,ph=H-mt-mb;
   var n=Math.max(simSP.N,simConv.N);if(!n)return;
-  var allV=[].concat(Array.from(simSP.pv),Array.from(simConv.pv),Array.from(simSP.sp));
-  var vMin=Math.min.apply(null,allV),vMax=Math.max.apply(null,allV);
+  var allV=Array.from(simSP.sp);
+  if(!simSP.unstable)allV=allV.concat(Array.from(simSP.pv));
+  if(!simConv.unstable)allV=allV.concat(Array.from(simConv.pv));
+  var vMin=arrMin(allV),vMax=arrMax(allV);
   if(!isFinite(vMin)||!isFinite(vMax)||vMin===vMax){vMin=0;vMax=15;}
   var pad=(vMax-vMin)*0.1||1;vMin-=pad;vMax+=pad;
   var maxDt=Math.max(simSP.dt,simConv.dt),maxN=Math.max(simSP.N*simSP.dt,simConv.N*simConv.dt)/maxDt;
@@ -3582,8 +3590,8 @@ function drawSmithSim(simSP,simConv){
     ctx.stroke();ctx.setLineDash([]);
   }
   line(simSP.sp,simSP.N,simSP.dt,'#90a4ae',1,[5,4]);
-  line(simConv.pv,simConv.N,simConv.dt,'#c62828',1.5,[2,2]);
-  line(simSP.pv,simSP.N,simSP.dt,'#1565c0',2);
+  if(!simConv.unstable)line(simConv.pv,simConv.N,simConv.dt,'#c62828',1.5,[2,2]);
+  if(!simSP.unstable)line(simSP.pv,simSP.N,simSP.dt,'#1565c0',2);
   ctx.font='10px sans-serif';ctx.textAlign='left';
   var lx=ml+6;
   ctx.fillStyle='#1565c0';ctx.fillText(t('smith_leg_sp'),lx,mt+10);lx+=70;
@@ -3605,7 +3613,7 @@ function calcRatio(){
   var K=R_*(wild/ctrl);
   var sp2=K*pvEx;
   var html='<div class="sub-card"><h4>'+t('ratio_res')+'</h4><div class="fm">';
-  html+='K (%OP1→%SP2) = R·(量程_从动/量程_受控) = '+fmt(R_)+'·('+wild+'/'+ctrl+') = <strong>'+fmt(K)+'</strong>\n';
+  html+='K (%OP1→%SP2) = R·('+t('ratio_wild_ctrl')+') = '+fmt(R_)+'·('+wild+'/'+ctrl+') = <strong>'+fmt(K)+'</strong>\n';
   html+='SP2(%) = K·PV1(%) + Bias(%)\n\n';
   html+=t('ratio_example')+': PV1='+fmt(pvEx)+'% → SP2 = '+fmt(K)+'×'+fmt(pvEx)+'% = <strong>'+fmt(sp2)+'%</strong>';
   html+='</div></div>';
@@ -4274,9 +4282,11 @@ var e={
     dmode:document.getElementById('s_dmode').value,
     dfilt:pf('i_dfilt'),
     stepamp:pf('i_stepamp'),opbias:pf('i_opbias'),oplo:pf('i_oplo'),ophi:pf('i_ophi'),
+    spbeta:pf('i_spbeta'),
     mc_enable:document.getElementById('s_mc_enable').value,
     mc_n:document.getElementById('s_mc_n').value,
-    mc_pct:pf('i_mc_pct')
+    mc_pct:pf('i_mc_pct'),
+    scan:pf('i_scan'),pvfilt:pf('i_pvfilt')
   }
 };
 h.unshift(e);
@@ -4344,6 +4354,9 @@ if(e.raw){
   if(e.raw.mc_enable)document.getElementById('s_mc_enable').value=e.raw.mc_enable;
   if(e.raw.mc_n)document.getElementById('s_mc_n').value=e.raw.mc_n;
   if(isFinite(e.raw.mc_pct))document.getElementById('i_mc_pct').value=e.raw.mc_pct;
+  if(isFinite(e.raw.spbeta))document.getElementById('i_spbeta').value=e.raw.spbeta;
+  if(isFinite(e.raw.scan))document.getElementById('i_scan').value=e.raw.scan;
+  if(isFinite(e.raw.pvfilt))document.getElementById('i_pvfilt').value=e.raw.pvfilt;
 }
 if(e.validation){
   if(isFinite(e.validation.kc))document.getElementById('i_val_kc').value=e.validation.kc;
@@ -4397,7 +4410,8 @@ function encodeState(){
     dop:pf('i_dop'),opr:pf('i_opr'),dpv:pf('i_dpv'),pvr:pf('i_pvr'),
     T:pf('i_T'),T2:pf('i_T2'),tau:pf('i_tau'),
     ki:pf('i_ki'),iptau:pf('i_iptau'),
-    avgki:pf('i_avgki'),avgdpv:pf('i_avgdpv'),avgdop:pf('i_avgdop')
+    avgki:pf('i_avgki'),avgdpv:pf('i_avgdpv'),avgdop:pf('i_avgdop'),
+    scan:pf('i_scan'),pvf:pf('i_pvfilt')
   };
   return encodeURIComponent(JSON.stringify(s));
 }
@@ -4425,6 +4439,8 @@ function decodeState(){
     if(isFinite(s.ol))sv('i_oplo',s.ol);
     if(isFinite(s.oh))sv('i_ophi',s.oh);
     if(isFinite(s.b))sv('i_spbeta',s.b);
+    if(isFinite(s.scan))sv('i_scan',s.scan);
+    if(isFinite(s.pvf))sv('i_pvfilt',s.pvf);
     if(s.mce)sv('s_mc_enable',s.mce);
     if(s.mcn)sv('s_mc_n',s.mcn);
     if(isFinite(s.mcp))sv('i_mc_pct',s.mcp);
@@ -4737,8 +4753,8 @@ function drawBode(){
   var allMag=Array.from(fdL.mag).concat(Array.from(fdS.mag)).filter(function(v){return isFinite(v)&&v>-190});
   var allPh=Array.from(fdL.phase).concat(Array.from(fdS.phase)).filter(isFinite);
   if(!allMag.length){allMag=[-20,20];}if(!allPh.length){allPh=[-360,0];}
-  var magMin=Math.max(-60,Math.min.apply(null,allMag)-3),magMax=Math.max(30,Math.max.apply(null,allMag)+3);
-  var phMin=Math.max(-400,Math.min.apply(null,allPh)-5),phMax=Math.min(20,Math.max.apply(null,allPh)+5);
+  var magMin=Math.max(-60,arrMin(allMag)-3),magMax=Math.max(30,arrMax(allMag)+3);
+  var phMin=Math.max(-400,arrMin(allPh)-5),phMax=Math.min(20,arrMax(allPh)+5);
   var logWMin=Math.log10(wList[0]),logWMax=Math.log10(wList[N-1]);
   var xS=function(w){return ml+(Math.log10(w)-logWMin)/(logWMax-logWMin)*pw;};
   var yM=function(v){return topY+topH*(1-(v-magMin)/(magMax-magMin));};
@@ -4842,25 +4858,31 @@ function nmMinimize(f,x0,opts){
   var n=x0.length;opts=opts||{};
   var maxIter=opts.maxIter||800,tol=opts.tol||1e-8;
   var alpha=1,gamma=2,rho=0.5,sigma=0.5;
-  var simplex=[x0.slice()];
-  for(var i=0;i<n;i++){var p=x0.slice();p[i]=p[i]*1.05+0.05;simplex.push(p);}
+  // Each vertex caches its own f-value (fv) so repeated evaluations of the same
+  // point during sort/compare don't re-run the (potentially expensive) SSE objective.
+  function mkVert(x){return{x:x,fv:f(x)};}
+  var simplex=[mkVert(x0.slice())];
+  for(var i=0;i<n;i++){var p=x0.slice();p[i]=p[i]*1.05+0.05;simplex.push(mkVert(p));}
   for(var iter=0;iter<maxIter;iter++){
-    simplex.sort(function(a,b){return f(a)-f(b);});
-    if(f(simplex[n])-f(simplex[0])<tol)break;
-    var xo=new Array(n);for(var j=0;j<n;j++){xo[j]=0;for(var i=0;i<n;i++)xo[j]+=simplex[i][j];xo[j]/=n;}
-    var xr=xo.map(function(v,j){return v+alpha*(v-simplex[n][j]);});
-    if(f(xr)<f(simplex[0])){
+    simplex.sort(function(a,b){return a.fv-b.fv;});
+    if(simplex[n].fv-simplex[0].fv<tol)break;
+    var xo=new Array(n);for(var j=0;j<n;j++){xo[j]=0;for(var i=0;i<n;i++)xo[j]+=simplex[i].x[j];xo[j]/=n;}
+    var xr=xo.map(function(v,j){return v+alpha*(v-simplex[n].x[j]);});
+    var vr=mkVert(xr);
+    if(vr.fv<simplex[0].fv){
       var xe=xo.map(function(v,j){return v+gamma*(xr[j]-v);});
-      simplex[n]=f(xe)<f(xr)?xe:xr;
-    }else if(f(xr)<f(simplex[n-1])){
-      simplex[n]=xr;
+      var ve=mkVert(xe);
+      simplex[n]=ve.fv<vr.fv?ve:vr;
+    }else if(vr.fv<simplex[n-1].fv){
+      simplex[n]=vr;
     }else{
-      var xc=xo.map(function(v,j){return v+rho*(simplex[n][j]-v);});
-      if(f(xc)<f(simplex[n])){simplex[n]=xc;}
-      else{for(var i=1;i<=n;i++)simplex[i]=simplex[0].map(function(v,j){return v+sigma*(simplex[i][j]-v);});}
+      var xc=xo.map(function(v,j){return v+rho*(simplex[n].x[j]-v);});
+      var vc=mkVert(xc);
+      if(vc.fv<simplex[n].fv){simplex[n]=vc;}
+      else{for(var i=1;i<=n;i++){var xi=simplex[0].x.map(function(v,j){return v+sigma*(simplex[i].x[j]-v);});simplex[i]=mkVert(xi);}}
     }
   }
-  return simplex[0];
+  return simplex[0].x;
 }
 
 /* ===== FIT PARAMETER 95% CI (linearized: Cov = σ²(JᵀJ)⁻¹, numerical Jacobian) ===== */
@@ -5317,10 +5339,11 @@ function drawRelayPlot(pvArr,opArr,dt){
   var n=pvArr.length;if(!n)return;
   var ml=40,mr=10,mt=16,mb=20,pw=W-ml-mr,ph=H-mt-mb;
   // Scale
-  var pvMin=Math.min.apply(null,pvArr),pvMax=Math.max.apply(null,pvArr);
-  var opMin=Math.min.apply(null,opArr),opMax=Math.max.apply(null,opArr);
-  var vMin=Math.min(pvMin,opMin)*1.1,vMax=Math.max(pvMax,opMax)*1.1;
+  var pvMin=arrMin(pvArr),pvMax=arrMax(pvArr);
+  var opMin=arrMin(opArr),opMax=arrMax(opArr);
+  var vMin=Math.min(pvMin,opMin),vMax=Math.max(pvMax,opMax);
   if(vMin===vMax){vMin-=1;vMax+=1;}
+  var vPad=(vMax-vMin)*0.1;vMin-=vPad;vMax+=vPad;
   var scX=function(i){return ml+i/n*pw;};
   var scY=function(v){return mt+ph*(1-(v-vMin)/(vMax-vMin));};
   // Axes
@@ -5496,7 +5519,7 @@ function drawDiagPlot(vals,dt,opVals){
   var ctx=cv.getContext('2d');ctx.clearRect(0,0,W,H);
   var n=vals.length;if(!n)return;
   var ml=44,mr=8,mt=14,mb=18,pw=W-ml-mr,ph=H-mt-mb;
-  var vMin=Math.min.apply(null,vals),vMax=Math.max.apply(null,vals);
+  var vMin=arrMin(vals),vMax=arrMax(vals);
   if(vMin===vMax){vMin-=1;vMax+=1;}
   var pad=(vMax-vMin)*0.1;vMin-=pad;vMax+=pad;
   var scX=function(i){return ml+i/(n-1)*pw;};
@@ -5518,7 +5541,7 @@ function drawDiagPlot(vals,dt,opVals){
   for(var i=0;i<n;i++){var xx=scX(i),yy=scY(vals[i]);if(i===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);}
   ctx.stroke();
   if(opVals){
-    var opMin=Math.min.apply(null,opVals),opMax=Math.max.apply(null,opVals),opR=opMax-opMin||1;
+    var opMin=arrMin(opVals),opMax=arrMax(opVals),opR=opMax-opMin||1;
     ctx.strokeStyle='#ef6c00';ctx.lineWidth=1;ctx.setLineDash([4,3]);ctx.beginPath();
     for(var i=0;i<n;i++){var ox=scX(i),oy=mt+ph*(1-(opVals[i]-opMin)/opR);if(i===0)ctx.moveTo(ox,oy);else ctx.lineTo(ox,oy);}
     ctx.stroke();ctx.setLineDash([]);
