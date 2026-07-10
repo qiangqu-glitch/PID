@@ -268,6 +268,12 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div id="blk_lmbd">
 <h3 id="T_lmhg">Lambda / SIMC 参数</h3>
 <div class="g3">
+<div class="fg"><label id="T_profile">整定档位</label>
+<select id="s_profile" onchange="applyProfile()">
+<option value="conservative" id="T_profile_cons">保守</option>
+<option value="normal" id="T_profile_norm">正常</option>
+<option value="aggressive" id="T_profile_aggr">激进</option>
+</select></div>
 <div class="fg"><label id="T_lm">Lambda 模式</label>
 <select id="s_lm" onchange="lmChg()">
 <option value="3tau" id="T_m1">λ = 3τ (稳健推荐)</option>
@@ -762,7 +768,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布（push）必须更新 APP_VER / APP_DATE，并在 TX.zh/TX.en 的 chlog 键追加记录 ===== */
-var APP_VER='v0.7.1',APP_DATE='2026-07-08';
+var APP_VER='v0.8.0',APP_DATE='2026-07-10';
 
 /* ===== i18n ===== */
 var L='zh';
@@ -785,7 +791,7 @@ ki:'积分速率 Ki（%PV/秒 / %OP）',iptau:'纯滞后 τ (秒)',kinote:'或�
 avghg:'平均液位整定参数',
 avgnote:'<strong>Averaging Level：</strong>适用于缓冲罐、塔釜、闪蒸罐等容量罐液位。目标不是严控液位，而是平稳下游流量。公式：Kc = sign(Ki)·ΔOP_max / ΔPV_max，Ti = 4·ΔPV_max / (|Ki|·ΔOP_max)',
 avgki:'积分速率 Ki (%PV/秒 / %OP)',avgdpv:'允许 PV 最大偏差 (%)',avgdop:'允许 OP 最大变化 (%)',
-lmhg:'Lambda / SIMC 参数',lm:'Lambda 模式',m1:'λ = 3τ (稳健推荐)',m2:'λ = τ (最快)',m4:'λ = 2τ (平衡)',m3:'自定义',
+lmhg:'Lambda / SIMC 参数',profile:'整定档位',profile_cons:'保守',profile_norm:'正常',profile_aggr:'激进',lm:'Lambda 模式',m1:'λ = 3τ (稳健推荐)',m2:'λ = τ (最快)',m4:'λ = 2τ (平衡)',m3:'自定义',
 lv:'Lambda λ (秒)',stc:'SIMC τc (秒)',
 scan:'DCS 控制周期 Ts (秒，0=忽略)',
 pvfilt:'PV 滤波时间常数 τf (秒，0=无)',
@@ -800,6 +806,7 @@ hist:'📋 计算历史（最近 10 条，本地存储）',histempty:'暂无历�
 doc:'📖 工程说明与公式',foot:'PID 参数整定 {ver}（更新于 {date}）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 chlog_title:'🗓 版本与更新记录',
 chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v0.8.0（2026-07-10）</strong>：完成高优先级工程修正——鲁棒性 PM 使用展开相位计算；CSV 阶跃质量门槛改按 PV 量程百分比；IPDT 自动辨识改为更保守的短数据判据；新增保守/正常/激进整定档位；现场 Markdown 摘要增加方法依据、限制、执行步骤和回退计划；补最小公式回归测试。</li>'+
 '<li><strong>v0.7.1（2026-07-08）</strong>：全模块自查稳定性发布——修复大数据量下部分图表的潜在崩溃风险，完善分享链接/历史记录的参数完整性（确保重新加载后整定结果可复现），并优化 CSV 拟合计算性能。</li>'+
 '<li><strong>v0.7（2026-07-06）</strong>：在线趋势诊断新增 <strong>CPM/Harris 最小方差性能指数</strong>（AR 模型 + Levinson-Durbin，需填回路死时间）；新增 <strong>Smith Predictor 设计与仿真</strong>卡片，支持模型失配模拟并与传统 PI 对比响应；新增<strong>特殊控制结构向导</strong>：比值控制（继电器增益换算）、分程控制（OP 分段特性表，支持双阀独立正反作用）、超驰/选择器控制（配置指引 + 抗积分饱和要点）。</li>'+
 '<li><strong>v0.6（2026-07-05）</strong>：CSV 三列数据支持 <strong>SOPDT 自动辨识</strong>（Nelder-Mead 拟合 + 残差改善判据，一键填入）；SOPDT T1/T2 自动排序；IPDT 辨识 τ 改斜率截距法并支持最小二乘精化；辨识给出参数 <strong>95% 置信区间</strong>并据此自动设定 Monte Carlo 扰动范围；趋势诊断新增 <strong>stiction 量化</strong>（OP 峰峰值 + PV 方波度）；串级向导新增<strong>双环闭环仿真</strong>验证；下装卡片补抗积分饱和 Tt 建议；PV 滤波 τf 并入死时间预算；继电测试支持 SOPDT；Bode 卡片可切换 <strong>Nyquist 图</strong>（含 Ms 圆）。</li>'+
@@ -1026,6 +1033,15 @@ risk_act_robust:'优先增大 λ，目标 Ms≤2、GM≥2、PM≥30°。',
 risk_act_noise:'优先 D-on-PV；现场有噪声时启用 PV 一阶滤波。',
 checklist_title:'下装前检查清单',
 checklist_txt:'确认方向；确认 Kc/PB 与秒/分钟单位；确认 OP 余量；启用抗积分饱和；按建议设置 PV 滤波；先做小阶跃验证。',
+summary_method_basis:'方法依据',
+summary_basis_model:'对象模型由用户输入或 CSV 阶跃辨识得到；Lambda/SIMC 公式按当前 FOPDT/SOPDT/IPDT/平均液位分支计算。',
+summary_basis_design:'推荐值基于当前鲁棒性评分、风险预警和 DCS 结构换算；保守档位优先 λ=3τ，正常档位优先 λ=2τ，激进档位优先 λ=τ。',
+summary_limitations:'限制条件',
+summary_limitations_txt:'结果依赖阶跃测试质量、量程输入、阀门线性区和噪声水平；短数据、未达稳态或强非线性对象必须现场复核，不可直接大幅下装。',
+summary_field_procedure:'现场执行步骤',
+summary_field_procedure_txt:'1. 记录原 DCS 参数和控制方向。 2. 在手动或受控条件下确认小阶跃响应。 3. 先下装较保守参数并启用抗积分饱和。 4. 观察 PV、OP、报警和约束，必要时逐步调整 λ/τc。',
+summary_rollback:'回退计划',
+summary_rollback_txt:'保留下装前参数；若出现持续振荡、OP 饱和、约束逼近或操作员不可接受的阀门动作，立即恢复原参数并重新审查模型、量程、方向和死时间。',
 workflow_title:'最小现场流程',
 workflow_ident:'识别/输入模型',
 workflow_tune:'计算整定参数',
@@ -1113,7 +1129,7 @@ ki:'Integrator Rate Ki (%PV/sec / %OP)',iptau:'Dead Time τ (sec)',kinote:'Or ca
 avghg:'Averaging Level Parameters',
 avgnote:'<strong>Averaging Level:</strong> For buffer/surge tanks (column sumps, flash drums, receiver vessels). Goal is smooth outflow, not tight level control. Formula: Kc = sign(Ki)·ΔOP_max / ΔPV_max, Ti = 4·ΔPV_max / (|Ki|·ΔOP_max).',
 avgki:'Integrator Rate Ki (%PV/sec / %OP)',avgdpv:'Max Allowed ΔPV (%)',avgdop:'Max Allowed ΔOP (%)',
-lmhg:'Lambda / SIMC Parameters',lm:'Lambda Mode',m1:'λ = 3τ (Robust, Recommended)',m2:'λ = τ (Fastest)',m4:'λ = 2τ (Balanced)',m3:'Custom',
+lmhg:'Lambda / SIMC Parameters',profile:'Tuning Profile',profile_cons:'Conservative',profile_norm:'Normal',profile_aggr:'Aggressive',lm:'Lambda Mode',m1:'λ = 3τ (Robust, Recommended)',m2:'λ = τ (Fastest)',m4:'λ = 2τ (Balanced)',m3:'Custom',
 lv:'Lambda λ (sec)',stc:'SIMC τc (sec)',
 scan:'DCS scan period Ts (sec, 0=ignore)',
 pvfilt:'PV filter time constant τf (sec, 0=none)',
@@ -1128,6 +1144,7 @@ hist:'📋 Calculation History (last 10, local storage)',histempty:'No history',
 doc:'📖 Documentation & Formulas',foot:'PID Tuning {ver} (updated {date}) — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 chlog_title:'🗓 Version & Changelog',
 chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v0.8.0 (2026-07-10)</strong>: High-priority engineering fixes — PM now uses unwrapped phase; CSV step quality is checked as percent of PV span; IPDT auto-identification uses a more conservative short-data gate; added Conservative/Normal/Aggressive tuning profiles; Markdown field summary now includes method basis, limitations, field procedure, and rollback plan; added minimal formula regression tests.</li>'+
 '<li><strong>v0.7.1 (2026-07-08)</strong>: Stability release from a full-module self-review — fixed potential chart crashes under large datasets, improved share-link/history completeness (reloaded runs now reliably reproduce the original tuning), and optimized CSV curve-fit performance.</li>'+
 '<li><strong>v0.7 (2026-07-06)</strong>: Online trend diagnostics gains a <strong>CPM/Harris minimum-variance performance index</strong> (AR model + Levinson-Durbin, requires the loop dead time); new <strong>Smith Predictor design &amp; simulation</strong> card with model-mismatch simulation compared against conventional PI; new <strong>Special Control Structures wizard</strong>: Ratio control (relay gain conversion), Split-Range control (OP segment table with independently reversible valves), and Override/Selector control (configuration guidance + anti-windup essentials).</li>'+
 '<li><strong>v0.6 (2026-07-05)</strong>: 3-column CSV now supports <strong>automatic SOPDT identification</strong> (Nelder-Mead fit + residual-improvement gate, one-click apply); SOPDT T1/T2 auto-sorting; IPDT τ now via slope-intercept method with least-squares refinement; fits report <strong>95% confidence intervals</strong> which auto-set the Monte Carlo span; trend diagnostics add <strong>stiction quantification</strong> (OP peak-to-peak + PV squareness); cascade wizard gains a <strong>two-loop closed-loop simulation</strong>; download card adds anti-windup Tt suggestion; PV filter τf folded into the dead-time budget; relay test supports SOPDT; Bode card can switch to a <strong>Nyquist plot</strong> (with Ms circles).</li>'+
@@ -1354,6 +1371,15 @@ risk_act_robust:'Increase λ first. Target Ms≤2, GM≥2, PM≥30°.',
 risk_act_noise:'Prefer D-on-PV; enable first-order PV filtering when field noise exists.',
 checklist_title:'Pre-download checklist',
 checklist_txt:'Confirm action direction; verify Kc/PB and sec/min units; confirm OP headroom; enable anti-windup; set PV filter; validate with a small step first.',
+summary_method_basis:'Method Basis',
+summary_basis_model:'The process model comes from user input or CSV step-test identification; Lambda/SIMC formulas are selected by the current FOPDT/SOPDT/IPDT/averaging-level branch.',
+summary_basis_design:'The recommendation uses the current robustness score, risk warnings, and DCS structure conversion; Conservative favors λ=3τ, Normal favors λ=2τ, and Aggressive favors λ=τ.',
+summary_limitations:'Limitations',
+summary_limitations_txt:'Results depend on step-test quality, span inputs, valve linear range, and noise level. Short data, unsettled responses, or strongly nonlinear processes require field review before download.',
+summary_field_procedure:'Field Procedure',
+summary_field_procedure_txt:'1. Record original DCS parameters and action direction. 2. Confirm a small step response under manual or controlled conditions. 3. Download conservative parameters first and enable anti-windup. 4. Watch PV, OP, alarms, and constraints; adjust λ/τc gradually if needed.',
+summary_rollback:'Rollback Plan',
+summary_rollback_txt:'Keep the pre-download parameters. If sustained cycling, OP saturation, constraint approach, or unacceptable valve movement appears, restore the original parameters immediately and re-check the model, spans, action, and dead time.',
 workflow_title:'Minimum field workflow',
 workflow_ident:'Identify/input model',
 workflow_tune:'Calculate tuning',
@@ -1493,6 +1519,10 @@ document.getElementById('T_avgki').textContent=t('avgki');
 document.getElementById('T_avgdpv').textContent=t('avgdpv');
 document.getElementById('T_avgdop').textContent=t('avgdop');
 document.getElementById('T_lmhg').textContent=t('lmhg');
+document.getElementById('T_profile').textContent=t('profile');
+document.getElementById('T_profile_cons').textContent=t('profile_cons');
+document.getElementById('T_profile_norm').textContent=t('profile_norm');
+document.getElementById('T_profile_aggr').textContent=t('profile_aggr');
 document.getElementById('T_lm').textContent=t('lm');
 document.getElementById('T_m1').textContent=t('m1');
 document.getElementById('T_m2').textContent=t('m2');
@@ -1682,6 +1712,15 @@ if(m==='3tau'){li.value=(3*tau).toFixed(2);li.readOnly=true}
 else if(m==='1tau'){li.value=tau.toFixed(2);li.readOnly=true}
 else if(m==='2tau'){li.value=(2*tau).toFixed(2);li.readOnly=true}
 else{li.readOnly=false}
+}
+function applyProfile(){
+var p=document.getElementById('s_profile').value;
+var obj=document.getElementById('s_obj').value;
+var tau=(obj==='ipdt'?(pf('i_iptau')||10):(pf('i_tau')||pf('i_iptau')||10));
+var lm=p==='aggressive'?'1tau':(p==='normal'?'2tau':'3tau');
+document.getElementById('s_lm').value=lm;
+document.getElementById('i_stc').value=(tau*(p==='aggressive'?1:(p==='normal'?2:3))).toFixed(2);
+lmChg();
 }
 function pf(id){var e=document.getElementById(id);if(!e)return NaN;return parseFloat(e.value)}
 function kiFromStep(){
@@ -2501,7 +2540,11 @@ for(var i=0;i<wList.length;i++){
     if(gain1_w<0&&seenAbove1&&prevMag>=1&&Lmag<=1&&prevMag!==Lmag){
       var wEx=bisectGC(prevW,w);
       gain1_w=wEx;
-      PM=180+evalL(wEx).ph*180/Math.PI;
+      var logSpan=Math.log(w)-Math.log(prevW);
+      var frac=Math.abs(logSpan)>1e-12?(Math.log(wEx)-Math.log(prevW))/logSpan:0;
+      frac=Math.max(0,Math.min(1,frac));
+      var gcUnwrap=prevUnwrap+(unwrapPh-prevUnwrap)*frac;
+      PM=180+gcUnwrap*180/Math.PI;
     }
     if(phase180_w<0&&prevUnwrap>-Math.PI&&unwrapPh<=-Math.PI&&prevUnwrap!==unwrapPh){
       var wEx2=bisectPC(prevW,w);
@@ -2924,7 +2967,7 @@ function fitSOPDT_LS(ts_,pv_,stepT_,pv0_,dPV_,T0,tau0){
 var responseRows=data.filter(function(r){return r[0]>=stepT});
 var tailReg=regression(responseRows.slice(Math.floor(responseRows.length*.25)));
 var trendFrac=Math.abs(tailReg.slope*(ts[ts.length-1]-stepT)/dPV);
-var integratingTrend=responseRows.length>=8&&tailReg.r2>=0.96&&trendFrac>0.35;
+var integratingTrend=responseRows.length>=20&&tailReg.r2>=0.98&&trendFrac>0.60&&rawTau<0;
 // IPDT dead time: intersect the tail slope line with the pre-step baseline (y = pv0)
 // — much less noise-sensitive than first-departure detection; fall back to noise-band crossing
 var noiseBand=Math.max(preVariance*4,Math.abs(dPV)*0.002,1e-9),ipdtTau=0.01;
@@ -2935,7 +2978,7 @@ if(Math.abs(tailReg.slope)>1e-12&&isFinite(tailReg.intercept)){
   if(isFinite(tauIntercept)&&tauIntercept>=0&&tauIntercept<=obsWin*0.8)ipdtTau=Math.max(0.01,tauIntercept);
 }
 var ipdtKi=(tailReg.slope/pvRange)/(dOP/opRange);
-var modelKey=(rawTau<0||integratingTrend)?'ipdt':'fopdt';
+var modelKey=(opts.forceIPDT||rawTau<0)?'ipdt':'fopdt';
 if(modelKey==='fopdt'&&rawTau>=0){var _ls=refineFOPDT_LS(ts,pv,T,tau,stepT,pv0,dPV);T=_ls.T;tau=_ls.tau;}
 if(integratingTrend)csvNotes.push(t('fit_ipdt_trend'));
 var fitPv=[],residuals=[],ssRes=0,ssTot=0,pvMean=0,maxAbsRes=0;
@@ -2964,7 +3007,8 @@ if(!residualIssue&&(dw<1.0||dw>3.0)){dwClass='wb';dwNote=t('fit_dw_minor');}
 var fitClass=(r2>=0.98&&dw>=1.5&&dw<=2.5)?'sb':((r2>=0.95)?'wb':'eb');
 var fitQuality=(r2>=0.98)?t('fit_q_good'):((r2>=0.95)?t('fit_q_ok'):t('fit_q_bad'));
 var steadyPct=(Math.abs(dPV)>1e-9)?variance/Math.abs(dPV)*100:999;
-var stepOk=Math.abs(dPV)>=1;
+var stepPct=Math.abs(dPV/pvRange)*100;
+var stepOk=stepPct>=1;
 if(!stepOk)csvNotes.push(t('fit_note_step_small'));
 if(modelKey!=='ipdt'&&(ts[ts.length-1]-stepT)<5*T)csvNotes.push(t('fit_note_short'));
 // Autocorrelated residuals hint at 2nd-order dynamics → actually try an SOPDT fit.
@@ -4125,6 +4169,10 @@ lines.push('- '+t('rec_method')+': '+rec.method);
 lines.push('- '+t('rec_score')+': Lambda '+(rec.lScore||'—')+' / SIMC '+(rec.sScore||'—'));
 lines.push('- '+t('rec_reason')+': '+rec.reason.replace(/<[^>]*>/g,''));
 lines.push('');
+lines.push('## '+t('summary_method_basis'));
+lines.push('- '+t('summary_basis_model'));
+lines.push('- '+t('summary_basis_design'));
+lines.push('');
 lines.push('## '+t('summary_params'));
 lines.push('| Item | Value |');
 lines.push('|---|---:|');
@@ -4147,6 +4195,15 @@ if(R.obj!=='avg'&&SD){
   var riskRows=getRiskRows();
   for(var i=0;i<riskRows.length;i++)lines.push('- '+riskRows[i][0]+': '+riskRows[i][1]+'; '+t('risk_action')+': '+riskRows[i][3]);
 }
+lines.push('');
+lines.push('## '+t('summary_limitations'));
+lines.push(t('summary_limitations_txt'));
+lines.push('');
+lines.push('## '+t('summary_field_procedure'));
+lines.push(t('summary_field_procedure_txt'));
+lines.push('');
+lines.push('## '+t('summary_rollback'));
+lines.push(t('summary_rollback_txt'));
 lines.push('');
 var vr=validationRecord();
 lines.push('## '+t('validation_record'));
@@ -4276,6 +4333,7 @@ var e={
     T:pf('i_T'),T2:pf('i_T2'),tau:pf('i_tau'),
     ki:pf('i_ki'),iptau:pf('i_iptau'),
     avgki:pf('i_avgki'),avgdpv:pf('i_avgdpv'),avgdop:pf('i_avgdop'),
+    profile:document.getElementById('s_profile').value,
     lm:document.getElementById('s_lm').value,
     lam:pf('i_lam'),stc:pf('i_stc'),
     usepid:document.getElementById('s_usepid').value,
@@ -4341,6 +4399,7 @@ if(e.raw){
     document.getElementById('i_avgdpv').value=e.raw.avgdpv;
     document.getElementById('i_avgdop').value=e.raw.avgdop;
   }
+  if(e.raw.profile)document.getElementById('s_profile').value=e.raw.profile;
   document.getElementById('s_lm').value=e.raw.lm;
   document.getElementById('i_lam').value=e.raw.lam;
   document.getElementById('i_stc').value=e.raw.stc;
@@ -4397,6 +4456,7 @@ function encodeState(){
     o:document.getElementById('s_obj').value,
     n:document.getElementById('i_name').value,
     str:document.getElementById('s_str').value,
+    prof:document.getElementById('s_profile').value,
     lm:document.getElementById('s_lm').value,
     lam:pf('i_lam'),stc:pf('i_stc'),
     pid:document.getElementById('s_usepid').value,
@@ -4428,6 +4488,7 @@ function decodeState(){
     sv('i_T',s.T);sv('i_T2',s.T2);sv('i_tau',s.tau);
     sv('i_ki',s.ki);sv('i_iptau',s.iptau);
     sv('i_avgki',s.avgki);sv('i_avgdpv',s.avgdpv);sv('i_avgdop',s.avgdop);
+    sv('s_profile',s.prof||'conservative');
     sv('s_lm',s.lm||'3tau');lmChg();
     if(s.lm==='custom')sv('i_lam',s.lam);
     sv('i_stc',s.stc);
