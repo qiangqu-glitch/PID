@@ -365,10 +365,14 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="sub-card">
 <h4 id="T_validation_title">现场验证记录</h4>
 <div class="g4">
+<div class="fg"><label id="T_valprekc">原 Kc/P</label><input id="i_val_pre_kc" type="number" step="any"></div>
+<div class="fg"><label id="T_valpreti">原 Ti/I</label><input id="i_val_pre_ti" type="number" step="any"></div>
+<div class="fg"><label id="T_valpretd">原 Td/D</label><input id="i_val_pre_td" type="number" step="any"></div>
 <div class="fg"><label id="T_valkc">实际应用 Kc/P</label><input id="i_val_kc" type="number" step="any"></div>
 <div class="fg"><label id="T_valti">实际应用 Ti/I</label><input id="i_val_ti" type="number" step="any"></div>
 <div class="fg"><label id="T_valtd">实际应用 Td/D</label><input id="i_val_td" type="number" step="any"></div>
 <div class="fg"><label id="T_valstatus">小阶跃验证结果</label><select id="s_val_status"><option value="pending" id="T_valpending">待验证</option><option value="pass" id="T_valpass">通过</option><option value="fail" id="T_valfail">未通过 / 需复核</option></select></div>
+<div class="fg"><label id="T_valrollback">回退触发条件 / 观察</label><input id="i_val_rollback" type="text"></div>
 </div>
 <div class="fg"><label id="T_valnote">验证说明 / 风险备注</label><input id="i_val_note" type="text"></div>
 </div>
@@ -716,6 +720,16 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 </div>
 
+<!-- BAD ACTOR RANKING -->
+<div class="card" id="badActorCard">
+<h2 id="T_badactor_title">Bad Actor Ranking / 回路优先级</h2>
+<div class="nb" id="T_badactor_note"></div>
+<div id="badActorBox"></div>
+<div class="bgrp">
+<button class="btn bo" id="T_badactor_refresh" onclick="renderBadActorRanking()">刷新排序</button>
+</div>
+</div>
+
 <!-- DOCUMENTATION -->
 <div class="card">
 <h2 id="T_doc">📖 工程说明与公式</h2>
@@ -768,7 +782,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布（push）必须更新 APP_VER / APP_DATE，并在 TX.zh/TX.en 的 chlog 键追加记录 ===== */
-var APP_VER='v0.8.0',APP_DATE='2026-07-10';
+var APP_VER='v0.9.0',APP_DATE='2026-07-10';
 
 /* ===== i18n ===== */
 var L='zh';
@@ -806,6 +820,7 @@ hist:'📋 计算历史（最近 10 条，本地存储）',histempty:'暂无历�
 doc:'📖 工程说明与公式',foot:'PID 参数整定 {ver}（更新于 {date}）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 chlog_title:'🗓 版本与更新记录',
 chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v0.9.0（2026-07-10）</strong>：落地剩余高 ROI 工作——新增 Bad Actor 回路排序、支持 quoted CSV/转义引号/小数逗号解析、扩展公式与解析回归测试、强化 DCS 单位转换精度提示、极端时间轴自动显示 μs/ms/s/min/h，并补现场验证证据与回退触发记录。</li>'+
 '<li><strong>v0.8.0（2026-07-10）</strong>：完成高优先级工程修正——鲁棒性 PM 使用展开相位计算；CSV 阶跃质量门槛改按 PV 量程百分比；IPDT 自动辨识改为更保守的短数据判据；新增保守/正常/激进整定档位；现场 Markdown 摘要增加方法依据、限制、执行步骤和回退计划；补最小公式回归测试。</li>'+
 '<li><strong>v0.7.1（2026-07-08）</strong>：全模块自查稳定性发布——修复大数据量下部分图表的潜在崩溃风险，完善分享链接/历史记录的参数完整性（确保重新加载后整定结果可复现），并优化 CSV 拟合计算性能。</li>'+
 '<li><strong>v0.7（2026-07-06）</strong>：在线趋势诊断新增 <strong>CPM/Harris 最小方差性能指数</strong>（AR 模型 + Levinson-Durbin，需填回路死时间）；新增 <strong>Smith Predictor 设计与仿真</strong>卡片，支持模型失配模拟并与传统 PI 对比响应；新增<strong>特殊控制结构向导</strong>：比值控制（继电器增益换算）、分程控制（OP 分段特性表，支持双阀独立正反作用）、超驰/选择器控制（配置指引 + 抗积分饱和要点）。</li>'+
@@ -1056,7 +1071,18 @@ summary_params:'推荐下装参数',
 summary_md:'导出现场摘要 MD',
 copy_summary:'复制现场摘要',
 copy_ok:'已复制到剪贴板',
-validation_title:'现场验证记录',valkc:'实际应用 Kc/P',valti:'实际应用 Ti/I',valtd:'实际应用 Td/D',valstatus:'小阶跃验证结果',valpending:'待验证',valpass:'通过',valfail:'未通过 / 需复核',valnote:'验证说明 / 风险备注',validation_record:'验证记录',
+validation_title:'现场验证记录',valprekc:'原 Kc/P',valpreti:'原 Ti/I',valpretd:'原 Td/D',valkc:'实际应用 Kc/P',valti:'实际应用 Ti/I',valtd:'实际应用 Td/D',valstatus:'小阶跃验证结果',valpending:'待验证',valpass:'通过',valfail:'未通过 / 需复核',valnote:'验证说明 / 风险备注',valrollback:'回退触发条件 / 观察',validation_record:'验证记录',
+badactor_title:'Bad Actor Ranking / 回路优先级',
+badactor_note:'基于当前回路和历史记录的风险排序。分数只用于筛选优先处理对象，最终仍需结合现场约束、工艺重要度和操作员反馈。',
+badactor_refresh:'刷新排序',
+badactor_empty:'暂无可排序回路。先计算并保存至少一个回路，或保留当前计算结果。',
+badactor_current:'当前回路',
+badactor_score:'分数',
+badactor_reason:'主要原因',
+badactor_action:'下一步',
+badactor_act:'先处理最高分回路：复核模型/数据质量，检查 OP 饱和和阀门状态，再下装更保守参数。',
+dcs_precision_loss:'单位转换精度损失',
+dcs_precision_reco:'建议：下装时使用原始秒值，或使用更多小数位数。',
 example_csv:'加载示例 CSV',
 ex_flow:'流量 FOPDT',
 ex_temp:'温度慢回路',
@@ -1144,6 +1170,7 @@ hist:'📋 Calculation History (last 10, local storage)',histempty:'No history',
 doc:'📖 Documentation & Formulas',foot:'PID Tuning {ver} (updated {date}) — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 chlog_title:'🗓 Version & Changelog',
 chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v0.9.0 (2026-07-10)</strong>: Remaining high-ROI work shipped — added Bad Actor loop ranking, quoted CSV / escaped quote / decimal-comma parsing, broader formula and parser regression tests, stronger DCS unit-conversion precision warnings, μs/ms/s/min/h time-axis formatting, and field validation evidence with rollback trigger records.</li>'+
 '<li><strong>v0.8.0 (2026-07-10)</strong>: High-priority engineering fixes — PM now uses unwrapped phase; CSV step quality is checked as percent of PV span; IPDT auto-identification uses a more conservative short-data gate; added Conservative/Normal/Aggressive tuning profiles; Markdown field summary now includes method basis, limitations, field procedure, and rollback plan; added minimal formula regression tests.</li>'+
 '<li><strong>v0.7.1 (2026-07-08)</strong>: Stability release from a full-module self-review — fixed potential chart crashes under large datasets, improved share-link/history completeness (reloaded runs now reliably reproduce the original tuning), and optimized CSV curve-fit performance.</li>'+
 '<li><strong>v0.7 (2026-07-06)</strong>: Online trend diagnostics gains a <strong>CPM/Harris minimum-variance performance index</strong> (AR model + Levinson-Durbin, requires the loop dead time); new <strong>Smith Predictor design &amp; simulation</strong> card with model-mismatch simulation compared against conventional PI; new <strong>Special Control Structures wizard</strong>: Ratio control (relay gain conversion), Split-Range control (OP segment table with independently reversible valves), and Override/Selector control (configuration guidance + anti-windup essentials).</li>'+
@@ -1394,7 +1421,18 @@ summary_params:'Recommended Parameters',
 summary_md:'Export Field Summary MD',
 copy_summary:'Copy Field Summary',
 copy_ok:'Copied to clipboard',
-validation_title:'Field Validation Record',valkc:'Applied Kc/P',valti:'Applied Ti/I',valtd:'Applied Td/D',valstatus:'Small-step Validation',valpending:'Pending',valpass:'Pass',valfail:'Failed / Review Required',valnote:'Validation Notes / Risks',validation_record:'Validation Record',
+validation_title:'Field Validation Record',valprekc:'Original Kc/P',valpreti:'Original Ti/I',valpretd:'Original Td/D',valkc:'Applied Kc/P',valti:'Applied Ti/I',valtd:'Applied Td/D',valstatus:'Small-step Validation',valpending:'Pending',valpass:'Pass',valfail:'Failed / Review Required',valnote:'Validation Notes / Risks',valrollback:'Rollback Trigger / Observation',validation_record:'Validation Record',
+badactor_title:'Bad Actor Ranking / Loop Triage',
+badactor_note:'Risk ranking based on the current loop and saved history. The score is only a triage aid; final priority still depends on process constraints, business criticality, and operator feedback.',
+badactor_refresh:'Refresh Ranking',
+badactor_empty:'No loops to rank. Calculate and save at least one loop, or keep the current calculation result.',
+badactor_current:'Current loop',
+badactor_score:'Score',
+badactor_reason:'Main reasons',
+badactor_action:'Next action',
+badactor_act:'Start with the highest-score loop: review model/data quality, check OP saturation and valve condition, then download more conservative tuning.',
+dcs_precision_loss:'Unit conversion precision loss',
+dcs_precision_reco:'Recommendation: use original second values or more decimal places when downloading.',
 example_csv:'Load Example CSV',
 ex_flow:'Flow FOPDT',
 ex_temp:'Slow temperature loop',
@@ -1598,7 +1636,8 @@ sT('T_relay_d','relay_d');sT('T_relay_h','relay_h');sT('T_relay_run','relay_run'
 sT('T_diag_title','diag_title');sT('T_diag_note','diag_note',true);sT('T_diag_show','diag_show');
 sT('T_diag_dt','diag_dt');sT('T_diag_run','diag_run');sT('T_diag_pv','diag_pv');sT('T_diag_op','diag_op');sT('T_diag_oplo','diag_oplo');sT('T_diag_ophi','diag_ophi');sT('T_diag_tau','diag_tau');
 sT('T_rec_title','rec_title');sT('T_esum','summary_export');sT('T_emd','summary_md');sT('T_copyrec','copy_summary');sT('T_examplecsv','example_csv');
-sT('T_validation_title','validation_title');sT('T_valkc','valkc');sT('T_valti','valti');sT('T_valtd','valtd');sT('T_valstatus','valstatus');sT('T_valpending','valpending');sT('T_valpass','valpass');sT('T_valfail','valfail');sT('T_valnote','valnote');
+sT('T_validation_title','validation_title');sT('T_valprekc','valprekc');sT('T_valpreti','valpreti');sT('T_valpretd','valpretd');sT('T_valkc','valkc');sT('T_valti','valti');sT('T_valtd','valtd');sT('T_valstatus','valstatus');sT('T_valpending','valpending');sT('T_valpass','valpass');sT('T_valfail','valfail');sT('T_valnote','valnote');sT('T_valrollback','valrollback');
+sT('T_badactor_title','badactor_title');sT('T_badactor_note','badactor_note',true);sT('T_badactor_refresh','badactor_refresh');
 if(CSV_RAW)buildCSVSelectors();
 var _tb=document.getElementById('themeBtn');if(_tb)_tb.textContent=t(THEME==='dark'?'theme_light':'theme_dark');
 var _sh=document.getElementById('shareBtn');if(_sh)_sh.title=t('share');
@@ -1738,7 +1777,11 @@ document.getElementById('i_ki').value=ki.toFixed(6);
 /* ===== CORE CALC ===== */
 var R=null,SD=null,MC=null,TEST_MODE='sp',MC_ENABLED=true,MC_SAMPLES=100,MC_SPAN=0.20;
 function fmt(v){if(v===0)return'0';if(!isFinite(v))return'—';var a=Math.abs(v);if(a>=100)return v.toFixed(2);if(a>=1)return v.toFixed(4);if(a>=0.001)return v.toFixed(5);return v.toExponential(3)}
-function formatTime(t){var a=Math.abs(t);if(a<0.001)return(t*1e6).toFixed(0)+' μs';if(a<1)return(t*1e3).toFixed(1)+' ms';if(a<60)return t.toFixed(2)+' s';if(a<3600)return(t/60).toFixed(1)+' min';return(t/3600).toFixed(1)+' h'}
+function formatTime(t){if(t===0)return'0 s';var a=Math.abs(t);if(a<0.001)return(t*1e6).toFixed(0)+' μs';if(a<1)return(t*1e3).toFixed(1)+' ms';if(a<60)return t.toFixed(2)+' s';if(a<3600)return(t/60).toFixed(1)+' min';return(t/3600).toFixed(1)+' h'}
+function roundTripLossSec(sec,shown){
+var rt=parseFloat(shown)*60;
+return(isFinite(sec)&&sec>0&&isFinite(rt))?Math.abs(rt-sec)/(sec+1e-12):0;
+}
 function signNZ(v){return v<0?-1:1}
 function arrMin(a){var m=Infinity;for(var i=0;i<a.length;i++)if(a[i]<m)m=a[i];return m}
 function arrMax(a){var m=-Infinity;for(var i=0;i<a.length;i++)if(a[i]>m)m=a[i];return m}
@@ -2682,17 +2725,63 @@ function cleanCSVData(raw){
     .map(function(line){return line.replace(/；/g,';')})  // Chinese semicolon → English
     .join('\n');
 }
+function detectCSVDelimiter(lines){
+  function countOutside(line,delim){
+    var q=false,n=0;
+    for(var i=0;i<line.length;i++){
+      var ch=line[i];
+      if(ch==='"'){if(q&&line[i+1]==='"')i++;else q=!q;}
+      else if(ch===delim&&!q)n++;
+    }
+    return n;
+  }
+  for(var p=0;p<2;p++){
+    var delim=p===0?';':'\t',hits=0;
+    for(var i=0;i<Math.min(lines.length,10);i++)if(countOutside(lines[i],delim)>0)hits++;
+    if(hits>=Math.max(1,Math.ceil(Math.min(lines.length,10)*0.5)))return delim;
+  }
+  return ',';
+}
+function parseCSVLine(line,delim){
+  var out=[],cur='',q=false;
+  for(var i=0;i<line.length;i++){
+    var ch=line[i];
+    if(ch==='"'){
+      if(q&&line[i+1]==='"'){cur+='"';i++;}
+      else q=!q;
+    } else if(ch===delim&&!q){
+      out.push(cur.trim());cur='';
+    } else {
+      cur+=ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
+}
+function parseCSVNumber(s,delim){
+  if(s===undefined||s===null)return NaN;
+  s=String(s).trim().replace(/^"|"$/g,'').replace(/""/g,'"');
+  if(delim!==','&&/^-?\d+,\d+(e[-+]?\d+)?$/i.test(s))s=s.replace(',','.');
+  return parseFloat(s);
+}
+function parseCSVRows(text){
+  var clean=cleanCSVData(text);
+  var lines=clean.split(/\n/).filter(function(l){return l.trim().length>0});
+  var delim=detectCSVDelimiter(lines);
+  var rawRows=lines.map(function(line){return parseCSVLine(line,delim)});
+  return{lines:lines,delimiter:delim,rawRows:rawRows};
+}
 function parseCSV(text){
 text=cleanCSVData(text);
-var lines=text.split(/\n/).filter(function(l){return l.trim().length>0});
-var rawRows=lines.map(function(line){return line.split(/[,;\t]/).map(function(s){return s.trim()})});
+var parsed=parseCSVRows(text);
+var lines=parsed.lines,rawRows=parsed.rawRows,delim=parsed.delimiter;
 var colN=rawRows.reduce(function(n,r){return Math.max(n,r.length)},0);
-var firstNums=(rawRows[0]||[]).filter(function(v){return v!==''&&isFinite(parseFloat(v))}).length;
+var firstNums=(rawRows[0]||[]).filter(function(v){return v!==''&&isFinite(parseCSVNumber(v,delim))}).length;
 var hasHeader=firstNums<Math.min(2,colN);
 var headers=[];
 for(var c=0;c<colN;c++)headers.push(hasHeader?(rawRows[0][c]||('Column '+(c+1))):('Column '+(c+1)));
 var rows=(hasHeader?rawRows.slice(1):rawRows).map(function(row){
-  var vals=[];for(var c=0;c<colN;c++)vals.push(parseFloat(row[c]));
+  var vals=[];for(var c=0;c<colN;c++)vals.push(parseCSVNumber(row[c],delim));
   return vals;
 });
 if(rows.filter(function(r){return r.filter(isFinite).length>=2}).length<10){alert(t('fit_err_pts'));return}
@@ -3447,7 +3536,7 @@ function drawCascSim(s){
   ctx.moveTo(ml,mt);ctx.lineTo(ml,mt+ph);ctx.lineTo(ml+pw,mt+ph);ctx.stroke();
   ctx.fillStyle='#546e7a';ctx.font='10px sans-serif';ctx.textAlign='right';
   ctx.fillText(vMax.toFixed(1),ml-3,mt+6);ctx.fillText(vMin.toFixed(1),ml-3,mt+ph);
-  ctx.textAlign='center';ctx.fillText('0',ml,mt+ph+13);ctx.fillText(formatTime(s.N*s.dt),ml+pw,mt+ph+13);
+  ctx.textAlign='center';ctx.fillText(formatTime(0),ml,mt+ph+13);ctx.fillText(formatTime(s.N*s.dt),ml+pw,mt+ph+13);
   function line(arr,color,width,dash){
     ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash||[]);ctx.beginPath();
     for(var i=0;i<n;i++){var x=scX(i),y=scY(arr[i]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
@@ -3776,7 +3865,7 @@ c.fillStyle='#37474f';c.font='11px -apple-system,sans-serif';c.textAlign='center
 var xt=niceStep(tMax,10);
 for(var v=0;v<=tMax+1e-9;v+=xt){
   var x=xS(v);if(x>ml+pw+1)break;
-  c.fillText(v%1===0?v.toFixed(0):v.toFixed(1),x,mt+ph+16);
+  c.fillText(formatTime(v),x,mt+ph+16);
   c.beginPath();c.moveTo(x,mt+ph);c.lineTo(x,mt+ph+4);c.stroke();
 }
 c.fillText(t('tl'),ml+pw/2,H-8);
@@ -4095,10 +4184,11 @@ var vkc=document.getElementById('i_val_kc'),vti=document.getElementById('i_val_t
 if(vkc&&vkc.value==='')vkc.value=fmt(vals.p);
 if(vti&&vti.value==='')vti.value=fmt(vals.i);
 if(vtd&&vtd.value==='')vtd.value=fmt(vals.d);
+renderBadActorRanking();
 }
 function validationRecord(){
 var status=document.getElementById('s_val_status').value;
-return{kc:pf('i_val_kc'),ti:pf('i_val_ti'),td:pf('i_val_td'),status:status,statusText:t(status==='pass'?'valpass':status==='fail'?'valfail':'valpending'),note:document.getElementById('i_val_note').value||'-'};
+return{preKc:pf('i_val_pre_kc'),preTi:pf('i_val_pre_ti'),preTd:pf('i_val_pre_td'),kc:pf('i_val_kc'),ti:pf('i_val_ti'),td:pf('i_val_td'),status:status,statusText:t(status==='pass'?'valpass':status==='fail'?'valfail':'valpending'),rollback:document.getElementById('i_val_rollback').value||'-',note:document.getElementById('i_val_note').value||'-'};
 }
 function buildSummaryText(){
 if(!R)return t('rec_no_calc');
@@ -4148,7 +4238,9 @@ if(R.obj!=='avg'&&SD){
 lines.push('');
 var vr=validationRecord();
 lines.push(t('validation_record')+': '+vr.statusText);
+lines.push(t('valprekc')+' / '+t('valpreti')+' / '+t('valpretd')+': '+fmt(vr.preKc)+' / '+fmt(vr.preTi)+' / '+fmt(vr.preTd));
 lines.push('Applied Kc/P, Ti/I, Td/D: '+fmt(vr.kc)+' / '+fmt(vr.ti)+' / '+fmt(vr.td));
+lines.push(t('valrollback')+': '+vr.rollback);
 lines.push(t('valnote')+': '+vr.note);
 if(DIAG)lines.push(t('diag_title')+': '+t(DIAG.key).replace(/<[^>]*>/g,'')+(DIAG.hasOP?' '+t('diag_with_op'):''));
 lines.push('');
@@ -4208,7 +4300,9 @@ lines.push('');
 var vr=validationRecord();
 lines.push('## '+t('validation_record'));
 lines.push('- '+t('valstatus')+': '+vr.statusText);
+lines.push('- '+t('valprekc')+' / '+t('valpreti')+' / '+t('valpretd')+': '+fmt(vr.preKc)+' / '+fmt(vr.preTi)+' / '+fmt(vr.preTd));
 lines.push('- '+t('valkc')+' / '+t('valti')+' / '+t('valtd')+': '+fmt(vr.kc)+' / '+fmt(vr.ti)+' / '+fmt(vr.td));
+lines.push('- '+t('valrollback')+': '+vr.rollback);
 lines.push('- '+t('valnote')+': '+vr.note);
 if(DIAG)lines.push('- '+t('diag_title')+': '+t(DIAG.key).replace(/<[^>]*>/g,'')+(DIAG.hasOP?' '+t('diag_with_op'):''));
 lines.push('');
@@ -4325,6 +4419,7 @@ var e={
   recMethod:rec.method,recKey:rec.key,lScore:rec.lScore,sScore:rec.sScore,
   fitScore:FIT&&isFinite(FIT.score)?FIT.score:null,
   fitModel:FIT&&FIT.modelKey?FIT.modelKey:null,
+  diag:DIAG?{key:DIAG.key,satPct:DIAG.satPct,period:DIAG.period,flatPct:DIAG.flatPct,harrisEta:DIAG.harrisEta}:null,
   validation:validationRecord(),
   risk:getRiskRows().map(function(r){return{label:r[0],value:r[1],cls:r[2],action:r[3]}}),
   // raw inputs for reload
@@ -4351,12 +4446,14 @@ h.unshift(e);
 if(h.length>10)h=h.slice(0,10);
 writeHist(h);
 renderHist();
+renderBadActorRanking();
 }
 function renderHist(){
 var h=readHist();
 var box=document.getElementById('histBox');
 if(h.length===0){
   box.innerHTML='<p id="T_histempty" style="color:#90a4ae;font-size:.88em">'+t('histempty')+'</p>';
+  renderBadActorRanking();
   return;
 }
 var html='';
@@ -4374,6 +4471,82 @@ h.forEach(function(e,i){
     '<span class="hist-del" onclick="delHist('+i+')" title="'+t('hist_del')+'">✕</span>'+
   '</div>';
 });
+box.innerHTML=html;
+renderBadActorRanking();
+}
+function badActorScoreEntry(e){
+var score=0,reasons=[];
+function add(n,msg){score+=n;if(msg)reasons.push(msg);}
+if(e.risk){
+  for(var i=0;i<e.risk.length;i++){
+    var r=e.risk[i],txt=(r.label||'')+' '+(r.value||'');
+    if(r.cls==='eb')add(25,txt);
+    else if(r.cls==='wb')add(10,txt);
+    var m=String(r.value||'').match(/([0-9.]+)%/);
+    if(/饱和|Saturation/i.test(r.label||'')&&m){
+      var sat=parseFloat(m[1]);
+      if(sat>15)add(25,'OP saturation '+sat.toFixed(1)+'%');
+      else if(sat>5)add(10,'OP saturation '+sat.toFixed(1)+'%');
+    }
+    var rb=String(r.value||'').match(/Ms\s+([0-9.eE+-]+)\s+\/\s+GM\s+([0-9.eE+-]+)\s+\/\s+PM\s+([0-9.eE+-]+)/);
+    if(rb){
+      var ms=parseFloat(rb[1]),gm=parseFloat(rb[2]),pm=parseFloat(rb[3]);
+      if(ms>2||gm<2||pm<30)add(20,'weak robustness');
+      else if(ms>1.4||gm<3||pm<45)add(8,'marginal robustness');
+    }
+  }
+}
+if(typeof e.fitScore==='number'){
+  if(e.fitScore<60)add(18,'weak CSV fit '+e.fitScore);
+  else if(e.fitScore<80)add(8,'review CSV fit '+e.fitScore);
+}
+if(e.diag){
+  if(e.diag.key==='diag_stiction'||e.diag.key==='diag_stiction_op')add(30,'stiction signature');
+  else if(e.diag.key==='diag_tuning')add(18,'sustained oscillation');
+  else if(e.diag.key==='diag_disturbance')add(8,'disturbance pattern');
+  if(typeof e.diag.satPct==='number'&&e.diag.satPct>5)add(e.diag.satPct>15?25:10,'diagnostic OP saturation '+e.diag.satPct.toFixed(1)+'%');
+  if(typeof e.diag.harrisEta==='number'){
+    if(e.diag.harrisEta<0.4)add(25,'low CPM/Harris '+e.diag.harrisEta.toFixed(2));
+    else if(e.diag.harrisEta<0.8)add(10,'medium CPM/Harris '+e.diag.harrisEta.toFixed(2));
+  }
+}
+return{score:Math.round(score),reasons:reasons.slice(0,4)};
+}
+function currentBadActorEntry(){
+if(!R)return null;
+var rec=getRecommendation();
+return{
+  ts:new Date().toLocaleString(),
+  name:(R.name||t('badactor_current')),
+  obj:R.obj,str:currentStructure(),
+  recMethod:rec.method,lScore:rec.lScore,sScore:rec.sScore,
+  fitScore:FIT&&isFinite(FIT.score)?FIT.score:null,
+  risk:getRiskRows().map(function(r){return{label:r[0],value:r[1],cls:r[2],action:r[3]}}),
+  diag:DIAG?{key:DIAG.key,satPct:DIAG.satPct,harrisEta:DIAG.harrisEta}:null,
+  current:true
+};
+}
+function renderBadActorRanking(){
+var box=document.getElementById('badActorBox');
+if(!box)return;
+var entries=readHist().slice();
+var cur=currentBadActorEntry();
+if(cur)entries.unshift(cur);
+if(!entries.length){box.innerHTML='<p style="color:#90a4ae;font-size:.88em">'+t('badactor_empty')+'</p>';return;}
+var ranked=entries.map(function(e){
+  var s=badActorScoreEntry(e);
+  e._badScore=s.score;e._badReasons=s.reasons;
+  return e;
+}).sort(function(a,b){return b._badScore-a._badScore}).slice(0,8);
+var html='<table><thead><tr><th>#</th><th>Loop</th><th>'+t('badactor_score')+'</th><th>'+t('badactor_reason')+'</th><th>'+t('badactor_action')+'</th></tr></thead><tbody>';
+for(var i=0;i<ranked.length;i++){
+  var e=ranked[i],cls=e._badScore>=60?'eb':(e._badScore>=25?'wb':'sb');
+  html+='<tr><td>'+(i+1)+'</td><td><strong>'+escHtml(e.name||'-')+'</strong><br><small>'+escHtml((e.current?t('badactor_current')+' · ':'')+(e.obj||'-').toUpperCase()+' · '+(e.ts||''))+'</small></td>'+
+    '<td><span class="'+cls+'">'+e._badScore+'</span></td>'+
+    '<td>'+escHtml(e._badReasons.length?e._badReasons.join('; '):t('risk_ok'))+'</td>'+
+    '<td>'+escHtml(t('badactor_act'))+'</td></tr>';
+}
+html+='</tbody></table>';
 box.innerHTML=html;
 }
 function loadHist(i){
@@ -4418,10 +4591,14 @@ if(e.raw){
   if(isFinite(e.raw.pvfilt))document.getElementById('i_pvfilt').value=e.raw.pvfilt;
 }
 if(e.validation){
+  if(isFinite(e.validation.preKc))document.getElementById('i_val_pre_kc').value=e.validation.preKc;
+  if(isFinite(e.validation.preTi))document.getElementById('i_val_pre_ti').value=e.validation.preTi;
+  if(isFinite(e.validation.preTd))document.getElementById('i_val_pre_td').value=e.validation.preTd;
   if(isFinite(e.validation.kc))document.getElementById('i_val_kc').value=e.validation.kc;
   if(isFinite(e.validation.ti))document.getElementById('i_val_ti').value=e.validation.ti;
   if(isFinite(e.validation.td))document.getElementById('i_val_td').value=e.validation.td;
   if(e.validation.status)document.getElementById('s_val_status').value=e.validation.status;
+  document.getElementById('i_val_rollback').value=e.validation.rollback==='-'?'':(e.validation.rollback||'');
   document.getElementById('i_val_note').value=e.validation.note==='-'?'':(e.validation.note||'');
 }
 lmChg();
@@ -4429,11 +4606,11 @@ calc();
 window.scrollTo({top:document.getElementById('resCard').offsetTop-20,behavior:'smooth'});
 }
 function delHist(i){
-var h=readHist();h.splice(i,1);writeHist(h);renderHist();
+var h=readHist();h.splice(i,1);writeHist(h);renderHist();renderBadActorRanking();
 }
 function clearHist(){
 if(!confirm(t('hist_clr_confirm')))return;
-writeHist([]);renderHist();
+writeHist([]);renderHist();renderBadActorRanking();
 }
 
 /* ===== THEME ===== */
@@ -4464,6 +4641,9 @@ function encodeState(){
     df:pf('i_dfilt'),
     sa:pf('i_stepamp'),ob:pf('i_opbias'),ol:pf('i_oplo'),oh:pf('i_ophi'),
     b:pf('i_spbeta'),
+    vpk:pf('i_val_pre_kc'),vpt:pf('i_val_pre_ti'),vpd:pf('i_val_pre_td'),
+    vk:pf('i_val_kc'),vt:pf('i_val_ti'),vd:pf('i_val_td'),vs:document.getElementById('s_val_status').value,
+    vrb:document.getElementById('i_val_rollback').value,vn:document.getElementById('i_val_note').value,
     mce:document.getElementById('s_mc_enable').value,
     mcn:document.getElementById('s_mc_n').value,
     mcp:pf('i_mc_pct'),
@@ -4500,6 +4680,10 @@ function decodeState(){
     if(isFinite(s.ol))sv('i_oplo',s.ol);
     if(isFinite(s.oh))sv('i_ophi',s.oh);
     if(isFinite(s.b))sv('i_spbeta',s.b);
+    sv('i_val_pre_kc',s.vpk);sv('i_val_pre_ti',s.vpt);sv('i_val_pre_td',s.vpd);
+    sv('i_val_kc',s.vk);sv('i_val_ti',s.vt);sv('i_val_td',s.vd);
+    if(s.vs)sv('s_val_status',s.vs);
+    sv('i_val_rollback',s.vrb);sv('i_val_note',s.vn);
     if(isFinite(s.scan))sv('i_scan',s.scan);
     if(isFinite(s.pvf))sv('i_pvfilt',s.pvf);
     if(s.mce)sv('s_mc_enable',s.mce);
@@ -4615,18 +4799,16 @@ function showDCSTable(){
   // Precision loss detection: round-trip conversion check
   var precisionWarning='';
   if(Ti>0){
-    var Ti_roundtrip=parseFloat(Ti_min)*60;
-    var Ti_loss=Math.abs(Ti_roundtrip-Ti)/(Ti+1e-12);
+    var Ti_loss=roundTripLossSec(Ti,Ti_min);
     if(Ti_loss>0.001){  // >0.1% loss
-      precisionWarning+='⚠️ Ti '+(L==='zh'?'转换精度损失':'conversion loss')+' '+
+      precisionWarning+='Ti '+t('dcs_precision_loss')+' '+
         (Ti_loss*100).toFixed(2)+'%<br>';
     }
   }
   if(Td>0.001){  // Only check if Td is significant
-    var Td_roundtrip=parseFloat(Td_min)*60;
-    var Td_loss=Math.abs(Td_roundtrip-Td)/(Td+1e-12);
+    var Td_loss=roundTripLossSec(Td,Td_min);
     if(Td_loss>0.001){
-      precisionWarning+='⚠️ Td '+(L==='zh'?'转换精度损失':'conversion loss')+' '+
+      precisionWarning+='Td '+t('dcs_precision_loss')+' '+
         (Td_loss*100).toFixed(2)+'%<br>';
     }
   }
@@ -4655,9 +4837,9 @@ function showDCSTable(){
     warn.id='dcsPrecisionWarn';
     warn.className='wb';
     warn.style.marginTop='8px';
-    warn.innerHTML='<strong>⚠️ '+(L==='zh'?'单位转换精度损失：':'Unit conversion precision loss: ')+
+    warn.innerHTML='<strong>'+t('dcs_precision_loss')+': '+
       '</strong><br>'+precisionWarning+
-      (L==='zh'?'建议：下装时使用原始秒值，或使用更多小数位数。':'Recommendation: use original sec values or more decimal places.');
+      t('dcs_precision_reco');
     document.getElementById('dcsCard').insertBefore(warn,document.getElementById('dcsTbl'));
   }
 }
@@ -5572,6 +5754,7 @@ function diagnoseTrend(){
   }
   msgDiv.innerHTML=diagHtml;
   DIAG={hasOP:hasOP,key:diagKey,satPct:satFrac*100,period:period,flatPct:flatFrac*100,harrisEta:harris?harris.eta:null};
+  renderBadActorRanking();
   drawDiagPlot(vals,dt,hasOP?opVals:null);
 }
 function drawDiagPlot(vals,dt,opVals){
@@ -5595,8 +5778,8 @@ function drawDiagPlot(vals,dt,opVals){
   ctx.fillText(vMax.toFixed(1),ml-2,mt+4);ctx.fillText(vMin.toFixed(1),ml-2,mt+ph);
   ctx.fillText(((vMax+vMin)/2).toFixed(1),ml-2,mt+ph/2+3);
   // X label
-  ctx.textAlign='right';ctx.fillText((n*dt).toFixed(0)+'s',ml+pw,mt+ph+12);
-  ctx.textAlign='left';ctx.fillText('0s',ml,mt+ph+12);
+  ctx.textAlign='right';ctx.fillText(formatTime(n*dt),ml+pw,mt+ph+12);
+  ctx.textAlign='left';ctx.fillText(formatTime(0),ml,mt+ph+12);
   // PV line
   ctx.strokeStyle='#1976d2';ctx.lineWidth=1.5;ctx.beginPath();
   for(var i=0;i<n;i++){var xx=scX(i),yy=scY(vals[i]);if(i===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);}
