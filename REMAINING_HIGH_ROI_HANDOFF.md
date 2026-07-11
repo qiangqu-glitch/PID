@@ -1,11 +1,61 @@
 # PID Tuning Remaining High-ROI Handoff
 
-Updated: 2026-07-10
-Baseline: v0.9.0 worktree before final commit/push
+Updated: 2026-07-11 (v0.9.1 全面复审)
+Baseline: v0.9.1 (`f40be0e`)
 
 ## Purpose
 
 This is the current handoff list for remaining high-value ROI work. Older ROI files in this repo are useful history, but many entries there have already shipped in v0.3-v0.8 and should not be treated as active backlog without re-checking `index.html`.
+
+## 2026-07-11 全面复审：当前有效 backlog
+
+对 v0.9.1 的 `index.html` 全量核心路径复审（calc / simulate / computeMs_GM_PM / buildMonteCarlo / fitFOPDT 系列 / 串级 / Smith / 继电 / Harris / DCS 表 / 导出链路 / 回归测试）。主链公式（Lambda、SIMC、Rivera IMC-PID、SOPDT series→ISA、IPDT、Averaging Level、继电磁滞、Levinson-Durbin/Harris）实现均与文献一致，未发现计算公式级错误。以下为按 ROI 排序的有效待办，取代此前"无剩余高 ROI 项"的结论。
+
+### P0 — 正确性 / 现场风险（工作量小，优先做）
+
+1. **下装链路方法不一致（现场抄错参数风险，最高优先）**
+   推荐卡与 TXT/MD 摘要跟随 `getRecommendation()`（可能推荐 SIMC），但工程师实际抄表的下游全部固定用 Lambda 参数：
+   - `showDCSTable()`（`index.html:4804`：`var Kc=R.lKc,Ti=R.lTi,Td=R.lTd`）
+   - 结构换算表（`showRes()` 内 `baseKc=r.lKc`，`index.html:2342`）
+   - `calcBumpless()`（`index.html:1893` 用 `r.lKc`）
+   - `updateNoiseFilter()`（`index.html:4866` 用 `R.lTd`）
+   - `historyCompareHtml()` 用当前推荐值对比历史 Lambda 值（口径混合）
+   修法：加一个"下装方法"选择器（推荐/Lambda/SIMC，默认=推荐），驱动以上全部视图。约 0.5 天。
+
+2. **Monte Carlo 最坏恢复时间被低估**
+   `buildMonteCarlo()` servo 分支：永不进带的样本 `settling=-1`，随后 `if(settling>worstRec)` 将其静默忽略（`index.html:2029-2035`），发散样本同样只体现在 worstPeak/worstIAE 里。修法：统计"未整定/失稳样本数"，KPI 显示 `n_unsettled/N`，worstRec 显示 `≥horizon`。约 0.5 天。
+
+3. **继电向导 FOPDT/SOPDT 允许 τ=0**
+   `runRelayTest()` 仅对 IPDT 强制 τ>0；FOPDT+τ=0+无磁滞时用 1 步人工延迟产生伪极限环，输出无意义的 Ku/Pu。加与 IPDT 相同的拒绝分支。约 0.1 天。
+
+### P1 — 高价值功能缺口
+
+4. **CSV 时间戳解析 + 时间单位选择**
+   `parseCSVNumber()` 只接受纯数字，时间列为日期时间字符串（PI/IP.21/中控历史库导出的常态，如 `2026-07-10 08:00:05`）时整表被 `mappedCSVData()` 过滤掉，直接报"点数不足"。修法：时间列检测 `Date.parse` 可解析的字符串 → 转相对秒；数字时间列加 s/min/h 单位选择；分钟量纲数据 + `i_scan`（秒）死时间预算混用时给出警告。约 1 天。
+
+5. **按目标 Ms 反解 λ（鲁棒性导向整定）**
+   现有 `checkRobustnessConstraints()` 的 Δλ 建议是量纲粗糙的启发式（`Math.ceil((ms-2.0)*lamRef)`）。工具已有 `computeMs_GM_PM()`，对 λ 做二分（λ∈[τ, 20τ]，Ms 单调递减）即可实现"Ms=1.4/1.6/1.8/2.0 一键设计"。可选扩展：λ–{Ms, IAE} 权衡曲线图。约 1–2 天，化工整定的标准工作流（对标 ExperTune 类商业工具）。
+
+6. **DCS 表补齐方程形式与缺失主流平台**
+   现表只做单位换算，未标注各平台默认 PID 方程形式（ISA/串联/并联交互）；缺 Rockwell PlantPAx PIDE（独立增益 Kp、Ki(1/s)、Kd(s)，化工现场大量存在，抄错即 60 倍量级错误）与 Foxboro I/A（PB% + repeats/min）。加"方程形式"列 + 两行新平台（数值用现有 `convertController` 换算）。约 1 天（需厂商手册核对）。
+
+### P2 — 质量与防退化
+
+7. **回归测试真正执行 `calc()`**
+   `tests/formula-regression.test.js` 目前是"公式在测试里复写一遍 + 源码正则哨兵"，`calc()` 内部逻辑（死时间预算、λ 预设、SOPDT 排序/swap、usePID 分支选择）改坏时测不出来。修法：Node 里用最小 DOM stub（getElementById 返回 {value} 对象表）执行整段 `<script>` 或抽出的 calc 核心，跑 golden 用例（FOPDT PI/PID、SOPDT PI/PID、IPDT、avg、Ts/τf 预算、λ<τ 拒绝）。约 1 天，无需新依赖。
+
+8. **噪声/扰动幅值可配 + OP 活动量 KPI**
+   `simulate()` 中 `dAmp=0.05`、`noiseAmp=0.002` 硬编码；噪声模式缺少现场真正关心的指标——OP 总行程与换向次数（阀磨损），它们是选择 Td/滤波的实际依据。加两个输入 + 噪声模式下 KPI 行（OP travel %/min、reversals/min、σ_OP）。约 0.5–1 天。
+
+### P3 — 文档卫生
+
+9. **CLAUDE.md 变更日志缺 v0.8/v0.9/v0.9.1 行**（表头已是 v0.9.1，表体止于 v0.7）；仓库根目录 10 份 2026-07-08 前的 ROI/审查文档（AUDIT_SUMMARY、DEEP_REVIEW_FINDINGS、EXECUTIVE_SUMMARY_ROI、FUNCTIONALITY_GAPS_TABLE、HIGH_ROI_OPPORTUNITIES、INDUSTRY_GAP_ANALYSIS 等）内容已大面积过时，本文件开头也承认其误导性——建议移入 `docs/archive/`，保留本文件为唯一有效 backlog。约 0.5 天。
+
+### 复审确认不必做 / 维持原判
+
+- Do Not Prioritize 清单（MPC、自适应、ARX/ARMAX、云同步、全厂数据库）维持不变。
+- 阀黏滞闭环补偿仿真：维持"先诊断"策略，诊断+量化已够用。
+- 增益调度 / SOPDT ωn/ζ 输入：维持 CLAUDE.md"已知不做项"。
 
 ## Just Completed in v0.8.0
 
@@ -34,7 +84,7 @@ Verification already run:
 
 ## Remaining Work After v0.9.0
 
-No outstanding high-ROI items remain from the six-item list in this handoff. The sections below are retained as historical implementation notes and future enhancement context, not as active backlog.
+(Superseded by the 2026-07-11 review section above.) The six-item v0.9.0 list is fully shipped; the sections below are retained as historical implementation notes and future enhancement context, not as active backlog.
 
 ## Historical High-ROI Work Notes
 
