@@ -7,8 +7,8 @@
 单文件纯客户端 Web 应用：`index.html` (~5300 行)。无构建系统、无依赖、无包管理。浏览器直接打开。
 
 **工具名称：** PID 参数整定 / PID Tuning  
-**版本：** v0.9.1
-**最后更新：** 2026-07-10（v0.9.1 同步静态版本兜底并新增中英文一致的 About/关于说明）
+**版本：** v0.9.2
+**最后更新：** 2026-07-11（v0.9.2 全面复审后落地下装链路一致化、MC 未整定统计、继电 τ=0 守卫、目标 Ms 反解 λ、DCS 方程形式列 + Rockwell/Foxboro、回归测试强化）
 **目标可用性：** 化工领域常用 PID 整定功能的 80–90%（当前估计 ~97%）
 
 ---
@@ -276,6 +276,11 @@ H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网�
 
 | 版本 | 日期 | 修改 |
 |-----|------|------|
+| v0.9.2 | 2026-07-11 | 全面复审后 6 项：①下装链路方法一致化（新增 `s_dl_method` 选择器 + `activeMethod()`/`activeParams()`，驱动 DCS 表/结构转换表/PV 滤波建议，默认跟随 `getRecommendation()`）；②Monte Carlo `nUnsettled` 统计并显示未整定/发散样本；③继电 τ=0 且无磁滞守卫（`relay_need_deadtime`）；④`solveLambdaForMs()` 目标 Ms 二分反解 λ（`lambdaTuningAt()` 复现 Lambda 公式，复用 `computeMs_GM_PM()`）；⑤DCS 表加"PID 方程形式"列 + Rockwell PlantPAx PIDE（并联独立增益）/ Foxboro I/A（PB + rep/min）；⑥回归测试执行 `convertController`/`seriesPidFeasible`/`lambdaTuningAt` + 源码哨兵 |
+| v0.9.1 | 2026-07-10 | 同步静态标题/页眉/页脚与 `APP_VER` 单一来源；新增中英文一致 About/关于说明 |
+| v0.9.0 | 2026-07-10 | Bad Actor 回路排序；真实 CSV 解析器（quoted/转义引号/分号 Tab 分隔/小数逗号）；回归测试执行抽取的解析/评分/格式化辅助函数；DCS 分钟换算精度守卫（`roundTripLossSec`）；极端时间轴 μs/ms/s/min/h（`formatTime`）；现场验证证据记录（原参/应用参/状态/回退/备注，入历史与导出） |
+| v0.8.0 | 2026-07-10 | 鲁棒性 PM 用展开相位；CSV 阶跃质量门槛改按 PV 量程百分比；IPDT 自动辨识更保守；保守/正常/激进整定档位；Markdown 摘要增加方法依据/限制/执行步骤/回退计划；最小公式回归测试 |
+| v0.7.1 | 2026-07-08 | 全模块自查稳定性：修复大数据量图表崩溃风险、完善分享链接/历史参数完整性、优化 CSV 拟合性能 |
 | v0.7 | 2026-07-06 | 清空 v0.6 backlog：CPM/Harris 最小方差性能指数（AR+Levinson-Durbin）、Smith Predictor 设计与失配仿真（对比传统 PI）、特殊控制结构向导（比值/分程/超驰，含分程双阀独立正反向修正） |
 | v0.6 | 2026-07-05 | 外部模型建议核实（F1 部分属实、F2/F5 过时、F3 已解决、F4/F6 不成立）+ 11 项：SOPDT 排序与 CSV 自动辨识、IPDT τ 截距法+LS、辨识 95% CI→MC 联动、stiction 量化、串级双环仿真、抗积分饱和 Tt、τf 死时间预算、继电 SOPDT、Nyquist 图 |
 | v0.5.1 | 2026-07-04 | 页面版本号单一来源（APP_VER/APP_DATE + chlog 卡片）；文档整理：删重复版本说明章节、修串级说明、补功能条目 |

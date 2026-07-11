@@ -11,6 +11,23 @@ This is the current handoff list for remaining high-value ROI work. Older ROI fi
 
 对 v0.9.1 的 `index.html` 全量核心路径复审（calc / simulate / computeMs_GM_PM / buildMonteCarlo / fitFOPDT 系列 / 串级 / Smith / 继电 / Harris / DCS 表 / 导出链路 / 回归测试）。主链公式（Lambda、SIMC、Rivera IMC-PID、SOPDT series→ISA、IPDT、Averaging Level、继电磁滞、Levinson-Durbin/Harris）实现均与文献一致，未发现计算公式级错误。以下为按 ROI 排序的有效待办，取代此前"无剩余高 ROI 项"的结论。
 
+### v0.9.2（2026-07-11）已落地
+
+- ✅ **#1 下装链路方法一致化**：新增 `s_dl_method` 选择器 + `activeMethod()`/`activeParams()`，DCS 表/结构转换表/PV 滤波建议默认跟随推荐方法。
+- ✅ **#2 Monte Carlo 未整定统计**：`buildMonteCarlo()` 增 `nUnsettled`，KPI 显示未整定/发散样本数并将其恢复时间下限设为 horizon。
+- ✅ **#3 继电 τ=0 守卫**：无死时间且无磁滞的 FOPDT/SOPDT 被拒绝（`relay_need_deadtime`）。
+- ✅ **#5 按目标 Ms 反解 λ**：`solveLambdaForMs()` 二分求解，复用 `computeMs_GM_PM()`；浏览器验证内部解 Ms=1.50→λ=25.16s 精确命中，超界给出范围提示。
+- ✅ **#6 DCS 方程形式列 + 平台**：新增"PID 方程形式"列 + Rockwell PlantPAx PIDE（并联独立增益）/ Foxboro I/A（PB + rep/min）。
+- ✅ **#7 回归测试强化**：执行 `convertController`/`seriesPidFeasible`/`lambdaTuningAt` + 对全部 P0 修复加源码哨兵。
+- ✅ **#9（部分）**：CLAUDE.md 变更日志补齐 v0.8/v0.9/v0.9.1/v0.9.2；根目录 12 份过时审查/ROI 文档移入 `docs/archive/`。
+
+以上均已通过 `node tests/formula-regression.test.js`、内联脚本解析检查、Chromium 实测（中英双语，英文模式零中文残留）验证。
+
+### 仍未做（下一个接手者的有效 backlog）
+
+- **#4 CSV 时间戳解析 + 时间单位选择**（最高剩余 ROI）：`parseCSVNumber()` 仍只接受纯数字，日期时间字符串时间列（PI/IP.21/中控导出常态）整表被过滤。需在 `mappedCSVData()`/`parseCSV()` 前加 `Date.parse` → 相对秒转换，并给数字时间列加 s/min/h 单位选择。这是辨识入口最大剩余短板，因体量较大、涉及 DOM 与列映射，单独作为一次聚焦改动更稳妥。
+- **#8 噪声/扰动幅值可配 + OP 活动量 KPI**：`simulate()` 中 `dAmp=0.05`、`noiseAmp=0.002` 仍硬编码；噪声模式缺 OP 总行程/换向次数/σ_OP（阀磨损指标）。加两个输入 + 噪声模式 KPI 行。
+
 ### P0 — 正确性 / 现场风险（工作量小，优先做）
 
 1. **下装链路方法不一致（现场抄错参数风险，最高优先）**

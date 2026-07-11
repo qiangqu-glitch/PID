@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PID 参数整定 v0.9.1</title>
+<title>PID 参数整定 v0.9.2</title>
 <!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
 <script defer data-domain="pid.chemcalc.cn" src="https://plausible.io/js/plausible.js"></script>
 <!-- Cloudflare Web Analytics -->
@@ -150,7 +150,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v0.9.1</h1>
+<h1 id="T_title">PID 参数整定 v0.9.2</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
@@ -285,6 +285,9 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg" id="blk_stc"><label id="T_stc">SIMC τc (秒)</label><input type="number" id="i_stc" value="10" step="any" min="0.001"></div>
 <div class="fg"><label id="T_scan">DCS 控制周期 Ts (秒，0=忽略)</label><input type="number" id="i_scan" value="1" step="any" min="0"></div>
 <div class="fg"><label id="T_pvfilt">PV 滤波时间常数 τf (秒，0=无)</label><input type="number" id="i_pvfilt" value="0" step="any" min="0"></div>
+<div class="fg"><label id="T_msolve">目标 Ms（反解 λ，Lambda 法）</label>
+<div style="display:flex;gap:4px"><input type="number" id="i_target_ms" value="1.6" step="0.1" min="1.05" max="4" style="flex:1">
+<button class="btn bo" style="padding:4px 10px;white-space:nowrap" id="T_msolve_btn" onclick="solveLambdaForMs(pf('i_target_ms'))">↳ λ</button></div></div>
 </div>
 </div>
 
@@ -292,6 +295,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <button class="btn bp" id="T_calc" onclick="calc()">计 算</button>
 <button class="btn bo" id="T_save" onclick="saveHist()">保存到历史</button>
 </div>
+<div id="msolveMsg" class="nb" style="display:none;margin-top:6px"></div>
 <div id="errMsg" class="em"></div>
 </div>
 
@@ -411,9 +415,14 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 
 <!-- DCS VENDOR TABLE -->
 <div class="card" id="dcsCard" style="display:none">
-<h2 id="T_dcs_title">🖥️ DCS 厂商参数对照（Lambda 法）</h2>
+<h2 id="T_dcs_title">🖥️ DCS 厂商参数对照</h2>
 <div class="nb" id="T_dcs_note"></div>
 <div class="g2">
+<div class="fg"><label id="T_dlmethod">换算 / 下装基准方法</label><select id="s_dl_method" onchange="if(R)showRes();">
+<option value="rec" id="T_dlm_rec">跟随推荐</option>
+<option value="lambda" id="T_dlm_lambda">Lambda</option>
+<option value="simc" id="T_dlm_simc">SIMC</option>
+</select></div>
 <div class="fg"><label id="T_unitmode">工程单位显示</label><select id="s_unit_mode" onchange="if(R){showRes();renderRecommendation();showDCSTable();}">
 <option value="sec" id="T_unit_sec">秒</option>
 <option value="min" id="T_unit_min">分钟</option>
@@ -749,7 +758,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v0.9.1（更新于 2026-07-10）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v0.9.2（更新于 2026-07-11）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
@@ -788,7 +797,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布（push）必须更新 APP_VER / APP_DATE，并在 TX.zh/TX.en 的 chlog 键追加记录 ===== */
-var APP_VER='v0.9.1',APP_DATE='2026-07-10';
+var APP_VER='v0.9.2',APP_DATE='2026-07-11';
 
 /* ===== i18n ===== */
 var L='zh';
@@ -828,6 +837,7 @@ about_title:'关于 / About',
 about_body:'<p><strong>PID 参数整定 {ver}</strong> 是一个纯前端、无服务器的工程计算工具，用于 FOPDT/SOPDT/IPDT/平均液位对象的 PID 整定、CSV 阶跃辨识、闭环仿真、鲁棒性检查、DCS 参数换算、在线趋势诊断和现场摘要导出。</p><p>本工具只提供工程参考，不替代现场 MOC、HAZOP、SIS/联锁审查、操作规程或控制系统厂商验证。下装前必须核对控制方向、单位、阀门余量、抗积分饱和、PV 滤波和回退参数，并用小阶跃验证。</p><p>数据处理在浏览器本地完成；历史记录保存在本机 localStorage。版本号以页面标题、页脚和版本记录卡片为准。</p>',
 chlog_title:'🗓 版本与更新记录',
 chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v0.9.2（2026-07-11）</strong>：全面复审后落地 6 项。<strong>正确性：</strong>①下装链路方法一致化——新增"换算/下装基准方法"选择器（默认跟随推荐），DCS 厂商表、结构转换表、PV 滤波建议不再固定用 Lambda，消除"工具推荐 SIMC 而现场抄了 Lambda"的隐患；②Monte Carlo 统计并显示"未整定/发散样本数"（此前被静默丢弃，低估最坏恢复时间）；③继电自整定拒绝"无死时间且无磁滞"的 FOPDT/SOPDT（伪极限环给出无意义 Ku/Pu）。<strong>功能：</strong>④新增"按目标 Ms 反解 λ"（复用频域机器二分求解，Ms 一键设计）；⑤DCS 表增加"PID 方程形式"列并补 Rockwell PlantPAx PIDE（并联/独立增益）与 Foxboro I/A（PB + 重复/分钟）两大平台。<strong>质量：</strong>⑥回归测试执行新增纯函数并加源码哨兵防退化。</li>'+
 '<li><strong>v0.9.1（2026-07-10）</strong>：同步静态标题、页眉、页脚与版本单一来源，新增中英文一致的 About/关于说明，便于用户确认工具用途、限制、本地数据处理方式和现场下装责任边界。</li>'+
 '<li><strong>v0.9.0（2026-07-10）</strong>：落地剩余高 ROI 工作——新增 Bad Actor 回路排序、支持 quoted CSV/转义引号/小数逗号解析、扩展公式与解析回归测试、强化 DCS 单位转换精度提示、极端时间轴自动显示 μs/ms/s/min/h，并补现场验证证据与回退触发记录。</li>'+
 '<li><strong>v0.8.0（2026-07-10）</strong>：完成高优先级工程修正——鲁棒性 PM 使用展开相位计算；CSV 阶跃质量门槛改按 PV 量程百分比；IPDT 自动辨识改为更保守的短数据判据；新增保守/正常/激进整定档位；现场 Markdown 摘要增加方法依据、限制、执行步骤和回退计划；补最小公式回归测试。</li>'+
@@ -899,6 +909,16 @@ bode_toggle_nyq:'切换 Nyquist 图',bode_toggle_bode:'切换 Bode 图',
 nyq_title:'Nyquist 图：L(jω) 轨迹、临界点 (−1,0) 与 Ms 圆',
 nyq_leg:'虚线圆 = 1/Ms 圆（轨迹须保持在各自方法的圆外）；灰虚线 = 单位圆',
 mc_cases:'样本数',mc_peak:'最差峰值',mc_wiae:'最差 IAE',mc_wrec:'最差恢复',mc_band:'最大包络宽度',mc_env_l:'Lambda 包络',mc_env_s:'SIMC 包络',
+mc_unsettled:'未整定样本',
+dcs_method_note:'当前换算基准：{m} 法（推荐卡、结构转换表、DCS 厂商表、PV 滤波建议均使用此方法的参数）。',
+dcs_form:'PID 方程形式',
+dl_method_label:'换算 / 下装基准方法',dlm_rec:'跟随推荐',
+msolve_lbl:'目标 Ms（反解 λ，Lambda 法）',
+relay_need_deadtime:'无死时间且无继电磁滞时，一阶/二阶对象在继电反馈下不会自持振荡，输出的 Ku/Pu 无意义；请填入死时间 τ&gt;0 或磁滞 h&gt;0。',
+msolve_err:'⚠ 按 Ms 反解 λ 仅支持 FOPDT/SOPDT/IPDT 的 Lambda 法，且需先完成一次计算。',
+msolve_bad:'⚠ 目标 Ms 无效，应 ≥ 1.05（越接近 1 越保守，无穷大对应无控制）。',
+msolve_ok:'✅ 已按目标 Ms={t} 反解 Lambda λ={l} s（实际 Ms={a}），并已重新计算。SIMC 侧仍用其 τc 旋钮。',
+msolve_range:'⚠ 目标 Ms={t} 超出可达范围：λ∈[{lo}, {hi}] s 对应 Ms∈[{mhi}, {mlo}]，已取最接近的 λ={l} s（Ms={a}）。',
 mc_ext_page:'极值发生时间点',mc_ext_metric:'指标',mc_ext_time:'时间(s)',mc_ext_value:'数值',mc_ext_maxpv:'PV 包络上沿最大值',mc_ext_minpv:'PV 包络下沿最小值',mc_ext_band:'包络宽度最大值',
 mc_disabled:'Monte Carlo 已关闭',mc_noexp:'当前未开启 Monte Carlo，无法导出。',mc_file:'MonteCarlo_Envelope',
 hist_del:'删除',hist_untitled:'未命名',hist_clr_confirm:'确定清空所有历史？',
@@ -982,7 +1002,7 @@ strconv_base:'ISA 标准型 (理想)',strconv_ser:'串联型',strconv_par:'并�
 
 share:'🔗 分享',share_copied:'链接已复制到剪贴板！',share_url:'分享链接（复制后发送给同事）',
 print_pdf:'🖨️ 打印/PDF',theme_dark:'🌙',theme_light:'☀️',
-dcs_title:'🖥️ DCS 厂商参数对照（Lambda 法）',
+dcs_title:'🖥️ DCS 厂商参数对照',
 dcs_note:'<strong>下装指南：</strong>以下为当前整定结果换算到各主流 DCS 的实际填写值。下装前请确认：①结构类型（ISA/Series/Parallel）；②时间单位（秒/分钟）；③控制作用方向（正/反）。',
 dcs_platform:'平台',dcs_gain:'增益/比例',dcs_reset:'积分/重置',dcs_rate:'微分/速率',dcs_unit:'单位说明',
 spbeta:'SP 加权 β（0=P-on-PV / 1=P-on-Error）',
@@ -1181,6 +1201,7 @@ about_title:'About',
 about_body:'<p><strong>PID Tuning {ver}</strong> is a pure front-end, serverless engineering calculator for PID tuning of FOPDT/SOPDT/IPDT/averaging-level processes, CSV step-test identification, closed-loop simulation, robustness checks, DCS parameter conversion, online trend diagnostics, and field-summary export.</p><p>This tool is for engineering reference only. It does not replace field MOC, HAZOP, SIS/interlock review, operating procedures, or control-system vendor validation. Before downloading parameters, verify action direction, units, valve headroom, anti-windup, PV filtering, rollback values, and validate with a small step.</p><p>Data processing runs locally in the browser; history is stored in localStorage on this machine. Use the page title, footer, and changelog card as the release-version source of truth.</p>',
 chlog_title:'🗓 Version & Changelog',
 chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v0.9.2 (2026-07-11)</strong>: Six items shipped after a full review. <strong>Correctness:</strong> ① Download-chain method consistency — a new "conversion / download basis" selector (defaults to the recommendation) now drives the DCS vendor table, structure-conversion table and PV-filter suggestion, so they are no longer hard-wired to Lambda while the tool recommends SIMC. ② Monte Carlo now counts and displays unsettled/diverging cases (previously dropped silently, understating worst recovery). ③ Relay auto-tuning rejects FOPDT/SOPDT with neither dead time nor hysteresis (a fabricated limit cycle gives meaningless Ku/Pu). <strong>Features:</strong> ④ New "solve λ for a target Ms" (bisection reusing the existing frequency-response engine). ⑤ DCS table gained a "PID equation form" column plus Rockwell PlantPAx PIDE (parallel/independent gains) and Foxboro I/A (PB + repeats/min) rows. <strong>Quality:</strong> ⑥ Regression tests now execute the new pure helpers and add source sentinels against regression.</li>'+
 '<li><strong>v0.9.1 (2026-07-10)</strong>: Synchronized static title/header/footer with the single version source and added bilingual About content covering tool scope, limitations, local data handling, and field-download responsibility boundaries.</li>'+
 '<li><strong>v0.9.0 (2026-07-10)</strong>: Remaining high-ROI work shipped — added Bad Actor loop ranking, quoted CSV / escaped quote / decimal-comma parsing, broader formula and parser regression tests, stronger DCS unit-conversion precision warnings, μs/ms/s/min/h time-axis formatting, and field validation evidence with rollback trigger records.</li>'+
 '<li><strong>v0.8.0 (2026-07-10)</strong>: High-priority engineering fixes — PM now uses unwrapped phase; CSV step quality is checked as percent of PV span; IPDT auto-identification uses a more conservative short-data gate; added Conservative/Normal/Aggressive tuning profiles; Markdown field summary now includes method basis, limitations, field procedure, and rollback plan; added minimal formula regression tests.</li>'+
@@ -1252,6 +1273,16 @@ bode_toggle_nyq:'Show Nyquist',bode_toggle_bode:'Show Bode',
 nyq_title:'Nyquist: L(jω) locus, critical point (−1,0) and Ms circles',
 nyq_leg:'dashed circles = 1/Ms circles (each locus must stay outside its own circle); gray dashed = unit circle',
 mc_cases:'Cases',mc_peak:'Worst Peak',mc_wiae:'Worst IAE',mc_wrec:'Worst Recovery',mc_band:'Max Envelope Width',mc_env_l:'Lambda Envelope',mc_env_s:'SIMC Envelope',
+mc_unsettled:'Unsettled cases',
+dcs_method_note:'Conversion basis: {m} (recommendation card, structure-conversion table, DCS vendor table and PV-filter suggestion all use this method\'s parameters).',
+dcs_form:'PID equation form',
+dl_method_label:'Conversion / download basis',dlm_rec:'Follow recommendation',
+msolve_lbl:'Target Ms (solve λ, Lambda method)',
+relay_need_deadtime:'Without dead time and without relay hysteresis, a first/second-order process cannot sustain a limit cycle under relay feedback and the resulting Ku/Pu are meaningless; enter dead time τ&gt;0 or hysteresis h&gt;0.',
+msolve_err:'⚠ Solve-λ-for-Ms supports the Lambda method on FOPDT/SOPDT/IPDT only, and requires a completed calculation first.',
+msolve_bad:'⚠ Target Ms is invalid; it must be ≥ 1.05 (closer to 1 is more conservative; infinity means no control).',
+msolve_ok:'✅ Solved Lambda λ={l} s for target Ms={t} (actual Ms={a}) and recalculated. The SIMC side still uses its own τc knob.',
+msolve_range:'⚠ Target Ms={t} is outside the achievable range: λ∈[{lo}, {hi}] s gives Ms∈[{mhi}, {mlo}]; using nearest λ={l} s (Ms={a}).',
 mc_ext_page:'Extrema Timepoints',mc_ext_metric:'Metric',mc_ext_time:'Time(s)',mc_ext_value:'Value',mc_ext_maxpv:'Max upper PV envelope',mc_ext_minpv:'Min lower PV envelope',mc_ext_band:'Max envelope width',
 mc_disabled:'Monte Carlo disabled',mc_noexp:'Monte Carlo is currently disabled, nothing to export.',mc_file:'MonteCarlo_Envelope',
 hist_del:'Delete',hist_untitled:'Untitled',hist_clr_confirm:'Clear all history?',
@@ -1335,7 +1366,7 @@ strconv_base:'ISA Standard (Ideal)',strconv_ser:'Series',strconv_par:'Parallel',
 
 share:'🔗 Share',share_copied:'Link copied to clipboard!',share_url:'Share link (copy and send)',
 print_pdf:'🖨️ Print/PDF',theme_dark:'🌙',theme_light:'☀️',
-dcs_title:'🖥️ DCS Vendor Parameters (Lambda Method)',
+dcs_title:'🖥️ DCS Vendor Parameters',
 dcs_note:'<strong>Download Guide:</strong> Values below are the actual entries for each major DCS platform based on current tuning results. Before commissioning verify: ① Structure type (ISA/Series/Parallel); ② Time unit (sec/min); ③ Controller action (direct/reverse).',
 dcs_platform:'Platform',dcs_gain:'Gain/Prop',dcs_reset:'Integral/Reset',dcs_rate:'Derivative/Rate',dcs_unit:'Unit Notes',
 spbeta:'SP Weight β (0=P-on-PV / 1=P-on-Error)',
@@ -1603,6 +1634,7 @@ document.getElementById('T_foot').innerHTML=t('foot');
 // additional labels (defensive: check existence)
 function sT(id,k,html){var e=document.getElementById(id);if(!e)return;if(html)e.innerHTML=t(k);else e.textContent=t(k);}
 sT('T_o4','o4');sT('T_tc2','tc2');sT('T_sopdtnote','sopdtnote');sT('T_scan','scan');sT('T_pvfilt','pvfilt');
+sT('T_msolve','msolve_lbl');
 sT('T_dmode','dmode');sT('T_dpv1','dpv1');sT('T_derr','derr');sT('T_doff','doff');
 sT('T_usepid','usepid');sT('T_pid_no','pid_no');sT('T_pid_yes','pid_yes');sT('T_dfilt','dfilt');
 sT('T_stepamp','stepamp');sT('T_opbias','opbias');sT('T_oplo','oplo');sT('T_ophi','ophi');
@@ -1640,6 +1672,7 @@ sT('T_split_a1','split_a1');sT('T_split_a2','split_a2');sT('T_arev_no','arev_no'
 sT('T_ovshow','ovshow');sT('T_ov_type','ov_type');sT('T_ov_which','ov_which');sT('T_ovcalc','ovcalc');
 sT('T_ovtype_lo','ovtype_lo');sT('T_ovtype_hi','ovtype_hi');sT('T_ovwhich_normal','ovwhich_normal');sT('T_ovwhich_constraint','ovwhich_constraint');
 sT('T_spbeta','spbeta');sT('T_dcs_title','dcs_title');sT('T_dcs_note','dcs_note',true);
+sT('T_dlmethod','dl_method_label');sT('T_dlm_rec','dlm_rec');
 sT('T_unitmode','unitmode');sT('T_unit_sec','unit_sec');sT('T_unit_min','unit_min');sT('T_unit_rpm','unit_rpm');
 sT('T_bode_title','bode_title');sT('T_lsfit','lsfit');
 var _bt=document.getElementById('T_bode_toggle');if(_bt)_bt.textContent=t((typeof BODE_VIEW!=='undefined'&&BODE_VIEW==='nyq')?'bode_toggle_bode':'bode_toggle_nyq');
@@ -1823,6 +1856,25 @@ function controllerLabels(str){
 if(str==='par')return{p:t('pgain'),i:t('igain'),d:t('dgain'),pCode:'Kp',iCode:'Ki',dCode:'Kd'};
 return{p:t('kc'),i:t('ti'),d:t('td'),pCode:'Kc',iCode:'Ti',dCode:'Td'};
 }
+/* Download/conversion basis: the DCS table, structure-conversion table and PV-filter
+   suggestion are all copied into the DCS by the engineer, so they MUST use the same
+   method the recommendation card advises (or the user's explicit override) — never a
+   fixed Lambda column while the tool recommends SIMC. */
+function activeMethod(){
+  var e=document.getElementById('s_dl_method');
+  var v=e?e.value:'rec';
+  if(v==='lambda')return'l';
+  if(v==='simc')return's';
+  try{var rec=getRecommendation();return(rec&&rec.key==='simc')?'s':'l';}catch(_e){return'l';}
+}
+function activeMethodName(m){
+  m=m||activeMethod();
+  return m==='s'?'SIMC':'Lambda';
+}
+function activeParams(){
+  var r=R;if(!r)return{Kc:0,Ti:0,Td:0,m:'l'};
+  return activeMethod()==='s'?{Kc:r.sKc,Ti:r.sTi,Td:r.sTd,m:'s'}:{Kc:r.lKc,Ti:r.lTi,Td:r.lTd,m:'l'};
+}
 function seriesPidFeasible(ti,td){
 return !(td>0&&ti>0&&4*td>ti);
 }
@@ -1941,6 +1993,64 @@ function checkSopdtPoles(r){
   return null;
 }
 
+/* Target-Ms λ solver: reuse computeMs_GM_PM() (the tool already has the exact
+   frequency response) and bisect λ. Ms is monotonically decreasing in λ, so a
+   larger λ → smaller (more robust) Ms. Lambda method only; SIMC uses its own τc knob. */
+function lambdaTuningAt(r,lam){
+  var Kp=r.Kp,tau=r.tau,T=r.T;
+  var usePID=r.usePID&&r.dMode!=='off';
+  if(r.obj==='ipdt'){
+    var Ki=r.Kp; // IPDT stores Ki in Kp
+    return{Kc:(2*lam+tau)/(Ki*Math.pow(lam+tau,2)),Ti:2*lam+tau,Td:usePID?lam*tau/(2*lam+tau):0};
+  }
+  if(r.obj==='sopdt'&&usePID){
+    var serToIsa=function(kc,ti,td){var f=1+td/ti;return{kc:kc*f,ti:ti+td,td:ti*td/(ti+td)};};
+    var iso=serToIsa(r.T_raw/(Kp*(lam+r.tau_raw)),r.T_raw,r.T2_raw);
+    return{Kc:iso.kc,Ti:iso.ti,Td:iso.td};
+  }
+  if(r.obj==='fopdt'&&usePID){
+    return{Kc:(2*T+tau)/(Kp*(2*lam+tau)),Ti:T+tau/2,Td:T*tau/(2*T+tau)};
+  }
+  return{Kc:T/(Kp*(lam+tau)),Ti:T,Td:0}; // PI (fopdt/sopdt half-rule)
+}
+function solveLambdaForMs(target){
+  var box=document.getElementById('msolveMsg');
+  var r=R;
+  if(!r||(r.obj!=='fopdt'&&r.obj!=='sopdt'&&r.obj!=='ipdt')){
+    if(box){box.className='wb';box.style.display='';box.innerHTML=t('msolve_err');}return;
+  }
+  if(!isFinite(target)||target<1.05){
+    if(box){box.className='wb';box.style.display='';box.innerHTML=t('msolve_bad');}return;
+  }
+  var usePID=r.usePID&&r.dMode!=='off';
+  var tauMin=(r.obj==='sopdt'&&usePID)?(r.tau_raw||r.tau):r.tau;
+  var lo=Math.max(tauMin,1e-6),hi=Math.max(lo*40,20*r.tau);
+  function msAt(lam){var tt=lambdaTuningAt(r,lam);return computeMs_GM_PM(tt.Kc,tt.Ti,tt.Td,r).Ms;}
+  var mLo=msAt(lo),mHi=msAt(hi); // mLo (aggressive) > mHi (conservative)
+  var chosen,ranged=false;
+  if(target>=mLo){chosen=lo;ranged=(target>mLo+1e-3);}
+  else if(target<=mHi){chosen=hi;ranged=(target<mHi-1e-3);}
+  else{
+    var a=lo,b=hi;
+    for(var k=0;k<60;k++){var mid=0.5*(a+b);if(msAt(mid)>target)a=mid;else b=mid;}
+    chosen=0.5*(a+b);
+  }
+  var actual=msAt(chosen);
+  document.getElementById('s_lm').value='custom';
+  var li=document.getElementById('i_lam');if(li){li.readOnly=false;li.value=chosen.toFixed(3);}
+  calc();
+  if(box){
+    box.style.display='';
+    if(ranged){
+      box.className='wb';
+      box.innerHTML=t('msolve_range').replace('{t}',target.toFixed(2)).replace('{lo}',lo.toFixed(2)).replace('{hi}',hi.toFixed(2))
+        .replace('{mlo}',mLo.toFixed(2)).replace('{mhi}',mHi.toFixed(2)).replace('{l}',chosen.toFixed(2)).replace('{a}',actual.toFixed(2));
+    } else {
+      box.className='sb';
+      box.innerHTML=t('msolve_ok').replace('{t}',target.toFixed(2)).replace('{l}',chosen.toFixed(2)).replace('{a}',actual.toFixed(2));
+    }
+  }
+}
 function simCfgChg(){
 readMcConfig();
 if(R&&R.obj!=='avg'){
@@ -1994,7 +2104,7 @@ function buildMonteCarlo(Kc,Ti,Td,r,baseDat,seedBase){
 var nCases=MC_SAMPLES;
 var minPv=new Float64Array(baseDat.N),maxPv=new Float64Array(baseDat.N);
 for(var i=0;i<baseDat.N;i++){minPv[i]=Infinity;maxPv[i]=-Infinity}
-var worstPeak=0,worstIAE=0,worstRec=0,maxBand=0;
+var worstPeak=0,worstIAE=0,worstRec=0,maxBand=0,nUnsettled=0;
 var seedObj={v:seedBase>>>0};
 for(var n=0;n<nCases;n++){
   var plant=scenarioPlant(r,seedObj);
@@ -2030,8 +2140,12 @@ for(var n=0;n<nCases;n++){
     else settling=(lastOutServo+1)*dt;
     overshoot=(Math.abs(spFinal)>1e-12)?Math.max(0,(peak-spFinal)/spFinal*100):0;
   }
-  if(overshoot>worstPeak)worstPeak=overshoot;
-  if(IAE>worstIAE)worstIAE=IAE;
+  // A sample that never re-enters the settling band (settling<0) or diverges is the
+  // worst case — count it and floor its recovery time at the horizon instead of dropping it.
+  var unsettled=(settling<0)||!isFinite(overshoot)||!isFinite(IAE);
+  if(unsettled){nUnsettled++;if(baseDat.horizon>worstRec)worstRec=baseDat.horizon;}
+  if(isFinite(overshoot)&&overshoot>worstPeak)worstPeak=overshoot;
+  if(isFinite(IAE)&&IAE>worstIAE)worstIAE=IAE;
   if(settling>worstRec)worstRec=settling;
 }
 var iMaxPv=0,iMinPv=0,iBand=0,maxPvPeak=-Infinity,minPvLow=Infinity;
@@ -2042,7 +2156,7 @@ for(var i=0;i<baseDat.N;i++){
   if(band>maxBand){maxBand=band;iBand=i}
 }
 return{
-  n:nCases,minPv:minPv,maxPv:maxPv,worstPeak:worstPeak,worstIAE:worstIAE,worstRec:worstRec,maxBand:maxBand,mode:baseDat.testMode||TEST_MODE,
+  n:nCases,nUnsettled:nUnsettled,minPv:minPv,maxPv:maxPv,worstPeak:worstPeak,worstIAE:worstIAE,worstRec:worstRec,maxBand:maxBand,mode:baseDat.testMode||TEST_MODE,
   ext:{iMaxPv:iMaxPv,maxPv:maxPvPeak,iMinPv:iMinPv,minPv:minPvLow,iBand:iBand,maxBand:maxBand}
 };
 }
@@ -2339,7 +2453,7 @@ function srow(lb,kc,ti,td,note){
   strB.appendChild(tr);
 }
 
-var baseKc=r.lKc,baseTi=r.lTi,baseTd=r.lTd;
+var _ap=activeParams();var baseKc=_ap.Kc,baseTi=_ap.Ti,baseTd=_ap.Td;
 srow('ISA',baseKc,baseTi,baseTd,t('srow_isa'));
 if(baseTd>0){
   if(seriesPidFeasible(baseTi,baseTd)){
@@ -2716,6 +2830,12 @@ function renderMc(divId,m){
   add(t('mc_wiae'),m.worstIAE,'');
   add(t('mc_wrec'),m.worstRec,'s');
   add(t('mc_band'),m.maxBand,'%');
+  if(m.nUnsettled>0){
+    var d=document.createElement('div');
+    d.className='kpi-item r';
+    d.innerHTML='<div class="v">'+m.nUnsettled+'/'+m.n+'</div><div class="k">'+t('mc_unsettled')+'</div>';
+    box.appendChild(d);
+  }
 }
 renderMc('mcL',MC&&MC.l);
 renderMc('mcS',MC&&MC.s);
@@ -4800,8 +4920,9 @@ function showDCSTable(){
   var oldWarn=document.getElementById('dcsPrecisionWarn');
   if(oldWarn)oldWarn.remove();
   card.style.display='';
-  document.getElementById('T_dcs_note').innerHTML=t('dcs_note');
-  var Kc=R.lKc,Ti=R.lTi,Td=R.lTd;
+  var _ap=activeParams();
+  document.getElementById('T_dcs_note').innerHTML=t('dcs_note')+'<br><strong>'+t('dcs_method_note').replace('{m}',activeMethodName(_ap.m))+'</strong>';
+  var Kc=_ap.Kc,Ti=_ap.Ti,Td=_ap.Td;
   var absKc=Math.abs(Kc);
   var PB=absKc>1e-12?(100/absKc).toFixed(3)+'%':'∞';
   var Ti_min=(Ti/60).toFixed(4);
@@ -4809,6 +4930,10 @@ function showDCSTable(){
   var Td_s=Td>0?fmt(Td)+' s':'0';
   var Td_m=Td>0?Td_min+' min':'0';
   var hasTd=Td>0;
+  // Independent/parallel gains for Rockwell PIDE: Kp=Kc, Ki=Kc/Ti (1/s), Kd=Kc·Td (s)
+  var par=convertController(Kc,Ti,Td,'par');
+  // Foxboro I/A: integral in repeats/min = 60/Ti(s); derivative in minutes
+  var repMin=Ti>0?(60/Ti).toFixed(4):'∞';
 
   // Precision loss detection: round-trip conversion check
   var precisionWarning='';
@@ -4827,15 +4952,20 @@ function showDCSTable(){
     }
   }
   var thead=document.getElementById('dcsHead');
-  thead.innerHTML='<th>'+t('dcs_platform')+'</th><th>'+t('dcs_gain')+'</th><th>'+t('dcs_reset')+'</th><th>'+t('dcs_rate')+'</th><th>'+t('dcs_unit')+'</th>';
+  thead.innerHTML='<th>'+t('dcs_platform')+'</th><th>'+t('dcs_gain')+'</th><th>'+t('dcs_reset')+'</th><th>'+t('dcs_rate')+'</th><th>'+t('dcs_form')+'</th><th>'+t('dcs_unit')+'</th>';
+  var fISA=L==='zh'?'ISA 标准（理想式）':'ISA standard (ideal)';
   var rows=[
-    ['ISA '+(L==='zh'?'基准（本工具）':'Baseline (this tool)'), 'Kc = '+fmt(Kc), 'Ti = '+fmtTi(Ti), 'Td = '+fmtTd(Td), '—'],
-    ['Emerson DeltaV', 'Gain = '+fmt(Kc), 'Reset = '+fmtTi(Ti), 'Rate = '+fmtTd(Td), L==='zh'?'Reset 默认用秒':'Reset defaults sec'],
-    ['Honeywell Experion', 'K = '+fmt(Kc), 'T1 = '+Ti_min+' min', 'T2 = '+Td_m, L==='zh'?'注意分钟单位':'Note: minutes'],
-    ['Yokogawa CENTUM', 'PB = '+PB, 'I = '+fmtTi(Ti), 'D = '+fmtTd(Td), 'PB = 100/|Kc|'],
-    ['Siemens S7 / PCS7', 'KP = '+fmt(Kc), 'TN = '+fmtTi(Ti), 'TV = '+fmtTd(Td), ''],
-    ['ABB 800xA / Freelance', 'Gain = '+fmt(Kc), 'Ti = '+fmtTi(Ti), 'Td = '+fmtTd(Td), ''],
-    [L==='zh'?'中控 ECS-700':'Supcon ECS-700', 'PB = '+PB, 'I = '+fmtTi(Ti), 'D = '+fmtTd(Td), 'PB = 100/|Kc|']
+    ['ISA '+(L==='zh'?'基准（本工具）':'Baseline (this tool)'), 'Kc = '+fmt(Kc), 'Ti = '+fmtTi(Ti), 'Td = '+fmtTd(Td), fISA, '—'],
+    ['Emerson DeltaV', 'Gain = '+fmt(Kc), 'Reset = '+fmtTi(Ti), 'Rate = '+fmtTd(Td), fISA, L==='zh'?'Reset 默认用秒':'Reset defaults sec'],
+    ['Honeywell Experion', 'K = '+fmt(Kc), 'T1 = '+Ti_min+' min', 'T2 = '+Td_m, fISA, L==='zh'?'注意分钟单位':'Note: minutes'],
+    ['Yokogawa CENTUM', 'PB = '+PB, 'I = '+fmtTi(Ti), 'D = '+fmtTd(Td), L==='zh'?'ISA（比例带 PB）':'ISA (PB)', 'PB = 100/|Kc|'],
+    ['Siemens S7 / PCS7', 'KP = '+fmt(Kc), 'TN = '+fmtTi(Ti), 'TV = '+fmtTd(Td), fISA, ''],
+    ['ABB 800xA / Freelance', 'Gain = '+fmt(Kc), 'Ti = '+fmtTi(Ti), 'Td = '+fmtTd(Td), fISA, ''],
+    [L==='zh'?'中控 ECS-700':'Supcon ECS-700', 'PB = '+PB, 'I = '+fmtTi(Ti), 'D = '+fmtTd(Td), L==='zh'?'ISA（比例带 PB）':'ISA (PB)', 'PB = 100/|Kc|'],
+    ['Rockwell PlantPAx PIDE', 'Kp = '+fmt(par.p), 'Ki = '+fmt(par.i)+' 1/s', 'Kd = '+fmt(par.d)+' s',
+      L==='zh'?'并联/独立增益式':'Parallel / independent gains', L==='zh'?'⚠ 非 ISA：Ki=Kc/Ti、Kd=Kc·Td':'⚠ Not ISA: Ki=Kc/Ti, Kd=Kc·Td'],
+    ['Foxboro I/A Series', 'PB = '+PB, 'I = '+repMin+' rep/min', 'D = '+Td_m,
+      L==='zh'?'ISA（PB + 重复/分钟）':'ISA (PB + repeats/min)', L==='zh'?'I = 60/Ti(s)':'I = 60/Ti(s)']
   ];
   var tbody=document.getElementById('dcsBody');tbody.innerHTML='';
   rows.forEach(function(row,i){
@@ -4863,7 +4993,7 @@ function updateNoiseFilter(){
   var box=document.getElementById('noiseFiltNote');
   if(!box)return;
   var dN=pf('i_dfilt')||10;
-  var Td=R?R.lTd:0;
+  var Td=R?activeParams().Td:0;
   var tau=R?R.tau:0;
   if(R&&Td>0){
     var tf=(Td/dN);
@@ -5519,6 +5649,11 @@ function runRelayTest(){
   if(relayObj==='ipdt'&&tau_<=0){
     // IPDT needs dead time to oscillate under relay feedback
     if(res)res.style.display='';if(msg)msg.innerHTML='<strong>⚠</strong> '+t('err1');return;
+  }
+  if(relayObj!=='ipdt'&&tau_<=0&&h<=0){
+    // A first/second-order lag with neither dead time nor relay hysteresis cannot sustain
+    // a limit cycle — the discrete 1-step buffer would fabricate a meaningless Ku/Pu.
+    if(res)res.style.display='';if(msg)msg.innerHTML='<strong>⚠</strong> '+t('relay_need_deadtime');return;
   }
   // Simulation setup
   var dt=Math.min(tau_>0?tau_/30:0.05,T_/30,0.1);

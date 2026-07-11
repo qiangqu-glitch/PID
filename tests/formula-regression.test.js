@@ -33,10 +33,13 @@ const helperSource = [
   extractFunction('parseCSVLine'),
   extractFunction('parseCSVNumber'),
   extractFunction('parseCSVRows'),
-  extractFunction('badActorScoreEntry')
+  extractFunction('badActorScoreEntry'),
+  extractFunction('seriesPidFeasible'),
+  extractFunction('convertController'),
+  extractFunction('lambdaTuningAt')
 ].join('\n');
 
-const helpers = new Function(`${helperSource}; return {formatTime,roundTripLossSec,cleanCSVData,detectCSVDelimiter,parseCSVLine,parseCSVNumber,parseCSVRows,badActorScoreEntry};`)();
+const helpers = new Function(`${helperSource}; return {formatTime,roundTripLossSec,cleanCSVData,detectCSVDelimiter,parseCSVLine,parseCSVNumber,parseCSVRows,badActorScoreEntry,seriesPidFeasible,convertController,lambdaTuningAt};`)();
 
 function fopdtLambda(Kp, T, tau, lambda) {
   return { Kc: T / (Kp * (lambda + tau)), Ti: T, Td: 0 };
@@ -144,5 +147,43 @@ assert.match(html, /parseCSVLine/, 'CSV parser must use tokenizer helpers');
 assert.match(html, /badActorScoreEntry/, 'Bad Actor scoring helper must exist');
 assert.match(html, /roundTripLossSec/, 'DCS precision guard helper must exist');
 assert.match(html, /valrollback/, 'Field validation rollback record must exist');
+
+// --- v0.9.2: download-chain method consistency ---
+// Parallel/independent conversion (used for the Rockwell PIDE DCS row): Kp=Kc, Ki=Kc/Ti, Kd=Kc·Td
+const par = helpers.convertController(2, 40, 5, 'par');
+near(par.p, 2);
+near(par.i, 2 / 40);
+near(par.d, 2 * 5);
+// Series feasibility boundary Td/Ti <= 0.25
+assert.equal(helpers.seriesPidFeasible(40, 9), true); // 4*9=36 < 40
+assert.equal(helpers.seriesPidFeasible(40, 11), false); // 4*11=44 > 40
+
+// lambdaTuningAt must match the calc() Lambda formulas the solver relies on
+const ltFopdtPI = helpers.lambdaTuningAt({ obj: 'fopdt', Kp: 2, T: 60, tau: 5, usePID: false, dMode: 'off' }, 15);
+near(ltFopdtPI.Kc, 60 / (2 * 20));
+near(ltFopdtPI.Ti, 60);
+near(ltFopdtPI.Td, 0);
+const ltIpdt = helpers.lambdaTuningAt({ obj: 'ipdt', Kp: 0.01, T: 0, tau: 5, usePID: false, dMode: 'off' }, 15);
+near(ltIpdt.Kc, 35 / (0.01 * 400));
+near(ltIpdt.Ti, 35);
+const ltFopdtPID = helpers.lambdaTuningAt({ obj: 'fopdt', Kp: 2, T: 60, tau: 5, usePID: true, dMode: 'pv' }, 20);
+near(ltFopdtPID.Kc, 125 / (2 * 45));
+near(ltFopdtPID.Ti, 62.5);
+near(ltFopdtPID.Td, 300 / 125);
+// Ms is monotonically decreasing in λ — the solver's bisection direction depends on this.
+// Larger λ ⇒ smaller Kc ⇒ lower loop gain, so it must not increase controller aggressiveness.
+assert.ok(
+  helpers.lambdaTuningAt({ obj: 'fopdt', Kp: 2, T: 60, tau: 5, usePID: false, dMode: 'off' }, 30).Kc <
+    ltFopdtPI.Kc,
+  'larger λ must reduce Kc'
+);
+
+// Source sentinels for the P0 fixes so they cannot silently regress
+assert.match(html, /var _ap=activeParams\(\);var baseKc=_ap\.Kc/, 'structure table must use active method');
+assert.match(html, /var Kc=_ap\.Kc,Ti=_ap\.Ti,Td=_ap\.Td;/, 'DCS table must use active method');
+assert.match(html, /nUnsettled\+\+/, 'Monte Carlo must count unsettled cases');
+assert.match(html, /relayObj!=='ipdt'&&tau_<=0&&h<=0/, 'relay must reject tau=0 without hysteresis');
+assert.match(html, /function solveLambdaForMs/, 'target-Ms lambda solver must exist');
+assert.match(html, /t\('dcs_form'\)/, 'DCS table must expose the PID equation-form column');
 
 console.log('formula regression tests passed');
