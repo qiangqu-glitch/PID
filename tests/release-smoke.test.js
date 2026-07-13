@@ -18,6 +18,17 @@ new Function('window', 'localStorage', 'document', 'location', 'navigator', scri
   {}
 );
 
+const languageSource = html.match(/function detectLanguage\(nav\)\{[\s\S]*?\}\s*var L=detectLanguage\(navigator\);/);
+assert.ok(languageSource, 'browser language detection not found');
+const initialLanguage = (navigator) => new Function('navigator', `${languageSource[0]}; return L;`)(navigator);
+assert.equal(initialLanguage({ languages: ['zh-CN'] }), 'zh');
+assert.equal(initialLanguage({ languages: ['zh-TW'] }), 'zh');
+assert.equal(initialLanguage({ language: 'zh-Hans' }), 'zh');
+assert.equal(initialLanguage({ languages: ['en-US'] }), 'en');
+assert.equal(initialLanguage({ languages: ['fr-FR'] }), 'en');
+assert.equal(initialLanguage({}), 'en');
+assert.match(html, /document\.documentElement\.lang=L==='zh'\?'zh-CN':'en';/);
+
 const txStart = html.indexOf('var TX=') + 7;
 const txEnd = html.indexOf('\nfunction t(', txStart);
 assert.ok(txStart >= 7 && txEnd > txStart, 'TX dictionary not found');

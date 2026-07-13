@@ -819,7 +819,11 @@ var TEMPLATE_CONFIDENCE=[
 var APP_VER='v1.0.0',APP_DATE='2026-07-13';
 
 /* ===== i18n ===== */
-var L='zh';
+function detectLanguage(nav){
+  var lang=nav&&nav.languages&&nav.languages[0]||nav&&nav.language||'';
+  return /^zh(?:[-_]|$)/i.test(lang)?'zh':'en';
+}
+var L=detectLanguage(navigator);
 var TX={
 zh:{title:'PID 参数整定 {ver}',lang:'English',
 sym:'<strong>符号约定：</strong> T = 过程时间常数(s) · τ (tau) = 纯滞后(s) · λ (lambda) = 闭环时间常数(s) · Kp = 过程增益 · Ki = 积分速率',
@@ -1558,6 +1562,7 @@ function updateUnitLabels(){
   }
 }
 function applyL(){
+document.documentElement.lang=L==='zh'?'zh-CN':'en';
 document.title=t('title');
 document.getElementById('T_title').textContent=t('title');
 var chTitle=document.getElementById('T_chlog_title');if(chTitle)chTitle.textContent=t('chlog_title');
