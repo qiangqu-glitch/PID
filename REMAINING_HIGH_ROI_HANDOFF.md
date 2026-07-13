@@ -1,7 +1,9 @@
 # PID Tuning Remaining High-ROI Handoff
 
-Updated: 2026-07-10
-Baseline: v0.9.0 worktree before final commit/push
+Updated: 2026-07-13
+Baseline: v1.0.0 release worktree
+
+Current release evidence and the completed 1-18 matrix are recorded in `V1_RELEASE_HANDOFF.md`. The remainder of this file is retained as historical context.
 
 ## Purpose
 

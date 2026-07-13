@@ -28,50 +28,29 @@ function extractFunction(name) {
 const helperSource = [
   extractFunction('formatTime'),
   extractFunction('roundTripLossSec'),
+  extractFunction('outputTravelMetrics'),
+  extractFunction('controllerToIsa'),
+  extractFunction('computeTuningCore'),
+  extractFunction('tuningByKey'),
   extractFunction('cleanCSVData'),
   extractFunction('detectCSVDelimiter'),
   extractFunction('parseCSVLine'),
   extractFunction('parseCSVNumber'),
+  extractFunction('parseTimeValue'),
+  extractFunction('normalizeTimeValues'),
+  extractFunction('median'),
+  extractFunction('detectSustainedStep'),
+  extractFunction('detectInverseResponse'),
+  extractFunction('aiccScore'),
   extractFunction('parseCSVRows'),
+  extractFunction('simulateMeasuredInputFOPDT'),
+  extractFunction('fitMeasuredInputFOPDT'),
+  extractFunction('nmMinimize'),
+  extractFunction('detrendSeries'),
   extractFunction('badActorScoreEntry')
 ].join('\n');
 
-const helpers = new Function(`${helperSource}; return {formatTime,roundTripLossSec,cleanCSVData,detectCSVDelimiter,parseCSVLine,parseCSVNumber,parseCSVRows,badActorScoreEntry};`)();
-
-function fopdtLambda(Kp, T, tau, lambda) {
-  return { Kc: T / (Kp * (lambda + tau)), Ti: T, Td: 0 };
-}
-
-function riveraFopdtPid(Kp, T, tau, lambda) {
-  return {
-    Kc: (2 * T + tau) / (Kp * (2 * lambda + tau)),
-    Ti: T + tau / 2,
-    Td: (T * tau) / (2 * T + tau)
-  };
-}
-
-function simcPI(Kp, T, tau, tc) {
-  return { Kc: T / (Kp * (tc + tau)), Ti: Math.min(T, 4 * (tc + tau)), Td: 0 };
-}
-
-function ipdtLambda(Ki, tau, lambda) {
-  return {
-    Kc: (2 * lambda + tau) / (Ki * Math.pow(lambda + tau, 2)),
-    Ti: 2 * lambda + tau,
-    Td: 0
-  };
-}
-
-function sopdtSeriesToIsa(Kp, T1, T2, tau, tc) {
-  const kcSeries = T1 / (Kp * (tc + tau));
-  const tiSeries = Math.min(T1, 4 * (tc + tau));
-  const tdSeries = T2;
-  return {
-    Kc: kcSeries * (1 + tdSeries / tiSeries),
-    Ti: tiSeries + tdSeries,
-    Td: (tiSeries * tdSeries) / (tiSeries + tdSeries)
-  };
-}
+const helpers = new Function(`${helperSource}; return {formatTime,roundTripLossSec,outputTravelMetrics,controllerToIsa,computeTuningCore,tuningByKey,cleanCSVData,detectCSVDelimiter,parseCSVLine,parseCSVNumber,parseTimeValue,normalizeTimeValues,median,detectSustainedStep,detectInverseResponse,aiccScore,parseCSVRows,simulateMeasuredInputFOPDT,fitMeasuredInputFOPDT,detrendSeries,badActorScoreEntry};`)();
 
 function unwrapPair(prevWrap, prevUnwrap, wrapPh) {
   let dPh = wrapPh - prevWrap;
@@ -80,28 +59,29 @@ function unwrapPair(prevWrap, prevUnwrap, wrapPh) {
   return prevUnwrap + dPh;
 }
 
-const l = fopdtLambda(2, 60, 5, 15);
-near(l.Kc, 60 / (2 * 20));
-near(l.Ti, 60);
-near(l.Td, 0);
+const base = helpers.computeTuningCore({obj:'fopdt',Kp:2,T:60,tau:5,lam:15,sTc:15,T_raw:60,T2_raw:0,tau_raw:5,usePID:false,dMode:'pv'});
+near(base.lKc, 60 / (2 * 20));
+near(base.lTi, 60);
+near(base.sKc, 60 / (2 * 20));
 
-const pid = riveraFopdtPid(2, 60, 5, 20);
-near(pid.Kc, 125 / (2 * 45));
-near(pid.Ti, 62.5);
-near(pid.Td, 300 / 125);
+const pid = helpers.computeTuningCore({obj:'fopdt',Kp:2,T:60,tau:5,lam:20,sTc:20,T_raw:60,T2_raw:0,tau_raw:5,usePID:true,dMode:'pv'});
+near(pid.lKc, 125 / (2 * 45));
+near(pid.lTi, 62.5);
+near(pid.lTd, 300 / 125);
 
-const s = simcPI(2, 60, 5, 15);
-near(s.Kc, 60 / (2 * 20));
-near(s.Ti, 60);
+const ip = helpers.computeTuningCore({obj:'ipdt',Kp:0.01,tau:5,lam:15,sTc:15,usePID:false,dMode:'pv'});
+near(ip.lKc, 35 / (0.01 * 400));
+near(ip.lTi, 35);
 
-const ip = ipdtLambda(0.01, 5, 15);
-near(ip.Kc, 35 / (0.01 * 400));
-near(ip.Ti, 35);
+const sop = helpers.computeTuningCore({obj:'sopdt',Kp:2,T:90,tau:15,lam:15,sTc:15,T_raw:80,T2_raw:20,tau_raw:5,usePID:true,dMode:'pv'});
+near(sop.sKc, 80 / (2 * 20) * (1 + 20 / 80));
+near(sop.sTi, 100);
+near(sop.sTd, 16);
 
-const sop = sopdtSeriesToIsa(2, 80, 20, 5, 15);
-near(sop.Kc, 80 / (2 * 20) * (1 + 20 / 80));
-near(sop.Ti, 100);
-near(sop.Td, 16);
+const picked = helpers.tuningByKey({lKc:1,lTi:2,lTd:3,sKc:4,sTi:5,sTd:6},'simc');
+assert.deepEqual(picked,{key:'simc',kc:4,ti:5,td:6});
+const seriesIsa = helpers.controllerToIsa(2,80,20,'ser');
+near(seriesIsa.kc,2.5);near(seriesIsa.ti,100);near(seriesIsa.td,16);
 
 const unwrapped = unwrapPair(3.05, 3.05, -3.05);
 assert.ok(unwrapped > 3.05, 'phase should continue through wrap without using wrapped value');
@@ -126,6 +106,32 @@ assert.equal(helpers.formatTime(7200), '2.0 h');
 assert.ok(helpers.roundTripLossSec(0.35, (0.35 / 60).toFixed(4)) > 0.001);
 assert.ok(helpers.roundTripLossSec(60, (60 / 60).toFixed(4)) < 0.001);
 
+near(helpers.parseTimeValue('01:02:03.5', ','), 3723.5);
+assert.deepEqual(helpers.normalizeTimeValues(['2026-07-13T10:00:00Z','2026-07-13T10:00:02Z'],','),[0,2]);
+
+const stepSignal = [50,50,50,50,90,50,50,60,60,60,60,60];
+const sustained = helpers.detectSustainedStep(stepSignal,3);
+assert.ok(sustained.index >= 6 && sustained.index <= 8, `wrong sustained step index ${sustained.index}`);
+assert.ok(sustained.delta > 8);
+assert.equal(helpers.detectInverseResponse([10,10,10,9,9.5,11,13,15],3,10,5,0.1),true);
+assert.equal(helpers.detectInverseResponse([10,10,10,10,11,13,15],3,10,5,0.1),false);
+assert.ok(helpers.aiccScore(100,10,3)<helpers.aiccScore(100,10,4));
+
+const travel = helpers.outputTravelMetrics([50,55,53,60],1);
+near(travel.travel,14);assert.equal(travel.reversals,2);near(travel.maxRate,7);
+const detrended = helpers.detrendSeries([1,2,3,4,5]);
+assert.ok(Math.max(...detrended.map(Math.abs))<1e-9);
+
+const closedData=[];
+for(let t=0;t<=180;t++){
+  const op=t<20?50:60;
+  const x=t-25;
+  const pv=x<=0?20:20+0.5*10*(1-Math.exp(-x/30));
+  closedData.push([t,pv,op,30]);
+}
+const closedFit=helpers.fitMeasuredInputFOPDT(closedData,{Kp:0.4,T:25,tau:4},20,50,100,100);
+near(closedFit.Kp,0.5,0.03);near(closedFit.T,30,3);near(closedFit.tau,5,2);
+
 const bad = helpers.badActorScoreEntry({
   fitScore: 55,
   risk: [
@@ -138,11 +144,18 @@ assert.ok(bad.score >= 100, `bad actor score too low: ${bad.score}`);
 assert.ok(bad.reasons.some((r) => /stiction|saturation|Harris/i.test(r)));
 
 assert.match(html, /PM=180\+gcUnwrap\*180\/Math\.PI;/, 'PM must use unwrapped crossover phase');
+assert.match(html, /pcFrac=\(-Math\.PI-prevUnwrap\)\//, 'GM phase crossover must use unwrapped interpolation');
 assert.match(html, /var stepPct=Math\.abs\(dPV\/pvRange\)\*100;/, 'CSV step gate must use PV span percent');
+assert.match(html, /var snrOk=snrRatio>=4;/, 'CSV step gate must enforce signal-to-noise');
 assert.match(html, /var modelKey=\(opts\.forceIPDT\|\|rawTau<0\)\?'ipdt':'fopdt';/, 'IPDT auto-classification must stay conservative');
 assert.match(html, /parseCSVLine/, 'CSV parser must use tokenizer helpers');
 assert.match(html, /badActorScoreEntry/, 'Bad Actor scoring helper must exist');
 assert.match(html, /roundTripLossSec/, 'DCS precision guard helper must exist');
 assert.match(html, /valrollback/, 'Field validation rollback record must exist');
+assert.match(html, /var selected=selectedTuning\(\);\s*var Kc=selected\.kc/, 'DCS conversion must use selected tuning');
+assert.doesNotMatch(html, /var Kc=R\.lKc,Ti=R\.lTi,Td=R\.lTd/, 'DCS conversion must not be fixed to Lambda');
+assert.doesNotMatch(html, /changelog card as the release-version source of truth/i, 'About must not reference hidden changelog');
+assert.match(html, /var APP_VER='v1\.0\.0',APP_DATE='2026-07-13'/, 'release version must stay synchronized');
+assert.doesNotMatch(html, /id="T_chlog_title"|id="chlogBox"/, 'page changelog must remain hidden');
 
 console.log('formula regression tests passed');

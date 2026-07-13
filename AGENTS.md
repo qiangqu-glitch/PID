@@ -216,10 +216,10 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## Project Overview
 
-Single-file pure client-side web app: `index.html` (~2000 lines). No build system, no dependencies, no package manager. Open directly in a browser.
+Single-file pure client-side web app: `index.html` (~6000 lines). No build system, no dependencies, no package manager. Open directly in a browser.
 
 **Tool name:** PID 参数整定 (zh) / PID Tuning (en)  
-**Version:** v0.1  
+**Version:** v1.0.0
 **ICP:** 沪ICP备2026016042号
 
 ## Architecture
