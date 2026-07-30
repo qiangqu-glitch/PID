@@ -40,9 +40,9 @@ const ids = [...staticHtml.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
 assert.deepEqual([...new Set(duplicates)], [], 'duplicate static element ids found');
 
-assert.match(html, /<title>PID 参数整定 v1\.0\.0<\/title>/);
-assert.match(html, /<h1 id="T_title">PID 参数整定 v1\.0\.0<\/h1>/);
-assert.match(html, /<footer id="T_foot">PID 参数整定 v1\.0\.0（更新于 2026-07-13）/);
+assert.match(html, /<title>PID 参数整定 v1\.1\.0<\/title>/);
+assert.match(html, /<h1 id="T_title">PID 参数整定 v1\.1\.0<\/h1>/);
+assert.match(html, /<footer id="T_foot">PID 参数整定 v1\.1\.0（更新于 2026-07-30）/);
 assert.doesNotMatch(html, /id="T_chlog_title"|id="chlogBox"/);
 
 console.log('release smoke tests passed');

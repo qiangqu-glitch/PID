@@ -1,0 +1,8 @@
+{
+  "name": "pid-tuning",
+  "private": true,
+  "description": "Single-file PID tuning tool (index.html). No build system, no dependencies — this file only documents how to run the existing tests/*.test.js checks.",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
