@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PID 参数整定 v1.1.3</title>
+<title>PID 参数整定 v1.1.4</title>
 <!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
 <script defer data-domain="pid.chemcalc.cn" src="https://plausible.io/js/plausible.js"></script>
 <!-- Cloudflare Web Analytics -->
@@ -151,7 +151,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v1.1.3</h1>
+<h1 id="T_title">PID 参数整定 v1.1.4</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
@@ -555,7 +555,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="nb" id="T_relay_field_note">现场做法：手动或经继电切换阀位 ±d%，待 PV 出现稳定等幅振荡后，从趋势图读取峰峰值与相邻波峰间隔（周期）。</div>
 </div>
 <div class="g2">
-<div class="fg"><label id="T_relay_d">继电幅值 d (%OP)</label><input id="i_relay_d" type="number" value="10" step="1" min="1" max="50"></div>
+<div class="fg"><label id="T_relay_d">继电幅值 d（±%OP，半幅值；总行程=2d）</label><input id="i_relay_d" type="number" value="10" step="1" min="1" max="50"></div>
 <div class="fg"><label id="T_relay_h">磁滞 h (%PV，0=理想继电)</label><input id="i_relay_h" type="number" value="0" step="0.1" min="0" max="5"></div>
 </div>
 <div class="bgrp"><button class="btn bp" id="T_relay_run" onclick="runRelayTest()">▶ 运行继电测试</button></div>
@@ -567,7 +567,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <tbody id="relayBody"></tbody>
 </table></div>
 <div id="relayMsg" class="nb" style="margin-top:8px"></div>
-<div class="bgrp" id="relayFeedbackBox" style="display:none;margin-top:8px"><button class="btn bo" id="T_relay_feedback" onclick="feedbackRelayToMain()">↩ 回填 ZN 整定至主计算器</button></div>
+<div class="bgrp" id="relayFeedbackBox" style="display:none;margin-top:8px"><button class="btn bo" id="T_relay_feedback" onclick="feedbackRelayToMain()">↩ 回填 Tyreus-Luyben 整定至主计算器</button></div>
 </div>
 </div>
 </details>
@@ -742,6 +742,8 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <select id="s_split_arev"><option value="no" id="T_arev_no">否（正向）</option><option value="yes" id="T_arev_yes">是（反向）</option></select></div>
 <div class="fg"><label id="T_split_brev">阀 B 是否反向（OP 增大→阀关小）</label>
 <select id="s_split_brev"><option value="no" id="T_brev_no">否（正向）</option><option value="yes" id="T_brev_yes">是（反向）</option></select></div>
+<div class="fg"><label id="T_split_kpa">阀 A 过程增益 Kp_A（可选，用于增益不连续检查）</label><input type="number" id="i_split_kpa" step="any"></div>
+<div class="fg"><label id="T_split_kpb">阀 B 过程增益 Kp_B（可选）</label><input type="number" id="i_split_kpb" step="any"></div>
 </div>
 <div class="bgrp"><button class="btn bp" id="T_splitcalc" onclick="calcSplitRange()">生成分程特性表</button></div>
 <div id="splitResult"></div>
@@ -803,7 +805,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v1.1.3（更新于 2026-08-15）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v1.1.4（更新于 2026-08-15）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
@@ -842,7 +844,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布更新 APP_VER / APP_DATE；详细变更仅写入仓库交接文档，不在页面展示 ===== */
-var APP_VER='v1.1.3',APP_DATE='2026-08-15';
+var APP_VER='v1.1.4',APP_DATE='2026-08-15';
 
 /* ===== i18n ===== */
 function detectLanguage(nav){
@@ -889,6 +891,7 @@ about_title:'关于 / About',
 about_body:'<p><strong>PID 参数整定 {ver}</strong> 是一个纯前端、无服务器的工程计算工具，用于 FOPDT/SOPDT/IPDT/平均液位对象的 PID 整定、CSV 阶跃辨识、闭环仿真（反算式抗积分饱和）、鲁棒性检查（Ms/GM/PM/Bode/Nyquist）、DCS 参数换算、继电自整定（虚拟仿真或<strong>现场实测</strong>两种模式）、在线趋势诊断（含 PV–OP 相图、模型 Pu 周期对照与 CPM/Harris 性能指数）和现场摘要导出。</p><p>本工具只提供工程参考，不替代现场 MOC、HAZOP、SIS/联锁审查、操作规程或控制系统厂商验证。下装前必须核对控制方向、单位、阀门余量、抗积分饱和、PV 滤波、测量噪声下的 Kc 可实现性和回退参数，并用小阶跃验证。</p><p>数据处理在浏览器本地完成；历史记录保存在本机 localStorage。版本号以页面标题、关于页面和页脚为准。</p>',
 chlog_title:'🗓 版本与更新记录',
 chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v1.1.4（2026-08-15）</strong>：第二轮外部评审第四批修复（P1 剩余全部 6 项，P1-14 经复核判定为误报，未改动）——继电反馈"回填至原参数对比"此前默认取 ZN（1/4 衰减比，Ms 常在 2.5~3.5，对化工过程偏激进），改为同表已有的 Tyreus-Luyben PI（过程工业常用），按钮文案同步更新。继电幅值 d 的标签未注明是半幅值（总行程=2d），现已在标签与 i18n 中注明；新增磁滞 h 与实测振幅物理不自洽（半幅值 ≤ 磁滞半宽）时的显式报错，替代此前静默退化为无磁滞公式。串级向导外环增益 Kp_o 标签未注明基准是"内环 SP"而非阀位/OP，是串级整定最经典的现场错配来源之一，现已在标签与实施提示中注明。前馈 Lead-Lag 超前/滞后比无上限检查，比值过大会放大扰动测量通道噪声并冲击阀门，新增 >10 时的预警（含限幅与滤波建议）。（前馈可行性判据 τd vs τp 的双阈值顺序经重新推导确认为设计正确——"τd > τp"即完全可行是该场景下的物理事实，与工具自身文档描述一致，故 P1-14 未作改动。）分程向导新增两阀过程增益 Kp_A/Kp_B 可选输入，增益比 >2 时给出增益不连续预警（现场分程回路振荡/迟钝最常见的原因之一），未填时不影响原有行程表功能。液位示例 CSV 此前会在记录末尾恰好冲到 100% 满量程，现缩短记录长度使其停在约 68%，更贴近现场高液位联锁会提前动作的实际情况。</li>'+
 '<li><strong>v1.1.3（2026-08-15）</strong>：第二轮外部评审第三批修复（P1，5 项）——噪声测试仿真此前不管用户填的 PV 测量噪声带，恒用固定 0.2%，与同页噪声抖动预警的数字对不上；现改为直接采用 i_pvnoise（峰峰值百分比，与预警公式同一口径）。推荐方法评分（Lambda vs SIMC）此前完全不看噪声带，即使某方法会把阀门抖得很凶，只要 Ms/GM/PM 好看仍可能胜出；现已按与预警相同的 |Kc|×噪声带 估算扣分。噪声抖动预警此前只说"建议增大 λ/τc"、没有具体数字；现通过对整定核心公式 computeTuningCore() 做数值二分（而非按对象类型手推反函数，IPDT 的 Lambda Kc 公式并非简单反比关系，手推极易出错），给出"增大至 ≥Xs 可将抖动压到 5% 以内"的具体建议。液体/气体流量、管道压力、泵差压四条模板此前用 λ=τ，Kc 激进到会触发预填噪声带下的抖动预警（泵差压甚至到 16.7%，超过红色阈值）；现改用 v1.1.0 新增的 λ=T 档位，抖动估算降到 2%~2.3%，不再触发预警（压缩机防喘振因安全需要快速响应故意保留 λ=τ）。切换模板（loadTpl）此前不重置 DCS 控制周期 Ts 与 PV 滤波 τf，会残留上一个模板或 CSV 辨识清零后的值，导致模板标称的"纯过程死时间"τ 被悄悄改变；现统一重置为字段默认值（Ts=1s，τf=0）。</li>'+
 '<li><strong>v1.1.2（2026-08-15）</strong>：第二轮外部评审第二批修复（P0 剩余 2 项 + P1 2 项）——串级向导"时间尺度分离校验"此前用外环闭环响应（含内环响应本身）与内环响应相比，代数上对默认 Lambda 外环恒 ≥4，"分离不足"分支实为死代码，且同一物理串级仅因外环整定方法不同（Lambda/SIMC）就给出不同结论；改为外环过程自身时间常数 T_o 与内环闭环响应相比，不再与外环整定方法耦合。IPDT（纯积分对象）没有自平衡时间常数，选择 λ∝T 档位时此前会读取隐藏的 FOPDT T 字段算出一个与被控对象无关的 λ；现已在切换为 IPDT 时禁用该三档下拉选项并回退为 λ=3τ。Monte Carlo"最差恢复时间"此前对未在仿真时域内重新收敛的工况计为 −1，导致最坏情形被静默丢弃而非计入最差值；现改为任一工况未收敛时"最差恢复"显示为 ∞ 并新增"未收敛工况"计数。CSV 辨识切换到 IPDT 模型时，Ki 为负（如出料阀控制液位、开阀液位下降的常见组态）此前会被拒绝并清空参数；现改为只拒绝 NaN/零，与主计算器 calc() 的 IPDT 校验和"应用推荐模型"入口保持一致。</li>'+
 '<li><strong>v1.1.1（2026-08-15）</strong>：第二轮外部评审首批修复（P0，4 项）——SOPDT 闭环仿真曾把 T2/2 重复计入死时间（T2 环节已单独建模），导致时域仿真与频域指标（Ms/GM/PM）实际针对两个不同对象，仿真侧整定时间/超调被系统性高估（复算显示极端工况下 +86%/虚假 7.9% 超调）；λ∝T 整定档位（v1.1.0 新增）此前只在切换下拉框那一刻写入 λ，之后修改 T/τ 不会重算、字段又是只读，现已在 calc() 中补齐重算分支并给 T/τ 输入框加上变更即重算；DCS 厂商参数表与"工程单位显示"选择器为"重复/分钟"模式时，Td 此前会跳过换算直接显示秒值（与同页显示"重复/分钟"的 Ti 不在同一时间基准），现已比照"分钟"模式处理；DCS 厂商参数表固定按 ISA 基准给出（因所列平台均为 Gain/Reset/Rate 组态、无独立 P/I/D 增益字段），现在当页面"控制器结构"选择非 ISA 时会显式提示，避免与下装卡片的结构转换数值造成误解。</li>'+
@@ -955,7 +958,7 @@ cascnote:'<strong>使用说明：</strong>先填入内外环各自的 FOPDT 参�
 cascshow:'展开串级向导',
 cinner:'🟢 内环（Slave / Secondary）',couter:'🔵 外环（Master / Primary）',
 ci_Kp:'过程增益 Kp_i',ci_T:'时间常数 T_i (秒)',ci_tau:'纯滞后 τ_i (秒)',ci_meth:'整定方法',
-co_Kp:'过程增益 Kp_o',co_T:'时间常数 T_o (秒)',co_tau:'外环额外滞后 τ_o_extra (秒)',co_meth:'整定方法',
+co_Kp:'外环过程增益 Kp_o = Δ外环PV / Δ内环SP',co_T:'时间常数 T_o (秒)',co_tau:'外环额外滞后 τ_o_extra (秒)',co_meth:'整定方法',
 cascalc:'计算串级参数',
 ff:'➕ 前馈补偿分析',
 ffnote:'<strong>使用说明：</strong>前馈基于扰动通道与主控通道的传递函数。工具给出静态前馈增益 K_ff 与动态前馈 (Lead-Lag) 补偿器，并根据 τd vs τp 判断可行性。',
@@ -983,7 +986,7 @@ fit_dw_minor:'残差存在自相关，但误差幅度较小，暂不据此改变
 fit_err_pts:'数据点不足（需 ≥ 10）',fit_err_pv:'PV 变化太小',fit_err_noop:'CSV 未含 OP 列，请输入带符号的 ΔOP (%)：',fit_prompt_stept:'CSV 未含 OP 列，请输入阶跃发生时间 (秒)：',fit_err_fit:'无法拟合（PV 可能未达到稳态）',
 casc_err:'请填入所有参数（均为正数）',casc_res:'📊 整定结果',casc_layer:'层',casc_inner:'🟢 内环',casc_outer:'🔵 外环',casc_meth:'方法',
 casc_ts:'⏱ 时间尺度分离校验：',casc_sep_ok:'✅ ≥ 3，时间尺度充分分离，串级结构合理。',casc_sep_bad:'❌ &lt; 3，内外环时间尺度太接近，可能出现耦合振荡。建议：① 加快内环（减小内环 λ）；② 放慢外环（增大外环 λ）；③ 重新评估是否需要串级。',
-casc_tips:'💡 工程实施提示：',casc_tips_txt:'1. 先整定内环（手动→观察→切自动验证）；2. 内环稳定后再切外环自动；3. 内环 SP 由外环控制器输出提供（跟踪模式）；4. 下装到 DCS 时确认 SP 跟踪与无扰切换。',
+casc_tips:'💡 工程实施提示：',casc_tips_txt:'1. 先整定内环（手动→观察→切自动验证）；2. 内环稳定后再切外环自动；3. 内环 SP 由外环控制器输出提供（跟踪模式）；4. 下装到 DCS 时确认 SP 跟踪与无扰切换；5. 外环 Kp_o/T_o/τ_o_extra 须在内环切自动后阶跃内环 SP 测得——阶跃内环 OP/阀位会把内环自身增益复合进 Kp_o，使外环整定偏差一个内环增益因子。',
 casc_sim_title:'串级闭环仿真（外环 SP 阶跃 10%）',
 casc_sim_note:'蓝=外环 PV，灰虚线=外环 SP，橙=内环 SP（外环输出），绿=内环 PV。仿真含两环死时间与抗积分饱和。若外环明显振铃，增大外环 λ 或核查时间尺度分离比。',
 casc_sim_unstable:'⚠️ 仿真发散：当前参数组合下串级闭环不稳定。请增大外环 λ、复核内外环模型参数与分离比。',
@@ -994,6 +997,7 @@ ff_feas:'🔍 可行性评估：',ff_feas_ok:'✅ 完全补偿可行（τd &gt; 
 ff_feas_par:'⚠️ 部分补偿（τd ≈ τp）。可实现静态前馈和部分动态补偿，但对完整消除扰动影响有限。',
 ff_feas_no:'❌ 前馈无法超前（τd &lt; τp）。扰动比主通道快，Lead-Lag 无法完整补偿需要负延迟。建议：① 仅使用静态前馈；② 考虑 MPC 或 Smith Predictor；③ 检查是否有更早的扰动测量点（前置测量）。',
 ff_impl:'💡 工程实施提示：',ff_impl_txt:'1. 前馈 + 反馈 (PID) 并联：总 OP = PID 输出 + FF 输出；2. 先禁用 FF 做 PID 整定，再开启 FF 验证扰动抑制改善；3. FF 参数现场需按实际扰动阶跃测试微调（±30%）；4. 非线性工况建议使用增益调度（Gain Scheduling）或多段 Lead-Lag。',
+ff_leadlag_ratio:'⚠️ 超前/滞后比 Tlead/Tlag = {ratio}（&gt;10）：Lead-Lag 环节对高频信号呈放大作用，比值过大会显著放大扰动测量通道上的噪声并冲击阀门。建议：① 对扰动测量信号先做低通滤波；② 核实 Tp/Td 是否被极端小的时间常数拉高比值；③ 现场投用前先观察阀位实际抖动，必要时限制比值 ≤10。',
 smith:'🎯 Smith Predictor 设计与仿真',
 smithnote:'适用 τ/T &gt; 1（纯滞后主导）的回路：主控制器按"内模无滞后"设计（更激进），滞后由内模预估器在反馈通道中补偿。前提是模型较准确——本向导可模拟模型失配对性能的影响。',
 smithshow:'展开 Smith Predictor 向导',
@@ -1023,6 +1027,7 @@ ratio_tips:'💡 工程实施提示：',
 ratio_tips_txt:'1. 静态比值：SP2=K·PV1+Bias，Bias 可用于配比微调（Trim）；2. 动态比值（从动流量突变时）：在 PV1 支路加 Lead-Lag 补偿两流量响应速度差异，原理同前馈；3. 两路通常都是快速流量回路，用 SIMC τc=τ 或 Lambda λ=τ 整定；4. 现场核实两个流量变送器量程与本计算一致，否则比值会系统性偏差。',
 splitshow:'展开分程控制（Split-Range Control）',
 split_bp:'OP 分割点 (%)',split_a:'阀 A 作用于 OP 区间',split_arev:'阀 A 是否反向（OP 增大→阀关小）',split_brev:'阀 B 是否反向（OP 增大→阀关小）',
+split_kpa:'阀 A 过程增益 Kp_A（可选，用于增益不连续检查）',split_kpb:'阀 B 过程增益 Kp_B（可选）',
 splitcalc:'生成分程特性表',
 split_a1:'0 → 分割点',split_a2:'分割点 → 100',
 arev_no:'否（正向）',arev_yes:'是（反向）',
@@ -1030,6 +1035,7 @@ split_err:'分割点需在 1–99% 之间。',
 split_res:'分程特性表（OP → 阀位）',
 split_valveA:'阀 A 位置',split_valveB:'阀 B 位置',
 split_deadband:'⚠️ 分割点附近建议留 2–5% 重叠死区或确认两阀在分割点均处于全关，避免两阀同时半开导致执行冲突或介质串流。',
+split_gain_jump:'⚠️ 两阀过程增益比 |Kp_A/Kp_B| = {ratio}（&gt;2）：回路增益在分割点两侧差异明显，是分程回路现场振荡/迟钝的常见原因（同一套 PID 参数在增益大的一侧偏激进、增益小的一侧偏迟钝）。建议：① 调整分割点使 Kp_A×行程A ≈ Kp_B×行程B；② 用阀门特性化（如等百分比/快开阀组合）线性化整体增益；③ 若差异过大，拆分为两个独立控制器 + 中间信号手动/自动交接，而非单一 PID 覆盖全程。',
 split_tips:'💡 工程实施提示：',
 split_tips_txt:'1. 默认（两阀均不反向）为顺序式分程：阀 A 在 0→分割点区间 0%→100%，阀 B 在分割点→100 区间 0%→100%，分割点处 A=100%/B=0% 交接，不会同时半开；2. 经典冷/热分程（如反应器夹套）常见"一正一反"：例如冷阀在低 OP 段反向（0→分割点内 100%→0%），热阀在高 OP 段正向（分割点→100 内 0%→100%），可分别切换上方两个反向选项复现；3. 两阀 Cv 通常不同 → 控制器在两侧看到的过程增益不同，必要时按较保守一侧整定或考虑阀门特性补偿；4. 现场逐段手动测试两阀行程与分割点动作是否符合本表；5. 与"增益调度"是相关但不同的问题——本工具不做自动增益调度，仅提供分段特性。',
 ovshow:'展开超驰控制（Override / Selector Control）',
@@ -1076,14 +1082,15 @@ comp_lam:'⭐ 推荐·鲁棒',comp_simc:'⭐ 推荐·高效',
 relay_title:'⚡ 继电反馈自整定（Åström-Hägglund）',
 relay_note:'两种模式：① 虚拟仿真——对输入的过程模型施加继电反馈仿真，自动检测极限增益 Ku 和极限周期 Pu，仅供教学/快速估算，不连接真实现场；② 现场实测——直接输入实测振荡峰峰值与周期，无需预先知道过程模型，可用于真实继电测试数据。两种模式均输出 Tyreus-Luyben 和 ZN 参数。',
 relay_show:'展开继电测试向导',relay_obj:'对象模型',relay_kp:'过程增益 Kp（IPDT 时为 Ki）',relay_T:'时间常数 T (s)（IPDT 忽略）',relay_tau:'纯滞后 τ (s)',relay_T2:'第二时间常数 T2 (s)（仅 SOPDT）',
-relay_d:'继电幅值 d (%OP)',relay_h:'磁滞 h (%PV，0=理想)',relay_run:'▶ 运行继电测试',
+relay_d:'继电幅值 d（±%OP，半幅值；总行程=2d）',relay_h:'磁滞 h (%PV，0=理想)',relay_run:'▶ 运行继电测试',
 relay_ku:'Ku 极限增益',relay_pu:'Pu 极限周期 (s)',relay_amp:'振荡半幅 a',
 relay_rule:'整定方法',relay_warn:'Tyreus-Luyben 参数为推荐首选（保守鲁棒）；ZN 参数偏激进，现场使用须谨慎减小 Kc（-30%~-50%）再验证。',
 relay_nosc:'⚠ 未检测到稳定振荡。请适当增大继电幅值 d 或检查过程参数（现场实测模式：请核实峰峰值/周期输入）。',
+relay_eps_err:'⚠ 振荡半幅值 a 小于等于磁滞半宽 ε=h/2，物理上不可能（PV 振荡幅度不可能小于继电自身的死区）。请核实：现场实测模式下峰峰值与磁滞 h 是否来自同一次测试；或适当减小磁滞 h。',
 relay_mode:'测试来源',relay_mode_sim:'虚拟仿真（需已知 Kp/T/τ 模型）',relay_mode_field:'现场实测（直接输入实测振幅/周期，无需预先知道模型）',
 relay_pp:'实测 PV 振荡峰峰值（%量程）',relay_pu_field:'实测振荡周期 Pu (s)',
 relay_field_note:'现场做法：手动或经继电切换阀位 ±d%，待 PV 出现稳定等幅振荡后，从趋势图读取峰峰值与相邻波峰间隔（周期）。',
-relay_feedback:'↩ 回填 ZN 整定 → 原参数对比',relay_fb_none:'请先运行继电测试得到结果。',relay_fb_needcalc:'已回填至"原参数与推荐参数对比"，请先在上方运行一次主整定计算，再点击"运行对比"查看结果。',
+relay_feedback:'↩ 回填 Tyreus-Luyben 整定 → 原参数对比',relay_fb_none:'请先运行继电测试得到结果。',relay_fb_needcalc:'已回填至"原参数与推荐参数对比"，请先在上方运行一次主整定计算，再点击"运行对比"查看结果。',
 relay_sketch_label:'⚠ 示意图（按输入的峰峰值/周期绘制，非仿真曲线）',
 diag_title:'🔍 在线趋势诊断',
 diag_note:'粘贴 DCS 实时趋势导出的 PV 数据（≥20 点），工具自动检测振荡、估计周期，并初步分类：<strong>非线性振荡特征 / 整定过激 / 外部扰动 / 稳定</strong>。仅凭 PV 不能确认阀门粘滞，需结合 OP/阀位趋势复核。',
@@ -1272,6 +1279,7 @@ about_title:'About',
 about_body:'<p><strong>PID Tuning {ver}</strong> is a pure front-end, serverless engineering calculator for PID tuning of FOPDT/SOPDT/IPDT/averaging-level processes, CSV step-test identification, closed-loop simulation (back-calculation anti-windup), robustness checks (Ms/GM/PM/Bode/Nyquist), DCS parameter conversion, relay auto-tuning (virtual-simulation or <strong>field-measured</strong> mode), online trend diagnostics (including a PV-OP phase plot, measured-vs-model ultimate-period comparison, and the CPM/Harris performance index), and field-summary export.</p><p>This tool is for engineering reference only. It does not replace field MOC, HAZOP, SIS/interlock review, operating procedures, or control-system vendor validation. Before downloading parameters, verify action direction, units, valve headroom, anti-windup, PV filtering, Kc realizability under measurement noise, and rollback values, and validate with a small step.</p><p>Data processing runs locally in the browser; history is stored in localStorage on this machine. Use the page title, About section, and footer as the release-version source of truth.</p>',
 chlog_title:'🗓 Version & Changelog',
 chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v1.1.4 (2026-08-15)</strong>: Fourth batch from the same review (all 6 remaining P1 items — P1-14 was investigated and found to be a false positive on re-derivation, so no change was made) — the relay "feed back to as-found comparison" button defaulted to Ziegler-Nichols (1/4 decay ratio, Ms typically 2.5-3.5, over-aggressive for most chemical process loops); switched to Tyreus-Luyben PI, already computed in the same table and the process-industry-standard relay-derived rule, with the button label updated to match. The relay amplitude d label did not disclose it is a half-amplitude (total valve travel = 2d); now stated in the label and its translation, plus a new explicit error when the entered hysteresis and measured amplitude are physically inconsistent (half-amplitude <= half the hysteresis band), replacing a silent fallback to the no-hysteresis formula. The cascade wizard’s outer gain Kp_o label did not disclose that it is measured against the inner loop’s SP, not its valve/OP — one of the most common real field mis-measurements in cascade tuning; now stated in the label and the implementation tips. The feedforward Lead-Lag had no check on the lead/lag ratio; a large ratio amplifies noise on the disturbance measurement channel and hammers the valve — added a warning above 10:1 with filtering/capping suggestions. (The feedforward feasibility threshold order — τd vs τp — was re-derived and confirmed correct as written: "τd > τp" being fully feasible is a physical fact for this scenario and matches the tool’s own documentation, so P1-14 needed no change.) The split-range wizard gained optional Kp_A/Kp_B process-gain inputs and warns above a 2x gain ratio — one of the most common causes of one-side-oscillates/one-side-sluggish behavior in split-range loops — with no effect on the existing valve-travel table when left blank. The level example CSV previously ramped to exactly 100% of span by the end of the record; shortened so it stops around 68%, closer to how a real level test would be interrupted by a high-level interlock before reaching the wall.</li>'+
 '<li><strong>v1.1.3 (2026-08-15)</strong>: Third batch from the same review (5 P1 items) — the "noise" test simulation ignored the user-entered PV measurement noise band and always used a flat 0.2%, disagreeing with the chatter warning banner on the same page; it now uses i_pvnoise directly (peak-to-peak %, same convention as the warning formula). The Lambda-vs-SIMC recommendation score ignored the noise band entirely, so a method that would chatter the valve badly could still win purely on Ms/GM/PM; it now applies the same |Kc|×noise-band chatter penalty the warning banner already uses. The chatter warning previously just said "increase λ/τc" with no number; it now bisects the actual tuning formula (computeTuningCore()) — rather than a hand-derived inverse per object type, since IPDT’s Lambda Kc isn’t simply proportional to 1/(λ+τ) the way FOPDT/SOPDT/SIMC are and a formula copied from one would be silently wrong for the other — to say "increase to ≥Xs to bring chatter under 5%". The four fast, τ≪T templates (liquid/gas flow, pipeline pressure, pump dP) used λ=τ, aggressive enough to trip their own pre-filled noise-chatter warning (pump dP reached 16.7%, into the red band); they now use the λ=T preset added in v1.1.0, bringing the estimate down to 2-2.3% with no warning (compressor anti-surge deliberately keeps λ=τ since it must respond fast for safety). Switching templates didn’t reset the DCS scan period (Ts) or PV filter (τf), so a template could silently inherit a previous template’s or a CSV fit’s leftover value, changing what the template’s documented "pure process dead time" τ actually meant; these now reset to their field defaults (Ts=1s, τf=0) on every template load.</li>'+
 '<li><strong>v1.1.2 (2026-08-15)</strong>: Second batch from the same review (the remaining 2 P0 items plus 2 P1 items) — the cascade wizard’s time-scale separation check compared the outer loop’s closed-loop response (which already contains the inner loop’s response by construction) against the inner response, so it was algebraically ≥ 4 for the default Lambda outer method with the "insufficient separation" branches unreachable, and the same physical cascade could get a different verdict depending only on which outer tuning method was picked; it now compares the outer process’s own time constant T_o against the inner closed-loop response instead, independent of tuning method. IPDT (pure integrator) has no self-regulating time constant, so selecting a λ∝T preset previously read the hidden FOPDT T field and derived a λ unrelated to the actual process — those three presets are now disabled in the dropdown when IPDT is selected and fall back to λ=3τ. The Monte Carlo "worst recovery time" counted a case that never resettled within the simulation horizon as −1, so the single worst outcome a case could produce was silently dropped instead of driving the reported worst case to infinity — it now shows ∞ whenever any case diverges, with a new non-converging-case count. Switching to the IPDT model from a CSV fit rejected a negative identified Ki (a normal configuration — e.g. a level loop controlled via an outlet valve, where opening it further drains the level) and silently cleared the field; it now only rejects NaN/zero, matching calc()’s own IPDT validation and the "apply recommended model" entry point.</li>'+
 '<li><strong>v1.1.1 (2026-08-15)</strong>: First batch (4 P0 items) from a second external review — the SOPDT closed-loop simulation was adding T2/2 to the transport delay on top of the T2 lag already modeled as its own stage, so the time-domain simulation and the frequency-domain metrics (Ms/GM/PM) were effectively running against two different plants (recomputation showed up to +86% settling time and a phantom 7.9% overshoot in an extreme case); the λ-proportional-to-T presets (added in v1.1.0) only wrote λ once, at the moment the dropdown was changed, and the field then stayed read-only — calc() now recomputes them on every run, and the T/τ inputs recompute on change; the DCS vendor table and Td previously fell through to seconds under the "repeats/min" unit mode instead of converting like "minutes" mode, putting Td on a different time base than the accompanying rep/min Ti — now handled the same as minutes mode; the DCS vendor table always reports the ISA baseline (every listed platform configures as Gain/Reset/Rate with no independent P/I/D gain fields) — it now says so explicitly whenever the page’s Controller Structure is set to something other than ISA, instead of silently showing different numbers than the download card.</li>'+
@@ -1338,7 +1346,7 @@ cascnote:'<strong>Usage:</strong> Fill in inner/outer loop FOPDT params. Tool fi
 cascshow:'Expand Cascade Wizard',
 cinner:'🟢 Inner Loop (Slave / Secondary)',couter:'🔵 Outer Loop (Master / Primary)',
 ci_Kp:'Process Gain Kp_i',ci_T:'Time Constant T_i (sec)',ci_tau:'Dead Time τ_i (sec)',ci_meth:'Tuning Method',
-co_Kp:'Process Gain Kp_o',co_T:'Time Constant T_o (sec)',co_tau:'Outer Extra Dead Time τ_o_extra (sec)',co_meth:'Tuning Method',
+co_Kp:'Outer Process Gain Kp_o = ΔOuter PV / ΔInner SP',co_T:'Time Constant T_o (sec)',co_tau:'Outer Extra Dead Time τ_o_extra (sec)',co_meth:'Tuning Method',
 cascalc:'Calculate Cascade',
 ff:'➕ Feedforward Compensation Analysis',
 ffnote:'<strong>Usage:</strong> FF based on disturbance and process channel transfer functions. Tool gives static FF gain K_ff and dynamic FF (Lead-Lag) compensator, assesses feasibility based on τd vs τp.',
@@ -1366,7 +1374,7 @@ fit_dw_minor:'Residual autocorrelation exists, but its magnitude is small and do
 fit_err_pts:'Not enough data points (need ≥ 10)',fit_err_pv:'PV change too small',fit_err_noop:'CSV has no OP column, enter signed ΔOP (%):',fit_prompt_stept:'CSV has no OP column, enter step time (sec):',fit_err_fit:'Fit failed (PV may not have reached steady state)',
 casc_err:'Please fill all parameters (positive values)',casc_res:'📊 Results',casc_layer:'Layer',casc_inner:'🟢 Inner',casc_outer:'🔵 Outer',casc_meth:'Method',
 casc_ts:'⏱ Time-Scale Separation Check:',casc_sep_ok:'✅ ≥ 3, adequate separation, cascade structure is valid.',casc_sep_bad:'❌ &lt; 3, inner/outer loops too close in time scale, risk of coupling oscillation. Suggestions: ① Speed up inner loop (decrease λ_inner); ② Slow outer loop (increase λ_outer); ③ Reconsider whether cascade is needed.',
-casc_tips:'💡 Engineering Implementation Tips:',casc_tips_txt:'1. Tune inner first (manual → observe → auto verify); 2. After inner stable, then switch outer to auto; 3. Inner SP driven by outer PID output (tracking mode); 4. In DCS: verify SP tracking and bumpless transfer.',
+casc_tips:'💡 Engineering Implementation Tips:',casc_tips_txt:'1. Tune inner first (manual → observe → auto verify); 2. After inner stable, then switch outer to auto; 3. Inner SP driven by outer PID output (tracking mode); 4. In DCS: verify SP tracking and bumpless transfer; 5. Measure outer Kp_o/T_o/τ_o_extra by stepping the inner SP with the inner loop in auto — stepping the inner OP/valve instead folds the inner loop’s own gain into Kp_o, biasing the outer tuning by that factor.',
 casc_sim_title:'Cascade Closed-Loop Simulation (10% outer SP step)',
 casc_sim_note:'Blue = outer PV, gray dashed = outer SP, orange = inner SP (outer output), green = inner PV. Simulation includes both dead times and anti-windup. If the outer loop rings, increase the outer λ or re-check the time-scale separation.',
 casc_sim_unstable:'⚠️ Simulation diverged: the cascade closed loop is unstable with these parameters. Increase the outer λ and re-check both models and the separation ratio.',
@@ -1377,6 +1385,7 @@ ff_feas:'🔍 Feasibility Assessment:',ff_feas_ok:'✅ Full compensation feasibl
 ff_feas_par:'⚠️ Partial compensation (τd ≈ τp). Static FF and partial dynamic compensation achievable; full cancellation limited.',
 ff_feas_no:'❌ FF cannot lead (τd &lt; τp). Disturbance faster than process channel; Lead-Lag cannot provide the required negative delay. Suggestions: ① Use static FF only; ② Consider MPC or Smith Predictor; ③ Seek an earlier disturbance measurement point (upstream sensing).',
 ff_impl:'💡 Implementation Tips:',ff_impl_txt:'1. FF + FB (PID) in parallel: Total OP = PID output + FF output; 2. First tune PID with FF disabled, then enable FF to verify disturbance-rejection improvement; 3. Field-tune FF parameters by actual disturbance step test (±30%); 4. For nonlinear processes, use Gain Scheduling or multi-segment Lead-Lag.',
+ff_leadlag_ratio:'⚠️ Lead/Lag ratio Tlead/Tlag = {ratio} (&gt;10): the lead-lag element amplifies high-frequency content — too large a ratio will significantly amplify noise on the disturbance measurement channel and hammer the valve. Recommend: ① Low-pass filter the disturbance signal first; ② Verify Tp/Td aren’t being pushed apart by an unrealistically small time constant; ③ Watch actual valve movement before commissioning, and cap the ratio at ≤10 if needed.',
 smith:'🎯 Smith Predictor Design & Simulation',
 smithnote:'For loops with τ/T &gt; 1 (dead-time dominant): the master controller is designed as if the model had no delay (more aggressive), with the delay compensated by an internal-model predictor in the feedback path. This relies on model accuracy — this wizard simulates how model mismatch degrades performance.',
 smithshow:'Open Smith Predictor Wizard',
@@ -1406,6 +1415,7 @@ ratio_tips:'💡 Implementation Tips:',
 ratio_tips_txt:'1. Static ratio: SP2=K·PV1+Bias; Bias enables trim adjustment; 2. Dynamic ratio (wild flow changes suddenly): add Lead-Lag on the PV1 branch to compensate the two flows\' differing response speeds — same principle as feedforward; 3. Both loops are usually fast flow loops — tune with SIMC τc=τ or Lambda λ=τ; 4. Verify in the field that both flow transmitter spans match this calculation, otherwise the ratio will be systematically off.',
 splitshow:'Open Split-Range Control Wizard',
 split_bp:'OP Split Point (%)',split_a:'Valve A Acts Over OP Range',split_arev:'Valve A Reversed (OP up → valve closes)',split_brev:'Valve B Reversed (OP up → valve closes)',
+split_kpa:'Valve A Process Gain Kp_A (optional, for gain-discontinuity check)',split_kpb:'Valve B Process Gain Kp_B (optional)',
 splitcalc:'Generate Split-Range Table',
 split_a1:'0 → split point',split_a2:'split point → 100',
 arev_no:'No (direct)',arev_yes:'Yes (reverse)',
@@ -1413,6 +1423,7 @@ split_err:'Split point must be between 1–99%.',
 split_res:'Split-Range Characteristic Table (OP → Valve Position)',
 split_valveA:'Valve A Position',split_valveB:'Valve B Position',
 split_deadband:'⚠️ Leave a 2–5% overlap deadband near the split point, or confirm both valves are fully closed at the split point — otherwise both valves can crack open simultaneously, causing conflicting action or media crossflow.',
+split_gain_jump:'⚠️ Valve gain ratio |Kp_A/Kp_B| = {ratio} (&gt;2): loop gain differs noticeably across the split point — a common cause of field oscillation on one side and sluggishness on the other under a single set of PID parameters. Recommend: ① Adjust the split point so Kp_A×rangeA ≈ Kp_B×rangeB; ② Characterize valve trim (e.g. equal-percentage/quick-opening combination) to linearize the overall gain; ③ If the gap is too large, split into two independent controllers with a manual/auto handoff instead of one PID covering the whole range.',
 split_tips:'💡 Implementation Tips:',
 split_tips_txt:'1. Default (neither valve reversed) is sequential split-range: Valve A ramps 0%→100% over 0→split point, Valve B ramps 0%→100% over split point→100, handing off cleanly at A=100%/B=0% with no simultaneous cracking; 2. Classic heating/cooling split-range (e.g. a reactor jacket) is often "one reversed, one direct": e.g. the cooling valve reversed on the low-OP segment (100%→0% over 0→split point) and the heating valve direct on the high-OP segment (0%→100% over split point→100) — toggle the two reversal options above to reproduce this; 3. The two valves usually have different Cv → the controller sees different process gain on each side; tune for the more conservative side or consider valve characterization if needed; 4. Field-test each valve\'s travel and the split-point handoff against this table; 5. Related to but distinct from Gain Scheduling — this tool does not auto-schedule gain, only provides the split characteristic.',
 ovshow:'Open Override / Selector Control Wizard',
@@ -1459,14 +1470,15 @@ comp_lam:'⭐ Recommended · robust',comp_simc:'⭐ Recommended · efficient',
 relay_title:'⚡ Relay Feedback Auto-Tuning (Åström-Hägglund)',
 relay_note:'Two modes: ① Virtual simulation — applies relay feedback to the input process model, auto-detects ultimate gain Ku and ultimate period Pu; for teaching / rapid estimation only, does not connect to real plant. ② Field-measured — enter the actually observed oscillation peak-to-peak and period directly, no process model needed; usable with real relay test data. Both modes output Tyreus-Luyben and ZN parameters.',
 relay_show:'Open Relay Test Wizard',relay_obj:'Process Model',relay_kp:'Process Gain Kp (Ki for IPDT)',relay_T:'Time Constant T (s) (ignored for IPDT)',relay_tau:'Dead Time τ (s)',relay_T2:'Second Time Constant T2 (s) (SOPDT only)',
-relay_d:'Relay Amplitude d (%OP)',relay_h:'Hysteresis h (%PV, 0=ideal)',relay_run:'▶ Run Relay Test',
+relay_d:'Relay Amplitude d (±%OP, half-amplitude; total travel = 2d)',relay_h:'Hysteresis h (%PV, 0=ideal)',relay_run:'▶ Run Relay Test',
 relay_ku:'Ku Ultimate Gain',relay_pu:'Pu Ultimate Period (s)',relay_amp:'Oscillation Half-Amp a',
 relay_rule:'Tuning Method',relay_warn:'Tyreus-Luyben is the recommended first choice (conservative, robust). ZN parameters are aggressive — if used in field, reduce Kc by 30–50% and validate carefully.',
 relay_nosc:'⚠ No stable oscillation detected. Try increasing relay amplitude d or check process parameters (field-measured mode: verify the peak-to-peak/period inputs).',
+relay_eps_err:'⚠ Oscillation half-amplitude a is <= the hysteresis half-width ε=h/2, which is physically impossible (PV oscillation cannot be smaller than the relay’s own dead zone). Check that the peak-to-peak and hysteresis h come from the same test run (field mode), or reduce h.',
 relay_mode:'Test Source',relay_mode_sim:'Virtual Simulation (requires known Kp/T/τ model)',relay_mode_field:'Field-Measured (enter observed amplitude/period directly, no model needed)',
 relay_pp:'Measured PV Oscillation Peak-to-Peak (% span)',relay_pu_field:'Measured Oscillation Period Pu (s)',
 relay_field_note:'Field procedure: manually or via relay switch the valve ±d%; once PV settles into a stable equal-amplitude oscillation, read the peak-to-peak value and the interval between adjacent peaks (period) from the trend.',
-relay_feedback:'↩ Feed ZN Tuning to As-Found Comparison',relay_fb_none:'Run a relay test to get a result first.',relay_fb_needcalc:'Filled into "As-Found vs Recommended Comparison" — run the main tuning calculation above once, then click "Run Comparison" to see the result.',
+relay_feedback:'↩ Feed Tyreus-Luyben Tuning to As-Found Comparison',relay_fb_none:'Run a relay test to get a result first.',relay_fb_needcalc:'Filled into "As-Found vs Recommended Comparison" — run the main tuning calculation above once, then click "Run Comparison" to see the result.',
 relay_sketch_label:'⚠ Illustrative sketch (drawn from the entered peak-to-peak/period, not a simulated trend)',
 diag_title:'🔍 Online Trend Diagnostics',
 diag_note:'Paste PV trend data exported from your DCS (≥20 points). The tool detects oscillation, estimates period, and classifies <strong>nonlinear oscillation signatures / aggressive tuning / external disturbance / stable</strong>. PV alone cannot confirm valve stiction; review OP/valve-position trends.',
@@ -1760,7 +1772,7 @@ sT('T_smith_ekp','smith_ekp');sT('T_smith_et','smith_et');sT('T_smith_etau','smi
 sT('T_smithcalc','smithcalc');
 sT('T_spec','spec');sT('T_specnote','specnote',true);
 sT('T_ratioshow','ratioshow');sT('T_ratio_r','ratio_r');sT('T_ratio_wild','ratio_wild');sT('T_ratio_ctrl','ratio_ctrl');sT('T_ratio_pv','ratio_pv');sT('T_ratiocalc','ratiocalc');
-sT('T_splitshow','splitshow');sT('T_split_bp','split_bp');sT('T_split_a','split_a');sT('T_split_arev','split_arev');sT('T_split_brev','split_brev');sT('T_splitcalc','splitcalc');
+sT('T_splitshow','splitshow');sT('T_split_bp','split_bp');sT('T_split_a','split_a');sT('T_split_arev','split_arev');sT('T_split_brev','split_brev');sT('T_split_kpa','split_kpa');sT('T_split_kpb','split_kpb');sT('T_splitcalc','splitcalc');
 sT('T_split_a1','split_a1');sT('T_split_a2','split_a2');sT('T_arev_no','arev_no');sT('T_arev_yes','arev_yes');sT('T_brev_no','arev_no');sT('T_brev_yes','arev_yes');
 sT('T_ovshow','ovshow');sT('T_ov_type','ov_type');sT('T_ov_which','ov_which');sT('T_ovcalc','ovcalc');
 sT('T_ovtype_lo','ovtype_lo');sT('T_ovtype_hi','ovtype_hi');sT('T_ovwhich_normal','ovwhich_normal');sT('T_ovwhich_constraint','ovwhich_constraint');
@@ -3242,7 +3254,10 @@ var kind=(document.getElementById('s_example')||{}).value||'flow';
 var cfg={
   flow:{pv0:20,op0:50,dop:10,kp:0.45,T:35,tau:6,stepT:20,n:180,noise:0.03},
   temp:{pv0:80,op0:40,dop:8,kp:1.2,T:180,tau:25,stepT:60,n:900,noise:0.08},
-  level:{pv0:45,op0:55,dop:-8,kp:-0.018,T:9999,tau:8,stepT:30,n:420,noise:0.04,integrating:true},
+  // n reduced from 420 (which ramped the level to exactly 100% of span by the end — a real level
+  // test would be stopped by the operator or a high-level alarm well before that) so the example
+  // stops around 68% instead. See P1-18, 2026-08-15 review.
+  level:{pv0:45,op0:55,dop:-8,kp:-0.018,T:9999,tau:8,stepT:30,n:200,noise:0.04,integrating:true},
   deadtime:{pv0:30,op0:45,dop:12,kp:0.5,T:45,tau:55,stepT:30,n:360,noise:0.03},
   noisy:{pv0:20,op0:50,dop:10,kp:0.45,T:35,tau:6,stepT:20,n:180,noise:0.80}
 }[kind];
@@ -4086,6 +4101,14 @@ html+='</div></div>';
 
 html+='<div class="'+feasColor+'"><strong>'+t('ff_feas')+'</strong><br>'+feasibility+'</div>';
 
+// Lead/lag ratio warning: a large Tlead/Tlag amplifies high-frequency content on the disturbance
+// measurement channel — the same noise-amplification concern as an unfiltered derivative term,
+// just on the FF path instead of the PID path. No prior check existed. See P1-15, 2026-08-15 review.
+var leadLagRatio=Tlag>1e-9?(Tlead/Tlag):Infinity;
+if(leadLagRatio>10){
+  html+='<div class="wb">'+t('ff_leadlag_ratio').replace('{ratio}',isFinite(leadLagRatio)?leadLagRatio.toFixed(1):'∞')+'</div>';
+}
+
 html+='<div class="nb"><strong>'+t('ff_impl')+'</strong><br>'+t('ff_impl_txt')+'</div>';
 
 box.innerHTML=html;
@@ -4262,6 +4285,18 @@ function calcSplitRange(){
   rows.forEach(function(r){html+='<tr'+(r[0]===bp?' class="hl"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'%</td><td>'+r[2]+'%</td></tr>';});
   html+='</tbody></table></div>';
   html+='<div class="wb">'+t('split_deadband')+'</div>';
+  // Gain discontinuity check: the split-range wizard only computed valve travel, never the
+  // per-side process gain jump at the handoff — the actual reason split-range loops most often
+  // oscillate on one side and drag on the other under a single PID. Optional inputs (skipped
+  // when not filled in, since not every user knows both valves' Cv up front). See P1-16,
+  // 2026-08-15 review.
+  var kpA=pf('i_split_kpa'),kpB=pf('i_split_kpb');
+  if(isFinite(kpA)&&isFinite(kpB)&&kpA!==0&&kpB!==0){
+    var gainRatio=Math.max(Math.abs(kpA),Math.abs(kpB))/Math.min(Math.abs(kpA),Math.abs(kpB));
+    if(gainRatio>2){
+      html+='<div class="wb">'+t('split_gain_jump').replace('{ratio}',gainRatio.toFixed(2))+'</div>';
+    }
+  }
   html+='<div class="nb"><strong>'+t('split_tips')+'</strong><br>'+t('split_tips_txt')+'</div>';
   box.innerHTML=html;
 }
@@ -6128,6 +6163,18 @@ function renderRelayResult(a,Pu,d,h){
   }
   // Describing function with hysteresis: relay switches at ±h/2, so Ku = 4d/(π·√(a²−ε²)), ε=h/2
   var eps=h/2;
+  // a<=ε is physically inconsistent (the PV can't oscillate with an amplitude smaller than the
+  // relay's own dead zone) — most likely a data-entry mismatch in field mode (measured amplitude
+  // and entered hysteresis don't belong to the same test run). Silently falling back to the
+  // no-hysteresis formula would compute a wrong, unflagged Ku instead of surfacing the mismatch.
+  // See P1-11, 2026-08-15 review.
+  if(eps>0&&a<=eps){
+    msg.innerHTML=t('relay_eps_err');
+    document.getElementById('relayKpi').innerHTML='';document.getElementById('relayBody').innerHTML='';document.getElementById('relayHead').innerHTML='';
+    document.getElementById('relayFeedbackBox').style.display='none';
+    RELAY_RESULT=null;
+    return;
+  }
   var Ku=(eps>0&&a>eps)?4*d/(Math.PI*Math.sqrt(a*a-eps*eps)):4*d/(Math.PI*a);
   var rows=[
     {n:'Tyreus-Luyben PI',tp:'PI',Kc:Ku/3.2,Ti:2.2*Pu,Td:0},
@@ -6151,11 +6198,15 @@ function renderRelayResult(a,Pu,d,h){
 }
 function feedbackRelayToMain(){
   if(!RELAY_RESULT){alert(t('relay_fb_none'));return;}
-  var zn=RELAY_RESULT.rows[2]; // ZN (from ultimate) — the classic relay-derived reference
+  // Tyreus-Luyben PI, not Ziegler-Nichols: ZN targets a 1/4 decay ratio (Ms typically 2.5-3.5),
+  // over-aggressive for most chemical process loops. Tyreus-Luyben is the process-industry-
+  // standard relay-derived rule and is already computed in the same rows array (index 0).
+  // See P1-10, 2026-08-15 review.
+  var tl=RELAY_RESULT.rows[0]; // Tyreus-Luyben PI
   var kc=document.getElementById('i_asfound_kc'),ti=document.getElementById('i_asfound_ti'),td=document.getElementById('i_asfound_td');
-  if(kc)kc.value=zn.Kc.toFixed(4);
-  if(ti)ti.value=zn.Ti.toFixed(4);
-  if(td)td.value=zn.Td.toFixed(4);
+  if(kc)kc.value=tl.Kc.toFixed(4);
+  if(ti)ti.value=tl.Ti.toFixed(4);
+  if(td)td.value=tl.Td.toFixed(4);
   if(R&&R.obj!=='avg'){
     compareAsFound();
     window.scrollTo({top:document.getElementById('recCard').offsetTop-20,behavior:'smooth'});
