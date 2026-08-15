@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PID 参数整定 v1.1.0</title>
+<title>PID 参数整定 v1.1.1</title>
 <!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
 <script defer data-domain="pid.chemcalc.cn" src="https://plausible.io/js/plausible.js"></script>
 <!-- Cloudflare Web Analytics -->
@@ -151,7 +151,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v1.1.0</h1>
+<h1 id="T_title">PID 参数整定 v1.1.1</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
@@ -217,8 +217,8 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg"><label id="T_pvr">PV 量程</label><input type="number" id="i_pvr" value="100" step="any"></div>
 </div>
 <div class="g2">
-<div class="fg"><label id="T_tc">过程时间常数 T (秒)</label><input type="number" id="i_T" value="60" step="any" min="0.001"></div>
-<div class="fg"><label id="T_tau">纯滞后 τ (秒)</label><input type="number" id="i_tau" value="10" step="any" min="0.001"></div>
+<div class="fg"><label id="T_tc">过程时间常数 T (秒)</label><input type="number" id="i_T" value="60" step="any" min="0.001" onchange="lmChg()"></div>
+<div class="fg"><label id="T_tau">纯滞后 τ (秒)</label><input type="number" id="i_tau" value="10" step="any" min="0.001" onchange="lmChg()"></div>
 </div>
 <div class="g2" id="blk_sopdt2" style="display:none">
 <div class="fg"><label id="T_tc2">第二时间常数 T2 (秒)</label><input type="number" id="i_T2" value="20" step="any" min="0.001"></div>
@@ -248,7 +248,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="nb" id="T_ipdtnote"></div>
 <div class="g3">
 <div class="fg"><label id="T_ki">积分速率 Ki（%PV/秒 / %OP）</label><input type="number" id="i_ki" value="0.01" step="any"></div>
-<div class="fg"><label id="T_iptau">纯滞后 τ (秒)</label><input type="number" id="i_iptau" value="5" step="any" min="0.001"></div>
+<div class="fg"><label id="T_iptau">纯滞后 τ (秒)</label><input type="number" id="i_iptau" value="5" step="any" min="0.001" onchange="lmChg()"></div>
 <div class="fg"><label id="T_kinote">或通过阶跃测试反算</label>
 <button class="btn bo" id="T_kibtn" onclick="kiFromStep()">从 ΔPV/ΔOP/Δt 计算</button>
 </div>
@@ -803,7 +803,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v1.1.0（更新于 2026-07-30）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v1.1.1（更新于 2026-08-15）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
@@ -842,7 +842,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布更新 APP_VER / APP_DATE；详细变更仅写入仓库交接文档，不在页面展示 ===== */
-var APP_VER='v1.1.0',APP_DATE='2026-07-30';
+var APP_VER='v1.1.1',APP_DATE='2026-08-15';
 
 /* ===== i18n ===== */
 function detectLanguage(nav){
@@ -889,6 +889,7 @@ about_title:'关于 / About',
 about_body:'<p><strong>PID 参数整定 {ver}</strong> 是一个纯前端、无服务器的工程计算工具，用于 FOPDT/SOPDT/IPDT/平均液位对象的 PID 整定、CSV 阶跃辨识、闭环仿真（反算式抗积分饱和）、鲁棒性检查（Ms/GM/PM/Bode/Nyquist）、DCS 参数换算、继电自整定（虚拟仿真或<strong>现场实测</strong>两种模式）、在线趋势诊断（含 PV–OP 相图、模型 Pu 周期对照与 CPM/Harris 性能指数）和现场摘要导出。</p><p>本工具只提供工程参考，不替代现场 MOC、HAZOP、SIS/联锁审查、操作规程或控制系统厂商验证。下装前必须核对控制方向、单位、阀门余量、抗积分饱和、PV 滤波、测量噪声下的 Kc 可实现性和回退参数，并用小阶跃验证。</p><p>数据处理在浏览器本地完成；历史记录保存在本机 localStorage。版本号以页面标题、关于页面和页脚为准。</p>',
 chlog_title:'🗓 版本与更新记录',
 chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v1.1.1（2026-08-15）</strong>：第二轮外部评审首批修复（P0，4 项）——SOPDT 闭环仿真曾把 T2/2 重复计入死时间（T2 环节已单独建模），导致时域仿真与频域指标（Ms/GM/PM）实际针对两个不同对象，仿真侧整定时间/超调被系统性高估（复算显示极端工况下 +86%/虚假 7.9% 超调）；λ∝T 整定档位（v1.1.0 新增）此前只在切换下拉框那一刻写入 λ，之后修改 T/τ 不会重算、字段又是只读，现已在 calc() 中补齐重算分支并给 T/τ 输入框加上变更即重算；DCS 厂商参数表与"工程单位显示"选择器为"重复/分钟"模式时，Td 此前会跳过换算直接显示秒值（与同页显示"重复/分钟"的 Ti 不在同一时间基准），现已比照"分钟"模式处理；DCS 厂商参数表固定按 ISA 基准给出（因所列平台均为 Gain/Reset/Rate 组态、无独立 P/I/D 增益字段），现在当页面"控制器结构"选择非 ISA 时会显式提示，避免与下装卡片的结构转换数值造成误解。</li>'+
 '<li><strong>v1.1.0（2026-07-30）</strong>：外部专家评审后的可靠性与真实性修复——抗积分饱和改为反算式（back-calculation），解决慢回路仿真步长导致的界面卡顿（同一算例约 200000 步降至 ≤20000 步）；结构转换表、工程单位显示、红线检查统一跟随推荐方法与当前 PID 结构（消除并联型误判红线、单位换算错误）；新增 PV 测量噪声带输入与 Kc 可实现性预警（含 CSV 辨识自动建议）；新增 λ∝T 整定档位（自平衡回路）；SIMC τc 默认改回 Skogestad 建议值（τc=τ，不再与 Lambda 档位联动导致两列重复）；整定规则对比表新增 Ms/GM/PM 列；继电自整定新增"现场实测"模式（直接输入实测振幅/周期，无需预先知道过程模型，支持回填至原参数对比）；趋势诊断新增 PV–OP 相图、与模型 Pu 周期对照，并修正 flatness（stiction）判据对采样率的依赖问题；CSV 示例噪声改为真随机数（原为正弦波，误导 SOPDT 自动辨识）；修复应用 CSV 辨识结果时死时间预算（Ts/2+τf）重复计入；修复暗色主题下图表白底刺眼问题，副图（继电/串级/Smith/诊断/相图）补齐 HiDPI 与窗口缩放重绘。</li>'+
 '<li><strong>v0.9.1（2026-07-10）</strong>：同步静态标题、页眉、页脚与版本单一来源，新增中英文一致的 About/关于说明，便于用户确认工具用途、限制、本地数据处理方式和现场下装责任边界。</li>'+
 '<li><strong>v0.9.0（2026-07-10）</strong>：落地剩余高 ROI 工作——新增 Bad Actor 回路排序、支持 quoted CSV/转义引号/小数逗号解析、扩展公式与解析回归测试、强化 DCS 单位转换精度提示、极端时间轴自动显示 μs/ms/s/min/h，并补现场验证证据与回退触发记录。</li>'+
@@ -1055,6 +1056,7 @@ share:'🔗 分享',share_copied:'链接已复制到剪贴板！',share_url:'分
 print_pdf:'🖨️ 打印/PDF',theme_dark:'🌙',theme_light:'☀️',
 dcs_title:'DCS 参数换算',dcsprofile:'控制器算法配置',dcs_supcon:'中控 ECS-700 PID',dcs_assumption:'当前表仅适用于所选控制块和单位假设；下装前必须与项目组态及厂商手册逐项核对。',
 dcs_note:'<strong>下装指南：</strong>表格始终使用当前最终推荐方法。请选择现场实际控制块配置，并核对结构、时间单位、微分位置、滤波和控制方向。',
+dcs_struct_note:'⚠️ 当前"控制器结构"选择为 {str}，但本表固定按 ISA 标准型（Kc/Ti/Td）给出——下方厂商全部为 Gain/Reset(Ti)/Rate(Td) 组态，没有独立 P/I/D 增益字段，套用并联型 Ki/Kd 会得到错误数值。若现场控制块确为并联型（如部分 PLC），请改用主结果表或下装卡片中的 Kp/Ki/Kd。',
 dcs_platform:'平台',dcs_gain:'增益/比例',dcs_reset:'积分/重置',dcs_rate:'微分/速率',dcs_unit:'单位说明',
 spbeta:'SP 加权 β（0=P-on-PV / 1=P-on-Error）',
 bode_title:'Bode 图（开环频率响应）',bode_mag:'幅度(dB)',bode_phase:'相位(°)',
@@ -1267,6 +1269,7 @@ about_title:'About',
 about_body:'<p><strong>PID Tuning {ver}</strong> is a pure front-end, serverless engineering calculator for PID tuning of FOPDT/SOPDT/IPDT/averaging-level processes, CSV step-test identification, closed-loop simulation (back-calculation anti-windup), robustness checks (Ms/GM/PM/Bode/Nyquist), DCS parameter conversion, relay auto-tuning (virtual-simulation or <strong>field-measured</strong> mode), online trend diagnostics (including a PV-OP phase plot, measured-vs-model ultimate-period comparison, and the CPM/Harris performance index), and field-summary export.</p><p>This tool is for engineering reference only. It does not replace field MOC, HAZOP, SIS/interlock review, operating procedures, or control-system vendor validation. Before downloading parameters, verify action direction, units, valve headroom, anti-windup, PV filtering, Kc realizability under measurement noise, and rollback values, and validate with a small step.</p><p>Data processing runs locally in the browser; history is stored in localStorage on this machine. Use the page title, About section, and footer as the release-version source of truth.</p>',
 chlog_title:'🗓 Version & Changelog',
 chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v1.1.1 (2026-08-15)</strong>: First batch (4 P0 items) from a second external review — the SOPDT closed-loop simulation was adding T2/2 to the transport delay on top of the T2 lag already modeled as its own stage, so the time-domain simulation and the frequency-domain metrics (Ms/GM/PM) were effectively running against two different plants (recomputation showed up to +86% settling time and a phantom 7.9% overshoot in an extreme case); the λ-proportional-to-T presets (added in v1.1.0) only wrote λ once, at the moment the dropdown was changed, and the field then stayed read-only — calc() now recomputes them on every run, and the T/τ inputs recompute on change; the DCS vendor table and Td previously fell through to seconds under the "repeats/min" unit mode instead of converting like "minutes" mode, putting Td on a different time base than the accompanying rep/min Ti — now handled the same as minutes mode; the DCS vendor table always reports the ISA baseline (every listed platform configures as Gain/Reset/Rate with no independent P/I/D gain fields) — it now says so explicitly whenever the page’s Controller Structure is set to something other than ISA, instead of silently showing different numbers than the download card.</li>'+
 '<li><strong>v1.1.0 (2026-07-30)</strong>: Reliability and realism fixes from an external expert review — anti-windup switched from clamping to back-calculation; fixed a slow-loop simulation step-size bug that stalled the UI for seconds (~200,000 steps down to ≤20,000 for the same case); unified the structure-conversion table, engineering-unit display, and red-line checks to follow the recommended method and the current PID structure (fixing false Parallel-structure red lines and unit-conversion errors); added a PV measurement-noise-band input with a Kc-realizability warning (auto-suggested from CSV identification); added λ-proportional-to-T lambda modes for self-regulating loops; restored SIMC’s own τc=τ default (Skogestad) instead of scaling with the Lambda profile, which had made the two columns duplicate each other; added Ms/GM/PM columns to the tuning-rules comparison table; added a field-measured relay auto-tuning mode (enter the observed amplitude/period directly, no pre-known process model needed, with feedback into the as-found comparison); trend diagnostics gained a PV-OP phase plot and a measured-vs-model ultimate-period comparison, and the flatness (stiction) metric no longer depends on sample rate; fixed the example-CSV noise generator (was a disguised sine wave that misled SOPDT auto-detection) to use real pseudo-random noise; fixed dead-time budget (Ts/2+τf) double-counting when applying a CSV identification result; fixed dark-theme charts forcing a white background, and added HiDPI/resize support to the secondary charts (relay, cascade, Smith, diagnostics, phase plot).</li>'+
 '<li><strong>v0.9.1 (2026-07-10)</strong>: Synchronized static title/header/footer with the single version source and added bilingual About content covering tool scope, limitations, local data handling, and field-download responsibility boundaries.</li>'+
 '<li><strong>v0.9.0 (2026-07-10)</strong>: Remaining high-ROI work shipped — added Bad Actor loop ranking, quoted CSV / escaped quote / decimal-comma parsing, broader formula and parser regression tests, stronger DCS unit-conversion precision warnings, μs/ms/s/min/h time-axis formatting, and field validation evidence with rollback trigger records.</li>'+
@@ -1433,6 +1436,7 @@ share:'🔗 Share',share_copied:'Link copied to clipboard!',share_url:'Share lin
 print_pdf:'🖨️ Print/PDF',theme_dark:'🌙',theme_light:'☀️',
 dcs_title:'DCS Parameter Conversion',dcsprofile:'Controller Algorithm Profile',dcs_supcon:'Supcon ECS-700 PID',dcs_assumption:'This table applies only to the selected block and unit assumptions. Verify every value against the configured project block and vendor manual before download.',
 dcs_note:'<strong>Download Guide:</strong> The table always uses the final recommended method. Select the actual field block profile and verify structure, time units, derivative placement, filtering, and controller action.',
+dcs_struct_note:'⚠️ This page has "Controller Structure" set to {str}, but this table always reports the ISA baseline (Kc/Ti/Td) — every vendor listed below configures as Gain/Reset(Ti)/Rate(Td), with no independent P/I/D gain fields, so substituting Parallel Ki/Kd here would be numerically wrong. If your actual block genuinely is Parallel form (e.g. some PLCs), use the Kp/Ki/Kd shown in the main results table or the download card instead.',
 dcs_platform:'Platform',dcs_gain:'Gain/Prop',dcs_reset:'Integral/Reset',dcs_rate:'Derivative/Rate',dcs_unit:'Unit Notes',
 spbeta:'SP Weight β (0=P-on-PV / 1=P-on-Error)',
 bode_title:'Bode Plot (Open-Loop Frequency Response)',bode_mag:'Magnitude(dB)',bode_phase:'Phase(°)',
@@ -2067,9 +2071,16 @@ if(m==='min')return fmt(ti/60)+' min';
 if(m==='rpm')return ti>0?fmt(60/ti)+' rep/min':'—';
 return fmt(ti)+' s';
 }
-function fmtTd(td){
+function fmtTd(td,str){
+// Unlike Ti/Ki (fmtTi's par branch), Td and Kc·Td (Parallel Kd) both scale the same way when
+// switching to a minute-based time convention — Kd is a gain-times-time quantity, not an
+// inverse-time rate, so Kd_min = Kd_sec/60 exactly like Td_min = Td_sec/60. No structure-aware
+// branch is needed here (str accepted only so call sites mirror fmtTi's signature).
+// 'rpm' mode (重复/分钟) still means "this block's I/D fields use minutes", same as 'min' for
+// the D term — only the I term is expressed as a repeats/min rate. Previously 'rpm' fell through
+// to seconds, so Td and the accompanying rep/min Ti were shown on two different time bases.
 var m=unitMode();
-if(m==='min')return fmt(td/60)+' min';
+if(m==='min'||m==='rpm')return fmt(td/60)+' min';
 return fmt(td)+' s';
 }
 function setStructureHeader(str){
@@ -2201,7 +2212,9 @@ function scenarioPlant(r,seedObj){
     var T1=Math.max(tMin,(r.T_raw||r.T)*sT);
     var T2=Math.max(tMin,(r.T2_raw||1)*sT2);
     var tauS=Math.max(tMin,(r.tau_raw||r.tau)*sTau);
-    return{Kp:r.Kp*sK,T_raw:T1,T2_raw:T2,T:T1+T2/2,tau_raw:tauS,tau:tauS+T2/2};
+    // tau kept equal to tau_raw (not tau_raw+T2/2): simulate() now reads plant.tau_raw for the
+    // transport delay, since T2's lag is already modeled by the explicit second stage — see P0-1.
+    return{Kp:r.Kp*sK,T_raw:T1,T2_raw:T2,T:T1+T2/2,tau_raw:tauS,tau:tauS};
   }
   if(r.obj==='ipdt'){
     var tauI=Math.max(tMin,(r.tau_raw||r.tau)*sTau);
@@ -2317,7 +2330,12 @@ if(obj==='fopdt'||obj==='sopdt'){
   }
 
   var lm=document.getElementById('s_lm').value;
-  if(lm==='3tau')lam=3*tau;else if(lm==='1tau')lam=tau;else if(lm==='2tau')lam=2*tau;else lam=pf('i_lam');
+  // λ∝T presets (self-regulating, τ≪T loops) — must match lmChg()'s formulas exactly, including
+  // the Math.max(·,tau) guard, otherwise editing T after picking one of these presets leaves the
+  // read-only λ field stale (see P0-2, 2026-08-15 review).
+  if(lm==='3tau')lam=3*tau;else if(lm==='1tau')lam=tau;else if(lm==='2tau')lam=2*tau;
+  else if(lm==='1T')lam=Math.max(T,tau);else if(lm==='2T')lam=Math.max(2*T,tau);else if(lm==='3T')lam=Math.max(3*T,tau);
+  else lam=pf('i_lam');
   sTc=pf('i_stc');if(isNaN(sTc)||sTc<=0)sTc=tau;
   document.getElementById('i_lam').value=lam.toFixed(2);
 
@@ -2578,7 +2596,14 @@ renderRecommendation();
 function simulate(Kc,Ti,Td,R_,testMode,opt){
 opt=opt||{};
 var plant=opt.plant||null,grid=opt.grid||null;
-var obj=R_.obj,Kp=(plant&&isFinite(plant.Kp))?plant.Kp:R_.Kp,T=(plant&&isFinite(plant.T))?plant.T:R_.T,tau=(plant&&isFinite(plant.tau))?plant.tau:R_.tau,T2=(plant&&isFinite(plant.T2_raw))?plant.T2_raw:(R_.T2_raw||0),dMode=R_.dMode||'pv',dN=R_.dN||10;
+var obj=R_.obj,Kp=(plant&&isFinite(plant.Kp))?plant.Kp:R_.Kp,T=(plant&&isFinite(plant.T))?plant.T:R_.T,
+// Transport delay for the buffer/horizon math must be the *pure* dead time. For SOPDT, R_.tau
+// (and plant.tau) is the Skogestad half-rule tau_eff = tau_raw + T2/2 — T2 already has its own
+// explicit lag stage (pvSt2) below, so using tau_eff here double-counts T2/2 as extra delay on
+// top of the T2 lag itself. tau_raw equals tau for FOPDT/IPDT, so this is a no-op for them.
+// See P0-1, 2026-08-15 review.
+tau=(plant&&isFinite(plant.tau_raw))?plant.tau_raw:(isFinite(R_.tau_raw)?R_.tau_raw:R_.tau),
+T2=(plant&&isFinite(plant.T2_raw))?plant.T2_raw:(R_.T2_raw||0),dMode=R_.dMode||'pv',dN=R_.dN||10;
 var useSOPDT=(obj==='sopdt');
 var T1=(plant&&isFinite(plant.T_raw))?plant.T_raw:(R_.T_raw||T);
 var simCfg=opt.simCfg||R_.simCfg||readSimConfig();
@@ -5259,9 +5284,15 @@ function showDCSTable(){
   var oldWarn=document.getElementById('dcsPrecisionWarn');
   if(oldWarn)oldWarn.remove();
   card.style.display='';
-  document.getElementById('T_dcs_note').innerHTML=t('dcs_note')+'<br><strong>'+t('dcs_assumption')+'</strong>';
   var selected=selectedTuning();
   var Kc=selected.kc,Ti=selected.ti,Td=selected.td;
+  // The vendor rows below are all Gain/Reset(Ti)/Rate(Td)-native platforms (none expose
+  // independent Kp/Ki/Kd fields), so this table intentionally always reports the ISA baseline —
+  // it does not follow the page's structure selector the way the main results table and download
+  // card do. That's correct for these platforms, but easy to misread as a contradiction when the
+  // structure selector isn't ISA, so surface it explicitly. See P0-3, 2026-08-15 review.
+  var structNote=(selected.str&&selected.str!=='isa')?('<br>'+t('dcs_struct_note').replace('{str}',structureName(selected.str))):'';
+  document.getElementById('T_dcs_note').innerHTML=t('dcs_note')+'<br><strong>'+t('dcs_assumption')+'</strong>'+structNote;
   var absKc=Math.abs(Kc);
   var PB=absKc>1e-12?(100/absKc).toFixed(3)+'%':'∞';
   var Ti_min=(Ti/60).toFixed(4);
