@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PID 参数整定 v1.1.6</title>
+<title>PID 参数整定 v1.1.7</title>
 <!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
 <script defer data-domain="pid.chemcalc.cn" src="https://plausible.io/js/plausible.js"></script>
 <!-- Cloudflare Web Analytics -->
@@ -151,7 +151,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v1.1.6</h1>
+<h1 id="T_title">PID 参数整定 v1.1.7</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
@@ -806,7 +806,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v1.1.6（更新于 2026-08-15）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v1.1.7（更新于 2026-08-15）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
@@ -845,7 +845,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布更新 APP_VER / APP_DATE；详细变更仅写入仓库交接文档，不在页面展示 ===== */
-var APP_VER='v1.1.6',APP_DATE='2026-08-15';
+var APP_VER='v1.1.7',APP_DATE='2026-08-15';
 
 /* ===== i18n ===== */
 function detectLanguage(nav){
@@ -892,6 +892,7 @@ about_title:'关于 / About',
 about_body:'<p><strong>PID 参数整定 {ver}</strong> 是一个纯前端、无服务器的工程计算工具，用于 FOPDT/SOPDT/IPDT/平均液位对象的 PID 整定、CSV 阶跃辨识、闭环仿真（反算式抗积分饱和）、鲁棒性检查（Ms/GM/PM/Bode/Nyquist）、DCS 参数换算、继电自整定（虚拟仿真或<strong>现场实测</strong>两种模式）、在线趋势诊断（含 PV–OP 相图、模型 Pu 周期对照与 CPM/Harris 性能指数）和现场摘要导出。</p><p>本工具只提供工程参考，不替代现场 MOC、HAZOP、SIS/联锁审查、操作规程或控制系统厂商验证。下装前必须核对控制方向、单位、阀门余量、抗积分饱和、PV 滤波、测量噪声下的 Kc 可实现性和回退参数，并用小阶跃验证。</p><p>数据处理在浏览器本地完成；历史记录保存在本机 localStorage。版本号以页面标题、关于页面和页脚为准。</p>',
 chlog_title:'🗓 版本与更新记录',
 chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v1.1.7（2026-08-15）</strong>：整定规则对比表新增 <strong>Tyreus-Luyben PI/PID</strong> 两行（此前的"未采纳/搁置"事项之一，现已落地）。系数沿用继电卡片已验证的公式（PI: Kc=Ku/3.2, Ti=2.2Pu；PID: Kc=Ku/2.2, Ti=2.2Pu, Td=Pu/6.3），但 Ku/Pu 不取自继电描述函数近似，而是新增 estimateUltimateGainPeriod()，对 FOPDT/SOPDT 开环相位在 −180° 的穿越频率做数值二分（复用 estimateModelPu() 已验证的技术），直接算出精确的临界增益/临界周期——用 Node 独立仿真交叉验证时发现继电法相对精确解存在约 16%–18%（Ku）与 1%–3%（Pu）的系统性偏差，且不随仿真步长细化而收敛（细化到每时间常数 3000 步偏差仍稳定），确认这是继电描述函数法本身的已知近似误差而非数值误差；由于此处 Kp/T/τ 已知、无需借助继电近似，采用解析精确值更符合 Ziegler-Nichols 对 Ku/Pu 的原始定义。IPDT 对象不显示该两行（Ku/Pu 定义依赖有限相位穿越，纯积分对象相位恒为 −90°−ωτ，不存在 −180° 穿越）。</li>'+
 '<li><strong>v1.1.6（2026-08-15）</strong>：第二轮外部评审第六批（收尾）修复（P2 一致性与文案打磨，5 项）——SOPDT 极点比 T1≫T2（二阶特征弱、过程接近一阶）此前用 ⚠️ 标为"严重非对称"，实际上此比值下半规则通常更准确、并非问题，现改为信息提示（蓝色），中等非对称维持原警告级别不变。PID 结构转换表（ISA/Series/Parallel）此前恒按秒显示，不跟随"工程单位显示"选择器，与同页主结果表不一致；现改用 fmtTi/fmtTd 统一跟随。"噪声/滤波"建议此前对已填的 PV 滤波（i_pvfilt）视而不见，在其之上重复建议全量 0.1·τ；现改为只建议净增量，已足够时明确提示"无需增加"，仍需增加时提示会计入死时间预算需重算。下装卡片的红线检查此前仅 |Kc|&gt;100 一项，几乎不可能触发；改为复用 showWarnings() 已验证的相对判据（Kc·ΔSP &gt; 0.5×OP 量程），与"激进度预警"标准一致。现场验证前后对比的 OP 行程此前是原始累计值，未按记录时长归一化，后段数据行数更多或采样更密时会被误判为"变差"；现改为按每小时行程归一化，并在前后行数相差过大（&gt;30%）时提示应尽量截取时长相近的区间。至此，`CODE_REVIEW_V1.1.0_EXPERT.md` 全部 28 项发现处理完毕（27 项修复，1 项经复核判定为误报未改动）。</li>'+
 '<li><strong>v1.1.5（2026-08-15）</strong>：第二轮外部评审第五批修复（P2 诊断能力升级，3 项）——阀门粘滑诊断此前仅凭 PV 平段占比单一指标；新增 OP 平段占比对比，PV 明显比 OP 更"平"（形态上 OP 平滑变化、PV 阶梯式滞后）时给出确认提示，两者同步平坦时给出反向提示建议复核。原计划采用 OP/PV 互相关奇偶对称性检验（Horch 方法），实现前在 Node 中做数值验证时发现该方法对普通线性振荡存在严重误报——一个 90° 相位差的纯线性振荡（与阀门粘滑无关的常见现象）会被判定为奇偶性=1.0（"最像粘滑"），故未采用，改为形态匹配这一更简单、经验证不受相位差干扰的指标。振荡周期估计此前仅用过零法，噪声大时易失真；过零检测已加滞环（±0.25σ，对纯净信号无影响，对强噪声下的虚假过零有明显抑制），并新增自相关法周期估计作为独立交叉校验（不改变原有判据与置信度评分，两法结果差异较大时仅追加提示，避免在未充分验证的情况下改变已有分类逻辑）——数值验证显示强噪声场景下自相关法能精确复现真实周期，而两种过零法结果均有偏差。鲁棒性指标（Ms/GM/PM）超限时的整定参数建议此前是 (Ms-2.0)×λ 式线性估算，量级缺乏依据；现改为对整定公式与 Ms/GM/PM 实际频域计算数值二分求解，给出"增大至 ≥Xs"的具体值（先在 Node 中验证了 Ms/GM/PM 相对设计参数在两种典型对象上的单调性，才采用二分法）。</li>'+
 '<li><strong>v1.1.4（2026-08-15）</strong>：第二轮外部评审第四批修复（P1 剩余全部 6 项，P1-14 经复核判定为误报，未改动）——继电反馈"回填至原参数对比"此前默认取 ZN（1/4 衰减比，Ms 常在 2.5~3.5，对化工过程偏激进），改为同表已有的 Tyreus-Luyben PI（过程工业常用），按钮文案同步更新。继电幅值 d 的标签未注明是半幅值（总行程=2d），现已在标签与 i18n 中注明；新增磁滞 h 与实测振幅物理不自洽（半幅值 ≤ 磁滞半宽）时的显式报错，替代此前静默退化为无磁滞公式。串级向导外环增益 Kp_o 标签未注明基准是"内环 SP"而非阀位/OP，是串级整定最经典的现场错配来源之一，现已在标签与实施提示中注明。前馈 Lead-Lag 超前/滞后比无上限检查，比值过大会放大扰动测量通道噪声并冲击阀门，新增 >10 时的预警（含限幅与滤波建议）。（前馈可行性判据 τd vs τp 的双阈值顺序经重新推导确认为设计正确——"τd > τp"即完全可行是该场景下的物理事实，与工具自身文档描述一致，故 P1-14 未作改动。）分程向导新增两阀过程增益 Kp_A/Kp_B 可选输入，增益比 >2 时给出增益不连续预警（现场分程回路振荡/迟钝最常见的原因之一），未填时不影响原有行程表功能。液位示例 CSV 此前会在记录末尾恰好冲到 100% 满量程，现缩短记录长度使其停在约 68%，更贴近现场高液位联锁会提前动作的实际情况。</li>'+
@@ -1081,7 +1082,7 @@ lsfit:'精确拟合（最小二乘）',lsfit_hdr:'FOPDT 最小二乘优化结果
 comp_title:'📐 整定方法对比',
 comp_note:'下表对比常见整定方法在相同过程模型下的计算结果。<strong>Lambda / SIMC</strong> 为本工具推荐方法（工业验证、鲁棒性好）；其余经典方法仅供参考。ZN/Cohen-Coon 对大时滞回路偏激进，慎用。',
 comp_rule:'方法',comp_type:'类型',comp_strnote:'特点',
-comp_zn:'激进·振荡风险↑',comp_cc:'中等·大时滞偏差',comp_amigo:'鲁棒·适合首选PI',
+comp_zn:'激进·振荡风险↑',comp_cc:'中等·大时滞偏差',comp_amigo:'鲁棒·适合首选PI',comp_tl:'较 ZN 更稳健·经典继电/连续振荡法',
 comp_lam:'⭐ 推荐·鲁棒',comp_simc:'⭐ 推荐·高效',
 relay_title:'⚡ 继电反馈自整定（Åström-Hägglund）',
 relay_note:'两种模式：① 虚拟仿真——对输入的过程模型施加继电反馈仿真，自动检测极限增益 Ku 和极限周期 Pu，仅供教学/快速估算，不连接真实现场；② 现场实测——直接输入实测振荡峰峰值与周期，无需预先知道过程模型，可用于真实继电测试数据。两种模式均输出 Tyreus-Luyben 和 ZN 参数。',
@@ -1286,6 +1287,7 @@ about_title:'About',
 about_body:'<p><strong>PID Tuning {ver}</strong> is a pure front-end, serverless engineering calculator for PID tuning of FOPDT/SOPDT/IPDT/averaging-level processes, CSV step-test identification, closed-loop simulation (back-calculation anti-windup), robustness checks (Ms/GM/PM/Bode/Nyquist), DCS parameter conversion, relay auto-tuning (virtual-simulation or <strong>field-measured</strong> mode), online trend diagnostics (including a PV-OP phase plot, measured-vs-model ultimate-period comparison, and the CPM/Harris performance index), and field-summary export.</p><p>This tool is for engineering reference only. It does not replace field MOC, HAZOP, SIS/interlock review, operating procedures, or control-system vendor validation. Before downloading parameters, verify action direction, units, valve headroom, anti-windup, PV filtering, Kc realizability under measurement noise, and rollback values, and validate with a small step.</p><p>Data processing runs locally in the browser; history is stored in localStorage on this machine. Use the page title, About section, and footer as the release-version source of truth.</p>',
 chlog_title:'🗓 Version & Changelog',
 chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v1.1.7 (2026-08-15)</strong>: Added <strong>Tyreus-Luyben PI/PID</strong> rows to the tuning-rules comparison table (one of the previously deferred/shelved items, now shipped). The coefficients reuse the formula already verified in the relay card (PI: Kc=Ku/3.2, Ti=2.2Pu; PID: Kc=Ku/2.2, Ti=2.2Pu, Td=Pu/6.3), but Ku/Pu are not taken from the relay describing-function approximation — a new estimateUltimateGainPeriod() numerically bisects the FOPDT/SOPDT open-loop phase for its -180° crossover frequency (reusing the technique already validated in estimateModelPu()) to compute the exact ultimate gain/period directly. Independent cross-validation against the tool’s own relay simulation in Node found a systematic ~16-18% (Ku) and ~1-3% (Pu) bias in the relay method relative to the exact solution that did not shrink with finer simulation timesteps (stable even at 3000 steps per time constant) — confirming this is the relay describing-function method’s known approximation error rather than a numerical artifact. Since Kp/T/tau are already known here, the exact analytical value is used instead of the relay approximation, matching Ziegler-Nichols’ own original definition of Ku/Pu. The two rows are not shown for IPDT objects (Ku/Pu require a finite phase crossover; a pure integrator’s phase is a constant -90°-ωτ and never reaches -180°).</li>'+
 '<li><strong>v1.1.6 (2026-08-15)</strong>: Sixth and final batch from the same review (5 P2 consistency/polish items) — the SOPDT pole ratio T1&gt;&gt;T2 (weak second-order character, process close to first-order) was previously flagged with a warning icon as "severely asymmetric," even though the half-rule is typically MORE accurate at this ratio, not less; now renders as an informational note instead, with the genuinely cautionary moderate-asymmetry case unchanged. The ISA/Series/Parallel structure conversion table always displayed seconds regardless of the "engineering unit display" selector, unlike the main results table on the same page; now follows it via fmtTi/fmtTd. The noise-filter suggestion previously ignored a PV filter already entered (i_pvfilt), re-suggesting the full 0.1·τ on top of it; now suggests only the net additional amount, states clearly when the existing filter already suffices, and notes that any genuinely new filtering counts toward the dead-time budget and needs a recalculation. The download card’s redline check only tested |Kc|&gt;100, which almost never fires for realistic loops; now reuses showWarnings()’s already-validated relative criterion (Kc×ΔSP &gt; 0.5×OP span), matching the existing aggressiveness warning. The before/after validation-evidence OP travel was a raw cumulative sum, not normalized by record duration, so a longer "after" paste (more rows) could look like a regression purely from record length; now normalized to a per-hour rate, with a note when the two record lengths differ by more than 30% suggesting comparable-length segments. This closes out all 28 findings from `CODE_REVIEW_V1.1.0_EXPERT.md` (27 fixed, 1 retracted as a false positive after re-derivation).</li>'+
 '<li><strong>v1.1.5 (2026-08-15)</strong>: Fifth batch from the same review (3 P2 diagnostic-capability upgrades) — stick-slip diagnosis previously relied on a single PV flat-band-ratio statistic; added the same statistic for OP, surfacing a confirming note when PV is markedly flatter than OP (OP varying smoothly while PV lags in steps — the classic stick-slip shape) and a caution note when both are similarly flat. The originally planned approach was an OP/PV cross-correlation odd-vs-even symmetry test (the Horch method); prototyping it numerically in Node before implementation found it false-fires badly on an ordinary linear oscillation — a 90° OP/PV phase lag (common, unrelated to stiction) scores oddness=1.0, "maximally stiction-like" — so it was dropped in favor of the simpler flatness-mismatch signal, verified not to be confounded by phase lag. Period estimation previously relied only on zero-crossing counting, which distorts under heavy noise; the zero-crossing detector now uses hysteresis (±0.25σ — no effect on clean signals, meaningfully suppresses spurious crossings under heavy noise) and gains an independent autocorrelation-based period estimate as a cross-check, surfaced only as an advisory note on disagreement rather than folded into the existing classification or confidence score (numerically verified in Node: under heavy noise the autocorrelation estimate recovered the exact true period while both zero-crossing variants were off). The robustness-constraint (Ms/GM/PM) tuning suggestion previously used an ungrounded linear estimate, (Ms-2.0)×λ; now solved numerically by bisecting the actual tuning formula and Ms/GM/PM frequency response, giving an absolute "increase to ≥Xs" value (monotonicity of Ms/GM/PM in the design parameter was verified in Node across a dead-time-dominant FOPDT and an asymmetric-pole SOPDT case before relying on bisection).</li>'+
 '<li><strong>v1.1.4 (2026-08-15)</strong>: Fourth batch from the same review (all 6 remaining P1 items — P1-14 was investigated and found to be a false positive on re-derivation, so no change was made) — the relay "feed back to as-found comparison" button defaulted to Ziegler-Nichols (1/4 decay ratio, Ms typically 2.5-3.5, over-aggressive for most chemical process loops); switched to Tyreus-Luyben PI, already computed in the same table and the process-industry-standard relay-derived rule, with the button label updated to match. The relay amplitude d label did not disclose it is a half-amplitude (total valve travel = 2d); now stated in the label and its translation, plus a new explicit error when the entered hysteresis and measured amplitude are physically inconsistent (half-amplitude <= half the hysteresis band), replacing a silent fallback to the no-hysteresis formula. The cascade wizard’s outer gain Kp_o label did not disclose that it is measured against the inner loop’s SP, not its valve/OP — one of the most common real field mis-measurements in cascade tuning; now stated in the label and the implementation tips. The feedforward Lead-Lag had no check on the lead/lag ratio; a large ratio amplifies noise on the disturbance measurement channel and hammers the valve — added a warning above 10:1 with filtering/capping suggestions. (The feedforward feasibility threshold order — τd vs τp — was re-derived and confirmed correct as written: "τd > τp" being fully feasible is a physical fact for this scenario and matches the tool’s own documentation, so P1-14 needed no change.) The split-range wizard gained optional Kp_A/Kp_B process-gain inputs and warns above a 2x gain ratio — one of the most common causes of one-side-oscillates/one-side-sluggish behavior in split-range loops — with no effect on the existing valve-travel table when left blank. The level example CSV previously ramped to exactly 100% of span by the end of the record; shortened so it stops around 68%, closer to how a real level test would be interrupted by a high-level interlock before reaching the wall.</li>'+
@@ -1475,7 +1477,7 @@ lsfit:'Precise Fit (Least Squares)',lsfit_hdr:'FOPDT Least-Squares Result:',lsfi
 comp_title:'📐 Tuning Methods Comparison',
 comp_note:'The table below compares common tuning methods for the same process model. <strong>Lambda / SIMC</strong> are the recommended methods (industrially validated, robust); other classic methods are shown for reference only. ZN / Cohen-Coon can be aggressive on high-deadtime loops — use with caution.',
 comp_rule:'Method',comp_type:'Type',comp_strnote:'Characteristics',
-comp_zn:'Aggressive · oscillation risk↑',comp_cc:'Moderate · high-deadtime bias',comp_amigo:'Robust · good first PI choice',
+comp_zn:'Aggressive · oscillation risk↑',comp_cc:'Moderate · high-deadtime bias',comp_amigo:'Robust · good first PI choice',comp_tl:'More robust than ZN · classic relay/continuous-cycling method',
 comp_lam:'⭐ Recommended · robust',comp_simc:'⭐ Recommended · efficient',
 relay_title:'⚡ Relay Feedback Auto-Tuning (Åström-Hägglund)',
 relay_note:'Two modes: ① Virtual simulation — applies relay feedback to the input process model, auto-detects ultimate gain Ku and ultimate period Pu; for teaching / rapid estimation only, does not connect to real plant. ② Field-measured — enter the actually observed oscillation peak-to-peak and period directly, no process model needed; usable with real relay test data. Both modes output Tyreus-Luyben and ZN parameters.',
@@ -5480,6 +5482,16 @@ function showCompTable(){
       Kc:(0.2+0.45*T/tau)/Kp,
       Ti:tau*(0.4*tau+0.8*T)/(tau+0.1*T),
       Td:0.5*tau*T/(0.3*tau+T), note:t('comp_amigo'), cls:''});
+    // Tyreus-Luyben (same Ku/3.2, 2.2Pu / Ku/2.2, 2.2Pu, Pu/6.3 coefficients already verified in
+    // the relay self-tuning card), but Ku/Pu here come from the exact analytical ultimate-gain
+    // crossover (estimateUltimateGainPeriod) since Kp/T/tau are already known — see that
+    // function's comment for why this is the theoretically correct choice, not an approximation
+    // of what a relay test on this same loop would read.
+    var ku=estimateUltimateGainPeriod(r);
+    if(ku){
+      rows.push({n:'Tyreus-Luyben PI', tp:'PI', Kc:ku.Ku/3.2, Ti:2.2*ku.Pu, Td:0, note:t('comp_tl'), cls:''});
+      rows.push({n:'Tyreus-Luyben PID', tp:'PID', Kc:ku.Ku/2.2, Ti:2.2*ku.Pu, Td:ku.Pu/6.3, note:t('comp_tl'), cls:''});
+    }
   } else if(r.obj==='ipdt'){
     rows.push({n:'Lambda', tp:'PI', Kc:r.lKc, Ti:r.lTi, Td:0, note:t('comp_lam'), cls:'hl'});
     rows.push({n:'SIMC', tp:'PI', Kc:r.sKc, Ti:r.sTi, Td:0, note:t('comp_simc'), cls:'hl'});
@@ -6553,6 +6565,41 @@ function estimateModelPu(r){
   for(var it=0;it<80;it++){var wm=Math.sqrt(lo*hi);if(phase(wm)>-Math.PI)lo=wm;else hi=wm;}
   var w180=Math.sqrt(lo*hi);
   return 2*Math.PI/w180;
+}
+// Analytical ultimate gain Ku and period Pu (Ziegler-Nichols' original "continuous cycling"
+// definition: the P-only gain at which the closed loop is exactly marginally stable) — same
+// phase-crossover bisection as estimateModelPu above, extended to also return the process gain
+// magnitude at that frequency (Ku = 1/|G(jw180)|). Used to add Tyreus-Luyben rows to the tuning-
+// rule comparison table below, reusing the SAME TL coefficients (Ku/3.2 etc.) already verified in
+// the relay self-tuning card — but computed exactly from the known Kp/T/tau here, rather than
+// approximated from a simulated relay test.
+//
+// Deliberately NOT matched to what the relay card's describing-function method would read for the
+// same loop: verified numerically that the two differ systematically (~15-18% lower Ku from the
+// relay's first-harmonic approximation, converging with finer simulation timestep rather than
+// vanishing — i.e. a real bias in the describing-function method, not a discretization artifact).
+// That's expected and textbook-documented (the relay method trades exactness for being a safe,
+// practical field procedure when Kp/T/tau aren't already known) — here they ARE already known, so
+// the exact analytical value is the more rigorous and more correct one to feed into TL's formulas,
+// consistent with how Ziegler-Nichols' own Ku/Pu are classically defined in the first place.
+function estimateUltimateGainPeriod(r){
+  if(!r||(r.obj!=='fopdt'&&r.obj!=='sopdt'))return null;
+  var tau=(r.obj==='sopdt')?(r.tau_raw||r.tau):r.tau;
+  if(!(tau>0))return null;
+  var T1=(r.obj==='sopdt')?(r.T_raw||r.T||1):(r.T||1);
+  var T2=r.obj==='sopdt'?(r.T2_raw||0):0;
+  var Kp=r.Kp;
+  if(!(Math.abs(Kp)>0))return null;
+  function phase(w){return -Math.atan(w*T1)-(T2>0?Math.atan(w*T2):0)-w*tau;}
+  function mag(w){return Math.abs(Kp)/(Math.sqrt(1+w*w*T1*T1)*(T2>0?Math.sqrt(1+w*w*T2*T2):1));}
+  var minScale=Math.max(1e-6,Math.min(tau,T1,T2>0?T2:T1));
+  var lo=1e-8,hi=Math.max(1e6,1e4/minScale);
+  if(phase(hi)>-Math.PI)return null;
+  for(var it=0;it<80;it++){var wm=Math.sqrt(lo*hi);if(phase(wm)>-Math.PI)lo=wm;else hi=wm;}
+  var w180=Math.sqrt(lo*hi);
+  var m=mag(w180);
+  if(!(m>0))return null;
+  return{Ku:1/m,Pu:2*Math.PI/w180};
 }
 
 /* ===== TREND DIAGNOSTICS ===== */
