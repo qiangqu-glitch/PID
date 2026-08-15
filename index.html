@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PID 参数整定 v1.1.0</title>
+<title>PID 参数整定 v1.1.6</title>
 <!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
 <script defer data-domain="pid.chemcalc.cn" src="https://plausible.io/js/plausible.js"></script>
 <!-- Cloudflare Web Analytics -->
@@ -151,7 +151,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v1.1.0</h1>
+<h1 id="T_title">PID 参数整定 v1.1.6</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
@@ -217,8 +217,8 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg"><label id="T_pvr">PV 量程</label><input type="number" id="i_pvr" value="100" step="any"></div>
 </div>
 <div class="g2">
-<div class="fg"><label id="T_tc">过程时间常数 T (秒)</label><input type="number" id="i_T" value="60" step="any" min="0.001"></div>
-<div class="fg"><label id="T_tau">纯滞后 τ (秒)</label><input type="number" id="i_tau" value="10" step="any" min="0.001"></div>
+<div class="fg"><label id="T_tc">过程时间常数 T (秒)</label><input type="number" id="i_T" value="60" step="any" min="0.001" onchange="lmChg()"></div>
+<div class="fg"><label id="T_tau">纯滞后 τ (秒)</label><input type="number" id="i_tau" value="10" step="any" min="0.001" onchange="lmChg()"></div>
 </div>
 <div class="g2" id="blk_sopdt2" style="display:none">
 <div class="fg"><label id="T_tc2">第二时间常数 T2 (秒)</label><input type="number" id="i_T2" value="20" step="any" min="0.001"></div>
@@ -248,7 +248,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="nb" id="T_ipdtnote"></div>
 <div class="g3">
 <div class="fg"><label id="T_ki">积分速率 Ki（%PV/秒 / %OP）</label><input type="number" id="i_ki" value="0.01" step="any"></div>
-<div class="fg"><label id="T_iptau">纯滞后 τ (秒)</label><input type="number" id="i_iptau" value="5" step="any" min="0.001"></div>
+<div class="fg"><label id="T_iptau">纯滞后 τ (秒)</label><input type="number" id="i_iptau" value="5" step="any" min="0.001" onchange="lmChg()"></div>
 <div class="fg"><label id="T_kinote">或通过阶跃测试反算</label>
 <button class="btn bo" id="T_kibtn" onclick="kiFromStep()">从 ΔPV/ΔOP/Δt 计算</button>
 </div>
@@ -399,6 +399,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg"><label id="T_valrollback">回退触发条件 / 观察</label><input id="i_val_rollback" type="text"></div>
 </div>
 <div class="fg"><label id="T_valnote">验证说明 / 风险备注</label><input id="i_val_note" type="text"></div>
+<div class="fg"><label id="T_val_dt">采样间隔 dt（秒，前后数据共用）</label><input id="i_val_dt" type="number" value="1" step="any" min="0.001"></div>
 <div class="g2" style="margin-top:8px">
 <div class="fg"><label id="T_valbefore">整定前数据（每行 PV,OP）</label><textarea id="i_val_before" rows="4" style="width:100%;padding:8px;border:1px solid var(--brd);border-radius:6px;background:var(--card);color:var(--txt)"></textarea></div>
 <div class="fg"><label id="T_valafter">整定后数据（每行 PV,OP）</label><textarea id="i_val_after" rows="4" style="width:100%;padding:8px;border:1px solid var(--brd);border-radius:6px;background:var(--card);color:var(--txt)"></textarea></div>
@@ -555,7 +556,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="nb" id="T_relay_field_note">现场做法：手动或经继电切换阀位 ±d%，待 PV 出现稳定等幅振荡后，从趋势图读取峰峰值与相邻波峰间隔（周期）。</div>
 </div>
 <div class="g2">
-<div class="fg"><label id="T_relay_d">继电幅值 d (%OP)</label><input id="i_relay_d" type="number" value="10" step="1" min="1" max="50"></div>
+<div class="fg"><label id="T_relay_d">继电幅值 d（±%OP，半幅值；总行程=2d）</label><input id="i_relay_d" type="number" value="10" step="1" min="1" max="50"></div>
 <div class="fg"><label id="T_relay_h">磁滞 h (%PV，0=理想继电)</label><input id="i_relay_h" type="number" value="0" step="0.1" min="0" max="5"></div>
 </div>
 <div class="bgrp"><button class="btn bp" id="T_relay_run" onclick="runRelayTest()">▶ 运行继电测试</button></div>
@@ -567,7 +568,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <tbody id="relayBody"></tbody>
 </table></div>
 <div id="relayMsg" class="nb" style="margin-top:8px"></div>
-<div class="bgrp" id="relayFeedbackBox" style="display:none;margin-top:8px"><button class="btn bo" id="T_relay_feedback" onclick="feedbackRelayToMain()">↩ 回填 ZN 整定至主计算器</button></div>
+<div class="bgrp" id="relayFeedbackBox" style="display:none;margin-top:8px"><button class="btn bo" id="T_relay_feedback" onclick="feedbackRelayToMain()">↩ 回填 Tyreus-Luyben 整定至主计算器</button></div>
 </div>
 </div>
 </details>
@@ -742,6 +743,8 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <select id="s_split_arev"><option value="no" id="T_arev_no">否（正向）</option><option value="yes" id="T_arev_yes">是（反向）</option></select></div>
 <div class="fg"><label id="T_split_brev">阀 B 是否反向（OP 增大→阀关小）</label>
 <select id="s_split_brev"><option value="no" id="T_brev_no">否（正向）</option><option value="yes" id="T_brev_yes">是（反向）</option></select></div>
+<div class="fg"><label id="T_split_kpa">阀 A 过程增益 Kp_A（可选，用于增益不连续检查）</label><input type="number" id="i_split_kpa" step="any"></div>
+<div class="fg"><label id="T_split_kpb">阀 B 过程增益 Kp_B（可选）</label><input type="number" id="i_split_kpb" step="any"></div>
 </div>
 <div class="bgrp"><button class="btn bp" id="T_splitcalc" onclick="calcSplitRange()">生成分程特性表</button></div>
 <div id="splitResult"></div>
@@ -803,15 +806,15 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v1.1.0（更新于 2026-07-30）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v1.1.6（更新于 2026-08-15）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
 var TEMPLATES=[
 // c=类别, nz=中文名, ne=英文名, o=对象类型, dOP,OPR,dPV,PVR=增益计算, T=时间常数, tau=滞后, ki=积分速率, lm=Lambda模式, stc=SIMC τc 倍数, nz2/ne2=备注
-{c:'Flow',nz:'液体流量',ne:'Liquid Flow',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:15,tau:1,lm:'1tau',stc:1,noise:2,nz2:'快速回路，SIMC τc=τ；已预填典型测量噪声带，λ=τ 可能触发抖动预警，属预期',ne2:'Fast loop, SIMC τc=τ; a typical noise band is pre-filled — λ=τ may trigger the chatter warning, which is expected'},
-{c:'Flow',nz:'气体流量',ne:'Gas Flow',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:8,tau:0.5,lm:'1tau',stc:1,noise:1.5,nz2:'响应极快，λ=τ；已预填典型测量噪声带',ne2:'Very fast response, λ=τ; a typical noise band is pre-filled'},
-{c:'Pressure',nz:'管道压力',ne:'Pipeline Pressure',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:80,tau:4,lm:'1tau',stc:1,noise:1.5,nz2:'快响应压力回路；已预填典型测量噪声带',ne2:'Fast pressure loop; a typical noise band is pre-filled'},
+{c:'Flow',nz:'液体流量',ne:'Liquid Flow',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:15,tau:1,lm:'1T',stc:1,noise:2,nz2:'快速回路，τ≪T：λ=T（而非 λ=τ）避免 Kc 过激触发抖动预警；SIMC τc=τ 供对比（更激进）',ne2:'Fast loop, τ≪T: λ=T (not λ=τ) avoids an over-aggressive Kc that trips the chatter warning; SIMC τc=τ shown for contrast (more aggressive)'},
+{c:'Flow',nz:'气体流量',ne:'Gas Flow',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:8,tau:0.5,lm:'1T',stc:1,noise:1.5,nz2:'响应极快，τ≪T：λ=T 避免 Kc 过激；已预填典型测量噪声带',ne2:'Very fast response, τ≪T: λ=T avoids an over-aggressive Kc; a typical noise band is pre-filled'},
+{c:'Pressure',nz:'管道压力',ne:'Pipeline Pressure',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:80,tau:4,lm:'1T',stc:1,noise:1.5,nz2:'快响应压力回路，τ≪T：λ=T 避免 Kc 过激；已预填典型测量噪声带',ne2:'Fast pressure loop, τ≪T: λ=T avoids an over-aggressive Kc; a typical noise band is pre-filled'},
 {c:'Pressure',nz:'容器/反应器压力',ne:'Vessel / Reactor Pressure',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:60,tau:6,lm:'3tau',stc:1,nz2:'稳健整定，λ=3τ',ne2:'Robust tuning, λ=3τ'},
 {c:'Temperature',nz:'换热器出口温度',ne:'Heat Exchanger Outlet Temp',o:'fopdt',dOP:10,OPR:100,dPV:6,PVR:100,T:120,tau:20,lm:'3tau',stc:1,nz2:'温度回路，可加 D-on-PV；SIMC τc=τ 更激进，供对比',ne2:'Temp loop, D-on-PV recommended; SIMC τc=τ is more aggressive, shown for contrast'},
 {c:'Temperature',nz:'反应器温度（串级主环）',ne:'Reactor Temp (Cascade Master)',o:'fopdt',dOP:10,OPR:100,dPV:5,PVR:100,T:300,tau:30,lm:'3tau',stc:1,nz2:'串级主环，SOPDT 近似；SIMC τc=τ 更激进，供对比',ne2:'Cascade master, SOPDT approx; SIMC τc=τ is more aggressive, shown for contrast'},
@@ -820,8 +823,8 @@ var TEMPLATES=[
 {c:'Level',nz:'缓冲罐液位（平均）',ne:'Buffer Tank Level (Averaging)',o:'avg',dOP:10,OPR:100,dPV:10,PVR:100,T:1,tau:20,lm:'3tau',stc:1,nz2:'平均液位，平抑下游扰动',ne2:'Averaging, buffer downstream flow'},
 {c:'Level',nz:'塔釜液位（平均）',ne:'Column Sump Level (Averaging)',o:'avg',dOP:10,OPR:100,dPV:5,PVR:100,T:1,tau:15,lm:'3tau',stc:1,nz2:'平均液位，缓冲优先',ne2:'Averaging, buffer priority'},
 {c:'Composition',nz:'产品成分/纯度',ne:'Product Composition / Purity',o:'fopdt',dOP:10,OPR:100,dPV:2,PVR:100,T:300,tau:240,lm:'3tau',stc:1,nz2:'dead-time dominant，慎用快速λ；SIMC τc=τ 更激进，供对比',ne2:'Dead-time dominant, avoid fast λ; SIMC τc=τ is more aggressive, shown for contrast'},
-{c:'Machinery',nz:'压缩机防喘振',ne:'Compressor Anti-surge',o:'fopdt',dOP:10,OPR:100,dPV:15,PVR:100,T:8,tau:0.5,lm:'1tau',stc:1,noise:2,nz2:'响应必须快，SIMC；已预填典型测量噪声带；防喘振为安全相关回路，本工具不替代专用防喘振系统',ne2:'Must be fast, SIMC; a typical noise band is pre-filled; anti-surge is safety-related — this tool does not replace a dedicated anti-surge system'},
-{c:'Machinery',nz:'泵差压控制',ne:'Pump Differential Pressure',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:20,tau:1,lm:'1tau',stc:1,noise:2,nz2:'差压/流量快速回路；已预填典型测量噪声带',ne2:'dP / flow fast loop; a typical noise band is pre-filled'}
+{c:'Machinery',nz:'压缩机防喘振',ne:'Compressor Anti-surge',o:'fopdt',dOP:10,OPR:100,dPV:15,PVR:100,T:8,tau:0.5,lm:'1tau',stc:1,noise:2,nz2:'响应必须快，故意保留 λ=τ（激进）而非 λ=T；预填噪声带下抖动预警临界，属安全权衡后的有意选择；防喘振为安全相关回路，本工具不替代专用防喘振系统',ne2:'Must be fast — deliberately kept at λ=τ (aggressive) rather than λ=T; sits right at the chatter-warning threshold under the pre-filled noise band, a deliberate safety trade-off; anti-surge is safety-related — this tool does not replace a dedicated anti-surge system'},
+{c:'Machinery',nz:'泵差压控制',ne:'Pump Differential Pressure',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:20,tau:1,lm:'1T',stc:1,noise:2,nz2:'差压/流量快速回路，τ≪T：λ=T 避免 Kc 过激；已预填典型测量噪声带',ne2:'dP / flow fast loop, τ≪T: λ=T avoids an over-aggressive Kc; a typical noise band is pre-filled'}
 ];
 
 // Template confidence levels (industry field-tested data)
@@ -842,7 +845,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布更新 APP_VER / APP_DATE；详细变更仅写入仓库交接文档，不在页面展示 ===== */
-var APP_VER='v1.1.0',APP_DATE='2026-07-30';
+var APP_VER='v1.1.6',APP_DATE='2026-08-15';
 
 /* ===== i18n ===== */
 function detectLanguage(nav){
@@ -889,6 +892,12 @@ about_title:'关于 / About',
 about_body:'<p><strong>PID 参数整定 {ver}</strong> 是一个纯前端、无服务器的工程计算工具，用于 FOPDT/SOPDT/IPDT/平均液位对象的 PID 整定、CSV 阶跃辨识、闭环仿真（反算式抗积分饱和）、鲁棒性检查（Ms/GM/PM/Bode/Nyquist）、DCS 参数换算、继电自整定（虚拟仿真或<strong>现场实测</strong>两种模式）、在线趋势诊断（含 PV–OP 相图、模型 Pu 周期对照与 CPM/Harris 性能指数）和现场摘要导出。</p><p>本工具只提供工程参考，不替代现场 MOC、HAZOP、SIS/联锁审查、操作规程或控制系统厂商验证。下装前必须核对控制方向、单位、阀门余量、抗积分饱和、PV 滤波、测量噪声下的 Kc 可实现性和回退参数，并用小阶跃验证。</p><p>数据处理在浏览器本地完成；历史记录保存在本机 localStorage。版本号以页面标题、关于页面和页脚为准。</p>',
 chlog_title:'🗓 版本与更新记录',
 chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v1.1.6（2026-08-15）</strong>：第二轮外部评审第六批（收尾）修复（P2 一致性与文案打磨，5 项）——SOPDT 极点比 T1≫T2（二阶特征弱、过程接近一阶）此前用 ⚠️ 标为"严重非对称"，实际上此比值下半规则通常更准确、并非问题，现改为信息提示（蓝色），中等非对称维持原警告级别不变。PID 结构转换表（ISA/Series/Parallel）此前恒按秒显示，不跟随"工程单位显示"选择器，与同页主结果表不一致；现改用 fmtTi/fmtTd 统一跟随。"噪声/滤波"建议此前对已填的 PV 滤波（i_pvfilt）视而不见，在其之上重复建议全量 0.1·τ；现改为只建议净增量，已足够时明确提示"无需增加"，仍需增加时提示会计入死时间预算需重算。下装卡片的红线检查此前仅 |Kc|&gt;100 一项，几乎不可能触发；改为复用 showWarnings() 已验证的相对判据（Kc·ΔSP &gt; 0.5×OP 量程），与"激进度预警"标准一致。现场验证前后对比的 OP 行程此前是原始累计值，未按记录时长归一化，后段数据行数更多或采样更密时会被误判为"变差"；现改为按每小时行程归一化，并在前后行数相差过大（&gt;30%）时提示应尽量截取时长相近的区间。至此，`CODE_REVIEW_V1.1.0_EXPERT.md` 全部 28 项发现处理完毕（27 项修复，1 项经复核判定为误报未改动）。</li>'+
+'<li><strong>v1.1.5（2026-08-15）</strong>：第二轮外部评审第五批修复（P2 诊断能力升级，3 项）——阀门粘滑诊断此前仅凭 PV 平段占比单一指标；新增 OP 平段占比对比，PV 明显比 OP 更"平"（形态上 OP 平滑变化、PV 阶梯式滞后）时给出确认提示，两者同步平坦时给出反向提示建议复核。原计划采用 OP/PV 互相关奇偶对称性检验（Horch 方法），实现前在 Node 中做数值验证时发现该方法对普通线性振荡存在严重误报——一个 90° 相位差的纯线性振荡（与阀门粘滑无关的常见现象）会被判定为奇偶性=1.0（"最像粘滑"），故未采用，改为形态匹配这一更简单、经验证不受相位差干扰的指标。振荡周期估计此前仅用过零法，噪声大时易失真；过零检测已加滞环（±0.25σ，对纯净信号无影响，对强噪声下的虚假过零有明显抑制），并新增自相关法周期估计作为独立交叉校验（不改变原有判据与置信度评分，两法结果差异较大时仅追加提示，避免在未充分验证的情况下改变已有分类逻辑）——数值验证显示强噪声场景下自相关法能精确复现真实周期，而两种过零法结果均有偏差。鲁棒性指标（Ms/GM/PM）超限时的整定参数建议此前是 (Ms-2.0)×λ 式线性估算，量级缺乏依据；现改为对整定公式与 Ms/GM/PM 实际频域计算数值二分求解，给出"增大至 ≥Xs"的具体值（先在 Node 中验证了 Ms/GM/PM 相对设计参数在两种典型对象上的单调性，才采用二分法）。</li>'+
+'<li><strong>v1.1.4（2026-08-15）</strong>：第二轮外部评审第四批修复（P1 剩余全部 6 项，P1-14 经复核判定为误报，未改动）——继电反馈"回填至原参数对比"此前默认取 ZN（1/4 衰减比，Ms 常在 2.5~3.5，对化工过程偏激进），改为同表已有的 Tyreus-Luyben PI（过程工业常用），按钮文案同步更新。继电幅值 d 的标签未注明是半幅值（总行程=2d），现已在标签与 i18n 中注明；新增磁滞 h 与实测振幅物理不自洽（半幅值 ≤ 磁滞半宽）时的显式报错，替代此前静默退化为无磁滞公式。串级向导外环增益 Kp_o 标签未注明基准是"内环 SP"而非阀位/OP，是串级整定最经典的现场错配来源之一，现已在标签与实施提示中注明。前馈 Lead-Lag 超前/滞后比无上限检查，比值过大会放大扰动测量通道噪声并冲击阀门，新增 >10 时的预警（含限幅与滤波建议）。（前馈可行性判据 τd vs τp 的双阈值顺序经重新推导确认为设计正确——"τd > τp"即完全可行是该场景下的物理事实，与工具自身文档描述一致，故 P1-14 未作改动。）分程向导新增两阀过程增益 Kp_A/Kp_B 可选输入，增益比 >2 时给出增益不连续预警（现场分程回路振荡/迟钝最常见的原因之一），未填时不影响原有行程表功能。液位示例 CSV 此前会在记录末尾恰好冲到 100% 满量程，现缩短记录长度使其停在约 68%，更贴近现场高液位联锁会提前动作的实际情况。</li>'+
+'<li><strong>v1.1.3（2026-08-15）</strong>：第二轮外部评审第三批修复（P1，5 项）——噪声测试仿真此前不管用户填的 PV 测量噪声带，恒用固定 0.2%，与同页噪声抖动预警的数字对不上；现改为直接采用 i_pvnoise（峰峰值百分比，与预警公式同一口径）。推荐方法评分（Lambda vs SIMC）此前完全不看噪声带，即使某方法会把阀门抖得很凶，只要 Ms/GM/PM 好看仍可能胜出；现已按与预警相同的 |Kc|×噪声带 估算扣分。噪声抖动预警此前只说"建议增大 λ/τc"、没有具体数字；现通过对整定核心公式 computeTuningCore() 做数值二分（而非按对象类型手推反函数，IPDT 的 Lambda Kc 公式并非简单反比关系，手推极易出错），给出"增大至 ≥Xs 可将抖动压到 5% 以内"的具体建议。液体/气体流量、管道压力、泵差压四条模板此前用 λ=τ，Kc 激进到会触发预填噪声带下的抖动预警（泵差压甚至到 16.7%，超过红色阈值）；现改用 v1.1.0 新增的 λ=T 档位，抖动估算降到 2%~2.3%，不再触发预警（压缩机防喘振因安全需要快速响应故意保留 λ=τ）。切换模板（loadTpl）此前不重置 DCS 控制周期 Ts 与 PV 滤波 τf，会残留上一个模板或 CSV 辨识清零后的值，导致模板标称的"纯过程死时间"τ 被悄悄改变；现统一重置为字段默认值（Ts=1s，τf=0）。</li>'+
+'<li><strong>v1.1.2（2026-08-15）</strong>：第二轮外部评审第二批修复（P0 剩余 2 项 + P1 2 项）——串级向导"时间尺度分离校验"此前用外环闭环响应（含内环响应本身）与内环响应相比，代数上对默认 Lambda 外环恒 ≥4，"分离不足"分支实为死代码，且同一物理串级仅因外环整定方法不同（Lambda/SIMC）就给出不同结论；改为外环过程自身时间常数 T_o 与内环闭环响应相比，不再与外环整定方法耦合。IPDT（纯积分对象）没有自平衡时间常数，选择 λ∝T 档位时此前会读取隐藏的 FOPDT T 字段算出一个与被控对象无关的 λ；现已在切换为 IPDT 时禁用该三档下拉选项并回退为 λ=3τ。Monte Carlo"最差恢复时间"此前对未在仿真时域内重新收敛的工况计为 −1，导致最坏情形被静默丢弃而非计入最差值；现改为任一工况未收敛时"最差恢复"显示为 ∞ 并新增"未收敛工况"计数。CSV 辨识切换到 IPDT 模型时，Ki 为负（如出料阀控制液位、开阀液位下降的常见组态）此前会被拒绝并清空参数；现改为只拒绝 NaN/零，与主计算器 calc() 的 IPDT 校验和"应用推荐模型"入口保持一致。</li>'+
+'<li><strong>v1.1.1（2026-08-15）</strong>：第二轮外部评审首批修复（P0，4 项）——SOPDT 闭环仿真曾把 T2/2 重复计入死时间（T2 环节已单独建模），导致时域仿真与频域指标（Ms/GM/PM）实际针对两个不同对象，仿真侧整定时间/超调被系统性高估（复算显示极端工况下 +86%/虚假 7.9% 超调）；λ∝T 整定档位（v1.1.0 新增）此前只在切换下拉框那一刻写入 λ，之后修改 T/τ 不会重算、字段又是只读，现已在 calc() 中补齐重算分支并给 T/τ 输入框加上变更即重算；DCS 厂商参数表与"工程单位显示"选择器为"重复/分钟"模式时，Td 此前会跳过换算直接显示秒值（与同页显示"重复/分钟"的 Ti 不在同一时间基准），现已比照"分钟"模式处理；DCS 厂商参数表固定按 ISA 基准给出（因所列平台均为 Gain/Reset/Rate 组态、无独立 P/I/D 增益字段），现在当页面"控制器结构"选择非 ISA 时会显式提示，避免与下装卡片的结构转换数值造成误解。</li>'+
 '<li><strong>v1.1.0（2026-07-30）</strong>：外部专家评审后的可靠性与真实性修复——抗积分饱和改为反算式（back-calculation），解决慢回路仿真步长导致的界面卡顿（同一算例约 200000 步降至 ≤20000 步）；结构转换表、工程单位显示、红线检查统一跟随推荐方法与当前 PID 结构（消除并联型误判红线、单位换算错误）；新增 PV 测量噪声带输入与 Kc 可实现性预警（含 CSV 辨识自动建议）；新增 λ∝T 整定档位（自平衡回路）；SIMC τc 默认改回 Skogestad 建议值（τc=τ，不再与 Lambda 档位联动导致两列重复）；整定规则对比表新增 Ms/GM/PM 列；继电自整定新增"现场实测"模式（直接输入实测振幅/周期，无需预先知道过程模型，支持回填至原参数对比）；趋势诊断新增 PV–OP 相图、与模型 Pu 周期对照，并修正 flatness（stiction）判据对采样率的依赖问题；CSV 示例噪声改为真随机数（原为正弦波，误导 SOPDT 自动辨识）；修复应用 CSV 辨识结果时死时间预算（Ts/2+τf）重复计入；修复暗色主题下图表白底刺眼问题，副图（继电/串级/Smith/诊断/相图）补齐 HiDPI 与窗口缩放重绘。</li>'+
 '<li><strong>v0.9.1（2026-07-10）</strong>：同步静态标题、页眉、页脚与版本单一来源，新增中英文一致的 About/关于说明，便于用户确认工具用途、限制、本地数据处理方式和现场下装责任边界。</li>'+
 '<li><strong>v0.9.0（2026-07-10）</strong>：落地剩余高 ROI 工作——新增 Bad Actor 回路排序、支持 quoted CSV/转义引号/小数逗号解析、扩展公式与解析回归测试、强化 DCS 单位转换精度提示、极端时间轴自动显示 μs/ms/s/min/h，并补现场验证证据与回退触发记录。</li>'+
@@ -913,8 +922,8 @@ w_tauT_mid2:'<strong>🟠 τ/T = {v} （控制困难区）：</strong>τ/T &gt; 
 w_tauT_mid:'<strong>🟡 τ/T = {v} （中等滞后）：</strong>建议 λ ≥ 2τ，并做好抗积分饱和设置。',
 w_tauT_lo:'<strong>🟢 τ/T = {v} （容易控制）：</strong>对象属于滞后较小、时间常数主导型，PI/PID 均可良好工作。',
 w_agg:'<strong>🟠 控制激进度预警：</strong>当前 λ = {lam}s 对应 OP 峰值估算约 {peak}×ΔSP，可能导致阀门剧烈动作。建议：① 增大 λ 至 2τ 以上；② 检查阀门响应能力（大口径控制阀慎用）。',
-w_noise_chatter_mid:'<strong>🟠 测量噪声引发阀位抖动预警：</strong>PV 噪声带 {noise}%（峰峰值）在当前 Kc 下估算引起 OP 抖动约 {op}%（峰峰值，仅按 P 作用估算）。可能加剧阀门磨损、增大仪表风耗。建议：① 增大 λ/τc 以降低 Kc；② 核实/降低测量噪声（现场滤波、传感器/接线检修）。',
-w_noise_chatter_hi:'<strong>🔴 测量噪声引发阀位抖动警告：</strong>PV 噪声带 {noise}%（峰峰值）在当前 Kc 下估算引起 OP 抖动约 {op}%（峰峰值，仅按 P 作用估算），阀门可能持续剧烈抖动。强烈建议：① 显著增大 λ/τc；② 优先核实/降低测量噪声来源；③ 现场投用前先小幅度验证阀位实际抖动。',
+w_noise_chatter_mid:'<strong>🟠 测量噪声引发阀位抖动预警：</strong>PV 噪声带 {noise}%（峰峰值）在当前 Kc 下估算引起 OP 抖动约 {op}%（峰峰值，仅按 P 作用估算）。可能加剧阀门磨损、增大仪表风耗。建议：① 将 λ/τc 增大至 ≥{lamsug}s 可将抖动估算压到 5% 以内（粗估，调整后请重算）；② 核实/降低测量噪声（现场滤波、传感器/接线检修）。',
+w_noise_chatter_hi:'<strong>🔴 测量噪声引发阀位抖动警告：</strong>PV 噪声带 {noise}%（峰峰值）在当前 Kc 下估算引起 OP 抖动约 {op}%（峰峰值，仅按 P 作用估算），阀门可能持续剧烈抖动。强烈建议：① 将 λ/τc 增大至 ≥{lamsug}s 可将抖动估算压到 5% 以内（粗估，调整后请重算）；② 优先核实/降低测量噪声来源；③ 现场投用前先小幅度验证阀位实际抖动。',
 w_noise_dnote:'（已启用 D-on-PV，微分会进一步放大高频噪声，实际抖动可能更高。）',
 w_avg:'<strong>📘 Averaging 模式说明：</strong>本模式下 Kc 较小，Ti 较大，目标是让液位缓慢漂移以平抑下游扰动，而非严控液位。如果实际工况要求严格液位控制，请切换为 IPDT 模式。',
 w_avg_ki_ex:'<strong>ℹ Ki 量级示例：</strong>Ki = (ΔPV%/s) ÷ ΔOP%。例：出口阀开大 10%（ΔOP=10%），液位以每分钟 3% 下降 → Ki = (3/60) ÷ 10 = 0.005 s⁻¹。典型缓冲罐 0.001–0.02 s⁻¹；若算出 &gt;0.1 或 &lt;0.0001 请核查单位。',
@@ -952,7 +961,7 @@ cascnote:'<strong>使用说明：</strong>先填入内外环各自的 FOPDT 参�
 cascshow:'展开串级向导',
 cinner:'🟢 内环（Slave / Secondary）',couter:'🔵 外环（Master / Primary）',
 ci_Kp:'过程增益 Kp_i',ci_T:'时间常数 T_i (秒)',ci_tau:'纯滞后 τ_i (秒)',ci_meth:'整定方法',
-co_Kp:'过程增益 Kp_o',co_T:'时间常数 T_o (秒)',co_tau:'外环额外滞后 τ_o_extra (秒)',co_meth:'整定方法',
+co_Kp:'外环过程增益 Kp_o = Δ外环PV / Δ内环SP',co_T:'时间常数 T_o (秒)',co_tau:'外环额外滞后 τ_o_extra (秒)',co_meth:'整定方法',
 cascalc:'计算串级参数',
 ff:'➕ 前馈补偿分析',
 ffnote:'<strong>使用说明：</strong>前馈基于扰动通道与主控通道的传递函数。工具给出静态前馈增益 K_ff 与动态前馈 (Lead-Lag) 补偿器，并根据 τd vs τp 判断可行性。',
@@ -969,6 +978,7 @@ bode_toggle_nyq:'切换 Nyquist 图',bode_toggle_bode:'切换 Bode 图',
 nyq_title:'Nyquist 图：L(jω) 轨迹、临界点 (−1,0) 与 Ms 圆',
 nyq_leg:'虚线圆 = 1/Ms 圆（轨迹须保持在各自方法的圆外）；灰虚线 = 单位圆',
 mc_cases:'样本数',mc_peak:'最差峰值',mc_wiae:'最差 IAE',mc_wrec:'最差恢复',mc_band:'最大包络宽度',mc_env_l:'Lambda 包络',mc_env_s:'SIMC 包络',
+mc_diverge:'未收敛工况',
 mc_ext_page:'极值发生时间点',mc_ext_metric:'指标',mc_ext_time:'时间(s)',mc_ext_value:'数值',mc_ext_maxpv:'PV 包络上沿最大值',mc_ext_minpv:'PV 包络下沿最小值',mc_ext_band:'包络宽度最大值',
 mc_disabled:'Monte Carlo 已关闭',mc_noexp:'当前未开启 Monte Carlo，无法导出。',mc_file:'MonteCarlo_Envelope',
 hist_del:'删除',hist_untitled:'未命名',hist_clr_confirm:'确定清空所有历史？',
@@ -979,7 +989,7 @@ fit_dw_minor:'残差存在自相关，但误差幅度较小，暂不据此改变
 fit_err_pts:'数据点不足（需 ≥ 10）',fit_err_pv:'PV 变化太小',fit_err_noop:'CSV 未含 OP 列，请输入带符号的 ΔOP (%)：',fit_prompt_stept:'CSV 未含 OP 列，请输入阶跃发生时间 (秒)：',fit_err_fit:'无法拟合（PV 可能未达到稳态）',
 casc_err:'请填入所有参数（均为正数）',casc_res:'📊 整定结果',casc_layer:'层',casc_inner:'🟢 内环',casc_outer:'🔵 外环',casc_meth:'方法',
 casc_ts:'⏱ 时间尺度分离校验：',casc_sep_ok:'✅ ≥ 3，时间尺度充分分离，串级结构合理。',casc_sep_bad:'❌ &lt; 3，内外环时间尺度太接近，可能出现耦合振荡。建议：① 加快内环（减小内环 λ）；② 放慢外环（增大外环 λ）；③ 重新评估是否需要串级。',
-casc_tips:'💡 工程实施提示：',casc_tips_txt:'1. 先整定内环（手动→观察→切自动验证）；2. 内环稳定后再切外环自动；3. 内环 SP 由外环控制器输出提供（跟踪模式）；4. 下装到 DCS 时确认 SP 跟踪与无扰切换。',
+casc_tips:'💡 工程实施提示：',casc_tips_txt:'1. 先整定内环（手动→观察→切自动验证）；2. 内环稳定后再切外环自动；3. 内环 SP 由外环控制器输出提供（跟踪模式）；4. 下装到 DCS 时确认 SP 跟踪与无扰切换；5. 外环 Kp_o/T_o/τ_o_extra 须在内环切自动后阶跃内环 SP 测得——阶跃内环 OP/阀位会把内环自身增益复合进 Kp_o，使外环整定偏差一个内环增益因子。',
 casc_sim_title:'串级闭环仿真（外环 SP 阶跃 10%）',
 casc_sim_note:'蓝=外环 PV，灰虚线=外环 SP，橙=内环 SP（外环输出），绿=内环 PV。仿真含两环死时间与抗积分饱和。若外环明显振铃，增大外环 λ 或核查时间尺度分离比。',
 casc_sim_unstable:'⚠️ 仿真发散：当前参数组合下串级闭环不稳定。请增大外环 λ、复核内外环模型参数与分离比。',
@@ -990,6 +1000,7 @@ ff_feas:'🔍 可行性评估：',ff_feas_ok:'✅ 完全补偿可行（τd &gt; 
 ff_feas_par:'⚠️ 部分补偿（τd ≈ τp）。可实现静态前馈和部分动态补偿，但对完整消除扰动影响有限。',
 ff_feas_no:'❌ 前馈无法超前（τd &lt; τp）。扰动比主通道快，Lead-Lag 无法完整补偿需要负延迟。建议：① 仅使用静态前馈；② 考虑 MPC 或 Smith Predictor；③ 检查是否有更早的扰动测量点（前置测量）。',
 ff_impl:'💡 工程实施提示：',ff_impl_txt:'1. 前馈 + 反馈 (PID) 并联：总 OP = PID 输出 + FF 输出；2. 先禁用 FF 做 PID 整定，再开启 FF 验证扰动抑制改善；3. FF 参数现场需按实际扰动阶跃测试微调（±30%）；4. 非线性工况建议使用增益调度（Gain Scheduling）或多段 Lead-Lag。',
+ff_leadlag_ratio:'⚠️ 超前/滞后比 Tlead/Tlag = {ratio}（&gt;10）：Lead-Lag 环节对高频信号呈放大作用，比值过大会显著放大扰动测量通道上的噪声并冲击阀门。建议：① 对扰动测量信号先做低通滤波；② 核实 Tp/Td 是否被极端小的时间常数拉高比值；③ 现场投用前先观察阀位实际抖动，必要时限制比值 ≤10。',
 smith:'🎯 Smith Predictor 设计与仿真',
 smithnote:'适用 τ/T &gt; 1（纯滞后主导）的回路：主控制器按"内模无滞后"设计（更激进），滞后由内模预估器在反馈通道中补偿。前提是模型较准确——本向导可模拟模型失配对性能的影响。',
 smithshow:'展开 Smith Predictor 向导',
@@ -1019,6 +1030,7 @@ ratio_tips:'💡 工程实施提示：',
 ratio_tips_txt:'1. 静态比值：SP2=K·PV1+Bias，Bias 可用于配比微调（Trim）；2. 动态比值（从动流量突变时）：在 PV1 支路加 Lead-Lag 补偿两流量响应速度差异，原理同前馈；3. 两路通常都是快速流量回路，用 SIMC τc=τ 或 Lambda λ=τ 整定；4. 现场核实两个流量变送器量程与本计算一致，否则比值会系统性偏差。',
 splitshow:'展开分程控制（Split-Range Control）',
 split_bp:'OP 分割点 (%)',split_a:'阀 A 作用于 OP 区间',split_arev:'阀 A 是否反向（OP 增大→阀关小）',split_brev:'阀 B 是否反向（OP 增大→阀关小）',
+split_kpa:'阀 A 过程增益 Kp_A（可选，用于增益不连续检查）',split_kpb:'阀 B 过程增益 Kp_B（可选）',
 splitcalc:'生成分程特性表',
 split_a1:'0 → 分割点',split_a2:'分割点 → 100',
 arev_no:'否（正向）',arev_yes:'是（反向）',
@@ -1026,6 +1038,7 @@ split_err:'分割点需在 1–99% 之间。',
 split_res:'分程特性表（OP → 阀位）',
 split_valveA:'阀 A 位置',split_valveB:'阀 B 位置',
 split_deadband:'⚠️ 分割点附近建议留 2–5% 重叠死区或确认两阀在分割点均处于全关，避免两阀同时半开导致执行冲突或介质串流。',
+split_gain_jump:'⚠️ 两阀过程增益比 |Kp_A/Kp_B| = {ratio}（&gt;2）：回路增益在分割点两侧差异明显，是分程回路现场振荡/迟钝的常见原因（同一套 PID 参数在增益大的一侧偏激进、增益小的一侧偏迟钝）。建议：① 调整分割点使 Kp_A×行程A ≈ Kp_B×行程B；② 用阀门特性化（如等百分比/快开阀组合）线性化整体增益；③ 若差异过大，拆分为两个独立控制器 + 中间信号手动/自动交接，而非单一 PID 覆盖全程。',
 split_tips:'💡 工程实施提示：',
 split_tips_txt:'1. 默认（两阀均不反向）为顺序式分程：阀 A 在 0→分割点区间 0%→100%，阀 B 在分割点→100 区间 0%→100%，分割点处 A=100%/B=0% 交接，不会同时半开；2. 经典冷/热分程（如反应器夹套）常见"一正一反"：例如冷阀在低 OP 段反向（0→分割点内 100%→0%），热阀在高 OP 段正向（分割点→100 内 0%→100%），可分别切换上方两个反向选项复现；3. 两阀 Cv 通常不同 → 控制器在两侧看到的过程增益不同，必要时按较保守一侧整定或考虑阀门特性补偿；4. 现场逐段手动测试两阀行程与分割点动作是否符合本表；5. 与"增益调度"是相关但不同的问题——本工具不做自动增益调度，仅提供分段特性。',
 ovshow:'展开超驰控制（Override / Selector Control）',
@@ -1055,10 +1068,12 @@ share:'🔗 分享',share_copied:'链接已复制到剪贴板！',share_url:'分
 print_pdf:'🖨️ 打印/PDF',theme_dark:'🌙',theme_light:'☀️',
 dcs_title:'DCS 参数换算',dcsprofile:'控制器算法配置',dcs_supcon:'中控 ECS-700 PID',dcs_assumption:'当前表仅适用于所选控制块和单位假设；下装前必须与项目组态及厂商手册逐项核对。',
 dcs_note:'<strong>下装指南：</strong>表格始终使用当前最终推荐方法。请选择现场实际控制块配置，并核对结构、时间单位、微分位置、滤波和控制方向。',
+dcs_struct_note:'⚠️ 当前"控制器结构"选择为 {str}，但本表固定按 ISA 标准型（Kc/Ti/Td）给出——下方厂商全部为 Gain/Reset(Ti)/Rate(Td) 组态，没有独立 P/I/D 增益字段，套用并联型 Ki/Kd 会得到错误数值。若现场控制块确为并联型（如部分 PLC），请改用主结果表或下装卡片中的 Kp/Ki/Kd。',
 dcs_platform:'平台',dcs_gain:'增益/比例',dcs_reset:'积分/重置',dcs_rate:'微分/速率',dcs_unit:'单位说明',
 spbeta:'SP 加权 β（0=P-on-PV / 1=P-on-Error）',
 bode_title:'Bode 图（开环频率响应）',bode_mag:'幅度(dB)',bode_phase:'相位(°)',
 nf_td:'建议 PV 滤波器 τf = Td/N =',nf_notd:'无微分，建议 PV 滤波 τf = 0.1·τ =',nf_hint_td:'（在 DCS 中对 PV 信号添加一阶滤波，时间常数填此值）',nf_hint_notd:'（若现场有高频噪声，建议在 DCS 的 PV 测量端开启一阶滤波）',
+nf_notd_extra:'无微分；在已填的 PV 滤波（i_pvfilt）基础上，建议再增加约',nf_hint_notd_extra:'（新增滤波会计入死时间预算 τ，调整后需重算）',nf_notd_sufficient:'无微分；已填的 PV 滤波 τf = {v}s 已达建议量级（0.1·τ），无需额外增加。',
 smith_impl:'🔧 Smith 预测器实施方案',
 smith_struct:'Smith 预测器由两部分组成：<strong>① 内模</strong> G_m(s) = Kp/(Ts+1)（无滞后模型）；<strong>② 补偿器</strong>，在误差路径上引入"预测 PV = PV - e<sup>-τs</sup>·G_m(s)·OP + G_m(s)·OP"，消除纯滞后对反馈的影响。控制器本质上在控制没有滞后的"内模输出"，而非实际滞后 PV。',
 smith_dcs:'<strong>DCS 实施方法：</strong>Emerson DeltaV → 用 Lead-Lag 模块 + Dead Time 模块串联构建内模；Siemens S7/PCS7 → 使用 FB58/SMITH_PRED 功能块；Yokogawa CENTUM VP → 使用 SPC（Smith Predictor Control）模块；通用方法 → 用标准功能块自行搭建内模结构，参见 ISA-5.1 说明书。',
@@ -1071,14 +1086,15 @@ comp_lam:'⭐ 推荐·鲁棒',comp_simc:'⭐ 推荐·高效',
 relay_title:'⚡ 继电反馈自整定（Åström-Hägglund）',
 relay_note:'两种模式：① 虚拟仿真——对输入的过程模型施加继电反馈仿真，自动检测极限增益 Ku 和极限周期 Pu，仅供教学/快速估算，不连接真实现场；② 现场实测——直接输入实测振荡峰峰值与周期，无需预先知道过程模型，可用于真实继电测试数据。两种模式均输出 Tyreus-Luyben 和 ZN 参数。',
 relay_show:'展开继电测试向导',relay_obj:'对象模型',relay_kp:'过程增益 Kp（IPDT 时为 Ki）',relay_T:'时间常数 T (s)（IPDT 忽略）',relay_tau:'纯滞后 τ (s)',relay_T2:'第二时间常数 T2 (s)（仅 SOPDT）',
-relay_d:'继电幅值 d (%OP)',relay_h:'磁滞 h (%PV，0=理想)',relay_run:'▶ 运行继电测试',
+relay_d:'继电幅值 d（±%OP，半幅值；总行程=2d）',relay_h:'磁滞 h (%PV，0=理想)',relay_run:'▶ 运行继电测试',
 relay_ku:'Ku 极限增益',relay_pu:'Pu 极限周期 (s)',relay_amp:'振荡半幅 a',
 relay_rule:'整定方法',relay_warn:'Tyreus-Luyben 参数为推荐首选（保守鲁棒）；ZN 参数偏激进，现场使用须谨慎减小 Kc（-30%~-50%）再验证。',
 relay_nosc:'⚠ 未检测到稳定振荡。请适当增大继电幅值 d 或检查过程参数（现场实测模式：请核实峰峰值/周期输入）。',
+relay_eps_err:'⚠ 振荡半幅值 a 小于等于磁滞半宽 ε=h/2，物理上不可能（PV 振荡幅度不可能小于继电自身的死区）。请核实：现场实测模式下峰峰值与磁滞 h 是否来自同一次测试；或适当减小磁滞 h。',
 relay_mode:'测试来源',relay_mode_sim:'虚拟仿真（需已知 Kp/T/τ 模型）',relay_mode_field:'现场实测（直接输入实测振幅/周期，无需预先知道模型）',
 relay_pp:'实测 PV 振荡峰峰值（%量程）',relay_pu_field:'实测振荡周期 Pu (s)',
 relay_field_note:'现场做法：手动或经继电切换阀位 ±d%，待 PV 出现稳定等幅振荡后，从趋势图读取峰峰值与相邻波峰间隔（周期）。',
-relay_feedback:'↩ 回填 ZN 整定 → 原参数对比',relay_fb_none:'请先运行继电测试得到结果。',relay_fb_needcalc:'已回填至"原参数与推荐参数对比"，请先在上方运行一次主整定计算，再点击"运行对比"查看结果。',
+relay_feedback:'↩ 回填 Tyreus-Luyben 整定 → 原参数对比',relay_fb_none:'请先运行继电测试得到结果。',relay_fb_needcalc:'已回填至"原参数与推荐参数对比"，请先在上方运行一次主整定计算，再点击"运行对比"查看结果。',
 relay_sketch_label:'⚠ 示意图（按输入的峰峰值/周期绘制，非仿真曲线）',
 diag_title:'🔍 在线趋势诊断',
 diag_note:'粘贴 DCS 实时趋势导出的 PV 数据（≥20 点），工具自动检测振荡、估计周期，并初步分类：<strong>非线性振荡特征 / 整定过激 / 外部扰动 / 稳定</strong>。仅凭 PV 不能确认阀门粘滞，需结合 OP/阀位趋势复核。',
@@ -1086,6 +1102,7 @@ diag_show:'展开趋势诊断向导',diag_dt:'采样间隔 (s)',diag_run:'▶ �
 diag_pv:'粘贴 PV 数据（每行或逗号分隔，≥20 个采样值）',
 diag_op:'粘贴同步 OP / 阀位数据（可选，与 PV 等长）',diag_oplo:'OP / 阀位下限',diag_ophi:'OP / 阀位上限',diag_tau:'回路死时间 τ (s，可选，用于 CPM/Harris 性能指数)',
 diag_k_mean:'均值',diag_k_std:'标准差 σ',diag_k_period:'主振荡周期 (s)',diag_k_osc:'振荡指数',diag_k_flat:'平段占比（需 OP 复核）',diag_conf:'诊断置信度',diag_conf_high:'高',diag_conf_medium:'中',diag_conf_low:'低',diag_sampling_weak:'采样点数、每周期点数或有效周期不足；当前结论仅供筛查。',
+diag_period_disagree:'⚠️ 两种周期估计法差异较大：过零法 {zc}s vs 自相关法 {acf}s（自相关法对噪声更稳健）。差异较大通常提示信号噪声高、非平稳或存在多个叠加周期，请结合趋势图人工复核振荡周期。',
 diag_stable:'✅ <strong>稳定回路：</strong>PV 波动较小，未检测到明显振荡。建议定期检查运行趋势。',
 diag_stiction:'<strong>非线性/粘滑特征需复核：</strong>PV 存在周期振荡与大量平段，但仅凭 PV 不能确认阀门粘滞。请同时检查 OP/阀位趋势与定位器反馈，再决定是否检修或补偿。',
 diag_tuning:'🟠 <strong>疑似整定过激：</strong>检测到稳定周期性振荡，波形近似正弦。建议：① 增大 λ 或减小 Kc（约 -30%~-50%）；② 重新运行本工具重整定；③ 检查 Ms 值是否 > 2.0。',
@@ -1097,6 +1114,7 @@ diag_const:'PV 信号几乎恒定（σ ≈ 0），可能是仪表故障或量程
 diag_op_mismatch:'OP / 阀位数据点数与 PV 不一致，本次仅按 PV 诊断。',
 diag_k_sat:'OP 触限占比',diag_with_op:'已结合同步 OP / 阀位数据复核。',
 diag_stiction_quant:'<strong>🔧 Stiction 量化：</strong>OP 峰峰值 ≈ <strong>{amp}%</strong>（stick-slip 振荡中约等于粘滞死区宽度，可作为阀门检修的定量依据）；PV 方波度 <strong>{sq}%</strong>（&gt;60% 强烈提示 stiction；正弦型振荡约 50%）。处置建议：优先检查阀门定位器与填料摩擦——重整定无法消除 stiction 振荡，只会改变其周期。',diag_sat:'<strong>OP / 阀位触限：</strong>同步趋势中有 {pct}% 的样本接近设定上下限，请核查执行机构余量与抗积分饱和配置。',diag_stiction_op:'<strong>疑似执行机构粘滑 / 死区：</strong>PV 周期振荡且存在平段，同步 OP / 阀位持续动作，建议核查定位器反馈与阀门行程测试。',
+diag_stiction_shape_match:'<strong>✓ 形态支持粘滑判断：</strong>PV 平段占比 {pv}% 明显高于 OP {op}%——OP 平滑变化而 PV 阶梯式滞后，是阀门粘滑的典型形态特征（控制器持续积分试图克服死区，阀门"憋住不动、突然一跳"）。',diag_stiction_shape_mismatch:'<strong>⚠ 形态不支持典型粘滑：</strong>PV 平段占比 {pv}% 与 OP 平段占比 {op}% 接近——经典阀门粘滑通常表现为 OP 平滑变化而 PV 呈阶梯状；两者同步平坦更可能是回路本身响应缓慢或采样问题，而非阀门粘滑，建议结合定位器反馈与阀门行程测试再下结论。',
 diag_k_harris:'Harris 指数 η',
 diag_k_pu:'模型 Pu（过程本身极限周期）',
 diag_pu_close:'<strong>ℹ 周期对照：</strong>实测振荡周期 {period}s 与主计算器模型估算的过程极限周期 Pu≈{pu}s 接近（比值 {ratio}），更支持"整定偏激进/临界稳定"的判断；stiction 极限环周期通常与 Pu 无关。',
@@ -1135,7 +1153,7 @@ risk_act_direction:'下装前做小阶跃，确认正/反作用方向。',
 risk_act_deadtime:'增大 λ，必要时考虑 Smith/前馈，不要追求最快响应。',
 risk_act_sat:'减小阶跃幅度、检查阀门余量，或增大 λ。',
 risk_act_robust:'优先增大 λ，目标 Ms≤2、GM≥2、PM≥30°。',
-risk_act_noise:'优先 D-on-PV；现场有噪声时启用 PV 一阶滤波。',
+risk_act_noise:'优先 D-on-PV；现场有噪声时启用 PV 一阶滤波。',risk_act_noise_extra:'在已有 PV 滤波基础上再加此值；新增滤波会计入死时间预算（τ），调整后需重算。',risk_noise_sufficient:'已填的 PV 滤波（i_pvfilt）已达建议量级，无需额外增加。',
 checklist_title:'下装前检查清单',
 checklist_txt:'确认方向；确认 Kc/PB 与秒/分钟单位；确认 OP 余量；启用抗积分饱和；按建议设置 PV 滤波；先做小阶跃验证。',
 summary_method_basis:'方法依据',
@@ -1161,7 +1179,8 @@ summary_params:'推荐下装参数',
 summary_md:'导出现场摘要 MD',
 copy_summary:'复制现场摘要',
 copy_ok:'已复制到剪贴板',
-validation_title:'现场验证记录',valprekc:'原 Kc/P',valpreti:'原 Ti/I',valpretd:'原 Td/D',valkc:'实际应用 Kc/P',valti:'实际应用 Ti/I',valtd:'实际应用 Td/D',valstatus:'小阶跃验证结果',valpending:'待验证',valpass:'通过',valfail:'未通过 / 需复核',valnote:'验证说明 / 风险备注',valrollback:'回退触发条件 / 观察',validation_record:'验证记录',valbefore:'整定前数据（每行 PV,OP）',valafter:'整定后数据（每行 PV,OP）',valcompare:'计算前后效果',valcompare_result:'前后效果比较',
+validation_title:'现场验证记录',valprekc:'原 Kc/P',valpreti:'原 Ti/I',valpretd:'原 Td/D',valkc:'实际应用 Kc/P',valti:'实际应用 Ti/I',valtd:'实际应用 Td/D',valstatus:'小阶跃验证结果',valpending:'待验证',valpass:'通过',valfail:'未通过 / 需复核',valnote:'验证说明 / 风险备注',valrollback:'回退触发条件 / 观察',validation_record:'验证记录',valbefore:'整定前数据（每行 PV,OP）',valafter:'整定后数据（每行 PV,OP）',val_dt:'采样间隔 dt（秒，前后数据共用）',valcompare:'计算前后效果',valcompare_result:'前后效果比较',
+val_n_mismatch:'⚠️ 前后数据行数相差较大（前 {nb} 行，后 {na} 行），OP 行程/小时已按各自时长归一化，但仍建议尽量截取时长相近的区间再比较，避免开头/结尾瞬态占比不同带来的偏差。',val_optravel_rate:'OP 行程/小时',
 asfound_title:'原参数与推荐参数对比',asfound_kc:'原 Kc/P',asfound_ti:'原 Ti/I',asfound_td:'原 Td/D',asfound_run:'运行对比',asfound_invalid:'请输入有效的原参数。',asfound_result:'原参数仿真',
 multimodel_title:'多工况模型比较',multimodel_note:'按相同回路名称比较已保存工况的 Kp/T/τ；显著差异提示过程非线性。此功能不自动生成增益调度。',multimodel_refresh:'刷新比较',multimodel_empty:'至少为同一回路保存两个不同工况后才能比较。',multimodel_review:'工况差异显著，建议按工况分别整定并采用更保守的一组参数。',
 badactor_title:'Bad Actor Ranking / 回路优先级',
@@ -1223,10 +1242,10 @@ fit_note_short:'阶跃后观察时间不足 5T，建议延长测试。',
 fit_note_step_small:'阶跃幅度偏小，建议增大阶跃或提高量程分辨率。',
 fit_used:'实际采用数据',fit_columns:'列映射',fit_ranges:'量程 / 单位',fit_selected_window:'采用窗口',fit_ipdt_trend:'末端仍保持线性变化，已按积分对象趋势评估。',fit_ls_ipdt:'推荐模型为 IPDT，FOPDT 最小二乘拟合不适用于该结果。',
 bumpless_title:'无扰切换诊断（Bumpless Transfer）',bumpless_init:'建议的积分器初值（无扰切换）',bumpless_warn:'积分器初值过大({val})，可能导致快速超调。建议缓慢过渡。',
-robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>灵敏度峰值过高（过于激进）。建议将所选方法的 λ/τc 增大约 {sug}s（粗估，调整后请重算）。',
-robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>增益裕度不足。建议将所选方法的 λ/τc 增大约 {sug}s（粗估，调整后请重算）。',
-robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>相位裕度不足。建议将所选方法的 λ/τc 增大约 {sug}s（粗估，调整后请重算）。',
-sopdt_pole_extreme:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>两极点严重非对称。建议：① 重新用 FOPDT 辨识；② 在仿真中验证 Td（PID 模式按 SIMC 串联形 Td\'=T2 转 ISA）的有效性；③ 必要时用多个 FOPDT 叠加。',
+robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>灵敏度峰值过高（过于激进）。建议将所选方法的 λ/τc 增大至 ≥{sug}s，可使 Ms 降到 1.8 以内（对整定公式与 Ms/GM/PM 实际频域计算数值求解，非估算；调整后请重算确认）。',
+robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>增益裕度不足。建议将所选方法的 λ/τc 增大至 ≥{sug}s，可使 GM 提升到 2.5 以上（对整定公式与 Ms/GM/PM 实际频域计算数值求解，非估算；调整后请重算确认）。',
+robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>相位裕度不足。建议将所选方法的 λ/τc 增大至 ≥{sug}s，可使 PM 提升到 37.5° 以上（对整定公式与 Ms/GM/PM 实际频域计算数值求解，非估算；调整后请重算确认）。',
+sopdt_pole_extreme:'<strong>ℹ️ SOPDT 极点比 T1/T2 = {ratio}：</strong>二阶特征弱（T1 远大于 T2），过程接近一阶——半规则在这个比值下通常是准确的，这本身不是问题。若 T2 更多来自辨识噪声而非真实动态，可考虑直接按 FOPDT 处理以简化整定。PID 模式下 Td\'=T2 转 ISA 的有效性仍建议在仿真中核实。',
 sopdt_pole_moderate:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>中等非对称。建议在仿真中验证 Skogestad 半规则的有效性。'},
 
 en:{title:'PID Tuning {ver}',lang:'中文',
@@ -1267,6 +1286,12 @@ about_title:'About',
 about_body:'<p><strong>PID Tuning {ver}</strong> is a pure front-end, serverless engineering calculator for PID tuning of FOPDT/SOPDT/IPDT/averaging-level processes, CSV step-test identification, closed-loop simulation (back-calculation anti-windup), robustness checks (Ms/GM/PM/Bode/Nyquist), DCS parameter conversion, relay auto-tuning (virtual-simulation or <strong>field-measured</strong> mode), online trend diagnostics (including a PV-OP phase plot, measured-vs-model ultimate-period comparison, and the CPM/Harris performance index), and field-summary export.</p><p>This tool is for engineering reference only. It does not replace field MOC, HAZOP, SIS/interlock review, operating procedures, or control-system vendor validation. Before downloading parameters, verify action direction, units, valve headroom, anti-windup, PV filtering, Kc realizability under measurement noise, and rollback values, and validate with a small step.</p><p>Data processing runs locally in the browser; history is stored in localStorage on this machine. Use the page title, About section, and footer as the release-version source of truth.</p>',
 chlog_title:'🗓 Version & Changelog',
 chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v1.1.6 (2026-08-15)</strong>: Sixth and final batch from the same review (5 P2 consistency/polish items) — the SOPDT pole ratio T1&gt;&gt;T2 (weak second-order character, process close to first-order) was previously flagged with a warning icon as "severely asymmetric," even though the half-rule is typically MORE accurate at this ratio, not less; now renders as an informational note instead, with the genuinely cautionary moderate-asymmetry case unchanged. The ISA/Series/Parallel structure conversion table always displayed seconds regardless of the "engineering unit display" selector, unlike the main results table on the same page; now follows it via fmtTi/fmtTd. The noise-filter suggestion previously ignored a PV filter already entered (i_pvfilt), re-suggesting the full 0.1·τ on top of it; now suggests only the net additional amount, states clearly when the existing filter already suffices, and notes that any genuinely new filtering counts toward the dead-time budget and needs a recalculation. The download card’s redline check only tested |Kc|&gt;100, which almost never fires for realistic loops; now reuses showWarnings()’s already-validated relative criterion (Kc×ΔSP &gt; 0.5×OP span), matching the existing aggressiveness warning. The before/after validation-evidence OP travel was a raw cumulative sum, not normalized by record duration, so a longer "after" paste (more rows) could look like a regression purely from record length; now normalized to a per-hour rate, with a note when the two record lengths differ by more than 30% suggesting comparable-length segments. This closes out all 28 findings from `CODE_REVIEW_V1.1.0_EXPERT.md` (27 fixed, 1 retracted as a false positive after re-derivation).</li>'+
+'<li><strong>v1.1.5 (2026-08-15)</strong>: Fifth batch from the same review (3 P2 diagnostic-capability upgrades) — stick-slip diagnosis previously relied on a single PV flat-band-ratio statistic; added the same statistic for OP, surfacing a confirming note when PV is markedly flatter than OP (OP varying smoothly while PV lags in steps — the classic stick-slip shape) and a caution note when both are similarly flat. The originally planned approach was an OP/PV cross-correlation odd-vs-even symmetry test (the Horch method); prototyping it numerically in Node before implementation found it false-fires badly on an ordinary linear oscillation — a 90° OP/PV phase lag (common, unrelated to stiction) scores oddness=1.0, "maximally stiction-like" — so it was dropped in favor of the simpler flatness-mismatch signal, verified not to be confounded by phase lag. Period estimation previously relied only on zero-crossing counting, which distorts under heavy noise; the zero-crossing detector now uses hysteresis (±0.25σ — no effect on clean signals, meaningfully suppresses spurious crossings under heavy noise) and gains an independent autocorrelation-based period estimate as a cross-check, surfaced only as an advisory note on disagreement rather than folded into the existing classification or confidence score (numerically verified in Node: under heavy noise the autocorrelation estimate recovered the exact true period while both zero-crossing variants were off). The robustness-constraint (Ms/GM/PM) tuning suggestion previously used an ungrounded linear estimate, (Ms-2.0)×λ; now solved numerically by bisecting the actual tuning formula and Ms/GM/PM frequency response, giving an absolute "increase to ≥Xs" value (monotonicity of Ms/GM/PM in the design parameter was verified in Node across a dead-time-dominant FOPDT and an asymmetric-pole SOPDT case before relying on bisection).</li>'+
+'<li><strong>v1.1.4 (2026-08-15)</strong>: Fourth batch from the same review (all 6 remaining P1 items — P1-14 was investigated and found to be a false positive on re-derivation, so no change was made) — the relay "feed back to as-found comparison" button defaulted to Ziegler-Nichols (1/4 decay ratio, Ms typically 2.5-3.5, over-aggressive for most chemical process loops); switched to Tyreus-Luyben PI, already computed in the same table and the process-industry-standard relay-derived rule, with the button label updated to match. The relay amplitude d label did not disclose it is a half-amplitude (total valve travel = 2d); now stated in the label and its translation, plus a new explicit error when the entered hysteresis and measured amplitude are physically inconsistent (half-amplitude <= half the hysteresis band), replacing a silent fallback to the no-hysteresis formula. The cascade wizard’s outer gain Kp_o label did not disclose that it is measured against the inner loop’s SP, not its valve/OP — one of the most common real field mis-measurements in cascade tuning; now stated in the label and the implementation tips. The feedforward Lead-Lag had no check on the lead/lag ratio; a large ratio amplifies noise on the disturbance measurement channel and hammers the valve — added a warning above 10:1 with filtering/capping suggestions. (The feedforward feasibility threshold order — τd vs τp — was re-derived and confirmed correct as written: "τd > τp" being fully feasible is a physical fact for this scenario and matches the tool’s own documentation, so P1-14 needed no change.) The split-range wizard gained optional Kp_A/Kp_B process-gain inputs and warns above a 2x gain ratio — one of the most common causes of one-side-oscillates/one-side-sluggish behavior in split-range loops — with no effect on the existing valve-travel table when left blank. The level example CSV previously ramped to exactly 100% of span by the end of the record; shortened so it stops around 68%, closer to how a real level test would be interrupted by a high-level interlock before reaching the wall.</li>'+
+'<li><strong>v1.1.3 (2026-08-15)</strong>: Third batch from the same review (5 P1 items) — the "noise" test simulation ignored the user-entered PV measurement noise band and always used a flat 0.2%, disagreeing with the chatter warning banner on the same page; it now uses i_pvnoise directly (peak-to-peak %, same convention as the warning formula). The Lambda-vs-SIMC recommendation score ignored the noise band entirely, so a method that would chatter the valve badly could still win purely on Ms/GM/PM; it now applies the same |Kc|×noise-band chatter penalty the warning banner already uses. The chatter warning previously just said "increase λ/τc" with no number; it now bisects the actual tuning formula (computeTuningCore()) — rather than a hand-derived inverse per object type, since IPDT’s Lambda Kc isn’t simply proportional to 1/(λ+τ) the way FOPDT/SOPDT/SIMC are and a formula copied from one would be silently wrong for the other — to say "increase to ≥Xs to bring chatter under 5%". The four fast, τ≪T templates (liquid/gas flow, pipeline pressure, pump dP) used λ=τ, aggressive enough to trip their own pre-filled noise-chatter warning (pump dP reached 16.7%, into the red band); they now use the λ=T preset added in v1.1.0, bringing the estimate down to 2-2.3% with no warning (compressor anti-surge deliberately keeps λ=τ since it must respond fast for safety). Switching templates didn’t reset the DCS scan period (Ts) or PV filter (τf), so a template could silently inherit a previous template’s or a CSV fit’s leftover value, changing what the template’s documented "pure process dead time" τ actually meant; these now reset to their field defaults (Ts=1s, τf=0) on every template load.</li>'+
+'<li><strong>v1.1.2 (2026-08-15)</strong>: Second batch from the same review (the remaining 2 P0 items plus 2 P1 items) — the cascade wizard’s time-scale separation check compared the outer loop’s closed-loop response (which already contains the inner loop’s response by construction) against the inner response, so it was algebraically ≥ 4 for the default Lambda outer method with the "insufficient separation" branches unreachable, and the same physical cascade could get a different verdict depending only on which outer tuning method was picked; it now compares the outer process’s own time constant T_o against the inner closed-loop response instead, independent of tuning method. IPDT (pure integrator) has no self-regulating time constant, so selecting a λ∝T preset previously read the hidden FOPDT T field and derived a λ unrelated to the actual process — those three presets are now disabled in the dropdown when IPDT is selected and fall back to λ=3τ. The Monte Carlo "worst recovery time" counted a case that never resettled within the simulation horizon as −1, so the single worst outcome a case could produce was silently dropped instead of driving the reported worst case to infinity — it now shows ∞ whenever any case diverges, with a new non-converging-case count. Switching to the IPDT model from a CSV fit rejected a negative identified Ki (a normal configuration — e.g. a level loop controlled via an outlet valve, where opening it further drains the level) and silently cleared the field; it now only rejects NaN/zero, matching calc()’s own IPDT validation and the "apply recommended model" entry point.</li>'+
+'<li><strong>v1.1.1 (2026-08-15)</strong>: First batch (4 P0 items) from a second external review — the SOPDT closed-loop simulation was adding T2/2 to the transport delay on top of the T2 lag already modeled as its own stage, so the time-domain simulation and the frequency-domain metrics (Ms/GM/PM) were effectively running against two different plants (recomputation showed up to +86% settling time and a phantom 7.9% overshoot in an extreme case); the λ-proportional-to-T presets (added in v1.1.0) only wrote λ once, at the moment the dropdown was changed, and the field then stayed read-only — calc() now recomputes them on every run, and the T/τ inputs recompute on change; the DCS vendor table and Td previously fell through to seconds under the "repeats/min" unit mode instead of converting like "minutes" mode, putting Td on a different time base than the accompanying rep/min Ti — now handled the same as minutes mode; the DCS vendor table always reports the ISA baseline (every listed platform configures as Gain/Reset/Rate with no independent P/I/D gain fields) — it now says so explicitly whenever the page’s Controller Structure is set to something other than ISA, instead of silently showing different numbers than the download card.</li>'+
 '<li><strong>v1.1.0 (2026-07-30)</strong>: Reliability and realism fixes from an external expert review — anti-windup switched from clamping to back-calculation; fixed a slow-loop simulation step-size bug that stalled the UI for seconds (~200,000 steps down to ≤20,000 for the same case); unified the structure-conversion table, engineering-unit display, and red-line checks to follow the recommended method and the current PID structure (fixing false Parallel-structure red lines and unit-conversion errors); added a PV measurement-noise-band input with a Kc-realizability warning (auto-suggested from CSV identification); added λ-proportional-to-T lambda modes for self-regulating loops; restored SIMC’s own τc=τ default (Skogestad) instead of scaling with the Lambda profile, which had made the two columns duplicate each other; added Ms/GM/PM columns to the tuning-rules comparison table; added a field-measured relay auto-tuning mode (enter the observed amplitude/period directly, no pre-known process model needed, with feedback into the as-found comparison); trend diagnostics gained a PV-OP phase plot and a measured-vs-model ultimate-period comparison, and the flatness (stiction) metric no longer depends on sample rate; fixed the example-CSV noise generator (was a disguised sine wave that misled SOPDT auto-detection) to use real pseudo-random noise; fixed dead-time budget (Ts/2+τf) double-counting when applying a CSV identification result; fixed dark-theme charts forcing a white background, and added HiDPI/resize support to the secondary charts (relay, cascade, Smith, diagnostics, phase plot).</li>'+
 '<li><strong>v0.9.1 (2026-07-10)</strong>: Synchronized static title/header/footer with the single version source and added bilingual About content covering tool scope, limitations, local data handling, and field-download responsibility boundaries.</li>'+
 '<li><strong>v0.9.0 (2026-07-10)</strong>: Remaining high-ROI work shipped — added Bad Actor loop ranking, quoted CSV / escaped quote / decimal-comma parsing, broader formula and parser regression tests, stronger DCS unit-conversion precision warnings, μs/ms/s/min/h time-axis formatting, and field validation evidence with rollback trigger records.</li>'+
@@ -1291,8 +1316,8 @@ w_tauT_mid2:'<strong>🟠 τ/T = {v} (Difficult Control Zone):</strong> τ/T &gt
 w_tauT_mid:'<strong>🟡 τ/T = {v} (Moderate Delay):</strong> Recommend λ ≥ 2τ, and ensure anti-windup is active.',
 w_tauT_lo:'<strong>🟢 τ/T = {v} (Easy to Control):</strong> Time-constant-dominant process. PI/PID works well.',
 w_agg:'<strong>🟠 Aggressiveness Alert:</strong> Current λ = {lam}s → estimated OP peak ≈ {peak}×ΔSP, may cause excessive valve action. Recommend: ① Increase λ to ≥2τ; ② Check valve response (large valves especially).',
-w_noise_chatter_mid:'<strong>🟠 Noise-driven valve chatter warning:</strong> PV noise band {noise}% (peak-to-peak) at the current Kc is estimated to drive ≈{op}% OP chatter (peak-to-peak, P-action estimate only). May accelerate valve wear and instrument air use. Recommend: ① Increase λ/τc to reduce Kc; ② Verify/reduce the measurement noise source (field filtering, sensor/wiring check).',
-w_noise_chatter_hi:'<strong>🔴 Noise-driven valve chatter alert:</strong> PV noise band {noise}% (peak-to-peak) at the current Kc is estimated to drive ≈{op}% OP chatter (peak-to-peak, P-action estimate only) — the valve may chatter continuously. Strongly recommend: ① Significantly increase λ/τc; ② Address the measurement noise source first; ③ Verify actual valve movement on a small step before full commissioning.',
+w_noise_chatter_mid:'<strong>🟠 Noise-driven valve chatter warning:</strong> PV noise band {noise}% (peak-to-peak) at the current Kc is estimated to drive ≈{op}% OP chatter (peak-to-peak, P-action estimate only). May accelerate valve wear and instrument air use. Recommend: ① Increase λ/τc to ≥{lamsug}s to bring the estimated chatter under 5% (rough estimate; recalculate after adjusting); ② Verify/reduce the measurement noise source (field filtering, sensor/wiring check).',
+w_noise_chatter_hi:'<strong>🔴 Noise-driven valve chatter alert:</strong> PV noise band {noise}% (peak-to-peak) at the current Kc is estimated to drive ≈{op}% OP chatter (peak-to-peak, P-action estimate only) — the valve may chatter continuously. Strongly recommend: ① Increase λ/τc to ≥{lamsug}s to bring the estimated chatter under 5% (rough estimate; recalculate after adjusting); ② Address the measurement noise source first; ③ Verify actual valve movement on a small step before full commissioning.',
 w_noise_dnote:'(D-on-PV is enabled and will amplify high-frequency noise further — actual chatter may be higher.)',
 w_avg:'<strong>📘 Averaging Mode:</strong> Low Kc, large Ti — lets level drift slowly to smooth outflow, not for tight level control. If tight control is needed, switch to IPDT mode.',
 w_avg_ki_ex:'<strong>ℹ Ki magnitude example:</strong> Ki = (ΔPV%/s) ÷ ΔOP%. E.g. outlet valve opened +10% (ΔOP=10%), level falls 3% per minute → Ki = (3/60) ÷ 10 = 0.005 s⁻¹. Typical surge drums: 0.001–0.02 s⁻¹; if you get &gt;0.1 or &lt;0.0001, re-check units.',
@@ -1330,7 +1355,7 @@ cascnote:'<strong>Usage:</strong> Fill in inner/outer loop FOPDT params. Tool fi
 cascshow:'Expand Cascade Wizard',
 cinner:'🟢 Inner Loop (Slave / Secondary)',couter:'🔵 Outer Loop (Master / Primary)',
 ci_Kp:'Process Gain Kp_i',ci_T:'Time Constant T_i (sec)',ci_tau:'Dead Time τ_i (sec)',ci_meth:'Tuning Method',
-co_Kp:'Process Gain Kp_o',co_T:'Time Constant T_o (sec)',co_tau:'Outer Extra Dead Time τ_o_extra (sec)',co_meth:'Tuning Method',
+co_Kp:'Outer Process Gain Kp_o = ΔOuter PV / ΔInner SP',co_T:'Time Constant T_o (sec)',co_tau:'Outer Extra Dead Time τ_o_extra (sec)',co_meth:'Tuning Method',
 cascalc:'Calculate Cascade',
 ff:'➕ Feedforward Compensation Analysis',
 ffnote:'<strong>Usage:</strong> FF based on disturbance and process channel transfer functions. Tool gives static FF gain K_ff and dynamic FF (Lead-Lag) compensator, assesses feasibility based on τd vs τp.',
@@ -1347,6 +1372,7 @@ bode_toggle_nyq:'Show Nyquist',bode_toggle_bode:'Show Bode',
 nyq_title:'Nyquist: L(jω) locus, critical point (−1,0) and Ms circles',
 nyq_leg:'dashed circles = 1/Ms circles (each locus must stay outside its own circle); gray dashed = unit circle',
 mc_cases:'Cases',mc_peak:'Worst Peak',mc_wiae:'Worst IAE',mc_wrec:'Worst Recovery',mc_band:'Max Envelope Width',mc_env_l:'Lambda Envelope',mc_env_s:'SIMC Envelope',
+mc_diverge:'Non-Converging Cases',
 mc_ext_page:'Extrema Timepoints',mc_ext_metric:'Metric',mc_ext_time:'Time(s)',mc_ext_value:'Value',mc_ext_maxpv:'Max upper PV envelope',mc_ext_minpv:'Min lower PV envelope',mc_ext_band:'Max envelope width',
 mc_disabled:'Monte Carlo disabled',mc_noexp:'Monte Carlo is currently disabled, nothing to export.',mc_file:'MonteCarlo_Envelope',
 hist_del:'Delete',hist_untitled:'Untitled',hist_clr_confirm:'Clear all history?',
@@ -1357,7 +1383,7 @@ fit_dw_minor:'Residual autocorrelation exists, but its magnitude is small and do
 fit_err_pts:'Not enough data points (need ≥ 10)',fit_err_pv:'PV change too small',fit_err_noop:'CSV has no OP column, enter signed ΔOP (%):',fit_prompt_stept:'CSV has no OP column, enter step time (sec):',fit_err_fit:'Fit failed (PV may not have reached steady state)',
 casc_err:'Please fill all parameters (positive values)',casc_res:'📊 Results',casc_layer:'Layer',casc_inner:'🟢 Inner',casc_outer:'🔵 Outer',casc_meth:'Method',
 casc_ts:'⏱ Time-Scale Separation Check:',casc_sep_ok:'✅ ≥ 3, adequate separation, cascade structure is valid.',casc_sep_bad:'❌ &lt; 3, inner/outer loops too close in time scale, risk of coupling oscillation. Suggestions: ① Speed up inner loop (decrease λ_inner); ② Slow outer loop (increase λ_outer); ③ Reconsider whether cascade is needed.',
-casc_tips:'💡 Engineering Implementation Tips:',casc_tips_txt:'1. Tune inner first (manual → observe → auto verify); 2. After inner stable, then switch outer to auto; 3. Inner SP driven by outer PID output (tracking mode); 4. In DCS: verify SP tracking and bumpless transfer.',
+casc_tips:'💡 Engineering Implementation Tips:',casc_tips_txt:'1. Tune inner first (manual → observe → auto verify); 2. After inner stable, then switch outer to auto; 3. Inner SP driven by outer PID output (tracking mode); 4. In DCS: verify SP tracking and bumpless transfer; 5. Measure outer Kp_o/T_o/τ_o_extra by stepping the inner SP with the inner loop in auto — stepping the inner OP/valve instead folds the inner loop’s own gain into Kp_o, biasing the outer tuning by that factor.',
 casc_sim_title:'Cascade Closed-Loop Simulation (10% outer SP step)',
 casc_sim_note:'Blue = outer PV, gray dashed = outer SP, orange = inner SP (outer output), green = inner PV. Simulation includes both dead times and anti-windup. If the outer loop rings, increase the outer λ or re-check the time-scale separation.',
 casc_sim_unstable:'⚠️ Simulation diverged: the cascade closed loop is unstable with these parameters. Increase the outer λ and re-check both models and the separation ratio.',
@@ -1368,6 +1394,7 @@ ff_feas:'🔍 Feasibility Assessment:',ff_feas_ok:'✅ Full compensation feasibl
 ff_feas_par:'⚠️ Partial compensation (τd ≈ τp). Static FF and partial dynamic compensation achievable; full cancellation limited.',
 ff_feas_no:'❌ FF cannot lead (τd &lt; τp). Disturbance faster than process channel; Lead-Lag cannot provide the required negative delay. Suggestions: ① Use static FF only; ② Consider MPC or Smith Predictor; ③ Seek an earlier disturbance measurement point (upstream sensing).',
 ff_impl:'💡 Implementation Tips:',ff_impl_txt:'1. FF + FB (PID) in parallel: Total OP = PID output + FF output; 2. First tune PID with FF disabled, then enable FF to verify disturbance-rejection improvement; 3. Field-tune FF parameters by actual disturbance step test (±30%); 4. For nonlinear processes, use Gain Scheduling or multi-segment Lead-Lag.',
+ff_leadlag_ratio:'⚠️ Lead/Lag ratio Tlead/Tlag = {ratio} (&gt;10): the lead-lag element amplifies high-frequency content — too large a ratio will significantly amplify noise on the disturbance measurement channel and hammer the valve. Recommend: ① Low-pass filter the disturbance signal first; ② Verify Tp/Td aren’t being pushed apart by an unrealistically small time constant; ③ Watch actual valve movement before commissioning, and cap the ratio at ≤10 if needed.',
 smith:'🎯 Smith Predictor Design & Simulation',
 smithnote:'For loops with τ/T &gt; 1 (dead-time dominant): the master controller is designed as if the model had no delay (more aggressive), with the delay compensated by an internal-model predictor in the feedback path. This relies on model accuracy — this wizard simulates how model mismatch degrades performance.',
 smithshow:'Open Smith Predictor Wizard',
@@ -1397,6 +1424,7 @@ ratio_tips:'💡 Implementation Tips:',
 ratio_tips_txt:'1. Static ratio: SP2=K·PV1+Bias; Bias enables trim adjustment; 2. Dynamic ratio (wild flow changes suddenly): add Lead-Lag on the PV1 branch to compensate the two flows\' differing response speeds — same principle as feedforward; 3. Both loops are usually fast flow loops — tune with SIMC τc=τ or Lambda λ=τ; 4. Verify in the field that both flow transmitter spans match this calculation, otherwise the ratio will be systematically off.',
 splitshow:'Open Split-Range Control Wizard',
 split_bp:'OP Split Point (%)',split_a:'Valve A Acts Over OP Range',split_arev:'Valve A Reversed (OP up → valve closes)',split_brev:'Valve B Reversed (OP up → valve closes)',
+split_kpa:'Valve A Process Gain Kp_A (optional, for gain-discontinuity check)',split_kpb:'Valve B Process Gain Kp_B (optional)',
 splitcalc:'Generate Split-Range Table',
 split_a1:'0 → split point',split_a2:'split point → 100',
 arev_no:'No (direct)',arev_yes:'Yes (reverse)',
@@ -1404,6 +1432,7 @@ split_err:'Split point must be between 1–99%.',
 split_res:'Split-Range Characteristic Table (OP → Valve Position)',
 split_valveA:'Valve A Position',split_valveB:'Valve B Position',
 split_deadband:'⚠️ Leave a 2–5% overlap deadband near the split point, or confirm both valves are fully closed at the split point — otherwise both valves can crack open simultaneously, causing conflicting action or media crossflow.',
+split_gain_jump:'⚠️ Valve gain ratio |Kp_A/Kp_B| = {ratio} (&gt;2): loop gain differs noticeably across the split point — a common cause of field oscillation on one side and sluggishness on the other under a single set of PID parameters. Recommend: ① Adjust the split point so Kp_A×rangeA ≈ Kp_B×rangeB; ② Characterize valve trim (e.g. equal-percentage/quick-opening combination) to linearize the overall gain; ③ If the gap is too large, split into two independent controllers with a manual/auto handoff instead of one PID covering the whole range.',
 split_tips:'💡 Implementation Tips:',
 split_tips_txt:'1. Default (neither valve reversed) is sequential split-range: Valve A ramps 0%→100% over 0→split point, Valve B ramps 0%→100% over split point→100, handing off cleanly at A=100%/B=0% with no simultaneous cracking; 2. Classic heating/cooling split-range (e.g. a reactor jacket) is often "one reversed, one direct": e.g. the cooling valve reversed on the low-OP segment (100%→0% over 0→split point) and the heating valve direct on the high-OP segment (0%→100% over split point→100) — toggle the two reversal options above to reproduce this; 3. The two valves usually have different Cv → the controller sees different process gain on each side; tune for the more conservative side or consider valve characterization if needed; 4. Field-test each valve\'s travel and the split-point handoff against this table; 5. Related to but distinct from Gain Scheduling — this tool does not auto-schedule gain, only provides the split characteristic.',
 ovshow:'Open Override / Selector Control Wizard',
@@ -1433,10 +1462,12 @@ share:'🔗 Share',share_copied:'Link copied to clipboard!',share_url:'Share lin
 print_pdf:'🖨️ Print/PDF',theme_dark:'🌙',theme_light:'☀️',
 dcs_title:'DCS Parameter Conversion',dcsprofile:'Controller Algorithm Profile',dcs_supcon:'Supcon ECS-700 PID',dcs_assumption:'This table applies only to the selected block and unit assumptions. Verify every value against the configured project block and vendor manual before download.',
 dcs_note:'<strong>Download Guide:</strong> The table always uses the final recommended method. Select the actual field block profile and verify structure, time units, derivative placement, filtering, and controller action.',
+dcs_struct_note:'⚠️ This page has "Controller Structure" set to {str}, but this table always reports the ISA baseline (Kc/Ti/Td) — every vendor listed below configures as Gain/Reset(Ti)/Rate(Td), with no independent P/I/D gain fields, so substituting Parallel Ki/Kd here would be numerically wrong. If your actual block genuinely is Parallel form (e.g. some PLCs), use the Kp/Ki/Kd shown in the main results table or the download card instead.',
 dcs_platform:'Platform',dcs_gain:'Gain/Prop',dcs_reset:'Integral/Reset',dcs_rate:'Derivative/Rate',dcs_unit:'Unit Notes',
 spbeta:'SP Weight β (0=P-on-PV / 1=P-on-Error)',
 bode_title:'Bode Plot (Open-Loop Frequency Response)',bode_mag:'Magnitude(dB)',bode_phase:'Phase(°)',
 nf_td:'Recommended PV filter τf = Td/N =',nf_notd:'No derivative — PV filter τf = 0.1·τ =',nf_hint_td:' (add first-order PV filter in DCS with this time constant)',nf_hint_notd:' (if high-freq noise exists, enable PV filter at the measurement input)',
+nf_notd_extra:'No derivative; on top of the PV filter already entered (i_pvfilt), recommend adding roughly',nf_hint_notd_extra:' (new filtering counts toward the dead-time budget τ — recalculate after adjusting)',nf_notd_sufficient:'No derivative; the entered PV filter τf = {v}s already meets the suggested magnitude (0.1·τ) — no further increase needed.',
 smith_impl:'🔧 Smith Predictor Implementation',
 smith_struct:'A Smith Predictor consists of: <strong>① Inner model</strong> G_m(s) = Kp/(Ts+1) (delay-free); <strong>② Compensator</strong> that modifies the feedback error as "predicted PV = PV - e<sup>-τs</sup>·G_m(s)·OP + G_m(s)·OP", eliminating the effect of dead time on feedback. The controller effectively controls the delay-free inner model output.',
 smith_dcs:'<strong>DCS Implementation:</strong> Emerson DeltaV → build inner model using Lead-Lag + Dead Time modules in series; Siemens S7/PCS7 → use FB58/SMITH_PRED function block; Yokogawa CENTUM VP → use SPC (Smith Predictor Control) module; General → build inner model structure from standard function blocks per ISA-5.1.',
@@ -1449,14 +1480,15 @@ comp_lam:'⭐ Recommended · robust',comp_simc:'⭐ Recommended · efficient',
 relay_title:'⚡ Relay Feedback Auto-Tuning (Åström-Hägglund)',
 relay_note:'Two modes: ① Virtual simulation — applies relay feedback to the input process model, auto-detects ultimate gain Ku and ultimate period Pu; for teaching / rapid estimation only, does not connect to real plant. ② Field-measured — enter the actually observed oscillation peak-to-peak and period directly, no process model needed; usable with real relay test data. Both modes output Tyreus-Luyben and ZN parameters.',
 relay_show:'Open Relay Test Wizard',relay_obj:'Process Model',relay_kp:'Process Gain Kp (Ki for IPDT)',relay_T:'Time Constant T (s) (ignored for IPDT)',relay_tau:'Dead Time τ (s)',relay_T2:'Second Time Constant T2 (s) (SOPDT only)',
-relay_d:'Relay Amplitude d (%OP)',relay_h:'Hysteresis h (%PV, 0=ideal)',relay_run:'▶ Run Relay Test',
+relay_d:'Relay Amplitude d (±%OP, half-amplitude; total travel = 2d)',relay_h:'Hysteresis h (%PV, 0=ideal)',relay_run:'▶ Run Relay Test',
 relay_ku:'Ku Ultimate Gain',relay_pu:'Pu Ultimate Period (s)',relay_amp:'Oscillation Half-Amp a',
 relay_rule:'Tuning Method',relay_warn:'Tyreus-Luyben is the recommended first choice (conservative, robust). ZN parameters are aggressive — if used in field, reduce Kc by 30–50% and validate carefully.',
 relay_nosc:'⚠ No stable oscillation detected. Try increasing relay amplitude d or check process parameters (field-measured mode: verify the peak-to-peak/period inputs).',
+relay_eps_err:'⚠ Oscillation half-amplitude a is <= the hysteresis half-width ε=h/2, which is physically impossible (PV oscillation cannot be smaller than the relay’s own dead zone). Check that the peak-to-peak and hysteresis h come from the same test run (field mode), or reduce h.',
 relay_mode:'Test Source',relay_mode_sim:'Virtual Simulation (requires known Kp/T/τ model)',relay_mode_field:'Field-Measured (enter observed amplitude/period directly, no model needed)',
 relay_pp:'Measured PV Oscillation Peak-to-Peak (% span)',relay_pu_field:'Measured Oscillation Period Pu (s)',
 relay_field_note:'Field procedure: manually or via relay switch the valve ±d%; once PV settles into a stable equal-amplitude oscillation, read the peak-to-peak value and the interval between adjacent peaks (period) from the trend.',
-relay_feedback:'↩ Feed ZN Tuning to As-Found Comparison',relay_fb_none:'Run a relay test to get a result first.',relay_fb_needcalc:'Filled into "As-Found vs Recommended Comparison" — run the main tuning calculation above once, then click "Run Comparison" to see the result.',
+relay_feedback:'↩ Feed Tyreus-Luyben Tuning to As-Found Comparison',relay_fb_none:'Run a relay test to get a result first.',relay_fb_needcalc:'Filled into "As-Found vs Recommended Comparison" — run the main tuning calculation above once, then click "Run Comparison" to see the result.',
 relay_sketch_label:'⚠ Illustrative sketch (drawn from the entered peak-to-peak/period, not a simulated trend)',
 diag_title:'🔍 Online Trend Diagnostics',
 diag_note:'Paste PV trend data exported from your DCS (≥20 points). The tool detects oscillation, estimates period, and classifies <strong>nonlinear oscillation signatures / aggressive tuning / external disturbance / stable</strong>. PV alone cannot confirm valve stiction; review OP/valve-position trends.',
@@ -1464,6 +1496,7 @@ diag_show:'Open Trend Diagnostics',diag_dt:'Sample Interval (s)',diag_run:'▶ D
 diag_pv:'Paste PV data (one per line or comma-separated, ≥20 samples)',
 diag_op:'Paste Synchronous OP / Valve Data (Optional, Same Length as PV)',diag_oplo:'OP / Valve Lower Limit',diag_ophi:'OP / Valve Upper Limit',diag_tau:'Loop Dead Time τ (s, optional — enables CPM/Harris performance index)',
 diag_k_mean:'Mean',diag_k_std:'Std Dev σ',diag_k_period:'Dominant Period (s)',diag_k_osc:'Oscillation Index',diag_k_flat:'Flat-Band Ratio (review OP)',diag_conf:'Diagnostic Confidence',diag_conf_high:'High',diag_conf_medium:'Medium',diag_conf_low:'Low',diag_sampling_weak:'Sample count, points per cycle, or observed cycles are insufficient; treat this result as screening only.',
+diag_period_disagree:'⚠️ The two period estimates disagree substantially: zero-crossing {zc}s vs autocorrelation {acf}s (autocorrelation is more robust to noise). A large gap usually points to a noisy or non-stationary signal, or multiple superimposed periods — review the trend plot manually to confirm the oscillation period.',
 diag_stable:'✅ <strong>Stable loop:</strong> PV variation is small, no significant oscillation detected. Monitor trend periodically.',
 diag_stiction:'<strong>Nonlinear/stick-slip signature requires review:</strong> PV shows periodic oscillation with a high flat-band ratio, but PV alone cannot confirm valve stiction. Review OP/valve-position trends and positioner feedback before repair or compensation.',
 diag_tuning:'🟠 <strong>Suspected Aggressive Tuning:</strong> Stable periodic oscillation with near-sinusoidal waveform detected. Recommendations: ① Increase λ or reduce Kc (−30–50%); ② Re-run this tool to retune; ③ Check if Ms > 2.0.',
@@ -1475,6 +1508,7 @@ diag_const:'PV appears constant (σ ≈ 0). Possible instrument fault or range i
 diag_op_mismatch:'OP / valve sample count does not match PV; this run uses PV only.',
 diag_k_sat:'OP Limit Ratio',diag_with_op:'Synchronous OP / valve data was included in this review.',
 diag_stiction_quant:'<strong>🔧 Stiction quantification:</strong> OP peak-to-peak ≈ <strong>{amp}%</strong> (in a stick-slip cycle this approximates the deadband width — a quantitative basis for valve maintenance); PV squareness <strong>{sq}%</strong> (&gt;60% strongly suggests stiction; a sine-like oscillation reads ~50%). Action: check the positioner and packing friction first — re-tuning cannot remove a stiction cycle, it only changes its period.',diag_sat:'<strong>OP / Valve at Limits:</strong> {pct}% of synchronous samples are near configured limits. Review actuator headroom and anti-windup configuration.',diag_stiction_op:'<strong>Suspected actuator stick-slip / dead band:</strong> PV oscillates with flat segments while synchronous OP / valve motion continues. Review positioner feedback and perform a valve travel test.',
+diag_stiction_shape_match:'<strong>✓ Shape supports stick-slip:</strong> PV flat-segment ratio {pv}% is notably higher than OP {op}% — OP varies smoothly while PV lags in steps, the classic stick-slip signature (controller keeps integrating to overcome the dead band; the valve stays stuck, then suddenly jumps).',diag_stiction_shape_mismatch:'<strong>⚠ Shape does not support classic stick-slip:</strong> PV flat-segment ratio {pv}% is close to OP {op}% — classic valve stick-slip usually shows OP varying smoothly while PV steps. Both being similarly flat more likely points to a sluggish loop response or a sampling artifact than valve stiction; confirm with positioner feedback and a valve travel test before concluding.',
 diag_k_harris:'Harris Index η',
 diag_k_pu:'Model Pu (process ultimate period)',
 diag_pu_close:'<strong>ℹ Period cross-check:</strong> the observed oscillation period {period}s is close to the process ultimate period Pu≈{pu}s estimated from the main calculator model (ratio {ratio}), which supports an "aggressive tuning / marginal stability" interpretation — a stiction limit cycle\'s period is usually unrelated to Pu.',
@@ -1513,7 +1547,7 @@ risk_act_direction:'Before download, run a small step to confirm direct/reverse 
 risk_act_deadtime:'Increase λ; consider Smith/feedforward if needed. Do not chase fastest response.',
 risk_act_sat:'Reduce step size, check valve headroom, or increase λ.',
 risk_act_robust:'Increase λ first. Target Ms≤2, GM≥2, PM≥30°.',
-risk_act_noise:'Prefer D-on-PV; enable first-order PV filtering when field noise exists.',
+risk_act_noise:'Prefer D-on-PV; enable first-order PV filtering when field noise exists.',risk_act_noise_extra:'Add this on top of the PV filter already entered; any new filtering counts toward the dead-time budget (τ) — recalculate after adjusting.',risk_noise_sufficient:'The entered PV filter (i_pvfilt) already meets the suggested magnitude; no further increase needed.',
 checklist_title:'Pre-download checklist',
 checklist_txt:'Confirm action direction; verify Kc/PB and sec/min units; confirm OP headroom; enable anti-windup; set PV filter; validate with a small step first.',
 summary_method_basis:'Method Basis',
@@ -1539,7 +1573,8 @@ summary_params:'Recommended Parameters',
 summary_md:'Export Field Summary MD',
 copy_summary:'Copy Field Summary',
 copy_ok:'Copied to clipboard',
-validation_title:'Field Validation Record',valprekc:'Original Kc/P',valpreti:'Original Ti/I',valpretd:'Original Td/D',valkc:'Applied Kc/P',valti:'Applied Ti/I',valtd:'Applied Td/D',valstatus:'Small-step Validation',valpending:'Pending',valpass:'Pass',valfail:'Failed / Review Required',valnote:'Validation Notes / Risks',valrollback:'Rollback Trigger / Observation',validation_record:'Validation Record',valbefore:'Before-Tuning Data (PV,OP per line)',valafter:'After-Tuning Data (PV,OP per line)',valcompare:'Calculate Before/After Evidence',valcompare_result:'Before/After Evidence',
+validation_title:'Field Validation Record',valprekc:'Original Kc/P',valpreti:'Original Ti/I',valpretd:'Original Td/D',valkc:'Applied Kc/P',valti:'Applied Ti/I',valtd:'Applied Td/D',valstatus:'Small-step Validation',valpending:'Pending',valpass:'Pass',valfail:'Failed / Review Required',valnote:'Validation Notes / Risks',valrollback:'Rollback Trigger / Observation',validation_record:'Validation Record',valbefore:'Before-Tuning Data (PV,OP per line)',valafter:'After-Tuning Data (PV,OP per line)',val_dt:'Sample Interval dt (sec, shared by before/after)',valcompare:'Calculate Before/After Evidence',valcompare_result:'Before/After Evidence',
+val_n_mismatch:'⚠️ Before/after row counts differ substantially ({nb} vs {na} rows) — OP travel/hour is already normalized by each record’s own duration, but still try to compare segments of similar length where possible, since the start/end transient makes up a different share of a shorter record.',val_optravel_rate:'OP Travel / hour',
 asfound_title:'As-Found vs Recommended Tuning',asfound_kc:'As-Found Kc/P',asfound_ti:'As-Found Ti/I',asfound_td:'As-Found Td/D',asfound_run:'Run Comparison',asfound_invalid:'Enter valid as-found parameters.',asfound_result:'As-Found Simulation',
 multimodel_title:'Multi-Operating-Point Model Review',multimodel_note:'Compares Kp/T/tau across saved operating points with the same loop name. Material differences indicate nonlinearity; this tool does not generate automatic gain scheduling.',multimodel_refresh:'Refresh Comparison',multimodel_empty:'Save at least two operating points for the same loop before comparing.',multimodel_review:'Material operating-point differences found. Tune each regime separately and use the more conservative parameters.',
 badactor_title:'Bad Actor Ranking / Loop Triage',
@@ -1601,10 +1636,10 @@ fit_note_short:'Post-step observation is shorter than 5T. Extend the test.',
 fit_note_step_small:'Step amplitude is small. Increase the step or improve range resolution.',
 fit_used:'Data Actually Used',fit_columns:'Column Mapping',fit_ranges:'Spans / Units',fit_selected_window:'Selected Windows',fit_ipdt_trend:'The response continues with a linear end trend and was assessed as an integrating process.',fit_ls_ipdt:'The recommended model is IPDT; FOPDT least-squares fitting does not apply to this result.',
 bumpless_title:'Bumpless Transfer Diagnostic',bumpless_init:'Suggested integrator initial value (bumpless transfer)',bumpless_warn:'Integrator ramp-up may be too large ({val}). Suggest gradual transition.',
-robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>Sensitivity peak too high (over-aggressive). Recommend increasing λ/τc of the selected method by ~{sug}s (rough estimate; recalculate after adjusting).',
-robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>Gain margin marginal. Recommend increasing λ/τc of the selected method by ~{sug}s (rough estimate; recalculate after adjusting).',
-robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>Phase margin marginal. Recommend increasing λ/τc of the selected method by ~{sug}s (rough estimate; recalculate after adjusting).',
-sopdt_pole_extreme:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Poles severely asymmetric. Recommend: ① re-identify with FOPDT; ② verify Td (PID mode: SIMC series Td\'=T2 converted to ISA) in simulation; ③ use multiple FOPDT cascade if needed.',
+robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>Sensitivity peak too high (over-aggressive). Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings Ms under 1.8 (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
+robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>Gain margin marginal. Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings GM above 2.5 (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
+robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>Phase margin marginal. Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings PM above 37.5° (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
+sopdt_pole_extreme:'<strong>ℹ️ SOPDT Pole Ratio T1/T2 = {ratio}:</strong> weak second-order character (T1 much larger than T2) — the process is close to first-order, and the half-rule is typically accurate at this ratio; this by itself is not a problem. If T2 mostly reflects identification noise rather than real dynamics, consider treating the process as FOPDT directly to simplify tuning. Still worth verifying the Td\'=T2 → ISA conversion in simulation for PID mode.',
 sopdt_pole_moderate:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Moderate asymmetry. Verify Skogestad half-rule effectiveness in simulation.'}
 };
 function t(k){var s=TX[L][k]||k;return(typeof s==='string')?s.replace(/\{ver\}/g,APP_VER).replace(/\{date\}/g,APP_DATE):s}
@@ -1750,7 +1785,7 @@ sT('T_smith_ekp','smith_ekp');sT('T_smith_et','smith_et');sT('T_smith_etau','smi
 sT('T_smithcalc','smithcalc');
 sT('T_spec','spec');sT('T_specnote','specnote',true);
 sT('T_ratioshow','ratioshow');sT('T_ratio_r','ratio_r');sT('T_ratio_wild','ratio_wild');sT('T_ratio_ctrl','ratio_ctrl');sT('T_ratio_pv','ratio_pv');sT('T_ratiocalc','ratiocalc');
-sT('T_splitshow','splitshow');sT('T_split_bp','split_bp');sT('T_split_a','split_a');sT('T_split_arev','split_arev');sT('T_split_brev','split_brev');sT('T_splitcalc','splitcalc');
+sT('T_splitshow','splitshow');sT('T_split_bp','split_bp');sT('T_split_a','split_a');sT('T_split_arev','split_arev');sT('T_split_brev','split_brev');sT('T_split_kpa','split_kpa');sT('T_split_kpb','split_kpb');sT('T_splitcalc','splitcalc');
 sT('T_split_a1','split_a1');sT('T_split_a2','split_a2');sT('T_arev_no','arev_no');sT('T_arev_yes','arev_yes');sT('T_brev_no','arev_no');sT('T_brev_yes','arev_yes');
 sT('T_ovshow','ovshow');sT('T_ov_type','ov_type');sT('T_ov_which','ov_which');sT('T_ovcalc','ovcalc');
 sT('T_ovtype_lo','ovtype_lo');sT('T_ovtype_hi','ovtype_hi');sT('T_ovwhich_normal','ovwhich_normal');sT('T_ovwhich_constraint','ovwhich_constraint');
@@ -1772,7 +1807,7 @@ sT('T_diag_phase_title','diag_phase_title');sT('T_diag_phase_note','diag_phase_n
 sT('T_rec_title','rec_title');sT('T_esum','summary_export');sT('T_emd','summary_md');sT('T_copyrec','copy_summary');sT('T_examplecsv','example_csv');
 sT('T_asfound_title','asfound_title');sT('T_asfound_kc','asfound_kc');sT('T_asfound_ti','asfound_ti');sT('T_asfound_td','asfound_td');sT('T_asfound_run','asfound_run');
 sT('T_validation_title','validation_title');sT('T_valprekc','valprekc');sT('T_valpreti','valpreti');sT('T_valpretd','valpretd');sT('T_valkc','valkc');sT('T_valti','valti');sT('T_valtd','valtd');sT('T_valstatus','valstatus');sT('T_valpending','valpending');sT('T_valpass','valpass');sT('T_valfail','valfail');sT('T_valnote','valnote');sT('T_valrollback','valrollback');
-sT('T_valbefore','valbefore');sT('T_valafter','valafter');sT('T_valcompare','valcompare');
+sT('T_valbefore','valbefore');sT('T_valafter','valafter');sT('T_val_dt','val_dt');sT('T_valcompare','valcompare');
 sT('T_badactor_title','badactor_title');sT('T_badactor_note','badactor_note',true);sT('T_badactor_refresh','badactor_refresh');
 sT('T_multimodel_title','multimodel_title');sT('T_multimodel_note','multimodel_note');sT('T_multimodel_refresh','multimodel_refresh');
 if(CSV_RAW)buildCSVSelectors();
@@ -1811,7 +1846,10 @@ TEMPLATES.forEach(function(r,idx){
   else if(r.o==='ipdt')typeTag='<span class="tag tag-i">IPDT</span>';
   else if(r.o==='avg')typeTag='<span class="tag tag-a">AVG</span>';
   var tauT=(r.o==='fopdt')?(r.tau/r.T).toFixed(2):'—';
-  var meth=r.o==='avg'?'Averaging':(r.lm==='1tau'?'SIMC/λ=τ':(r.lm==='3tau'?'Lambda λ=3τ':'Lambda λ=2τ'));
+  // Explicit lookup so λ∝T presets (added for τ≪T templates, see P1-17, 2026-08-15 review)
+  // don't fall through to the old else-branch's "Lambda λ=2τ" default label.
+  var lmLabels={'1tau':'SIMC/λ=τ','2tau':'Lambda λ=2τ','3tau':'Lambda λ=3τ','1T':'Lambda λ=T','2T':'Lambda λ=2T','3T':'Lambda λ=3T'};
+  var meth=r.o==='avg'?'Averaging':(lmLabels[r.lm]||'Lambda λ=3τ');
   tr.innerHTML='<td><strong>'+r.c+'</strong></td>'+
                '<td>'+nm+'<br><small style="color:#90a4ae">'+note+'</small><br><small style="color:#fbc02d;font-weight:bold">'+confText+'</small></td>'+
                '<td>'+typeTag+'</td>'+
@@ -1855,6 +1893,13 @@ document.getElementById('i_stc').value=(r.o==='fopdt'?r.tau*r.stc:r.tau*r.stc).t
 // PV noise band: templates for fast/noise-prone loops carry a representative default so the
 // Kc-realizability warning surfaces immediately; other templates clear it (no stale value).
 document.getElementById('i_pvnoise').value=isFinite(r.noise)?r.noise:'';
+// Dead-time budget: reset to the field's own documented default (Ts=1s, no PV filter) instead of
+// leaving whatever a previous template or CSV fit left behind — otherwise a template's τ, which
+// CLAUDE.md documents as "pure process dead time," silently gets a stale scan/filter addition
+// (or none at all, e.g. right after clearScanBudgetAfterFit() zeroed it) baked in underneath it.
+// See P1-20, 2026-08-15 review.
+document.getElementById('i_scan').value=1;
+document.getElementById('i_pvfilt').value=0;
 
 calc();
 window.scrollTo({top:document.getElementById('warnCard').offsetTop-20,behavior:'smooth'});
@@ -1869,6 +1914,13 @@ document.getElementById('blk_ipdt').style.display=o==='ipdt'?'':'none';
 document.getElementById('blk_avg').style.display=o==='avg'?'':'none';
 document.getElementById('blk_lmbd').style.display=o==='avg'?'none':'';
 document.getElementById('blk_stc').style.display=o==='ipdt'?'none':'';
+// The λ∝T presets (1T/2T/3T) assume a self-regulating time constant T, which IPDT (pure
+// integrator) doesn't have — disable them in the dropdown and fall back to λ=3τ if one was
+// selected, rather than leaving the UI showing a mode that lmChg() silently reinterprets.
+// See P0-6, 2026-08-15 review.
+var lmSel=document.getElementById('s_lm');
+['T_m5','T_m6','T_m7'].forEach(function(id){var opt=document.getElementById(id);if(opt)opt.disabled=(o==='ipdt');});
+if(o==='ipdt'&&(lmSel.value==='1T'||lmSel.value==='2T'||lmSel.value==='3T'))lmSel.value='3tau';
 updateSopdtNote();
 }
 /* SOPDT reduction-method note: half-rule applies only to PI; PID uses standard SIMC (Td'=T2, tau_raw) — see CLAUDE.md v0.5 #5 */
@@ -1881,7 +1933,12 @@ e.value=t(pidOn?'sopdtnote_pid_val':'sopdtnote_pi_val');
 function switchModel(modelType){
   document.getElementById('s_obj').value=modelType;
   if(modelType==='ipdt'){
-    if(typeof FIT!=='undefined'&&FIT&&FIT.ipdtKi&&isFinite(FIT.ipdtKi)&&FIT.ipdtKi>0){
+    // Negative Ki is a normal, common IPDT configuration (e.g. a level loop controlled via an
+    // outlet valve: opening it further drains the tank, so PV falls as OP rises) — calc()'s
+    // IPDT branch already accepts it (only rejects NaN/0), and applyRecommendedFitModel() below
+    // fills it in unconditionally. Requiring Ki>0 here silently dropped a valid, non-zero fit
+    // result instead. See P1-19, 2026-08-15 review.
+    if(typeof FIT!=='undefined'&&FIT&&isFinite(FIT.ipdtKi)&&FIT.ipdtKi!==0){
       document.getElementById('i_ki').value=FIT.ipdtKi.toFixed(6);
       document.getElementById('i_iptau').value=(FIT.ipdtTau||0).toFixed(2);
     } else {
@@ -1894,6 +1951,12 @@ function lmChg(){
 var m=document.getElementById('s_lm').value;
 var _obj=document.getElementById('s_obj').value;
 var tau=(_obj==='ipdt'?(pf('i_iptau')||10):(pf('i_tau')||pf('i_iptau')||10));
+// IPDT has no self-regulating time constant — 'i_T' belongs to the (hidden) FOPDT/SOPDT block
+// and is meaningless here. Without this guard, a λ∝T mode carried over from a prior FOPDT/SOPDT
+// selection (dropdown, saved history, or a shared-link state) would silently size λ off that
+// unrelated leftover value. Treat any λ∝T mode as λ=3τ for IPDT instead. See P0-6, 2026-08-15
+// review; objChg() also disables these options in the dropdown when IPDT is selected.
+if(_obj==='ipdt'&&(m==='1T'||m==='2T'||m==='3T'))m='3tau';
 var T=pf('i_T');if(!isFinite(T)||T<=0)T=60;
 var li=document.getElementById('i_lam');
 if(m==='3tau'){li.value=(3*tau).toFixed(2);li.readOnly=true}
@@ -2067,9 +2130,16 @@ if(m==='min')return fmt(ti/60)+' min';
 if(m==='rpm')return ti>0?fmt(60/ti)+' rep/min':'—';
 return fmt(ti)+' s';
 }
-function fmtTd(td){
+function fmtTd(td,str){
+// Unlike Ti/Ki (fmtTi's par branch), Td and Kc·Td (Parallel Kd) both scale the same way when
+// switching to a minute-based time convention — Kd is a gain-times-time quantity, not an
+// inverse-time rate, so Kd_min = Kd_sec/60 exactly like Td_min = Td_sec/60. No structure-aware
+// branch is needed here (str accepted only so call sites mirror fmtTi's signature).
+// 'rpm' mode (重复/分钟) still means "this block's I/D fields use minutes", same as 'min' for
+// the D term — only the I term is expressed as a repeats/min rate. Previously 'rpm' fell through
+// to seconds, so Td and the accompanying rep/min Ti were shown on two different time bases.
 var m=unitMode();
-if(m==='min')return fmt(td/60)+' min';
+if(m==='min'||m==='rpm')return fmt(td/60)+' min';
 return fmt(td)+' s';
 }
 function setStructureHeader(str){
@@ -2123,6 +2193,68 @@ function calcBumpless(r,spVal){
   return{initI:initI.toFixed(2),warn:warn};
 }
 
+// Bisect the method's own design parameter (λ for Lambda, τc for SIMC) for the smallest value
+// that brings the P-only OP-chatter estimate (|Kc|*pvNoisePct) down to targetPct. Uses
+// computeTuningCore() — the same authoritative Kc formula every column already uses — instead of
+// a hand-derived closed-form inverse, because that inverse isn't the same shape for every object
+// type (IPDT's Lambda Kc=(2λ+τ)/(Kp(λ+τ)²) isn't simply proportional to 1/(λ+τ) the way FOPDT/
+// SOPDT/SIMC are, so a formula derived from one model type would silently be wrong for another).
+// See P1-9, 2026-08-15 review.
+function suggestQuietDesignParam(r,prefix,targetPct){
+  var isL=(prefix==='l');
+  function kcAt(x){
+    var p={obj:r.obj,Kp:r.Kp,T:r.T,tau:r.tau,T_raw:r.T_raw,T2_raw:r.T2_raw,tau_raw:r.tau_raw,usePID:r.usePID,dMode:r.dMode};
+    p.lam=isL?x:r.lam;
+    p.sTc=isL?(r.sTc||r.tau):x;
+    var out=computeTuningCore(p);
+    return Math.abs(isL?out.lKc:out.sKc);
+  }
+  // Floor the search at tau, not 0.1*tau: calc() hard-enforces lambda>=tau, so a suggestion
+  // below tau would be inapplicable through the UI. With self-consistent inputs (the current
+  // Kc/Ms/GM/PM always computed from the actual current lambda>=tau) the crossing point is
+  // guaranteed to sit at or above tau anyway, since Kc decreases and Ms decreases / GM,PM
+  // increase monotonically with the design parameter — but floor explicitly rather than rely on
+  // that holding for every future caller.
+  var lo=Math.max(1e-6,r.tau),hi=Math.max(lo*2,r.tau*2);
+  for(var k=0;k<60;k++){if(kcAt(hi)*r.pvNoisePct<=targetPct)break;hi*=2;if(hi>1e12)break;}
+  for(var it=0;it<80;it++){var mid=(lo+hi)/2;if(kcAt(mid)*r.pvNoisePct>targetPct)lo=mid;else hi=mid;}
+  return hi;
+}
+
+// Bisect the method's own design parameter (λ for Lambda, τc for SIMC) for the smallest value
+// that brings a frequency-domain robustness metric (Ms/GM/PM, via the same computeMs_GM_PM()
+// every KPI panel already uses) to a target comfortably clear of the red-zone threshold — not
+// just barely past it. Ms decreases monotonically with the design parameter; GM/PM increase;
+// verified in Node across a dead-time-dominant FOPDT and an asymmetric-pole SOPDT case before
+// wiring in, since (unlike the Kc-vs-noise relationship used by suggestQuietDesignParam) there
+// was no a-priori guarantee the frequency-domain metrics stay monotonic for every model shape.
+// Replaces the previous (ms-2.0)*lamRef-style linear estimate, which had no grounding in the
+// actual transfer function and could be off by a wide margin for aggressive SIMC/short τc cases.
+// See P2-24, 2026-08-15 review.
+function suggestRobustDesignParam(r,prefix,metric,target){
+  var isL=(prefix==='l');
+  function metricAt(x){
+    var p={obj:r.obj,Kp:r.Kp,T:r.T,tau:r.tau,T_raw:r.T_raw,T2_raw:r.T2_raw,tau_raw:r.tau_raw,usePID:r.usePID,dMode:r.dMode};
+    p.lam=isL?x:r.lam;
+    p.sTc=isL?(r.sTc||r.tau):x;
+    var tuned=computeTuningCore(p);
+    var Kc=isL?tuned.lKc:tuned.sKc,Ti=isL?tuned.lTi:tuned.sTi,Td=isL?tuned.lTd:tuned.sTd;
+    return computeMs_GM_PM(Kc,Ti,Td,r)[metric];
+  }
+  var increasing=(metric!=='Ms'); // GM/PM increase with the design parameter; Ms decreases
+  function meetsTarget(v){return increasing?(v>=target):(v<=target);}
+  // Floor the search at tau, not 0.1*tau: calc() hard-enforces lambda>=tau, so a suggestion
+  // below tau would be inapplicable through the UI. With self-consistent inputs (the current
+  // Kc/Ms/GM/PM always computed from the actual current lambda>=tau) the crossing point is
+  // guaranteed to sit at or above tau anyway, since Kc decreases and Ms decreases / GM,PM
+  // increase monotonically with the design parameter — but floor explicitly rather than rely on
+  // that holding for every future caller.
+  var lo=Math.max(1e-6,r.tau),hi=Math.max(lo*2,r.tau*2);
+  for(var k=0;k<40;k++){if(meetsTarget(metricAt(hi)))break;hi*=2;if(hi>1e9)break;}
+  for(var it=0;it<30;it++){var mid=(lo+hi)/2;if(meetsTarget(metricAt(mid)))hi=mid;else lo=mid;}
+  return hi;
+}
+
 /* #15: Robustness Constraint Warnings — check the recommended method's metrics, not always SIMC */
 function checkRobustnessConstraints(r){
   var warns=[];
@@ -2130,19 +2262,22 @@ function checkRobustnessConstraints(r){
   try{var rec=getRecommendation();useSimc=!!(rec&&rec.key==='simc');}catch(_e){}
   var p=useSimc?'s':'l';
   var ms=r[p+'Ms'],gm=r[p+'GM'],pm=r[p+'PM'];
-  var lamRef=useSimc?(r.sTc||r.lam):r.lam; // suggestion applies to the method's own tuning knob
   if(!ms||!gm||!pm)return warns;
 
+  // Targets sit comfortably inside the "yellow" (acceptable) band from kpiClass()'s own
+  // Ms<1.4/GM>3/PM>45 (green) vs Ms>=2/GM<=2/PM<=30 (red) thresholds, not right at the red-zone
+  // boundary — a suggestion that just barely clears the threshold isn't useful margin. See
+  // P2-24, 2026-08-15 review.
   if(ms>2.0){
-    var sugg=Math.ceil((ms-2.0)*lamRef); // rough estimate; re-run calc after adjusting
+    var sugg=suggestRobustDesignParam(r,p,'Ms',1.8);
     warns.push(t('robust_ms_high').replace('{val}',ms.toFixed(2)).replace('{sug}',sugg.toFixed(1)));
   }
   if(gm<2){
-    var sugg=Math.ceil((2-gm)*lamRef);
+    var sugg=suggestRobustDesignParam(r,p,'GM',2.5);
     warns.push(t('robust_gm_low').replace('{val}',gm.toFixed(2)).replace('{sug}',sugg.toFixed(1)));
   }
   if(pm<30){
-    var sugg=Math.ceil((30-pm)*lamRef/45);
+    var sugg=suggestRobustDesignParam(r,p,'PM',37.5);
     warns.push(t('robust_pm_low').replace('{val}',pm.toFixed(1)).replace('{sug}',sugg.toFixed(1)));
   }
   return warns;
@@ -2152,10 +2287,14 @@ function checkRobustnessConstraints(r){
 function checkSopdtPoles(r){
   if(r.obj!=='sopdt'||!r.T_raw||!r.T2_raw)return null;
   var ratio=Math.max(r.T_raw,r.T2_raw)/Math.min(r.T_raw,r.T2_raw);
+  // T1>>T2 (large ratio) means weak second-order character — the process is close to FOPDT and
+  // the half-rule is typically MORE accurate here, not less; this is informational, not a
+  // warning, so it renders with 'nb' (blue) rather than 'wb' (yellow) like the genuinely
+  // cautionary moderate-asymmetry case. See P2-25, 2026-08-15 review.
   if(ratio>3){
-    return t('sopdt_pole_extreme').replace('{ratio}',ratio.toFixed(1));
+    return{msg:t('sopdt_pole_extreme').replace('{ratio}',ratio.toFixed(1)),cls:'nb'};
   } else if(ratio>2){
-    return t('sopdt_pole_moderate').replace('{ratio}',ratio.toFixed(1));
+    return{msg:t('sopdt_pole_moderate').replace('{ratio}',ratio.toFixed(1)),cls:'wb'};
   }
   return null;
 }
@@ -2201,7 +2340,9 @@ function scenarioPlant(r,seedObj){
     var T1=Math.max(tMin,(r.T_raw||r.T)*sT);
     var T2=Math.max(tMin,(r.T2_raw||1)*sT2);
     var tauS=Math.max(tMin,(r.tau_raw||r.tau)*sTau);
-    return{Kp:r.Kp*sK,T_raw:T1,T2_raw:T2,T:T1+T2/2,tau_raw:tauS,tau:tauS+T2/2};
+    // tau kept equal to tau_raw (not tau_raw+T2/2): simulate() now reads plant.tau_raw for the
+    // transport delay, since T2's lag is already modeled by the explicit second stage — see P0-1.
+    return{Kp:r.Kp*sK,T_raw:T1,T2_raw:T2,T:T1+T2/2,tau_raw:tauS,tau:tauS};
   }
   if(r.obj==='ipdt'){
     var tauI=Math.max(tMin,(r.tau_raw||r.tau)*sTau);
@@ -2213,7 +2354,7 @@ function buildMonteCarlo(Kc,Ti,Td,r,baseDat,seedBase){
 var nCases=MC_SAMPLES;
 var minPv=new Float64Array(baseDat.N),maxPv=new Float64Array(baseDat.N);
 for(var i=0;i<baseDat.N;i++){minPv[i]=Infinity;maxPv[i]=-Infinity}
-var worstPeak=0,worstIAE=0,worstRec=0,maxBand=0;
+var worstPeak=0,worstIAE=0,worstRec=0,maxBand=0,divergeCount=0;
 var seedObj={v:seedBase>>>0};
 for(var n=0;n<nCases;n++){
   var plant=scenarioPlant(r,seedObj);
@@ -2251,7 +2392,13 @@ for(var n=0;n<nCases;n++){
   }
   if(overshoot>worstPeak)worstPeak=overshoot;
   if(IAE>worstIAE)worstIAE=IAE;
-  if(settling>worstRec)worstRec=settling;
+  // settling===-1 means this MC case never re-entered the settling band before the simulation
+  // horizon ended (servo mode only — see settling computation above). That's the single worst
+  // outcome a case can produce, but "-1 > worstRec" is never true, so it was silently dropped
+  // instead of driving the reported worst-case recovery time to infinity. See P1-12,
+  // 2026-08-15 review.
+  if(settling<0)divergeCount++;
+  else if(settling>worstRec)worstRec=settling;
 }
 var iMaxPv=0,iMinPv=0,iBand=0,maxPvPeak=-Infinity,minPvLow=Infinity;
 for(var i=0;i<baseDat.N;i++){
@@ -2261,7 +2408,8 @@ for(var i=0;i<baseDat.N;i++){
   if(band>maxBand){maxBand=band;iBand=i}
 }
 return{
-  n:nCases,minPv:minPv,maxPv:maxPv,worstPeak:worstPeak,worstIAE:worstIAE,worstRec:worstRec,maxBand:maxBand,mode:baseDat.testMode||TEST_MODE,
+  n:nCases,minPv:minPv,maxPv:maxPv,worstPeak:worstPeak,worstIAE:worstIAE,
+  worstRec:(divergeCount>0?Infinity:worstRec),divergeCount:divergeCount,maxBand:maxBand,mode:baseDat.testMode||TEST_MODE,
   ext:{iMaxPv:iMaxPv,maxPv:maxPvPeak,iMinPv:iMinPv,minPv:minPvLow,iBand:iBand,maxBand:maxBand}
 };
 }
@@ -2317,7 +2465,12 @@ if(obj==='fopdt'||obj==='sopdt'){
   }
 
   var lm=document.getElementById('s_lm').value;
-  if(lm==='3tau')lam=3*tau;else if(lm==='1tau')lam=tau;else if(lm==='2tau')lam=2*tau;else lam=pf('i_lam');
+  // λ∝T presets (self-regulating, τ≪T loops) — must match lmChg()'s formulas exactly, including
+  // the Math.max(·,tau) guard, otherwise editing T after picking one of these presets leaves the
+  // read-only λ field stale (see P0-2, 2026-08-15 review).
+  if(lm==='3tau')lam=3*tau;else if(lm==='1tau')lam=tau;else if(lm==='2tau')lam=2*tau;
+  else if(lm==='1T')lam=Math.max(T,tau);else if(lm==='2T')lam=Math.max(2*T,tau);else if(lm==='3T')lam=Math.max(3*T,tau);
+  else lam=pf('i_lam');
   sTc=pf('i_stc');if(isNaN(sTc)||sTc<=0)sTc=tau;
   document.getElementById('i_lam').value=lam.toFixed(2);
 
@@ -2466,10 +2619,17 @@ if(r.obj!=='avg'&&r.pvNoisePct>0){
   var noiseKcAbs=Math.abs(selWarn?selWarn.kc:r.lKc);
   var opNoisePP=noiseKcAbs*r.pvNoisePct;
   var noiseMsg=(selWarn&&selWarn.td>0)?'w_noise_dnote':'';
-  if(opNoisePP>15){
-    html+='<div class="eb">'+t('w_noise_chatter_hi').replace('{noise}',r.pvNoisePct.toFixed(1)).replace('{op}',opNoisePP.toFixed(1))+(noiseMsg?' '+t(noiseMsg):'')+'</div>';
-  } else if(opNoisePP>5){
-    html+='<div class="wb">'+t('w_noise_chatter_mid').replace('{noise}',r.pvNoisePct.toFixed(1)).replace('{op}',opNoisePP.toFixed(1))+(noiseMsg?' '+t(noiseMsg):'')+'</div>';
+  if(opNoisePP>15||opNoisePP>5){
+    // Concrete next step instead of a bare "increase λ/τc": bisect the selected method's own
+    // design parameter for the smallest value that brings the chatter estimate under 5%. See
+    // P1-9, 2026-08-15 review.
+    var noisePrefix=(selWarn&&selWarn.key==='simc')?'s':'l';
+    var lamSug=suggestQuietDesignParam(r,noisePrefix,5).toFixed(1);
+    if(opNoisePP>15){
+      html+='<div class="eb">'+t('w_noise_chatter_hi').replace('{noise}',r.pvNoisePct.toFixed(1)).replace('{op}',opNoisePP.toFixed(1)).replace('{lamsug}',lamSug)+(noiseMsg?' '+t(noiseMsg):'')+'</div>';
+    } else {
+      html+='<div class="wb">'+t('w_noise_chatter_mid').replace('{noise}',r.pvNoisePct.toFixed(1)).replace('{op}',opNoisePP.toFixed(1)).replace('{lamsug}',lamSug)+(noiseMsg?' '+t(noiseMsg):'')+'</div>';
+    }
   }
 }
 
@@ -2488,7 +2648,7 @@ if(r.sMs!==undefined&&r.sGM!==undefined&&r.sPM!==undefined){
 
 // #16: SOPDT pole diagnostics
 var polewarn=checkSopdtPoles(r);
-if(polewarn){html+='<div class="wb">'+polewarn+'</div>';}
+if(polewarn){html+='<div class="'+polewarn.cls+'">'+polewarn.msg+'</div>';}
 
 // #13: Saturation warning — reuse satPct computed by simulate(), check BOTH Lambda and SIMC runs
 if(r.obj!=='avg'&&SD){
@@ -2540,26 +2700,31 @@ var basisNote=document.getElementById('strMethodNote');
 if(basisNote)basisNote.innerHTML=t('strconv_basis').replace('{method}',escHtml(strRec.method));
 
 var strB=document.getElementById('strBody');strB.innerHTML='';
-function srow(lb,kc,ti,td,note){
+// strKey selects the *row's own* structure ('isa'/'ser'/'par') for fmtTi/fmtTd's unit-conversion
+// branch (Parallel's Ti column is really Ki, an inverse-time rate — see fmtTi) — independent of
+// which structure the page's own selector (curStr) currently shows in the main results table.
+// Previously used plain fmt(), which never followed the "工程单位显示" (s/min/rpm) selector the
+// rest of the page's Ti/Td cells already do. See P2-26, 2026-08-15 review.
+function srow(lb,kc,ti,td,note,strKey){
   var pb=(kc!==0&&isFinite(kc))?(100/kc).toFixed(2)+' %':'—';
   var tr=document.createElement('tr');
-  tr.innerHTML='<td><strong>'+lb+'</strong></td><td>'+fmt(kc)+' <small>(PB='+pb+')</small></td><td>'+fmt(ti)+'</td><td>'+fmt(td)+'</td><td>'+note+'</td>';
+  tr.innerHTML='<td><strong>'+lb+'</strong></td><td>'+fmt(kc)+' <small>(PB='+pb+')</small></td><td>'+fmtTi(ti,strKey)+'</td><td>'+fmtTd(td,strKey)+'</td><td>'+note+'</td>';
   strB.appendChild(tr);
 }
 
 var baseKc=strBase.kc,baseTi=strBase.ti,baseTd=strBase.td;
-srow('ISA',baseKc,baseTi,baseTd,t('srow_isa'));
+srow('ISA',baseKc,baseTi,baseTd,t('srow_isa'),'isa');
 if(baseTd>0){
   if(seriesPidFeasible(baseTi,baseTd)){
     var a=0.5*(1+Math.sqrt(1-4*baseTd/baseTi));
-    srow('Series',baseKc*a,baseTi*a,baseTd/a,t('srow_ser'));
+    srow('Series',baseKc*a,baseTi*a,baseTd/a,t('srow_ser'),'ser');
   } else {
-    srow('Series',NaN,NaN,NaN,t('srow_ser_bad'));
+    srow('Series',NaN,NaN,NaN,t('srow_ser_bad'),'ser');
   }
-  srow('Parallel',baseKc,baseKc/baseTi,baseKc*baseTd,t('srow_par')+' (Kp=Kc, Ki=Kc/Ti, Kd=Kc·Td)');
+  srow('Parallel',baseKc,baseKc/baseTi,baseKc*baseTd,t('srow_par')+' (Kp=Kc, Ki=Kc/Ti, Kd=Kc·Td)','par');
 }else{
-  srow('Series',baseKc,baseTi,0,t('srow_pi_isa'));
-  srow('Parallel',baseKc,baseKc/baseTi,0,t('srow_pi_par'));
+  srow('Series',baseKc,baseTi,0,t('srow_pi_isa'),'ser');
+  srow('Parallel',baseKc,baseKc/baseTi,0,t('srow_pi_par'),'par');
 }
 
 var n=document.getElementById('resNote');
@@ -2578,7 +2743,14 @@ renderRecommendation();
 function simulate(Kc,Ti,Td,R_,testMode,opt){
 opt=opt||{};
 var plant=opt.plant||null,grid=opt.grid||null;
-var obj=R_.obj,Kp=(plant&&isFinite(plant.Kp))?plant.Kp:R_.Kp,T=(plant&&isFinite(plant.T))?plant.T:R_.T,tau=(plant&&isFinite(plant.tau))?plant.tau:R_.tau,T2=(plant&&isFinite(plant.T2_raw))?plant.T2_raw:(R_.T2_raw||0),dMode=R_.dMode||'pv',dN=R_.dN||10;
+var obj=R_.obj,Kp=(plant&&isFinite(plant.Kp))?plant.Kp:R_.Kp,T=(plant&&isFinite(plant.T))?plant.T:R_.T,
+// Transport delay for the buffer/horizon math must be the *pure* dead time. For SOPDT, R_.tau
+// (and plant.tau) is the Skogestad half-rule tau_eff = tau_raw + T2/2 — T2 already has its own
+// explicit lag stage (pvSt2) below, so using tau_eff here double-counts T2/2 as extra delay on
+// top of the T2 lag itself. tau_raw equals tau for FOPDT/IPDT, so this is a no-op for them.
+// See P0-1, 2026-08-15 review.
+tau=(plant&&isFinite(plant.tau_raw))?plant.tau_raw:(isFinite(R_.tau_raw)?R_.tau_raw:R_.tau),
+T2=(plant&&isFinite(plant.T2_raw))?plant.T2_raw:(R_.T2_raw||0),dMode=R_.dMode||'pv',dN=R_.dN||10;
 var useSOPDT=(obj==='sopdt');
 var T1=(plant&&isFinite(plant.T_raw))?plant.T_raw:(R_.T_raw||T);
 var simCfg=opt.simCfg||R_.simCfg||readSimConfig();
@@ -2614,7 +2786,14 @@ var satCount=0;  // OP 饱和采样计数
 // disturbance/noise setup
 var dStepT=grid&&isFinite(grid.dStepT)?grid.dStepT:Math.max(horizon*0.5,5*(R_.lam+tau));
 var dAmp=0.05;  // 5% OP-equivalent load disturbance (adjusted for 10% SP scale)
-var noiseAmp=(testMode==='noise')?0.002:0;  // 0.2% PV noise (appropriate for 10% scale)
+// PV noise band: use the user's measured value (i_pvnoise, already a peak-to-peak % of span —
+// same convention showWarnings()' opNoisePP=Kc*pvNoisePct already assumes) when supplied, since
+// rand() spans a full unit width so noiseAmp*rand() has peak-to-peak = noiseAmp exactly, matching
+// pvNoisePct/100 directly with no extra factor. Previously this ignored i_pvnoise entirely and
+// always used a flat 0.2%, so the "noise" test scenario didn't reflect what the warning banner
+// was telling the user to expect. Falls back to the same 0.2% default when no band is entered.
+// See P1-7, 2026-08-15 review.
+var noiseAmp=(testMode==='noise')?((R_.pvNoisePct>0)?R_.pvNoisePct/100:0.002):0;
 var seed=12345;
 function rand(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff-0.5;}
 // Back-calculation anti-windup tracking time — same Tt≈√(Ti·Td) (PID) / Ti/3 (PI) recommended
@@ -2921,9 +3100,9 @@ drawBode();
 
 function renderMc(divId,m){
   var box=document.getElementById(divId);box.innerHTML='';
-  function add(lbl,val,unit){
+  function add(lbl,val,unit,cls){
     var d=document.createElement('div');
-    d.className='kpi-item y';
+    d.className='kpi-item '+(cls||'y');
     var vStr=isFinite(val)?val.toFixed(unit===''?0:(unit==='s'||unit==='%'?2:3)):'∞';
     d.innerHTML='<div class="v">'+vStr+(unit||'')+'</div><div class="k">'+lbl+'</div>';
     box.appendChild(d);
@@ -2935,8 +3114,17 @@ function renderMc(divId,m){
   add(t('mc_cases'),m.n,'');
   add(t('mc_peak'),m.worstPeak,'%');
   add(t('mc_wiae'),m.worstIAE,'');
-  add(t('mc_wrec'),m.worstRec,'s');
+  // worstRec===Infinity means at least one Monte Carlo case never resettled within the
+  // simulation horizon — flag it red rather than the default yellow, and surface how many
+  // of the sampled cases diverged. See P1-12, 2026-08-15 review.
+  add(t('mc_wrec'),m.worstRec,'s',isFinite(m.worstRec)?'y':'r');
   add(t('mc_band'),m.maxBand,'%');
+  if(m.divergeCount>0){
+    var dd=document.createElement('div');
+    dd.className='kpi-item r';
+    dd.innerHTML='<div class="v">'+m.divergeCount+' / '+m.n+'</div><div class="k">'+t('mc_diverge')+'</div>';
+    box.appendChild(dd);
+  }
 }
 renderMc('mcL',MC&&MC.l);
 renderMc('mcS',MC&&MC.s);
@@ -3131,7 +3319,10 @@ var kind=(document.getElementById('s_example')||{}).value||'flow';
 var cfg={
   flow:{pv0:20,op0:50,dop:10,kp:0.45,T:35,tau:6,stepT:20,n:180,noise:0.03},
   temp:{pv0:80,op0:40,dop:8,kp:1.2,T:180,tau:25,stepT:60,n:900,noise:0.08},
-  level:{pv0:45,op0:55,dop:-8,kp:-0.018,T:9999,tau:8,stepT:30,n:420,noise:0.04,integrating:true},
+  // n reduced from 420 (which ramped the level to exactly 100% of span by the end — a real level
+  // test would be stopped by the operator or a high-level alarm well before that) so the example
+  // stops around 68% instead. See P1-18, 2026-08-15 review.
+  level:{pv0:45,op0:55,dop:-8,kp:-0.018,T:9999,tau:8,stepT:30,n:200,noise:0.04,integrating:true},
   deadtime:{pv0:30,op0:45,dop:12,kp:0.5,T:45,tau:55,stepT:30,n:360,noise:0.03},
   noisy:{pv0:20,op0:50,dop:10,kp:0.45,T:35,tau:6,stepT:20,n:180,noise:0.80}
 }[kind];
@@ -3782,9 +3973,18 @@ if(coMeth==='simc'){
   oTi=coT;
 }
 
-// Time-scale separation: compare closed-loop response times (λ+τ), not λ alone
-var innerResp=iLam+ciTau,outerResp=oLam+oTauEff;
-var ratio=outerResp/innerResp;
+// Time-scale separation: compare the OUTER PROCESS's own dynamics (coT) against the inner
+// loop's closed-loop response (innerResp) — NOT outerResp/oLam/oTauEff, which by construction
+// already contain innerResp (oTauEff=coTauX+innerResp is how the inner loop's response gets
+// absorbed into the outer's effective dead time for tuning). Any ratio built from those is
+// therefore structurally floored regardless of how poorly separated the two loops actually are:
+// with the default Lambda outer method, outerResp=4*oTauEff>=4*innerResp always, so the ratio
+// could never fall below 4 and the "insufficient separation" branches were unreachable — and,
+// for the same physical cascade, the verdict changed depending only on which outer tuning
+// method was picked (Lambda vs SIMC), which a physical separation check must not do.
+// See P0-5, 2026-08-15 review.
+var innerResp=iLam+ciTau;
+var ratio=coT/innerResp;
 var sepClass, sepMsg;
 if(ratio>=3){
   sepClass='sb';
@@ -3810,7 +4010,7 @@ html+='</tbody></table></div>';
 
 html+='<div class="'+sepClass+'">';
 html+='<strong>'+t('casc_ts')+'</strong><br>';
-html+='(λ+τ)_outer / (λ+τ)_inner = '+outerResp.toFixed(2)+' / '+innerResp.toFixed(2)+' = <strong>'+ratio.toFixed(2)+'</strong> ';
+html+='T_o / (λ+τ)_inner = '+coT.toFixed(2)+' / '+innerResp.toFixed(2)+' = <strong>'+ratio.toFixed(2)+'</strong> ';
 html+=sepMsg;
 html+='</div>';
 
@@ -3965,6 +4165,14 @@ html+='\n'+t('ff_extra')+' = '+extraDelay.toFixed(2)+' s';
 html+='</div></div>';
 
 html+='<div class="'+feasColor+'"><strong>'+t('ff_feas')+'</strong><br>'+feasibility+'</div>';
+
+// Lead/lag ratio warning: a large Tlead/Tlag amplifies high-frequency content on the disturbance
+// measurement channel — the same noise-amplification concern as an unfiltered derivative term,
+// just on the FF path instead of the PID path. No prior check existed. See P1-15, 2026-08-15 review.
+var leadLagRatio=Tlag>1e-9?(Tlead/Tlag):Infinity;
+if(leadLagRatio>10){
+  html+='<div class="wb">'+t('ff_leadlag_ratio').replace('{ratio}',isFinite(leadLagRatio)?leadLagRatio.toFixed(1):'∞')+'</div>';
+}
 
 html+='<div class="nb"><strong>'+t('ff_impl')+'</strong><br>'+t('ff_impl_txt')+'</div>';
 
@@ -4142,6 +4350,18 @@ function calcSplitRange(){
   rows.forEach(function(r){html+='<tr'+(r[0]===bp?' class="hl"':'')+'><td>'+r[0]+'</td><td>'+r[1]+'%</td><td>'+r[2]+'%</td></tr>';});
   html+='</tbody></table></div>';
   html+='<div class="wb">'+t('split_deadband')+'</div>';
+  // Gain discontinuity check: the split-range wizard only computed valve travel, never the
+  // per-side process gain jump at the handoff — the actual reason split-range loops most often
+  // oscillate on one side and drag on the other under a single PID. Optional inputs (skipped
+  // when not filled in, since not every user knows both valves' Cv up front). See P1-16,
+  // 2026-08-15 review.
+  var kpA=pf('i_split_kpa'),kpB=pf('i_split_kpb');
+  if(isFinite(kpA)&&isFinite(kpB)&&kpA!==0&&kpB!==0){
+    var gainRatio=Math.max(Math.abs(kpA),Math.abs(kpB))/Math.min(Math.abs(kpA),Math.abs(kpB));
+    if(gainRatio>2){
+      html+='<div class="wb">'+t('split_gain_jump').replace('{ratio}',gainRatio.toFixed(2))+'</div>';
+    }
+  }
   html+='<div class="nb"><strong>'+t('split_tips')+'</strong><br>'+t('split_tips_txt')+'</div>';
   box.innerHTML=html;
 }
@@ -4399,7 +4619,8 @@ var csv='Section,Item,Lambda,SIMC\n';
 csv+='Summary,'+t('mc_cases')+','+mcl.n+','+mcs.n+'\n';
 csv+='Summary,'+t('mc_peak')+','+mcl.worstPeak.toFixed(4)+','+mcs.worstPeak.toFixed(4)+'\n';
 csv+='Summary,'+t('mc_wiae')+','+mcl.worstIAE.toFixed(6)+','+mcs.worstIAE.toFixed(6)+'\n';
-csv+='Summary,'+t('mc_wrec')+','+mcl.worstRec.toFixed(4)+','+mcs.worstRec.toFixed(4)+'\n';
+csv+='Summary,'+t('mc_wrec')+','+(isFinite(mcl.worstRec)?mcl.worstRec.toFixed(4):'Inf')+','+(isFinite(mcs.worstRec)?mcs.worstRec.toFixed(4):'Inf')+'\n';
+csv+='Summary,'+t('mc_diverge')+','+(mcl.divergeCount||0)+'/'+mcl.n+','+(mcs.divergeCount||0)+'/'+mcs.n+'\n';
 csv+='Summary,'+t('mc_band')+','+mcl.maxBand.toFixed(4)+','+mcs.maxBand.toFixed(4)+'\n';
 csv+='\nTime(s),SP(%),Lambda_MinPV(%),Lambda_MaxPV(%),SIMC_MinPV(%),SIMC_MaxPV(%)\n';
 for(var i=0;i<dl.N;i++){
@@ -4435,6 +4656,16 @@ function methodScore(prefix){
   if(os>20)score-=12;else if(os>5)score-=5;
   if(prefix==='s'&&isFinite(iae)&&isFinite(R.lIAE)&&iae<R.lIAE*0.95)score+=8;
   if(prefix==='s'&&sat>10)score-=10;
+  // PV measurement noise realizability: a method that scores well on Ms/GM/PM but would chatter
+  // the valve under the loop's actual measured noise floor shouldn't win on frequency-domain
+  // merit alone. Same P-only chatter estimate as showWarnings()'s w_noise_chatter_* banner
+  // (opNoisePP = |Kc| * pvNoisePct, both methods' Kc compared against the same measured band),
+  // so a method the banner would flag red also loses score here instead of still winning the
+  // recommendation. See P1-8, 2026-08-15 review.
+  if(R.obj!=='avg'&&R.pvNoisePct>0){
+    var chatter=Math.abs(R[prefix+'Kc'])*R.pvNoisePct;
+    if(chatter>15)score-=20;else if(chatter>5)score-=8;
+  }
   return Math.round(Math.max(0,score));
 }
 var lScore=methodScore('l'),sScore=methodScore('s');
@@ -4465,8 +4696,26 @@ if(R.obj!=='avg'&&SD){
   var robustCls=(ms>2||gm<2||pm<30)?'eb':((ms>1.4||gm<3||pm<45)?'wb':'sb');
   add(t('risk_robust'),'Ms '+fmt(ms)+' / GM '+fmt(gm)+' / PM '+fmt(pm)+'°',robustCls,robustCls==='sb'?t('risk_ok'):t('risk_act_robust'));
   var tdSel=useSimc?R.sTd:R.lTd;
-  var nf=(tdSel>0)?('τf '+fmt(tdSel/(R.dN||10))+'s'):('τf '+fmt(0.1*R.tau)+'s');
-  add(t('risk_noise'),nf,(tdSel>0&&R.dMode==='err')?'wb':'sb',t('risk_act_noise'));
+  var nf,nfAction;
+  if(tdSel>0){
+    nf='τf '+fmt(tdSel/(R.dN||10))+'s';
+    nfAction=t('risk_act_noise');
+  }else{
+    // Suggest only what's NOT already applied via i_pvfilt (R.pvTf) — otherwise this doubled up
+    // with a filter the user already entered, without ever saying so. Any genuinely additional
+    // filter increases the dead-time budget (tau already includes pvTf), so the action note says
+    // to recalculate. See P2-27, 2026-08-15 review.
+    var pvTfNow=R.pvTf||0;
+    var extraNeeded=Math.max(0,0.1*R.tau-pvTfNow);
+    if(extraNeeded>1e-9){
+      nf='τf +'+fmt(extraNeeded)+'s';
+      nfAction=t('risk_act_noise_extra');
+    }else{
+      nf='τf '+fmt(pvTfNow)+'s';
+      nfAction=t('risk_noise_sufficient');
+    }
+  }
+  add(t('risk_noise'),nf,(tdSel>0&&R.dMode==='err')?'wb':'sb',nfAction);
 }
 return rows;
 }
@@ -4476,7 +4725,19 @@ var str=currentStructure(),selected=selectedTuning();
 vals=vals||convertController(R.lKc,R.lTi,R.lTd,str);
 var rows=[];
 function add(msg){rows.push(msg);}
-if(!isFinite(vals.p)||Math.abs(vals.p)>100)add('Kc/P '+fmt(vals.p));
+// |Kc|>100 alone almost never triggers for realistic loops — the download card's own gate is
+// meant to catch what showWarnings()'s w_agg banner already flags (a P-term kick that would eat
+// more than half the configured OP span for the configured SP step), reusing that exact,
+// already-validated relative criterion instead of a size-blind absolute one. See P2-28,
+// 2026-08-15 review.
+if(!isFinite(vals.p)){
+  add('Kc/P '+fmt(vals.p));
+}else{
+  var aggCfg=R.simCfg||readSimConfig();
+  var aggStepPct=isFinite(aggCfg.stepPct)?aggCfg.stepPct:10;
+  var aggOpSpan=Math.max(1e-6,(isFinite(aggCfg.opHi)?aggCfg.opHi:100)-(isFinite(aggCfg.opLo)?aggCfg.opLo:0));
+  if(Math.abs(vals.p)>100||Math.abs(vals.p)*aggStepPct>0.5*aggOpSpan)add('Kc/P '+fmt(vals.p));
+}
 if(str==='par'){
   // Parallel form: I/D are rate gains (Ki=Kc/Ti, Kd=Kc·Td), not time constants — the 0.05s /
   // 0.25 ratio thresholds below are about Ti/Td, so check the underlying ISA values instead
@@ -4586,20 +4847,31 @@ function parseEvidenceSeries(raw){
 var rows=String(raw||'').split(/\r?\n/).map(function(line){return line.trim();}).filter(Boolean).map(function(line){return line.split(/[;,\t ]+/).map(Number).filter(isFinite)}).filter(function(r){return r.length>0});
 return{pv:rows.map(function(r){return r[0]}),op:rows.filter(function(r){return r.length>1}).map(function(r){return r[1]})};
 }
-function evidenceStats(raw){
+function evidenceStats(raw,dt){
 var d=parseEvidenceSeries(raw),n=d.pv.length;if(n<5)return null;
 var mean=d.pv.reduce(function(s,v){return s+v},0)/n;
 var std=Math.sqrt(d.pv.reduce(function(s,v){return s+(v-mean)*(v-mean)},0)/n);
-var opm=d.op.length===n?outputTravelMetrics(d.op,1):null;
-return{n:n,mean:mean,std:std,pvRange:arrMax(d.pv)-arrMin(d.pv),opTravel:opm?opm.travel:NaN,opReversals:opm?opm.reversals:NaN};
+var opm=d.op.length===n?outputTravelMetrics(d.op,dt>0?dt:1):null;
+// Normalize to a RATE (per hour), not the raw cumulative Σ|ΔOP| — otherwise pasting more rows
+// (a longer "after" record than "before", or a finer sample rate) inflates opTravel purely from
+// record length/duration, with nothing to do with whether the loop actually got calmer. See
+// P2-23, 2026-08-15 review.
+var durationHr=Math.max(1e-9,n*(dt>0?dt:1)/3600);
+return{n:n,mean:mean,std:std,pvRange:arrMax(d.pv)-arrMin(d.pv),opTravel:opm?opm.travel/durationHr:NaN,opReversals:opm?opm.reversals:NaN};
 }
 function compareValidationEvidence(){
-var before=evidenceStats(document.getElementById('i_val_before').value),after=evidenceStats(document.getElementById('i_val_after').value),box=document.getElementById('validationCompare');
+var dt=pf('i_val_dt');if(!isFinite(dt)||dt<=0)dt=1;
+var before=evidenceStats(document.getElementById('i_val_before').value,dt),after=evidenceStats(document.getElementById('i_val_after').value,dt),box=document.getElementById('validationCompare');
 if(!before||!after){VALIDATION_METRICS=null;box.innerHTML='<div class="wb">'+(L==='zh'?'前后数据均至少需要 5 行。':'Both datasets need at least five rows.')+'</div>';return;}
 VALIDATION_METRICS={before:before,after:after};
 function imp(a,b){return isFinite(a)&&a>1e-12?((a-b)/a*100):NaN}
 var html='<div class="nb"><strong>'+t('valcompare_result')+'</strong><table><thead><tr><th>KPI</th><th>'+t('valbefore')+'</th><th>'+t('valafter')+'</th><th>%</th></tr></thead><tbody>'+
-'<tr><td>PV σ</td><td>'+fmt(before.std)+'</td><td>'+fmt(after.std)+'</td><td>'+fmt(imp(before.std,after.std))+'</td></tr><tr><td>PV range</td><td>'+fmt(before.pvRange)+'</td><td>'+fmt(after.pvRange)+'</td><td>'+fmt(imp(before.pvRange,after.pvRange))+'</td></tr><tr><td>'+t('k_optravel')+'</td><td>'+fmt(before.opTravel)+'</td><td>'+fmt(after.opTravel)+'</td><td>'+fmt(imp(before.opTravel,after.opTravel))+'</td></tr></tbody></table></div>';
+'<tr><td>PV σ</td><td>'+fmt(before.std)+'</td><td>'+fmt(after.std)+'</td><td>'+fmt(imp(before.std,after.std))+'</td></tr><tr><td>PV range</td><td>'+fmt(before.pvRange)+'</td><td>'+fmt(after.pvRange)+'</td><td>'+fmt(imp(before.pvRange,after.pvRange))+'</td></tr><tr><td>'+t('val_optravel_rate')+'</td><td>'+fmt(before.opTravel)+'</td><td>'+fmt(after.opTravel)+'</td><td>'+fmt(imp(before.opTravel,after.opTravel))+'</td></tr></tbody></table></div>';
+// Row-count mismatch note: opTravel is now duration-normalized, but a shorter record still has
+// its startup/shutdown transient making up a proportionally larger share of it.
+if(Math.abs(before.n-after.n)/Math.max(before.n,after.n)>0.3){
+  html+='<div class="wb">'+t('val_n_mismatch').replace('{nb}',before.n).replace('{na}',after.n)+'</div>';
+}
 box.innerHTML=html;
 }
 function validationRecord(){
@@ -4660,7 +4932,7 @@ lines.push(t('valprekc')+' / '+t('valpreti')+' / '+t('valpretd')+': '+fmt(vr.pre
 lines.push('Applied Kc/P, Ti/I, Td/D: '+fmt(vr.kc)+' / '+fmt(vr.ti)+' / '+fmt(vr.td));
 lines.push(t('valrollback')+': '+vr.rollback);
 lines.push(t('valnote')+': '+vr.note);
-if(vr.metrics)lines.push(t('valcompare_result')+': PV sigma '+fmt(vr.metrics.before.std)+' -> '+fmt(vr.metrics.after.std)+'; OP travel '+fmt(vr.metrics.before.opTravel)+' -> '+fmt(vr.metrics.after.opTravel));
+if(vr.metrics)lines.push(t('valcompare_result')+': PV sigma '+fmt(vr.metrics.before.std)+' -> '+fmt(vr.metrics.after.std)+'; OP travel/hr '+fmt(vr.metrics.before.opTravel)+' -> '+fmt(vr.metrics.after.opTravel));
 if(AS_FOUND&&AS_FOUND.metrics)lines.push(t('asfound_result')+': IAE '+fmt(AS_FOUND.metrics.old.IAE)+' -> '+fmt(AS_FOUND.metrics.newer.IAE)+'; OP travel '+fmt(AS_FOUND.metrics.oldTravel)+' -> '+fmt(AS_FOUND.metrics.newTravel));
 if(DIAG)lines.push(t('diag_title')+': '+t(DIAG.key).replace(/<[^>]*>/g,'')+(DIAG.hasOP?' '+t('diag_with_op'):'')+'; '+t('diag_conf')+' '+t('diag_conf_'+(DIAG.confidence||'low')));
 lines.push('');
@@ -4725,7 +4997,7 @@ lines.push('- '+t('valprekc')+' / '+t('valpreti')+' / '+t('valpretd')+': '+fmt(v
 lines.push('- '+t('valkc')+' / '+t('valti')+' / '+t('valtd')+': '+fmt(vr.kc)+' / '+fmt(vr.ti)+' / '+fmt(vr.td));
 lines.push('- '+t('valrollback')+': '+vr.rollback);
 lines.push('- '+t('valnote')+': '+vr.note);
-if(vr.metrics)lines.push('- '+t('valcompare_result')+': PV sigma '+fmt(vr.metrics.before.std)+' -> '+fmt(vr.metrics.after.std)+'; OP travel '+fmt(vr.metrics.before.opTravel)+' -> '+fmt(vr.metrics.after.opTravel));
+if(vr.metrics)lines.push('- '+t('valcompare_result')+': PV sigma '+fmt(vr.metrics.before.std)+' -> '+fmt(vr.metrics.after.std)+'; OP travel/hr '+fmt(vr.metrics.before.opTravel)+' -> '+fmt(vr.metrics.after.opTravel));
 if(AS_FOUND&&AS_FOUND.metrics)lines.push('- '+t('asfound_result')+': IAE '+fmt(AS_FOUND.metrics.old.IAE)+' -> '+fmt(AS_FOUND.metrics.newer.IAE)+'; OP travel '+fmt(AS_FOUND.metrics.oldTravel)+' -> '+fmt(AS_FOUND.metrics.newTravel));
 if(DIAG)lines.push('- '+t('diag_title')+': '+t(DIAG.key).replace(/<[^>]*>/g,'')+(DIAG.hasOP?' '+t('diag_with_op'):'')+'; '+t('diag_conf')+' '+t('diag_conf_'+(DIAG.confidence||'low')));
 lines.push('');
@@ -5259,9 +5531,15 @@ function showDCSTable(){
   var oldWarn=document.getElementById('dcsPrecisionWarn');
   if(oldWarn)oldWarn.remove();
   card.style.display='';
-  document.getElementById('T_dcs_note').innerHTML=t('dcs_note')+'<br><strong>'+t('dcs_assumption')+'</strong>';
   var selected=selectedTuning();
   var Kc=selected.kc,Ti=selected.ti,Td=selected.td;
+  // The vendor rows below are all Gain/Reset(Ti)/Rate(Td)-native platforms (none expose
+  // independent Kp/Ki/Kd fields), so this table intentionally always reports the ISA baseline —
+  // it does not follow the page's structure selector the way the main results table and download
+  // card do. That's correct for these platforms, but easy to misread as a contradiction when the
+  // structure selector isn't ISA, so surface it explicitly. See P0-3, 2026-08-15 review.
+  var structNote=(selected.str&&selected.str!=='isa')?('<br>'+t('dcs_struct_note').replace('{str}',structureName(selected.str))):'';
+  document.getElementById('T_dcs_note').innerHTML=t('dcs_note')+'<br><strong>'+t('dcs_assumption')+'</strong>'+structNote;
   var absKc=Math.abs(Kc);
   var PB=absKc>1e-12?(100/absKc).toFixed(3)+'%':'∞';
   var Ti_min=(Ti/60).toFixed(4);
@@ -5333,8 +5611,16 @@ function updateNoiseFilter(){
     box.innerHTML=t('nf_td')+' <strong>'+tf.toFixed(3)+' s</strong>'+t('nf_hint_td');
     box.style.display='';
   }else if(R&&tau>0){
-    var tf0=0.1*tau;
-    box.innerHTML=t('nf_notd')+' <strong>'+tf0.toFixed(3)+' s</strong>'+t('nf_hint_notd');
+    // Suggest only what's not already applied via i_pvfilt (R.pvTf) — tau already has pvTf
+    // folded into its dead-time budget, so re-suggesting the full 0.1*tau on top of an existing
+    // filter double-counted it without saying so. See P2-27, 2026-08-15 review.
+    var pvTfNow=R.pvTf||0;
+    var extraNeeded=Math.max(0,0.1*tau-pvTfNow);
+    if(extraNeeded>1e-9){
+      box.innerHTML=t('nf_notd_extra')+' <strong>'+extraNeeded.toFixed(3)+' s</strong>'+t('nf_hint_notd_extra');
+    }else{
+      box.innerHTML=t('nf_notd_sufficient').replace('{v}',pvTfNow.toFixed(3));
+    }
     box.style.display='';
   }else{box.style.display='none';}
 }
@@ -5991,6 +6277,18 @@ function renderRelayResult(a,Pu,d,h){
   }
   // Describing function with hysteresis: relay switches at ±h/2, so Ku = 4d/(π·√(a²−ε²)), ε=h/2
   var eps=h/2;
+  // a<=ε is physically inconsistent (the PV can't oscillate with an amplitude smaller than the
+  // relay's own dead zone) — most likely a data-entry mismatch in field mode (measured amplitude
+  // and entered hysteresis don't belong to the same test run). Silently falling back to the
+  // no-hysteresis formula would compute a wrong, unflagged Ku instead of surfacing the mismatch.
+  // See P1-11, 2026-08-15 review.
+  if(eps>0&&a<=eps){
+    msg.innerHTML=t('relay_eps_err');
+    document.getElementById('relayKpi').innerHTML='';document.getElementById('relayBody').innerHTML='';document.getElementById('relayHead').innerHTML='';
+    document.getElementById('relayFeedbackBox').style.display='none';
+    RELAY_RESULT=null;
+    return;
+  }
   var Ku=(eps>0&&a>eps)?4*d/(Math.PI*Math.sqrt(a*a-eps*eps)):4*d/(Math.PI*a);
   var rows=[
     {n:'Tyreus-Luyben PI',tp:'PI',Kc:Ku/3.2,Ti:2.2*Pu,Td:0},
@@ -6014,11 +6312,15 @@ function renderRelayResult(a,Pu,d,h){
 }
 function feedbackRelayToMain(){
   if(!RELAY_RESULT){alert(t('relay_fb_none'));return;}
-  var zn=RELAY_RESULT.rows[2]; // ZN (from ultimate) — the classic relay-derived reference
+  // Tyreus-Luyben PI, not Ziegler-Nichols: ZN targets a 1/4 decay ratio (Ms typically 2.5-3.5),
+  // over-aggressive for most chemical process loops. Tyreus-Luyben is the process-industry-
+  // standard relay-derived rule and is already computed in the same rows array (index 0).
+  // See P1-10, 2026-08-15 review.
+  var tl=RELAY_RESULT.rows[0]; // Tyreus-Luyben PI
   var kc=document.getElementById('i_asfound_kc'),ti=document.getElementById('i_asfound_ti'),td=document.getElementById('i_asfound_td');
-  if(kc)kc.value=zn.Kc.toFixed(4);
-  if(ti)ti.value=zn.Ti.toFixed(4);
-  if(td)td.value=zn.Td.toFixed(4);
+  if(kc)kc.value=tl.Kc.toFixed(4);
+  if(ti)ti.value=tl.Ti.toFixed(4);
+  if(td)td.value=tl.Td.toFixed(4);
   if(R&&R.obj!=='avg'){
     compareAsFound();
     window.scrollTo({top:document.getElementById('recCard').offsetTop-20,behavior:'smooth'});
@@ -6213,6 +6515,25 @@ var n=vals.length,sx=n*(n-1)/2,sy=vals.reduce(function(s,v){return s+v},0),sxx=n
 for(var i=0;i<n;i++)sxy+=i*vals[i];var den=n*sxx-sx*sx,slope=Math.abs(den)>1e-12?(n*sxy-sx*sy)/den:0,intercept=(sy-slope*sx)/Math.max(n,1);
 return vals.map(function(v,i){return v-(intercept+slope*i)});
 }
+// Autocorrelation-based period estimate: the lag of the first local ACF maximum beyond a small
+// minimum lag (skipping the trivial peak at lag 0). More robust to noise than zero-crossing
+// counting because it averages over the whole series rather than depending on individual sample
+// crossings — verified in Node against a heavy-noise synthetic case where the (even hysteresis-
+// improved) zero-crossing estimate was still off by ~30%, while this recovered the exact true
+// period. Used only as an independent cross-check note, not to replace the zero-crossing period
+// that drives the rest of the classification below. See P2-22, 2026-08-15 review.
+function acfPeriodEstimate(x,dt,maxLagSamples){
+var n=x.length,acfVals=[];
+for(var k=0;k<=maxLagSamples;k++){
+  var s=0;for(var i=0;i<n-k;i++)s+=x[i]*x[i+k];
+  acfVals.push(s/(n-k));
+}
+var minLagSamples=Math.max(2,Math.round(maxLagSamples*0.05));
+for(var k2=minLagSamples+1;k2<maxLagSamples;k2++){
+  if(acfVals[k2]>acfVals[k2-1]&&acfVals[k2]>=acfVals[k2+1]&&acfVals[k2]>0)return k2*dt;
+}
+return null;
+}
 // Estimate the ultimate period Pu of the OPEN-LOOP PROCESS ALONE (no controller) from its model:
 // the frequency where phase = -180°. For FOPDT/SOPDT the phase is an exact, monotonically
 // decreasing analytic function of w (no unwrap/aliasing concerns), so a plain bisection suffices.
@@ -6253,9 +6574,17 @@ function diagnoseTrend(){
   var variance=x.reduce(function(s,v){return s+v*v;},0)/n;
   var stdDev=Math.sqrt(variance);
   if(stdDev<1e-9){DIAG={hasOP:hasOP,key:'diag_const',satPct:0,period:null,flatPct:0};msgDiv.innerHTML='<div class="wb">'+t('diag_const')+'</div>';document.getElementById('diagKpi').innerHTML='';drawDiagPlot(vals,dt,hasOP?opVals:null);DIAG_PLOT_CACHE={vals:vals,dt:dt,opVals:hasOP?opVals:null,hasOP:false};document.getElementById('diagPhaseBox').style.display='none';return;}
-  // Zero-crossing period estimate
-  var upCross=[];
-  for(var i=1;i<n;i++){if(x[i-1]<0&&x[i]>=0)upCross.push(i*dt);}
+  // Zero-crossing period estimate, with hysteresis (Schmitt-trigger style: must dip below -0.25σ
+  // before an up-crossing above +0.25σ counts) so noise near zero doesn't register spurious extra
+  // crossings — verified in Node against a clean sine (unaffected) and a heavy-noise case (48
+  // spurious old-method crossings vs 28 with hysteresis, period estimate much closer to ground
+  // truth). See P2-22, 2026-08-15 review.
+  var zcHyst=0.25*stdDev;
+  var upCross=[],zcArmed=true;
+  for(var i=1;i<n;i++){
+    if(x[i]<-zcHyst)zcArmed=true;
+    else if(zcArmed&&x[i]>=zcHyst){upCross.push(i*dt);zcArmed=false;}
+  }
   var period=null,periodCV=Infinity;
   if(upCross.length>=2){
     var pDiffs=[];
@@ -6269,6 +6598,13 @@ function diagnoseTrend(){
   var oscIdx=(period&&period>0)?totalTime/period:0;
   var isOscillating=(oscIdx>=1.5&&periodCV<0.35);
   var samplesPerCycle=period&&dt>0?period/dt:0;
+  // Independent ACF-based cross-check of the zero-crossing period (see acfPeriodEstimate above).
+  // Advisory only — does not change isOscillating/period/confidence — surfaced as a note when the
+  // two estimates disagree substantially, since that disagreement itself is useful information
+  // (points at a noisy or non-stationary record) without risking a regression on the existing
+  // classification logic for cases already validated against it.
+  var acfPeriod=(n>=30)?acfPeriodEstimate(x,dt,Math.min(Math.floor(n/2),1000)):null;
+  var acfPeriodDisagrees=(period&&acfPeriod&&(Math.abs(acfPeriod-period)/period>0.3));
   // Flatness ratio (stiction indicator): fraction of steps with |ΔPV| < 0.1σ.
   // Normalized to ~30 samples/cycle (via the detected period) rather than the raw sample
   // spacing — otherwise denser historian sampling makes ANY smooth waveform (a clean sine, not
@@ -6285,13 +6621,28 @@ function diagnoseTrend(){
     for(var i=1;i<n;i++)if(Math.abs(vals[i]-vals[i-1])<0.1*stdDev)smallSteps++;
     flatFrac=smallSteps/(n-1);
   }
-  var satFrac=0,opStd=0;
+  var satFrac=0,opStd=0,opFlatFrac=null;
   if(hasOP){
     var opLo=pf('i_diag_oplo'),opHi=pf('i_diag_ophi'),opRange=Math.max(1e-9,opHi-opLo),satN=0;
     var opMean=opVals.reduce(function(s,v){return s+v;},0)/n;
     opStd=Math.sqrt(opVals.reduce(function(s,v){return s+Math.pow(v-opMean,2);},0)/n);
     for(var oi=0;oi<n;oi++)if(opVals[oi]<=opLo+opRange*.01||opVals[oi]>=opHi-opRange*.01)satN++;
     satFrac=satN/n;
+    // Same flatness statistic as flatFrac above, applied to OP: classic stiction shows OP
+    // continuing to move smoothly (controller integrating against the valve's dead band) while
+    // PV stays flat until it suddenly slips — i.e. a MISMATCH between PV and OP flatness, not
+    // both being flat. Tested against synthetic cases before wiring in: an ordinary linear
+    // oscillation (any OP-PV phase lag) shows near-zero mismatch, while a synthetic stick-slip
+    // signal (smooth OP, stepped PV) shows a large positive one. A naive OP/PV cross-correlation
+    // odd-vs-even symmetry test (the originally proposed approach) was tried first and rejected:
+    // it false-fires (oddness=1.0) on a plain 90°-phase-lagged linear oscillation, which is a
+    // common, entirely normal loop-oscillation signature unrelated to stiction. See P2-21,
+    // 2026-08-15 review.
+    if(period&&period>0&&dt>0&&opStd>1e-9){
+      var opFlatSmall=0,opFlatN=0;
+      for(var ofi=flatStep;ofi<n;ofi+=flatStep){opFlatN++;if(Math.abs(opVals[ofi]-opVals[ofi-flatStep])<0.1*opStd)opFlatSmall++;}
+      opFlatFrac=opFlatN>0?opFlatSmall/opFlatN:0;
+    }
   }
   // CPM / Harris index (optional: requires a user-supplied loop dead time and enough data)
   var tauDelay=pf('i_diag_tau'),harris=null;
@@ -6332,6 +6683,7 @@ function diagnoseTrend(){
     (isFinite(modelPu)?'<div class="kpi-item"><div class="v">'+fmtN(modelPu,1)+'s</div><div class="k">'+t('diag_k_pu')+'</div></div>':'');
   var diagHtml='<div class="'+diagClass+'">'+t(diagKey)+'</div>';
   if(confidence!=='high')diagHtml+='<div class="wb">'+t('diag_sampling_weak')+'</div>';
+  if(acfPeriodDisagrees)diagHtml+='<div class="wb">'+t('diag_period_disagree').replace('{zc}',period.toFixed(1)).replace('{acf}',acfPeriod.toFixed(1))+'</div>';
   if(rawOp&&!hasOP)diagHtml+='<div class="wb">'+t('diag_op_mismatch')+'</div>';
   if(hasOP)diagHtml+='<div class="nb">'+t('diag_with_op')+'</div>';
   if(hasOP&&satFrac>0.05)diagHtml+='<div class="eb">'+t('diag_sat').replace('{pct}',(satFrac*100).toFixed(1))+'</div>';
@@ -6351,6 +6703,15 @@ function diagnoseTrend(){
     if(pvAmp>1e-9){for(var qj=0;qj<n;qj++)if(Math.abs(x[qj])>0.6*pvAmp)sqN++;}
     var sqPct=sqN/n*100;
     diagHtml+='<div class="eb">'+t('diag_stiction_quant').replace('{amp}',opP2P.toFixed(1)).replace('{sq}',sqPct.toFixed(0))+'</div>';
+    // Shape-mismatch confirming/disconfirming note — see opFlatFrac computation above.
+    if(opFlatFrac!==null){
+      var flatMismatch=flatFrac-opFlatFrac;
+      if(flatMismatch>0.2){
+        diagHtml+='<div class="nb">'+t('diag_stiction_shape_match').replace('{pv}',(flatFrac*100).toFixed(0)).replace('{op}',(opFlatFrac*100).toFixed(0))+'</div>';
+      } else if(flatMismatch<0.1){
+        diagHtml+='<div class="wb">'+t('diag_stiction_shape_mismatch').replace('{pv}',(flatFrac*100).toFixed(0)).replace('{op}',(opFlatFrac*100).toFixed(0))+'</div>';
+      }
+    }
   }
   if(isFinite(tauDelay)&&tauDelay>0&&n>=50&&!harris){
     diagHtml+='<div class="nb">'+t('diag_cpm_skip')+'</div>';
