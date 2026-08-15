@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PID 参数整定 v1.1.1</title>
+<title>PID 参数整定 v1.1.2</title>
 <!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
 <script defer data-domain="pid.chemcalc.cn" src="https://plausible.io/js/plausible.js"></script>
 <!-- Cloudflare Web Analytics -->
@@ -151,7 +151,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v1.1.1</h1>
+<h1 id="T_title">PID 参数整定 v1.1.2</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
@@ -803,7 +803,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v1.1.1（更新于 2026-08-15）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v1.1.2（更新于 2026-08-15）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
@@ -842,7 +842,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布更新 APP_VER / APP_DATE；详细变更仅写入仓库交接文档，不在页面展示 ===== */
-var APP_VER='v1.1.1',APP_DATE='2026-08-15';
+var APP_VER='v1.1.2',APP_DATE='2026-08-15';
 
 /* ===== i18n ===== */
 function detectLanguage(nav){
@@ -889,6 +889,7 @@ about_title:'关于 / About',
 about_body:'<p><strong>PID 参数整定 {ver}</strong> 是一个纯前端、无服务器的工程计算工具，用于 FOPDT/SOPDT/IPDT/平均液位对象的 PID 整定、CSV 阶跃辨识、闭环仿真（反算式抗积分饱和）、鲁棒性检查（Ms/GM/PM/Bode/Nyquist）、DCS 参数换算、继电自整定（虚拟仿真或<strong>现场实测</strong>两种模式）、在线趋势诊断（含 PV–OP 相图、模型 Pu 周期对照与 CPM/Harris 性能指数）和现场摘要导出。</p><p>本工具只提供工程参考，不替代现场 MOC、HAZOP、SIS/联锁审查、操作规程或控制系统厂商验证。下装前必须核对控制方向、单位、阀门余量、抗积分饱和、PV 滤波、测量噪声下的 Kc 可实现性和回退参数，并用小阶跃验证。</p><p>数据处理在浏览器本地完成；历史记录保存在本机 localStorage。版本号以页面标题、关于页面和页脚为准。</p>',
 chlog_title:'🗓 版本与更新记录',
 chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v1.1.2（2026-08-15）</strong>：第二轮外部评审第二批修复（P0 剩余 2 项 + P1 2 项）——串级向导"时间尺度分离校验"此前用外环闭环响应（含内环响应本身）与内环响应相比，代数上对默认 Lambda 外环恒 ≥4，"分离不足"分支实为死代码，且同一物理串级仅因外环整定方法不同（Lambda/SIMC）就给出不同结论；改为外环过程自身时间常数 T_o 与内环闭环响应相比，不再与外环整定方法耦合。IPDT（纯积分对象）没有自平衡时间常数，选择 λ∝T 档位时此前会读取隐藏的 FOPDT T 字段算出一个与被控对象无关的 λ；现已在切换为 IPDT 时禁用该三档下拉选项并回退为 λ=3τ。Monte Carlo"最差恢复时间"此前对未在仿真时域内重新收敛的工况计为 −1，导致最坏情形被静默丢弃而非计入最差值；现改为任一工况未收敛时"最差恢复"显示为 ∞ 并新增"未收敛工况"计数。CSV 辨识切换到 IPDT 模型时，Ki 为负（如出料阀控制液位、开阀液位下降的常见组态）此前会被拒绝并清空参数；现改为只拒绝 NaN/零，与主计算器 calc() 的 IPDT 校验和"应用推荐模型"入口保持一致。</li>'+
 '<li><strong>v1.1.1（2026-08-15）</strong>：第二轮外部评审首批修复（P0，4 项）——SOPDT 闭环仿真曾把 T2/2 重复计入死时间（T2 环节已单独建模），导致时域仿真与频域指标（Ms/GM/PM）实际针对两个不同对象，仿真侧整定时间/超调被系统性高估（复算显示极端工况下 +86%/虚假 7.9% 超调）；λ∝T 整定档位（v1.1.0 新增）此前只在切换下拉框那一刻写入 λ，之后修改 T/τ 不会重算、字段又是只读，现已在 calc() 中补齐重算分支并给 T/τ 输入框加上变更即重算；DCS 厂商参数表与"工程单位显示"选择器为"重复/分钟"模式时，Td 此前会跳过换算直接显示秒值（与同页显示"重复/分钟"的 Ti 不在同一时间基准），现已比照"分钟"模式处理；DCS 厂商参数表固定按 ISA 基准给出（因所列平台均为 Gain/Reset/Rate 组态、无独立 P/I/D 增益字段），现在当页面"控制器结构"选择非 ISA 时会显式提示，避免与下装卡片的结构转换数值造成误解。</li>'+
 '<li><strong>v1.1.0（2026-07-30）</strong>：外部专家评审后的可靠性与真实性修复——抗积分饱和改为反算式（back-calculation），解决慢回路仿真步长导致的界面卡顿（同一算例约 200000 步降至 ≤20000 步）；结构转换表、工程单位显示、红线检查统一跟随推荐方法与当前 PID 结构（消除并联型误判红线、单位换算错误）；新增 PV 测量噪声带输入与 Kc 可实现性预警（含 CSV 辨识自动建议）；新增 λ∝T 整定档位（自平衡回路）；SIMC τc 默认改回 Skogestad 建议值（τc=τ，不再与 Lambda 档位联动导致两列重复）；整定规则对比表新增 Ms/GM/PM 列；继电自整定新增"现场实测"模式（直接输入实测振幅/周期，无需预先知道过程模型，支持回填至原参数对比）；趋势诊断新增 PV–OP 相图、与模型 Pu 周期对照，并修正 flatness（stiction）判据对采样率的依赖问题；CSV 示例噪声改为真随机数（原为正弦波，误导 SOPDT 自动辨识）；修复应用 CSV 辨识结果时死时间预算（Ts/2+τf）重复计入；修复暗色主题下图表白底刺眼问题，副图（继电/串级/Smith/诊断/相图）补齐 HiDPI 与窗口缩放重绘。</li>'+
 '<li><strong>v0.9.1（2026-07-10）</strong>：同步静态标题、页眉、页脚与版本单一来源，新增中英文一致的 About/关于说明，便于用户确认工具用途、限制、本地数据处理方式和现场下装责任边界。</li>'+
@@ -970,6 +971,7 @@ bode_toggle_nyq:'切换 Nyquist 图',bode_toggle_bode:'切换 Bode 图',
 nyq_title:'Nyquist 图：L(jω) 轨迹、临界点 (−1,0) 与 Ms 圆',
 nyq_leg:'虚线圆 = 1/Ms 圆（轨迹须保持在各自方法的圆外）；灰虚线 = 单位圆',
 mc_cases:'样本数',mc_peak:'最差峰值',mc_wiae:'最差 IAE',mc_wrec:'最差恢复',mc_band:'最大包络宽度',mc_env_l:'Lambda 包络',mc_env_s:'SIMC 包络',
+mc_diverge:'未收敛工况',
 mc_ext_page:'极值发生时间点',mc_ext_metric:'指标',mc_ext_time:'时间(s)',mc_ext_value:'数值',mc_ext_maxpv:'PV 包络上沿最大值',mc_ext_minpv:'PV 包络下沿最小值',mc_ext_band:'包络宽度最大值',
 mc_disabled:'Monte Carlo 已关闭',mc_noexp:'当前未开启 Monte Carlo，无法导出。',mc_file:'MonteCarlo_Envelope',
 hist_del:'删除',hist_untitled:'未命名',hist_clr_confirm:'确定清空所有历史？',
@@ -1269,6 +1271,7 @@ about_title:'About',
 about_body:'<p><strong>PID Tuning {ver}</strong> is a pure front-end, serverless engineering calculator for PID tuning of FOPDT/SOPDT/IPDT/averaging-level processes, CSV step-test identification, closed-loop simulation (back-calculation anti-windup), robustness checks (Ms/GM/PM/Bode/Nyquist), DCS parameter conversion, relay auto-tuning (virtual-simulation or <strong>field-measured</strong> mode), online trend diagnostics (including a PV-OP phase plot, measured-vs-model ultimate-period comparison, and the CPM/Harris performance index), and field-summary export.</p><p>This tool is for engineering reference only. It does not replace field MOC, HAZOP, SIS/interlock review, operating procedures, or control-system vendor validation. Before downloading parameters, verify action direction, units, valve headroom, anti-windup, PV filtering, Kc realizability under measurement noise, and rollback values, and validate with a small step.</p><p>Data processing runs locally in the browser; history is stored in localStorage on this machine. Use the page title, About section, and footer as the release-version source of truth.</p>',
 chlog_title:'🗓 Version & Changelog',
 chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v1.1.2 (2026-08-15)</strong>: Second batch from the same review (the remaining 2 P0 items plus 2 P1 items) — the cascade wizard’s time-scale separation check compared the outer loop’s closed-loop response (which already contains the inner loop’s response by construction) against the inner response, so it was algebraically ≥ 4 for the default Lambda outer method with the "insufficient separation" branches unreachable, and the same physical cascade could get a different verdict depending only on which outer tuning method was picked; it now compares the outer process’s own time constant T_o against the inner closed-loop response instead, independent of tuning method. IPDT (pure integrator) has no self-regulating time constant, so selecting a λ∝T preset previously read the hidden FOPDT T field and derived a λ unrelated to the actual process — those three presets are now disabled in the dropdown when IPDT is selected and fall back to λ=3τ. The Monte Carlo "worst recovery time" counted a case that never resettled within the simulation horizon as −1, so the single worst outcome a case could produce was silently dropped instead of driving the reported worst case to infinity — it now shows ∞ whenever any case diverges, with a new non-converging-case count. Switching to the IPDT model from a CSV fit rejected a negative identified Ki (a normal configuration — e.g. a level loop controlled via an outlet valve, where opening it further drains the level) and silently cleared the field; it now only rejects NaN/zero, matching calc()’s own IPDT validation and the "apply recommended model" entry point.</li>'+
 '<li><strong>v1.1.1 (2026-08-15)</strong>: First batch (4 P0 items) from a second external review — the SOPDT closed-loop simulation was adding T2/2 to the transport delay on top of the T2 lag already modeled as its own stage, so the time-domain simulation and the frequency-domain metrics (Ms/GM/PM) were effectively running against two different plants (recomputation showed up to +86% settling time and a phantom 7.9% overshoot in an extreme case); the λ-proportional-to-T presets (added in v1.1.0) only wrote λ once, at the moment the dropdown was changed, and the field then stayed read-only — calc() now recomputes them on every run, and the T/τ inputs recompute on change; the DCS vendor table and Td previously fell through to seconds under the "repeats/min" unit mode instead of converting like "minutes" mode, putting Td on a different time base than the accompanying rep/min Ti — now handled the same as minutes mode; the DCS vendor table always reports the ISA baseline (every listed platform configures as Gain/Reset/Rate with no independent P/I/D gain fields) — it now says so explicitly whenever the page’s Controller Structure is set to something other than ISA, instead of silently showing different numbers than the download card.</li>'+
 '<li><strong>v1.1.0 (2026-07-30)</strong>: Reliability and realism fixes from an external expert review — anti-windup switched from clamping to back-calculation; fixed a slow-loop simulation step-size bug that stalled the UI for seconds (~200,000 steps down to ≤20,000 for the same case); unified the structure-conversion table, engineering-unit display, and red-line checks to follow the recommended method and the current PID structure (fixing false Parallel-structure red lines and unit-conversion errors); added a PV measurement-noise-band input with a Kc-realizability warning (auto-suggested from CSV identification); added λ-proportional-to-T lambda modes for self-regulating loops; restored SIMC’s own τc=τ default (Skogestad) instead of scaling with the Lambda profile, which had made the two columns duplicate each other; added Ms/GM/PM columns to the tuning-rules comparison table; added a field-measured relay auto-tuning mode (enter the observed amplitude/period directly, no pre-known process model needed, with feedback into the as-found comparison); trend diagnostics gained a PV-OP phase plot and a measured-vs-model ultimate-period comparison, and the flatness (stiction) metric no longer depends on sample rate; fixed the example-CSV noise generator (was a disguised sine wave that misled SOPDT auto-detection) to use real pseudo-random noise; fixed dead-time budget (Ts/2+τf) double-counting when applying a CSV identification result; fixed dark-theme charts forcing a white background, and added HiDPI/resize support to the secondary charts (relay, cascade, Smith, diagnostics, phase plot).</li>'+
 '<li><strong>v0.9.1 (2026-07-10)</strong>: Synchronized static title/header/footer with the single version source and added bilingual About content covering tool scope, limitations, local data handling, and field-download responsibility boundaries.</li>'+
@@ -1350,6 +1353,7 @@ bode_toggle_nyq:'Show Nyquist',bode_toggle_bode:'Show Bode',
 nyq_title:'Nyquist: L(jω) locus, critical point (−1,0) and Ms circles',
 nyq_leg:'dashed circles = 1/Ms circles (each locus must stay outside its own circle); gray dashed = unit circle',
 mc_cases:'Cases',mc_peak:'Worst Peak',mc_wiae:'Worst IAE',mc_wrec:'Worst Recovery',mc_band:'Max Envelope Width',mc_env_l:'Lambda Envelope',mc_env_s:'SIMC Envelope',
+mc_diverge:'Non-Converging Cases',
 mc_ext_page:'Extrema Timepoints',mc_ext_metric:'Metric',mc_ext_time:'Time(s)',mc_ext_value:'Value',mc_ext_maxpv:'Max upper PV envelope',mc_ext_minpv:'Min lower PV envelope',mc_ext_band:'Max envelope width',
 mc_disabled:'Monte Carlo disabled',mc_noexp:'Monte Carlo is currently disabled, nothing to export.',mc_file:'MonteCarlo_Envelope',
 hist_del:'Delete',hist_untitled:'Untitled',hist_clr_confirm:'Clear all history?',
@@ -1873,6 +1877,13 @@ document.getElementById('blk_ipdt').style.display=o==='ipdt'?'':'none';
 document.getElementById('blk_avg').style.display=o==='avg'?'':'none';
 document.getElementById('blk_lmbd').style.display=o==='avg'?'none':'';
 document.getElementById('blk_stc').style.display=o==='ipdt'?'none':'';
+// The λ∝T presets (1T/2T/3T) assume a self-regulating time constant T, which IPDT (pure
+// integrator) doesn't have — disable them in the dropdown and fall back to λ=3τ if one was
+// selected, rather than leaving the UI showing a mode that lmChg() silently reinterprets.
+// See P0-6, 2026-08-15 review.
+var lmSel=document.getElementById('s_lm');
+['T_m5','T_m6','T_m7'].forEach(function(id){var opt=document.getElementById(id);if(opt)opt.disabled=(o==='ipdt');});
+if(o==='ipdt'&&(lmSel.value==='1T'||lmSel.value==='2T'||lmSel.value==='3T'))lmSel.value='3tau';
 updateSopdtNote();
 }
 /* SOPDT reduction-method note: half-rule applies only to PI; PID uses standard SIMC (Td'=T2, tau_raw) — see CLAUDE.md v0.5 #5 */
@@ -1885,7 +1896,12 @@ e.value=t(pidOn?'sopdtnote_pid_val':'sopdtnote_pi_val');
 function switchModel(modelType){
   document.getElementById('s_obj').value=modelType;
   if(modelType==='ipdt'){
-    if(typeof FIT!=='undefined'&&FIT&&FIT.ipdtKi&&isFinite(FIT.ipdtKi)&&FIT.ipdtKi>0){
+    // Negative Ki is a normal, common IPDT configuration (e.g. a level loop controlled via an
+    // outlet valve: opening it further drains the tank, so PV falls as OP rises) — calc()'s
+    // IPDT branch already accepts it (only rejects NaN/0), and applyRecommendedFitModel() below
+    // fills it in unconditionally. Requiring Ki>0 here silently dropped a valid, non-zero fit
+    // result instead. See P1-19, 2026-08-15 review.
+    if(typeof FIT!=='undefined'&&FIT&&isFinite(FIT.ipdtKi)&&FIT.ipdtKi!==0){
       document.getElementById('i_ki').value=FIT.ipdtKi.toFixed(6);
       document.getElementById('i_iptau').value=(FIT.ipdtTau||0).toFixed(2);
     } else {
@@ -1898,6 +1914,12 @@ function lmChg(){
 var m=document.getElementById('s_lm').value;
 var _obj=document.getElementById('s_obj').value;
 var tau=(_obj==='ipdt'?(pf('i_iptau')||10):(pf('i_tau')||pf('i_iptau')||10));
+// IPDT has no self-regulating time constant — 'i_T' belongs to the (hidden) FOPDT/SOPDT block
+// and is meaningless here. Without this guard, a λ∝T mode carried over from a prior FOPDT/SOPDT
+// selection (dropdown, saved history, or a shared-link state) would silently size λ off that
+// unrelated leftover value. Treat any λ∝T mode as λ=3τ for IPDT instead. See P0-6, 2026-08-15
+// review; objChg() also disables these options in the dropdown when IPDT is selected.
+if(_obj==='ipdt'&&(m==='1T'||m==='2T'||m==='3T'))m='3tau';
 var T=pf('i_T');if(!isFinite(T)||T<=0)T=60;
 var li=document.getElementById('i_lam');
 if(m==='3tau'){li.value=(3*tau).toFixed(2);li.readOnly=true}
@@ -2226,7 +2248,7 @@ function buildMonteCarlo(Kc,Ti,Td,r,baseDat,seedBase){
 var nCases=MC_SAMPLES;
 var minPv=new Float64Array(baseDat.N),maxPv=new Float64Array(baseDat.N);
 for(var i=0;i<baseDat.N;i++){minPv[i]=Infinity;maxPv[i]=-Infinity}
-var worstPeak=0,worstIAE=0,worstRec=0,maxBand=0;
+var worstPeak=0,worstIAE=0,worstRec=0,maxBand=0,divergeCount=0;
 var seedObj={v:seedBase>>>0};
 for(var n=0;n<nCases;n++){
   var plant=scenarioPlant(r,seedObj);
@@ -2264,7 +2286,13 @@ for(var n=0;n<nCases;n++){
   }
   if(overshoot>worstPeak)worstPeak=overshoot;
   if(IAE>worstIAE)worstIAE=IAE;
-  if(settling>worstRec)worstRec=settling;
+  // settling===-1 means this MC case never re-entered the settling band before the simulation
+  // horizon ended (servo mode only — see settling computation above). That's the single worst
+  // outcome a case can produce, but "-1 > worstRec" is never true, so it was silently dropped
+  // instead of driving the reported worst-case recovery time to infinity. See P1-12,
+  // 2026-08-15 review.
+  if(settling<0)divergeCount++;
+  else if(settling>worstRec)worstRec=settling;
 }
 var iMaxPv=0,iMinPv=0,iBand=0,maxPvPeak=-Infinity,minPvLow=Infinity;
 for(var i=0;i<baseDat.N;i++){
@@ -2274,7 +2302,8 @@ for(var i=0;i<baseDat.N;i++){
   if(band>maxBand){maxBand=band;iBand=i}
 }
 return{
-  n:nCases,minPv:minPv,maxPv:maxPv,worstPeak:worstPeak,worstIAE:worstIAE,worstRec:worstRec,maxBand:maxBand,mode:baseDat.testMode||TEST_MODE,
+  n:nCases,minPv:minPv,maxPv:maxPv,worstPeak:worstPeak,worstIAE:worstIAE,
+  worstRec:(divergeCount>0?Infinity:worstRec),divergeCount:divergeCount,maxBand:maxBand,mode:baseDat.testMode||TEST_MODE,
   ext:{iMaxPv:iMaxPv,maxPv:maxPvPeak,iMinPv:iMinPv,minPv:minPvLow,iBand:iBand,maxBand:maxBand}
 };
 }
@@ -2946,9 +2975,9 @@ drawBode();
 
 function renderMc(divId,m){
   var box=document.getElementById(divId);box.innerHTML='';
-  function add(lbl,val,unit){
+  function add(lbl,val,unit,cls){
     var d=document.createElement('div');
-    d.className='kpi-item y';
+    d.className='kpi-item '+(cls||'y');
     var vStr=isFinite(val)?val.toFixed(unit===''?0:(unit==='s'||unit==='%'?2:3)):'∞';
     d.innerHTML='<div class="v">'+vStr+(unit||'')+'</div><div class="k">'+lbl+'</div>';
     box.appendChild(d);
@@ -2960,8 +2989,17 @@ function renderMc(divId,m){
   add(t('mc_cases'),m.n,'');
   add(t('mc_peak'),m.worstPeak,'%');
   add(t('mc_wiae'),m.worstIAE,'');
-  add(t('mc_wrec'),m.worstRec,'s');
+  // worstRec===Infinity means at least one Monte Carlo case never resettled within the
+  // simulation horizon — flag it red rather than the default yellow, and surface how many
+  // of the sampled cases diverged. See P1-12, 2026-08-15 review.
+  add(t('mc_wrec'),m.worstRec,'s',isFinite(m.worstRec)?'y':'r');
   add(t('mc_band'),m.maxBand,'%');
+  if(m.divergeCount>0){
+    var dd=document.createElement('div');
+    dd.className='kpi-item r';
+    dd.innerHTML='<div class="v">'+m.divergeCount+' / '+m.n+'</div><div class="k">'+t('mc_diverge')+'</div>';
+    box.appendChild(dd);
+  }
 }
 renderMc('mcL',MC&&MC.l);
 renderMc('mcS',MC&&MC.s);
@@ -3807,9 +3845,18 @@ if(coMeth==='simc'){
   oTi=coT;
 }
 
-// Time-scale separation: compare closed-loop response times (λ+τ), not λ alone
-var innerResp=iLam+ciTau,outerResp=oLam+oTauEff;
-var ratio=outerResp/innerResp;
+// Time-scale separation: compare the OUTER PROCESS's own dynamics (coT) against the inner
+// loop's closed-loop response (innerResp) — NOT outerResp/oLam/oTauEff, which by construction
+// already contain innerResp (oTauEff=coTauX+innerResp is how the inner loop's response gets
+// absorbed into the outer's effective dead time for tuning). Any ratio built from those is
+// therefore structurally floored regardless of how poorly separated the two loops actually are:
+// with the default Lambda outer method, outerResp=4*oTauEff>=4*innerResp always, so the ratio
+// could never fall below 4 and the "insufficient separation" branches were unreachable — and,
+// for the same physical cascade, the verdict changed depending only on which outer tuning
+// method was picked (Lambda vs SIMC), which a physical separation check must not do.
+// See P0-5, 2026-08-15 review.
+var innerResp=iLam+ciTau;
+var ratio=coT/innerResp;
 var sepClass, sepMsg;
 if(ratio>=3){
   sepClass='sb';
@@ -3835,7 +3882,7 @@ html+='</tbody></table></div>';
 
 html+='<div class="'+sepClass+'">';
 html+='<strong>'+t('casc_ts')+'</strong><br>';
-html+='(λ+τ)_outer / (λ+τ)_inner = '+outerResp.toFixed(2)+' / '+innerResp.toFixed(2)+' = <strong>'+ratio.toFixed(2)+'</strong> ';
+html+='T_o / (λ+τ)_inner = '+coT.toFixed(2)+' / '+innerResp.toFixed(2)+' = <strong>'+ratio.toFixed(2)+'</strong> ';
 html+=sepMsg;
 html+='</div>';
 
@@ -4424,7 +4471,8 @@ var csv='Section,Item,Lambda,SIMC\n';
 csv+='Summary,'+t('mc_cases')+','+mcl.n+','+mcs.n+'\n';
 csv+='Summary,'+t('mc_peak')+','+mcl.worstPeak.toFixed(4)+','+mcs.worstPeak.toFixed(4)+'\n';
 csv+='Summary,'+t('mc_wiae')+','+mcl.worstIAE.toFixed(6)+','+mcs.worstIAE.toFixed(6)+'\n';
-csv+='Summary,'+t('mc_wrec')+','+mcl.worstRec.toFixed(4)+','+mcs.worstRec.toFixed(4)+'\n';
+csv+='Summary,'+t('mc_wrec')+','+(isFinite(mcl.worstRec)?mcl.worstRec.toFixed(4):'Inf')+','+(isFinite(mcs.worstRec)?mcs.worstRec.toFixed(4):'Inf')+'\n';
+csv+='Summary,'+t('mc_diverge')+','+(mcl.divergeCount||0)+'/'+mcl.n+','+(mcs.divergeCount||0)+'/'+mcs.n+'\n';
 csv+='Summary,'+t('mc_band')+','+mcl.maxBand.toFixed(4)+','+mcs.maxBand.toFixed(4)+'\n';
 csv+='\nTime(s),SP(%),Lambda_MinPV(%),Lambda_MaxPV(%),SIMC_MinPV(%),SIMC_MaxPV(%)\n';
 for(var i=0;i<dl.N;i++){
