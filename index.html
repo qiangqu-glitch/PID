@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PID 参数整定 v1.1.2</title>
+<title>PID 参数整定 v1.1.3</title>
 <!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
 <script defer data-domain="pid.chemcalc.cn" src="https://plausible.io/js/plausible.js"></script>
 <!-- Cloudflare Web Analytics -->
@@ -151,7 +151,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v1.1.2</h1>
+<h1 id="T_title">PID 参数整定 v1.1.3</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
@@ -803,15 +803,15 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v1.1.2（更新于 2026-08-15）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v1.1.3（更新于 2026-08-15）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
 var TEMPLATES=[
 // c=类别, nz=中文名, ne=英文名, o=对象类型, dOP,OPR,dPV,PVR=增益计算, T=时间常数, tau=滞后, ki=积分速率, lm=Lambda模式, stc=SIMC τc 倍数, nz2/ne2=备注
-{c:'Flow',nz:'液体流量',ne:'Liquid Flow',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:15,tau:1,lm:'1tau',stc:1,noise:2,nz2:'快速回路，SIMC τc=τ；已预填典型测量噪声带，λ=τ 可能触发抖动预警，属预期',ne2:'Fast loop, SIMC τc=τ; a typical noise band is pre-filled — λ=τ may trigger the chatter warning, which is expected'},
-{c:'Flow',nz:'气体流量',ne:'Gas Flow',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:8,tau:0.5,lm:'1tau',stc:1,noise:1.5,nz2:'响应极快，λ=τ；已预填典型测量噪声带',ne2:'Very fast response, λ=τ; a typical noise band is pre-filled'},
-{c:'Pressure',nz:'管道压力',ne:'Pipeline Pressure',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:80,tau:4,lm:'1tau',stc:1,noise:1.5,nz2:'快响应压力回路；已预填典型测量噪声带',ne2:'Fast pressure loop; a typical noise band is pre-filled'},
+{c:'Flow',nz:'液体流量',ne:'Liquid Flow',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:15,tau:1,lm:'1T',stc:1,noise:2,nz2:'快速回路，τ≪T：λ=T（而非 λ=τ）避免 Kc 过激触发抖动预警；SIMC τc=τ 供对比（更激进）',ne2:'Fast loop, τ≪T: λ=T (not λ=τ) avoids an over-aggressive Kc that trips the chatter warning; SIMC τc=τ shown for contrast (more aggressive)'},
+{c:'Flow',nz:'气体流量',ne:'Gas Flow',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:8,tau:0.5,lm:'1T',stc:1,noise:1.5,nz2:'响应极快，τ≪T：λ=T 避免 Kc 过激；已预填典型测量噪声带',ne2:'Very fast response, τ≪T: λ=T avoids an over-aggressive Kc; a typical noise band is pre-filled'},
+{c:'Pressure',nz:'管道压力',ne:'Pipeline Pressure',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:80,tau:4,lm:'1T',stc:1,noise:1.5,nz2:'快响应压力回路，τ≪T：λ=T 避免 Kc 过激；已预填典型测量噪声带',ne2:'Fast pressure loop, τ≪T: λ=T avoids an over-aggressive Kc; a typical noise band is pre-filled'},
 {c:'Pressure',nz:'容器/反应器压力',ne:'Vessel / Reactor Pressure',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:60,tau:6,lm:'3tau',stc:1,nz2:'稳健整定，λ=3τ',ne2:'Robust tuning, λ=3τ'},
 {c:'Temperature',nz:'换热器出口温度',ne:'Heat Exchanger Outlet Temp',o:'fopdt',dOP:10,OPR:100,dPV:6,PVR:100,T:120,tau:20,lm:'3tau',stc:1,nz2:'温度回路，可加 D-on-PV；SIMC τc=τ 更激进，供对比',ne2:'Temp loop, D-on-PV recommended; SIMC τc=τ is more aggressive, shown for contrast'},
 {c:'Temperature',nz:'反应器温度（串级主环）',ne:'Reactor Temp (Cascade Master)',o:'fopdt',dOP:10,OPR:100,dPV:5,PVR:100,T:300,tau:30,lm:'3tau',stc:1,nz2:'串级主环，SOPDT 近似；SIMC τc=τ 更激进，供对比',ne2:'Cascade master, SOPDT approx; SIMC τc=τ is more aggressive, shown for contrast'},
@@ -820,8 +820,8 @@ var TEMPLATES=[
 {c:'Level',nz:'缓冲罐液位（平均）',ne:'Buffer Tank Level (Averaging)',o:'avg',dOP:10,OPR:100,dPV:10,PVR:100,T:1,tau:20,lm:'3tau',stc:1,nz2:'平均液位，平抑下游扰动',ne2:'Averaging, buffer downstream flow'},
 {c:'Level',nz:'塔釜液位（平均）',ne:'Column Sump Level (Averaging)',o:'avg',dOP:10,OPR:100,dPV:5,PVR:100,T:1,tau:15,lm:'3tau',stc:1,nz2:'平均液位，缓冲优先',ne2:'Averaging, buffer priority'},
 {c:'Composition',nz:'产品成分/纯度',ne:'Product Composition / Purity',o:'fopdt',dOP:10,OPR:100,dPV:2,PVR:100,T:300,tau:240,lm:'3tau',stc:1,nz2:'dead-time dominant，慎用快速λ；SIMC τc=τ 更激进，供对比',ne2:'Dead-time dominant, avoid fast λ; SIMC τc=τ is more aggressive, shown for contrast'},
-{c:'Machinery',nz:'压缩机防喘振',ne:'Compressor Anti-surge',o:'fopdt',dOP:10,OPR:100,dPV:15,PVR:100,T:8,tau:0.5,lm:'1tau',stc:1,noise:2,nz2:'响应必须快，SIMC；已预填典型测量噪声带；防喘振为安全相关回路，本工具不替代专用防喘振系统',ne2:'Must be fast, SIMC; a typical noise band is pre-filled; anti-surge is safety-related — this tool does not replace a dedicated anti-surge system'},
-{c:'Machinery',nz:'泵差压控制',ne:'Pump Differential Pressure',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:20,tau:1,lm:'1tau',stc:1,noise:2,nz2:'差压/流量快速回路；已预填典型测量噪声带',ne2:'dP / flow fast loop; a typical noise band is pre-filled'}
+{c:'Machinery',nz:'压缩机防喘振',ne:'Compressor Anti-surge',o:'fopdt',dOP:10,OPR:100,dPV:15,PVR:100,T:8,tau:0.5,lm:'1tau',stc:1,noise:2,nz2:'响应必须快，故意保留 λ=τ（激进）而非 λ=T；预填噪声带下抖动预警临界，属安全权衡后的有意选择；防喘振为安全相关回路，本工具不替代专用防喘振系统',ne2:'Must be fast — deliberately kept at λ=τ (aggressive) rather than λ=T; sits right at the chatter-warning threshold under the pre-filled noise band, a deliberate safety trade-off; anti-surge is safety-related — this tool does not replace a dedicated anti-surge system'},
+{c:'Machinery',nz:'泵差压控制',ne:'Pump Differential Pressure',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:20,tau:1,lm:'1T',stc:1,noise:2,nz2:'差压/流量快速回路，τ≪T：λ=T 避免 Kc 过激；已预填典型测量噪声带',ne2:'dP / flow fast loop, τ≪T: λ=T avoids an over-aggressive Kc; a typical noise band is pre-filled'}
 ];
 
 // Template confidence levels (industry field-tested data)
@@ -842,7 +842,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布更新 APP_VER / APP_DATE；详细变更仅写入仓库交接文档，不在页面展示 ===== */
-var APP_VER='v1.1.2',APP_DATE='2026-08-15';
+var APP_VER='v1.1.3',APP_DATE='2026-08-15';
 
 /* ===== i18n ===== */
 function detectLanguage(nav){
@@ -889,6 +889,7 @@ about_title:'关于 / About',
 about_body:'<p><strong>PID 参数整定 {ver}</strong> 是一个纯前端、无服务器的工程计算工具，用于 FOPDT/SOPDT/IPDT/平均液位对象的 PID 整定、CSV 阶跃辨识、闭环仿真（反算式抗积分饱和）、鲁棒性检查（Ms/GM/PM/Bode/Nyquist）、DCS 参数换算、继电自整定（虚拟仿真或<strong>现场实测</strong>两种模式）、在线趋势诊断（含 PV–OP 相图、模型 Pu 周期对照与 CPM/Harris 性能指数）和现场摘要导出。</p><p>本工具只提供工程参考，不替代现场 MOC、HAZOP、SIS/联锁审查、操作规程或控制系统厂商验证。下装前必须核对控制方向、单位、阀门余量、抗积分饱和、PV 滤波、测量噪声下的 Kc 可实现性和回退参数，并用小阶跃验证。</p><p>数据处理在浏览器本地完成；历史记录保存在本机 localStorage。版本号以页面标题、关于页面和页脚为准。</p>',
 chlog_title:'🗓 版本与更新记录',
 chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v1.1.3（2026-08-15）</strong>：第二轮外部评审第三批修复（P1，5 项）——噪声测试仿真此前不管用户填的 PV 测量噪声带，恒用固定 0.2%，与同页噪声抖动预警的数字对不上；现改为直接采用 i_pvnoise（峰峰值百分比，与预警公式同一口径）。推荐方法评分（Lambda vs SIMC）此前完全不看噪声带，即使某方法会把阀门抖得很凶，只要 Ms/GM/PM 好看仍可能胜出；现已按与预警相同的 |Kc|×噪声带 估算扣分。噪声抖动预警此前只说"建议增大 λ/τc"、没有具体数字；现通过对整定核心公式 computeTuningCore() 做数值二分（而非按对象类型手推反函数，IPDT 的 Lambda Kc 公式并非简单反比关系，手推极易出错），给出"增大至 ≥Xs 可将抖动压到 5% 以内"的具体建议。液体/气体流量、管道压力、泵差压四条模板此前用 λ=τ，Kc 激进到会触发预填噪声带下的抖动预警（泵差压甚至到 16.7%，超过红色阈值）；现改用 v1.1.0 新增的 λ=T 档位，抖动估算降到 2%~2.3%，不再触发预警（压缩机防喘振因安全需要快速响应故意保留 λ=τ）。切换模板（loadTpl）此前不重置 DCS 控制周期 Ts 与 PV 滤波 τf，会残留上一个模板或 CSV 辨识清零后的值，导致模板标称的"纯过程死时间"τ 被悄悄改变；现统一重置为字段默认值（Ts=1s，τf=0）。</li>'+
 '<li><strong>v1.1.2（2026-08-15）</strong>：第二轮外部评审第二批修复（P0 剩余 2 项 + P1 2 项）——串级向导"时间尺度分离校验"此前用外环闭环响应（含内环响应本身）与内环响应相比，代数上对默认 Lambda 外环恒 ≥4，"分离不足"分支实为死代码，且同一物理串级仅因外环整定方法不同（Lambda/SIMC）就给出不同结论；改为外环过程自身时间常数 T_o 与内环闭环响应相比，不再与外环整定方法耦合。IPDT（纯积分对象）没有自平衡时间常数，选择 λ∝T 档位时此前会读取隐藏的 FOPDT T 字段算出一个与被控对象无关的 λ；现已在切换为 IPDT 时禁用该三档下拉选项并回退为 λ=3τ。Monte Carlo"最差恢复时间"此前对未在仿真时域内重新收敛的工况计为 −1，导致最坏情形被静默丢弃而非计入最差值；现改为任一工况未收敛时"最差恢复"显示为 ∞ 并新增"未收敛工况"计数。CSV 辨识切换到 IPDT 模型时，Ki 为负（如出料阀控制液位、开阀液位下降的常见组态）此前会被拒绝并清空参数；现改为只拒绝 NaN/零，与主计算器 calc() 的 IPDT 校验和"应用推荐模型"入口保持一致。</li>'+
 '<li><strong>v1.1.1（2026-08-15）</strong>：第二轮外部评审首批修复（P0，4 项）——SOPDT 闭环仿真曾把 T2/2 重复计入死时间（T2 环节已单独建模），导致时域仿真与频域指标（Ms/GM/PM）实际针对两个不同对象，仿真侧整定时间/超调被系统性高估（复算显示极端工况下 +86%/虚假 7.9% 超调）；λ∝T 整定档位（v1.1.0 新增）此前只在切换下拉框那一刻写入 λ，之后修改 T/τ 不会重算、字段又是只读，现已在 calc() 中补齐重算分支并给 T/τ 输入框加上变更即重算；DCS 厂商参数表与"工程单位显示"选择器为"重复/分钟"模式时，Td 此前会跳过换算直接显示秒值（与同页显示"重复/分钟"的 Ti 不在同一时间基准），现已比照"分钟"模式处理；DCS 厂商参数表固定按 ISA 基准给出（因所列平台均为 Gain/Reset/Rate 组态、无独立 P/I/D 增益字段），现在当页面"控制器结构"选择非 ISA 时会显式提示，避免与下装卡片的结构转换数值造成误解。</li>'+
 '<li><strong>v1.1.0（2026-07-30）</strong>：外部专家评审后的可靠性与真实性修复——抗积分饱和改为反算式（back-calculation），解决慢回路仿真步长导致的界面卡顿（同一算例约 200000 步降至 ≤20000 步）；结构转换表、工程单位显示、红线检查统一跟随推荐方法与当前 PID 结构（消除并联型误判红线、单位换算错误）；新增 PV 测量噪声带输入与 Kc 可实现性预警（含 CSV 辨识自动建议）；新增 λ∝T 整定档位（自平衡回路）；SIMC τc 默认改回 Skogestad 建议值（τc=τ，不再与 Lambda 档位联动导致两列重复）；整定规则对比表新增 Ms/GM/PM 列；继电自整定新增"现场实测"模式（直接输入实测振幅/周期，无需预先知道过程模型，支持回填至原参数对比）；趋势诊断新增 PV–OP 相图、与模型 Pu 周期对照，并修正 flatness（stiction）判据对采样率的依赖问题；CSV 示例噪声改为真随机数（原为正弦波，误导 SOPDT 自动辨识）；修复应用 CSV 辨识结果时死时间预算（Ts/2+τf）重复计入；修复暗色主题下图表白底刺眼问题，副图（继电/串级/Smith/诊断/相图）补齐 HiDPI 与窗口缩放重绘。</li>'+
@@ -915,8 +916,8 @@ w_tauT_mid2:'<strong>🟠 τ/T = {v} （控制困难区）：</strong>τ/T &gt; 
 w_tauT_mid:'<strong>🟡 τ/T = {v} （中等滞后）：</strong>建议 λ ≥ 2τ，并做好抗积分饱和设置。',
 w_tauT_lo:'<strong>🟢 τ/T = {v} （容易控制）：</strong>对象属于滞后较小、时间常数主导型，PI/PID 均可良好工作。',
 w_agg:'<strong>🟠 控制激进度预警：</strong>当前 λ = {lam}s 对应 OP 峰值估算约 {peak}×ΔSP，可能导致阀门剧烈动作。建议：① 增大 λ 至 2τ 以上；② 检查阀门响应能力（大口径控制阀慎用）。',
-w_noise_chatter_mid:'<strong>🟠 测量噪声引发阀位抖动预警：</strong>PV 噪声带 {noise}%（峰峰值）在当前 Kc 下估算引起 OP 抖动约 {op}%（峰峰值，仅按 P 作用估算）。可能加剧阀门磨损、增大仪表风耗。建议：① 增大 λ/τc 以降低 Kc；② 核实/降低测量噪声（现场滤波、传感器/接线检修）。',
-w_noise_chatter_hi:'<strong>🔴 测量噪声引发阀位抖动警告：</strong>PV 噪声带 {noise}%（峰峰值）在当前 Kc 下估算引起 OP 抖动约 {op}%（峰峰值，仅按 P 作用估算），阀门可能持续剧烈抖动。强烈建议：① 显著增大 λ/τc；② 优先核实/降低测量噪声来源；③ 现场投用前先小幅度验证阀位实际抖动。',
+w_noise_chatter_mid:'<strong>🟠 测量噪声引发阀位抖动预警：</strong>PV 噪声带 {noise}%（峰峰值）在当前 Kc 下估算引起 OP 抖动约 {op}%（峰峰值，仅按 P 作用估算）。可能加剧阀门磨损、增大仪表风耗。建议：① 将 λ/τc 增大至 ≥{lamsug}s 可将抖动估算压到 5% 以内（粗估，调整后请重算）；② 核实/降低测量噪声（现场滤波、传感器/接线检修）。',
+w_noise_chatter_hi:'<strong>🔴 测量噪声引发阀位抖动警告：</strong>PV 噪声带 {noise}%（峰峰值）在当前 Kc 下估算引起 OP 抖动约 {op}%（峰峰值，仅按 P 作用估算），阀门可能持续剧烈抖动。强烈建议：① 将 λ/τc 增大至 ≥{lamsug}s 可将抖动估算压到 5% 以内（粗估，调整后请重算）；② 优先核实/降低测量噪声来源；③ 现场投用前先小幅度验证阀位实际抖动。',
 w_noise_dnote:'（已启用 D-on-PV，微分会进一步放大高频噪声，实际抖动可能更高。）',
 w_avg:'<strong>📘 Averaging 模式说明：</strong>本模式下 Kc 较小，Ti 较大，目标是让液位缓慢漂移以平抑下游扰动，而非严控液位。如果实际工况要求严格液位控制，请切换为 IPDT 模式。',
 w_avg_ki_ex:'<strong>ℹ Ki 量级示例：</strong>Ki = (ΔPV%/s) ÷ ΔOP%。例：出口阀开大 10%（ΔOP=10%），液位以每分钟 3% 下降 → Ki = (3/60) ÷ 10 = 0.005 s⁻¹。典型缓冲罐 0.001–0.02 s⁻¹；若算出 &gt;0.1 或 &lt;0.0001 请核查单位。',
@@ -1271,6 +1272,7 @@ about_title:'About',
 about_body:'<p><strong>PID Tuning {ver}</strong> is a pure front-end, serverless engineering calculator for PID tuning of FOPDT/SOPDT/IPDT/averaging-level processes, CSV step-test identification, closed-loop simulation (back-calculation anti-windup), robustness checks (Ms/GM/PM/Bode/Nyquist), DCS parameter conversion, relay auto-tuning (virtual-simulation or <strong>field-measured</strong> mode), online trend diagnostics (including a PV-OP phase plot, measured-vs-model ultimate-period comparison, and the CPM/Harris performance index), and field-summary export.</p><p>This tool is for engineering reference only. It does not replace field MOC, HAZOP, SIS/interlock review, operating procedures, or control-system vendor validation. Before downloading parameters, verify action direction, units, valve headroom, anti-windup, PV filtering, Kc realizability under measurement noise, and rollback values, and validate with a small step.</p><p>Data processing runs locally in the browser; history is stored in localStorage on this machine. Use the page title, About section, and footer as the release-version source of truth.</p>',
 chlog_title:'🗓 Version & Changelog',
 chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v1.1.3 (2026-08-15)</strong>: Third batch from the same review (5 P1 items) — the "noise" test simulation ignored the user-entered PV measurement noise band and always used a flat 0.2%, disagreeing with the chatter warning banner on the same page; it now uses i_pvnoise directly (peak-to-peak %, same convention as the warning formula). The Lambda-vs-SIMC recommendation score ignored the noise band entirely, so a method that would chatter the valve badly could still win purely on Ms/GM/PM; it now applies the same |Kc|×noise-band chatter penalty the warning banner already uses. The chatter warning previously just said "increase λ/τc" with no number; it now bisects the actual tuning formula (computeTuningCore()) — rather than a hand-derived inverse per object type, since IPDT’s Lambda Kc isn’t simply proportional to 1/(λ+τ) the way FOPDT/SOPDT/SIMC are and a formula copied from one would be silently wrong for the other — to say "increase to ≥Xs to bring chatter under 5%". The four fast, τ≪T templates (liquid/gas flow, pipeline pressure, pump dP) used λ=τ, aggressive enough to trip their own pre-filled noise-chatter warning (pump dP reached 16.7%, into the red band); they now use the λ=T preset added in v1.1.0, bringing the estimate down to 2-2.3% with no warning (compressor anti-surge deliberately keeps λ=τ since it must respond fast for safety). Switching templates didn’t reset the DCS scan period (Ts) or PV filter (τf), so a template could silently inherit a previous template’s or a CSV fit’s leftover value, changing what the template’s documented "pure process dead time" τ actually meant; these now reset to their field defaults (Ts=1s, τf=0) on every template load.</li>'+
 '<li><strong>v1.1.2 (2026-08-15)</strong>: Second batch from the same review (the remaining 2 P0 items plus 2 P1 items) — the cascade wizard’s time-scale separation check compared the outer loop’s closed-loop response (which already contains the inner loop’s response by construction) against the inner response, so it was algebraically ≥ 4 for the default Lambda outer method with the "insufficient separation" branches unreachable, and the same physical cascade could get a different verdict depending only on which outer tuning method was picked; it now compares the outer process’s own time constant T_o against the inner closed-loop response instead, independent of tuning method. IPDT (pure integrator) has no self-regulating time constant, so selecting a λ∝T preset previously read the hidden FOPDT T field and derived a λ unrelated to the actual process — those three presets are now disabled in the dropdown when IPDT is selected and fall back to λ=3τ. The Monte Carlo "worst recovery time" counted a case that never resettled within the simulation horizon as −1, so the single worst outcome a case could produce was silently dropped instead of driving the reported worst case to infinity — it now shows ∞ whenever any case diverges, with a new non-converging-case count. Switching to the IPDT model from a CSV fit rejected a negative identified Ki (a normal configuration — e.g. a level loop controlled via an outlet valve, where opening it further drains the level) and silently cleared the field; it now only rejects NaN/zero, matching calc()’s own IPDT validation and the "apply recommended model" entry point.</li>'+
 '<li><strong>v1.1.1 (2026-08-15)</strong>: First batch (4 P0 items) from a second external review — the SOPDT closed-loop simulation was adding T2/2 to the transport delay on top of the T2 lag already modeled as its own stage, so the time-domain simulation and the frequency-domain metrics (Ms/GM/PM) were effectively running against two different plants (recomputation showed up to +86% settling time and a phantom 7.9% overshoot in an extreme case); the λ-proportional-to-T presets (added in v1.1.0) only wrote λ once, at the moment the dropdown was changed, and the field then stayed read-only — calc() now recomputes them on every run, and the T/τ inputs recompute on change; the DCS vendor table and Td previously fell through to seconds under the "repeats/min" unit mode instead of converting like "minutes" mode, putting Td on a different time base than the accompanying rep/min Ti — now handled the same as minutes mode; the DCS vendor table always reports the ISA baseline (every listed platform configures as Gain/Reset/Rate with no independent P/I/D gain fields) — it now says so explicitly whenever the page’s Controller Structure is set to something other than ISA, instead of silently showing different numbers than the download card.</li>'+
 '<li><strong>v1.1.0 (2026-07-30)</strong>: Reliability and realism fixes from an external expert review — anti-windup switched from clamping to back-calculation; fixed a slow-loop simulation step-size bug that stalled the UI for seconds (~200,000 steps down to ≤20,000 for the same case); unified the structure-conversion table, engineering-unit display, and red-line checks to follow the recommended method and the current PID structure (fixing false Parallel-structure red lines and unit-conversion errors); added a PV measurement-noise-band input with a Kc-realizability warning (auto-suggested from CSV identification); added λ-proportional-to-T lambda modes for self-regulating loops; restored SIMC’s own τc=τ default (Skogestad) instead of scaling with the Lambda profile, which had made the two columns duplicate each other; added Ms/GM/PM columns to the tuning-rules comparison table; added a field-measured relay auto-tuning mode (enter the observed amplitude/period directly, no pre-known process model needed, with feedback into the as-found comparison); trend diagnostics gained a PV-OP phase plot and a measured-vs-model ultimate-period comparison, and the flatness (stiction) metric no longer depends on sample rate; fixed the example-CSV noise generator (was a disguised sine wave that misled SOPDT auto-detection) to use real pseudo-random noise; fixed dead-time budget (Ts/2+τf) double-counting when applying a CSV identification result; fixed dark-theme charts forcing a white background, and added HiDPI/resize support to the secondary charts (relay, cascade, Smith, diagnostics, phase plot).</li>'+
@@ -1297,8 +1299,8 @@ w_tauT_mid2:'<strong>🟠 τ/T = {v} (Difficult Control Zone):</strong> τ/T &gt
 w_tauT_mid:'<strong>🟡 τ/T = {v} (Moderate Delay):</strong> Recommend λ ≥ 2τ, and ensure anti-windup is active.',
 w_tauT_lo:'<strong>🟢 τ/T = {v} (Easy to Control):</strong> Time-constant-dominant process. PI/PID works well.',
 w_agg:'<strong>🟠 Aggressiveness Alert:</strong> Current λ = {lam}s → estimated OP peak ≈ {peak}×ΔSP, may cause excessive valve action. Recommend: ① Increase λ to ≥2τ; ② Check valve response (large valves especially).',
-w_noise_chatter_mid:'<strong>🟠 Noise-driven valve chatter warning:</strong> PV noise band {noise}% (peak-to-peak) at the current Kc is estimated to drive ≈{op}% OP chatter (peak-to-peak, P-action estimate only). May accelerate valve wear and instrument air use. Recommend: ① Increase λ/τc to reduce Kc; ② Verify/reduce the measurement noise source (field filtering, sensor/wiring check).',
-w_noise_chatter_hi:'<strong>🔴 Noise-driven valve chatter alert:</strong> PV noise band {noise}% (peak-to-peak) at the current Kc is estimated to drive ≈{op}% OP chatter (peak-to-peak, P-action estimate only) — the valve may chatter continuously. Strongly recommend: ① Significantly increase λ/τc; ② Address the measurement noise source first; ③ Verify actual valve movement on a small step before full commissioning.',
+w_noise_chatter_mid:'<strong>🟠 Noise-driven valve chatter warning:</strong> PV noise band {noise}% (peak-to-peak) at the current Kc is estimated to drive ≈{op}% OP chatter (peak-to-peak, P-action estimate only). May accelerate valve wear and instrument air use. Recommend: ① Increase λ/τc to ≥{lamsug}s to bring the estimated chatter under 5% (rough estimate; recalculate after adjusting); ② Verify/reduce the measurement noise source (field filtering, sensor/wiring check).',
+w_noise_chatter_hi:'<strong>🔴 Noise-driven valve chatter alert:</strong> PV noise band {noise}% (peak-to-peak) at the current Kc is estimated to drive ≈{op}% OP chatter (peak-to-peak, P-action estimate only) — the valve may chatter continuously. Strongly recommend: ① Increase λ/τc to ≥{lamsug}s to bring the estimated chatter under 5% (rough estimate; recalculate after adjusting); ② Address the measurement noise source first; ③ Verify actual valve movement on a small step before full commissioning.',
 w_noise_dnote:'(D-on-PV is enabled and will amplify high-frequency noise further — actual chatter may be higher.)',
 w_avg:'<strong>📘 Averaging Mode:</strong> Low Kc, large Ti — lets level drift slowly to smooth outflow, not for tight level control. If tight control is needed, switch to IPDT mode.',
 w_avg_ki_ex:'<strong>ℹ Ki magnitude example:</strong> Ki = (ΔPV%/s) ÷ ΔOP%. E.g. outlet valve opened +10% (ΔOP=10%), level falls 3% per minute → Ki = (3/60) ÷ 10 = 0.005 s⁻¹. Typical surge drums: 0.001–0.02 s⁻¹; if you get &gt;0.1 or &lt;0.0001, re-check units.',
@@ -1819,7 +1821,10 @@ TEMPLATES.forEach(function(r,idx){
   else if(r.o==='ipdt')typeTag='<span class="tag tag-i">IPDT</span>';
   else if(r.o==='avg')typeTag='<span class="tag tag-a">AVG</span>';
   var tauT=(r.o==='fopdt')?(r.tau/r.T).toFixed(2):'—';
-  var meth=r.o==='avg'?'Averaging':(r.lm==='1tau'?'SIMC/λ=τ':(r.lm==='3tau'?'Lambda λ=3τ':'Lambda λ=2τ'));
+  // Explicit lookup so λ∝T presets (added for τ≪T templates, see P1-17, 2026-08-15 review)
+  // don't fall through to the old else-branch's "Lambda λ=2τ" default label.
+  var lmLabels={'1tau':'SIMC/λ=τ','2tau':'Lambda λ=2τ','3tau':'Lambda λ=3τ','1T':'Lambda λ=T','2T':'Lambda λ=2T','3T':'Lambda λ=3T'};
+  var meth=r.o==='avg'?'Averaging':(lmLabels[r.lm]||'Lambda λ=3τ');
   tr.innerHTML='<td><strong>'+r.c+'</strong></td>'+
                '<td>'+nm+'<br><small style="color:#90a4ae">'+note+'</small><br><small style="color:#fbc02d;font-weight:bold">'+confText+'</small></td>'+
                '<td>'+typeTag+'</td>'+
@@ -1863,6 +1868,13 @@ document.getElementById('i_stc').value=(r.o==='fopdt'?r.tau*r.stc:r.tau*r.stc).t
 // PV noise band: templates for fast/noise-prone loops carry a representative default so the
 // Kc-realizability warning surfaces immediately; other templates clear it (no stale value).
 document.getElementById('i_pvnoise').value=isFinite(r.noise)?r.noise:'';
+// Dead-time budget: reset to the field's own documented default (Ts=1s, no PV filter) instead of
+// leaving whatever a previous template or CSV fit left behind — otherwise a template's τ, which
+// CLAUDE.md documents as "pure process dead time," silently gets a stale scan/filter addition
+// (or none at all, e.g. right after clearScanBudgetAfterFit() zeroed it) baked in underneath it.
+// See P1-20, 2026-08-15 review.
+document.getElementById('i_scan').value=1;
+document.getElementById('i_pvfilt').value=0;
 
 calc();
 window.scrollTo({top:document.getElementById('warnCard').offsetTop-20,behavior:'smooth'});
@@ -2154,6 +2166,28 @@ function calcBumpless(r,spVal){
     warn=t('bumpless_warn').replace('{val}',initI.toFixed(1));
   }
   return{initI:initI.toFixed(2),warn:warn};
+}
+
+// Bisect the method's own design parameter (λ for Lambda, τc for SIMC) for the smallest value
+// that brings the P-only OP-chatter estimate (|Kc|*pvNoisePct) down to targetPct. Uses
+// computeTuningCore() — the same authoritative Kc formula every column already uses — instead of
+// a hand-derived closed-form inverse, because that inverse isn't the same shape for every object
+// type (IPDT's Lambda Kc=(2λ+τ)/(Kp(λ+τ)²) isn't simply proportional to 1/(λ+τ) the way FOPDT/
+// SOPDT/SIMC are, so a formula derived from one model type would silently be wrong for another).
+// See P1-9, 2026-08-15 review.
+function suggestQuietDesignParam(r,prefix,targetPct){
+  var isL=(prefix==='l');
+  function kcAt(x){
+    var p={obj:r.obj,Kp:r.Kp,T:r.T,tau:r.tau,T_raw:r.T_raw,T2_raw:r.T2_raw,tau_raw:r.tau_raw,usePID:r.usePID,dMode:r.dMode};
+    p.lam=isL?x:r.lam;
+    p.sTc=isL?(r.sTc||r.tau):x;
+    var out=computeTuningCore(p);
+    return Math.abs(isL?out.lKc:out.sKc);
+  }
+  var lo=Math.max(1e-6,r.tau*0.1),hi=Math.max(lo*2,r.tau*2);
+  for(var k=0;k<60;k++){if(kcAt(hi)*r.pvNoisePct<=targetPct)break;hi*=2;if(hi>1e12)break;}
+  for(var it=0;it<80;it++){var mid=(lo+hi)/2;if(kcAt(mid)*r.pvNoisePct>targetPct)lo=mid;else hi=mid;}
+  return hi;
 }
 
 /* #15: Robustness Constraint Warnings — check the recommended method's metrics, not always SIMC */
@@ -2513,10 +2547,17 @@ if(r.obj!=='avg'&&r.pvNoisePct>0){
   var noiseKcAbs=Math.abs(selWarn?selWarn.kc:r.lKc);
   var opNoisePP=noiseKcAbs*r.pvNoisePct;
   var noiseMsg=(selWarn&&selWarn.td>0)?'w_noise_dnote':'';
-  if(opNoisePP>15){
-    html+='<div class="eb">'+t('w_noise_chatter_hi').replace('{noise}',r.pvNoisePct.toFixed(1)).replace('{op}',opNoisePP.toFixed(1))+(noiseMsg?' '+t(noiseMsg):'')+'</div>';
-  } else if(opNoisePP>5){
-    html+='<div class="wb">'+t('w_noise_chatter_mid').replace('{noise}',r.pvNoisePct.toFixed(1)).replace('{op}',opNoisePP.toFixed(1))+(noiseMsg?' '+t(noiseMsg):'')+'</div>';
+  if(opNoisePP>15||opNoisePP>5){
+    // Concrete next step instead of a bare "increase λ/τc": bisect the selected method's own
+    // design parameter for the smallest value that brings the chatter estimate under 5%. See
+    // P1-9, 2026-08-15 review.
+    var noisePrefix=(selWarn&&selWarn.key==='simc')?'s':'l';
+    var lamSug=suggestQuietDesignParam(r,noisePrefix,5).toFixed(1);
+    if(opNoisePP>15){
+      html+='<div class="eb">'+t('w_noise_chatter_hi').replace('{noise}',r.pvNoisePct.toFixed(1)).replace('{op}',opNoisePP.toFixed(1)).replace('{lamsug}',lamSug)+(noiseMsg?' '+t(noiseMsg):'')+'</div>';
+    } else {
+      html+='<div class="wb">'+t('w_noise_chatter_mid').replace('{noise}',r.pvNoisePct.toFixed(1)).replace('{op}',opNoisePP.toFixed(1)).replace('{lamsug}',lamSug)+(noiseMsg?' '+t(noiseMsg):'')+'</div>';
+    }
   }
 }
 
@@ -2668,7 +2709,14 @@ var satCount=0;  // OP 饱和采样计数
 // disturbance/noise setup
 var dStepT=grid&&isFinite(grid.dStepT)?grid.dStepT:Math.max(horizon*0.5,5*(R_.lam+tau));
 var dAmp=0.05;  // 5% OP-equivalent load disturbance (adjusted for 10% SP scale)
-var noiseAmp=(testMode==='noise')?0.002:0;  // 0.2% PV noise (appropriate for 10% scale)
+// PV noise band: use the user's measured value (i_pvnoise, already a peak-to-peak % of span —
+// same convention showWarnings()' opNoisePP=Kc*pvNoisePct already assumes) when supplied, since
+// rand() spans a full unit width so noiseAmp*rand() has peak-to-peak = noiseAmp exactly, matching
+// pvNoisePct/100 directly with no extra factor. Previously this ignored i_pvnoise entirely and
+// always used a flat 0.2%, so the "noise" test scenario didn't reflect what the warning banner
+// was telling the user to expect. Falls back to the same 0.2% default when no band is entered.
+// See P1-7, 2026-08-15 review.
+var noiseAmp=(testMode==='noise')?((R_.pvNoisePct>0)?R_.pvNoisePct/100:0.002):0;
 var seed=12345;
 function rand(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff-0.5;}
 // Back-calculation anti-windup tracking time — same Tt≈√(Ti·Td) (PID) / Ti/3 (PI) recommended
@@ -4508,6 +4556,16 @@ function methodScore(prefix){
   if(os>20)score-=12;else if(os>5)score-=5;
   if(prefix==='s'&&isFinite(iae)&&isFinite(R.lIAE)&&iae<R.lIAE*0.95)score+=8;
   if(prefix==='s'&&sat>10)score-=10;
+  // PV measurement noise realizability: a method that scores well on Ms/GM/PM but would chatter
+  // the valve under the loop's actual measured noise floor shouldn't win on frequency-domain
+  // merit alone. Same P-only chatter estimate as showWarnings()'s w_noise_chatter_* banner
+  // (opNoisePP = |Kc| * pvNoisePct, both methods' Kc compared against the same measured band),
+  // so a method the banner would flag red also loses score here instead of still winning the
+  // recommendation. See P1-8, 2026-08-15 review.
+  if(R.obj!=='avg'&&R.pvNoisePct>0){
+    var chatter=Math.abs(R[prefix+'Kc'])*R.pvNoisePct;
+    if(chatter>15)score-=20;else if(chatter>5)score-=8;
+  }
   return Math.round(Math.max(0,score));
 }
 var lScore=methodScore('l'),sScore=methodScore('s');
