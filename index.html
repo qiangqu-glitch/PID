@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PID 参数整定 v1.1.8</title>
+<title>PID 参数整定 v1.1.9</title>
 <!-- Analytics: replace data-domain with your domain, hosted at plausible.io (privacy-first, no cookies) -->
 <script defer data-domain="pid.chemcalc.cn" src="https://plausible.io/js/plausible.js"></script>
 <!-- Cloudflare Web Analytics -->
@@ -151,7 +151,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v1.1.8</h1>
+<h1 id="T_title">PID 参数整定 v1.1.9</h1>
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
@@ -288,6 +288,8 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </select></div>
 <div class="fg"><label id="T_lv">Lambda λ (秒)</label><input type="number" id="i_lam" value="30" step="any" min="0.001"></div>
 <div class="fg" id="blk_stc"><label id="T_stc">SIMC τc (秒)</label><input type="number" id="i_stc" value="10" step="any" min="0.001"></div>
+<div class="fg"><label id="T_targetms">目标 Ms 直接设计（可选）</label><input type="number" id="i_target_ms" value="" step="any" min="1.01" placeholder="1.8">
+<button class="btn bo" style="margin-top:4px" onclick="solveTargetMs()" id="T_targetms_btn">求解 λ/τc</button></div>
 <div class="fg"><label id="T_scan">DCS 控制周期 Ts (秒，0=忽略)</label><input type="number" id="i_scan" value="1" step="any" min="0"></div>
 <div class="fg"><label id="T_pvfilt">PV 滤波时间常数 τf (秒，0=无)</label><input type="number" id="i_pvfilt" value="0" step="any" min="0"></div>
 <div class="fg"><label id="T_pvnoise">PV 测量噪声带（%量程，峰峰值，0/空=不检查）</label><input type="number" id="i_pvnoise" value="" step="any" min="0"></div>
@@ -329,6 +331,12 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg"><label id="T_csvpvr">PV 量程</label><input id="i_csv_pvr" type="number" value="100" step="any" min="0.000001"></div>
 <div class="fg"><label id="T_csvopunit">OP 单位</label><input id="i_csv_opunit" type="text" value="%"></div>
 <div class="fg"><label id="T_csvopr">OP 量程</label><input id="i_csv_opr" type="number" value="100" step="any" min="0.000001"></div>
+<div class="fg"><label id="T_csvtimeunit">时间列单位（纯数字时间戳）</label><select id="s_csv_timeunit" onchange="csvTestModeChanged();runCSVFit()">
+<option value="1" id="T_csvtu_s">秒 (s)</option>
+<option value="60" id="T_csvtu_min">分钟 (min)</option>
+<option value="3600" id="T_csvtu_h">小时 (h)</option>
+<option value="0.001" id="T_csvtu_ms">毫秒 (ms)</option>
+</select><div id="csvSampleInterval" style="font-size:.8em;color:#90a4ae;margin-top:2px"></div></div>
 </div>
 <h4 id="T_fitwindow">辨识窗口（时间）</h4>
 <div class="g4">
@@ -806,7 +814,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v1.1.8（更新于 2026-08-15）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v1.1.9（更新于 2026-08-30）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
 
 <script>
 /* ===== 典型回路模板数据 ===== */
@@ -845,7 +853,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布更新 APP_VER / APP_DATE；详细变更仅写入仓库交接文档，不在页面展示 ===== */
-var APP_VER='v1.1.8',APP_DATE='2026-08-15';
+var APP_VER='v1.1.9',APP_DATE='2026-08-30';
 
 /* ===== i18n ===== */
 function detectLanguage(nav){
@@ -875,7 +883,7 @@ avgnote:'<strong>Averaging Level：</strong>适用于缓冲罐、塔釜、闪蒸
 avgki:'积分速率 Ki (%PV/秒 / %OP)',avgdpv:'允许 PV 最大偏差 (%)',avgdop:'允许 OP 最大变化 (%)',
 lmhg:'Lambda / SIMC 参数',profile:'整定档位',profile_cons:'保守',profile_norm:'正常',profile_aggr:'激进',lm:'Lambda 模式',m1:'λ = 3τ (稳健推荐)',m2:'λ = τ (最快)',m4:'λ = 2τ (平衡)',m3:'自定义',
 m5:'λ = T（自平衡回路，τ≪T 时用）',m6:'λ = 2T（自平衡回路，更稳健）',m7:'λ = 3T（自平衡回路，最稳健）',
-lv:'Lambda λ (秒)',stc:'SIMC τc (秒)',
+lv:'Lambda λ (秒)',stc:'SIMC τc (秒)',targetms:'目标 Ms 直接设计（可选）',targetms_btn:'求解 λ/τc',targetms_ph:'1.8',target_ms_invalid:'请输入 >1.0 的目标 Ms 值',
 scan:'DCS 控制周期 Ts (秒，0=忽略)',
 pvfilt:'PV 滤波时间常数 τf (秒，0=无)',
 pvnoise:'PV 测量噪声带（%量程，峰峰值，0/空=不检查）',
@@ -892,6 +900,7 @@ about_title:'关于 / About',
 about_body:'<p><strong>PID 参数整定 {ver}</strong> 是一个纯前端、无服务器的工程计算工具，用于 FOPDT/SOPDT/IPDT/平均液位对象的 PID 整定、CSV 阶跃辨识、闭环仿真（反算式抗积分饱和）、鲁棒性检查（Ms/GM/PM/Bode/Nyquist）、DCS 参数换算、继电自整定（虚拟仿真或<strong>现场实测</strong>两种模式）、在线趋势诊断（含 PV–OP 相图、模型 Pu 周期对照与 CPM/Harris 性能指数）和现场摘要导出。</p><p>本工具只提供工程参考，不替代现场 MOC、HAZOP、SIS/联锁审查、操作规程或控制系统厂商验证。下装前必须核对控制方向、单位、阀门余量、抗积分饱和、PV 滤波、测量噪声下的 Kc 可实现性和回退参数，并用小阶跃验证。</p><p>数据处理在浏览器本地完成；历史记录保存在本机 localStorage。版本号以页面标题、关于页面和页脚为准。</p>',
 chlog_title:'🗓 版本与更新记录',
 chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v1.1.9（2026-08-30）</strong>：外部 AI 复审 4 项正确性/一致性修复 + 4 项交互与导出清理（复审报告已逐条核实源码后采纳，未采纳项：无）。① CSV 时间列新增单位选择（秒/分钟/小时/毫秒，默认秒不变原行为）并显示检测到的采样间隔中位数，此前纯数字时间戳一律当秒处理，DCS 导出分钟/毫秒时基会静默把 T/τ 错算 60×/1000× 且不触发任何质量门。② fitFOPDT 的 ΔOP（步长幅值）此前在辨识窗口过滤前、按自动探测到的阶跃固定计算，用户缩小窗口对齐 CSV 中第二次 OP 动作时会与窗口内的 ΔPV 错配；现改为与 ΔPV 使用同一组窗口内 pre/final 行重新计算。③ lsFitFOPDT 最小二乘精修收敛到 τ≈0 时会把结果标记为 IPDT，但此前未重算 FIT.ipdtKi/ipdtTau（仍是精修前的两点法旧值），点"使用拟合结果"会套用过期参数；现改为用精修后 Kp/T 按 Ki=Kp/T 换算种子值并转调 lsFitIPDT() 重新拟合。④ 闭环 CSV 辨识（测试类型=闭环 SP 阶跃）的残差平方和由真实闭环模型（含实测 OP 输入）算出，但 95% 置信区间的雅可比预测函数此前仍用开环解析阶跃公式，两者模型口径不一致；现闭环场景下 CI 改用与残差同源的 simulateMeasuredInputFOPDT。⑤ 鲁棒性超限警告（Ms/GM/PM）已用二分法算出建议的 λ/τc 数值，此前只显示文字，现加"应用建议值"按钮直接回填并重算。⑥ 新增"目标 Ms 直接设计"输入框，复用同一二分函数按用户指定的目标 Ms 反解 λ/τc，不再局限于 λ=τ/2τ/3τ 等离散档位。⑦ 导出 CSV（Excel 格式）表头为 3 列，但 PB_Lambda/PB_SIMC 那一行输出了 4 个字段，Excel 中会错列，改为拆成两行各 3 列。⑧ 现场验证/整定前后的历史对比此前无条件与最近一次保存的历史记录比较，可能是完全不同的回路；现改为按回路名+对象类型匹配同一回路的历史记录，无匹配则不显示对比。⑨ saveHist() 中 renderMultiModel() 被重复调用两次，删除多余的一次。以上 A1/A3/A4 已在 tests/review-2026-08-30-followup.test.js 中用独立数值构造验证（不复用被测代码本身的中间量）。</li>'+
 '<li><strong>v1.1.8（2026-08-15）</strong>：完成"示例/模板数值对齐"（此前遗留的最后一项收尾工作）。CSV 识别演示区的"流量 FOPDT"与"温度慢回路"示例数据此前用的是与 TEMPLATES 模板列表无关的任意 Kp/T/τ，用户若先看"液体流量"模板建议（Kp=0.8, T=15s, τ=1s）再加载"流量 FOPDT"示例练习识别，会得到完全不同的数字（原为 Kp=0.45, T=35s, τ=6s），容易造成困惑；现改为示例数据生成时注入的真值 Kp/T/τ 与对应模板（流量→液体流量，温度→换热器出口温度）完全一致，"带噪声数据"示例（复用流量参数）同步更新。液位积分与大滞后示例保持不变——液位示例的 kp 与记录条数 n 是配合调好的一组参数（v1.1.4 已让其在到达满量程前停在约 68%），且其负 Ki 对应出口阀控液位这一与模板（入口阀控制）不同但同样真实的现场组态，强行数值对齐反而会破坏已调好的效果或掩盖这一合理差异；大滞后示例是无专属模板对应的通用 τ/T&gt;1 教学场景，故两者均保留原值，理由已写入代码注释。</li>'+
 '<li><strong>v1.1.7（2026-08-15）</strong>：整定规则对比表新增 <strong>Tyreus-Luyben PI/PID</strong> 两行（此前的"未采纳/搁置"事项之一，现已落地）。系数沿用继电卡片已验证的公式（PI: Kc=Ku/3.2, Ti=2.2Pu；PID: Kc=Ku/2.2, Ti=2.2Pu, Td=Pu/6.3），但 Ku/Pu 不取自继电描述函数近似，而是新增 estimateUltimateGainPeriod()，对 FOPDT/SOPDT 开环相位在 −180° 的穿越频率做数值二分（复用 estimateModelPu() 已验证的技术），直接算出精确的临界增益/临界周期——用 Node 独立仿真交叉验证时发现继电法相对精确解存在约 16%–18%（Ku）与 1%–3%（Pu）的系统性偏差，且不随仿真步长细化而收敛（细化到每时间常数 3000 步偏差仍稳定），确认这是继电描述函数法本身的已知近似误差而非数值误差；由于此处 Kp/T/τ 已知、无需借助继电近似，采用解析精确值更符合 Ziegler-Nichols 对 Ku/Pu 的原始定义。IPDT 对象不显示该两行（Ku/Pu 定义依赖有限相位穿越，纯积分对象相位恒为 −90°−ωτ，不存在 −180° 穿越）。</li>'+
 '<li><strong>v1.1.6（2026-08-15）</strong>：第二轮外部评审第六批（收尾）修复（P2 一致性与文案打磨，5 项）——SOPDT 极点比 T1≫T2（二阶特征弱、过程接近一阶）此前用 ⚠️ 标为"严重非对称"，实际上此比值下半规则通常更准确、并非问题，现改为信息提示（蓝色），中等非对称维持原警告级别不变。PID 结构转换表（ISA/Series/Parallel）此前恒按秒显示，不跟随"工程单位显示"选择器，与同页主结果表不一致；现改用 fmtTi/fmtTd 统一跟随。"噪声/滤波"建议此前对已填的 PV 滤波（i_pvfilt）视而不见，在其之上重复建议全量 0.1·τ；现改为只建议净增量，已足够时明确提示"无需增加"，仍需增加时提示会计入死时间预算需重算。下装卡片的红线检查此前仅 |Kc|&gt;100 一项，几乎不可能触发；改为复用 showWarnings() 已验证的相对判据（Kc·ΔSP &gt; 0.5×OP 量程），与"激进度预警"标准一致。现场验证前后对比的 OP 行程此前是原始累计值，未按记录时长归一化，后段数据行数更多或采样更密时会被误判为"变差"；现改为按每小时行程归一化，并在前后行数相差过大（&gt;30%）时提示应尽量截取时长相近的区间。至此，`CODE_REVIEW_V1.1.0_EXPERT.md` 全部 28 项发现处理完毕（27 项修复，1 项经复核判定为误报未改动）。</li>'+
@@ -947,6 +956,7 @@ identnote:'<strong>使用说明：</strong>支持开环 OP 阶跃和闭环 SP �
 dropTxt:'点击选择阶跃测试 CSV 文件（或拖拽到此处）<br><small style="color:#90a4ae">支持时间/PV/OP/SP/Mode/Valve Position 字段；首行可为标题</small>',
 identres:'辨识结果',usefit:'使用辨识结果',
 csvcfg:'CSV 字段与量程确认',csvtime:'时间列',csvpv:'PV 列',csvop:'OP 列（可选）',csvsp:'SP 列（闭环测试可选）',csvmode:'控制模式列（可选）',csvvalve:'阀位反馈列（可选）',csvtest:'测试类型',csvtestopen:'开环 OP 阶跃',csvtestclosed:'闭环 SP 阶跃',csvmodefilter:'模式筛选',csvmodeall:'不筛选',csvmodeman:'仅手动',csvmodeauto:'仅自动/串级',csvnone:'不使用',csvpvunit:'PV 单位',csvpvr:'PV 量程',csvopunit:'OP 单位',csvopr:'OP 量程',
+csvtimeunit:'时间列单位（纯数字时间戳）',csvtu_s:'秒 (s)',csvtu_min:'分钟 (min)',csvtu_h:'小时 (h)',csvtu_ms:'毫秒 (ms)',csv_dt_hint:'检测到的采样间隔中位数 ≈ {v}s（若与预期数量级不符，请检查上方时间单位选择）',
 fit_note_time:'时间轴包含重复、倒序或明显长缺口，已清理重复点；请确认采样质量。',fit_note_snr:'响应信噪比不足：|ΔPV| 应至少达到阶跃前噪声标准差的 4 倍。',fit_note_inverse:'检测到逆响应：初始 PV 运动方向与最终响应相反。普通 FOPDT/IPDT 一键应用已阻止，请人工复核对象结构。',fit_ci_unreliable:'参数置信区间不可靠（残差、信噪比、模型边界或可辨识性未通过），不会自动设置 Monte Carlo 范围。',fit_closed:'闭环 SP 阶跃：使用实测 OP 驱动模型拟合过程动态。',fit_closed_need:'闭环辨识必须同时映射 SP 和 OP 列。',fit_mode_need:'选择模式筛选时必须映射控制模式列。',
 fitwindow:'辨识窗口（时间）',fitprestart:'阶跃前起点',fitpreend:'阶跃前终点',fitrespend:'响应终点',fitfinalstart:'末端稳态起点',fitfinalend:'末端稳态终点',fitexstart:'排除区间起点（可空）',fitexend:'排除区间终点（可空）',fitrun:'按确认设置辨识',
 mcen:'Monte Carlo 包络',mcon:'开启（推荐）',mcoff:'关闭',mcn:'Monte Carlo 样本数',mcspan:'K/T/τ 扰动范围 (±%)',emc:'导出 Monte Carlo CSV',
@@ -1247,6 +1257,7 @@ bumpless_title:'无扰切换诊断（Bumpless Transfer）',bumpless_init:'建议
 robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>灵敏度峰值过高（过于激进）。建议将所选方法的 λ/τc 增大至 ≥{sug}s，可使 Ms 降到 1.8 以内（对整定公式与 Ms/GM/PM 实际频域计算数值求解，非估算；调整后请重算确认）。',
 robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>增益裕度不足。建议将所选方法的 λ/τc 增大至 ≥{sug}s，可使 GM 提升到 2.5 以上（对整定公式与 Ms/GM/PM 实际频域计算数值求解，非估算；调整后请重算确认）。',
 robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>相位裕度不足。建议将所选方法的 λ/τc 增大至 ≥{sug}s，可使 PM 提升到 37.5° 以上（对整定公式与 Ms/GM/PM 实际频域计算数值求解，非估算；调整后请重算确认）。',
+robust_apply_btn:'应用建议值',
 sopdt_pole_extreme:'<strong>ℹ️ SOPDT 极点比 T1/T2 = {ratio}：</strong>二阶特征弱（T1 远大于 T2），过程接近一阶——半规则在这个比值下通常是准确的，这本身不是问题。若 T2 更多来自辨识噪声而非真实动态，可考虑直接按 FOPDT 处理以简化整定。PID 模式下 Td\'=T2 转 ISA 的有效性仍建议在仿真中核实。',
 sopdt_pole_moderate:'<strong>⚠️ SOPDT 极点比 T1/T2 = {ratio}：</strong>中等非对称。建议在仿真中验证 Skogestad 半规则的有效性。'},
 
@@ -1271,7 +1282,7 @@ avgnote:'<strong>Averaging Level:</strong> For buffer/surge tanks (column sumps,
 avgki:'Integrator Rate Ki (%PV/sec / %OP)',avgdpv:'Max Allowed ΔPV (%)',avgdop:'Max Allowed ΔOP (%)',
 lmhg:'Lambda / SIMC Parameters',profile:'Tuning Profile',profile_cons:'Conservative',profile_norm:'Normal',profile_aggr:'Aggressive',lm:'Lambda Mode',m1:'λ = 3τ (Robust, Recommended)',m2:'λ = τ (Fastest)',m4:'λ = 2τ (Balanced)',m3:'Custom',
 m5:'λ = T (self-regulating loop, use when τ≪T)',m6:'λ = 2T (self-regulating, more robust)',m7:'λ = 3T (self-regulating, most robust)',
-lv:'Lambda λ (sec)',stc:'SIMC τc (sec)',
+lv:'Lambda λ (sec)',stc:'SIMC τc (sec)',targetms:'Target-Ms direct design (optional)',targetms_btn:'Solve λ/τc',targetms_ph:'1.8',target_ms_invalid:'Enter a target Ms > 1.0',
 scan:'DCS scan period Ts (sec, 0=ignore)',
 pvfilt:'PV filter time constant τf (sec, 0=none)',
 pvnoise:'PV measurement noise band (% of span, peak-to-peak; 0/blank = skip check)',
@@ -1288,6 +1299,7 @@ about_title:'About',
 about_body:'<p><strong>PID Tuning {ver}</strong> is a pure front-end, serverless engineering calculator for PID tuning of FOPDT/SOPDT/IPDT/averaging-level processes, CSV step-test identification, closed-loop simulation (back-calculation anti-windup), robustness checks (Ms/GM/PM/Bode/Nyquist), DCS parameter conversion, relay auto-tuning (virtual-simulation or <strong>field-measured</strong> mode), online trend diagnostics (including a PV-OP phase plot, measured-vs-model ultimate-period comparison, and the CPM/Harris performance index), and field-summary export.</p><p>This tool is for engineering reference only. It does not replace field MOC, HAZOP, SIS/interlock review, operating procedures, or control-system vendor validation. Before downloading parameters, verify action direction, units, valve headroom, anti-windup, PV filtering, Kc realizability under measurement noise, and rollback values, and validate with a small step.</p><p>Data processing runs locally in the browser; history is stored in localStorage on this machine. Use the page title, About section, and footer as the release-version source of truth.</p>',
 chlog_title:'🗓 Version & Changelog',
 chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
+'<li><strong>v1.1.9 (2026-08-30)</strong>: Addressed 4 correctness/consistency findings plus 4 interaction/export cleanups from an external AI re-review (each finding was independently re-verified against source before being accepted; none were rejected). (1) Added a time-unit selector for the CSV time column (seconds/minutes/hours/milliseconds, default seconds preserves prior behavior) plus a displayed median sample-interval, since a bare numeric time column was previously always treated as seconds — a DCS export in minutes or milliseconds would silently mis-scale T/tau by 60x/1000x without tripping any quality gate. (2) fitFOPDT\'s dOP (step size) was computed from the auto-detected step BEFORE the identification window filter was applied; narrowing the window to align with a second OP move later in the CSV would then mismatch it against the windowed dPV. It now recomputes from the same windowed pre/final rows used for dPV. (3) When the FOPDT least-squares refine converges to tau~=0, it now correctly hands off to lsFitIPDT() with a seed Ki=Kp/T derived from the fresh fit, instead of marking the result IPDT while leaving FIT.ipdtKi/ipdtTau at their stale pre-refine two-point values (which "Use fit result" would otherwise apply). (4) For closed-loop CSV identification (SP-step test type), ssRes came from the true closed-loop model (driven by measured OP), but the 95% CI\'s Jacobian predict function still used the open-loop analytical step formula — a model mismatch; it now uses the same simulateMeasuredInputFOPDT model as the residuals in that case. (5) The Ms/GM/PM robustness warnings already numerically solve a suggested lambda/tauc via bisection but only displayed it as text; added an "Apply suggestion" button that writes it back and recalculates. (6) Added a target-Ms direct-design input that reuses the same bisection to solve lambda/tauc for a user-specified Ms, rather than only the discrete lambda=tau/2tau/3tau presets. (7) The exported parameter CSV\'s header has 3 columns, but the PB_Lambda/PB_SIMC row emitted 4 fields, misaligning columns in Excel; split into two 3-column rows. (8) The tuning-change history comparison unconditionally diffed against the most recently saved history entry, which could belong to an unrelated loop; now matches by loop name + object type and shows nothing if there is no match. (9) Removed a duplicate renderMultiModel() call in saveHist(). Items (1)/(3)/(4) are covered by independently-constructed numerical checks in tests/review-2026-08-30-followup.test.js.</li>'+
 '<li><strong>v1.1.8 (2026-08-15)</strong>: Finished the "template/example CSV numeric alignment" item, the last piece of previously deferred cleanup work. The CSV-identification demo’s "Flow FOPDT" and "Temperature slow loop" example datasets previously used arbitrary Kp/T/tau values unrelated to the TEMPLATES list, so a user who looked at the Liquid Flow template’s recommendation (Kp=0.8, T=15s, tau=1s) and then loaded the "Flow FOPDT" example to practice identification got a completely different process (previously Kp=0.45, T=35s, tau=6s) — confusing when comparing the two. The example generator’s injected ground-truth Kp/T/tau now match the corresponding template exactly (flow → Liquid Flow, temperature → Heat Exchanger Outlet Temp); the "noisy data" example (which reuses the flow process) updates along with it. The level (integrating) and large-dead-time examples are intentionally left as-is: the level example’s kp and record count n were tuned together as a set (v1.1.4 already adjusted this pair so the level stops around 68% of span rather than reaching 100%), and its negative Ki models an outlet-valve-controls-level configuration — a different but equally real field setup than the template’s inlet-valve one, so forcing a numeric match would either undo that tuning or paper over a legitimate difference; the large-dead-time example is a generic tau/T&gt;1 teaching case with no single named template counterpart. Both exceptions and their reasoning are documented in the code comment.</li>'+
 '<li><strong>v1.1.7 (2026-08-15)</strong>: Added <strong>Tyreus-Luyben PI/PID</strong> rows to the tuning-rules comparison table (one of the previously deferred/shelved items, now shipped). The coefficients reuse the formula already verified in the relay card (PI: Kc=Ku/3.2, Ti=2.2Pu; PID: Kc=Ku/2.2, Ti=2.2Pu, Td=Pu/6.3), but Ku/Pu are not taken from the relay describing-function approximation — a new estimateUltimateGainPeriod() numerically bisects the FOPDT/SOPDT open-loop phase for its -180° crossover frequency (reusing the technique already validated in estimateModelPu()) to compute the exact ultimate gain/period directly. Independent cross-validation against the tool’s own relay simulation in Node found a systematic ~16-18% (Ku) and ~1-3% (Pu) bias in the relay method relative to the exact solution that did not shrink with finer simulation timesteps (stable even at 3000 steps per time constant) — confirming this is the relay describing-function method’s known approximation error rather than a numerical artifact. Since Kp/T/tau are already known here, the exact analytical value is used instead of the relay approximation, matching Ziegler-Nichols’ own original definition of Ku/Pu. The two rows are not shown for IPDT objects (Ku/Pu require a finite phase crossover; a pure integrator’s phase is a constant -90°-ωτ and never reaches -180°).</li>'+
 '<li><strong>v1.1.6 (2026-08-15)</strong>: Sixth and final batch from the same review (5 P2 consistency/polish items) — the SOPDT pole ratio T1&gt;&gt;T2 (weak second-order character, process close to first-order) was previously flagged with a warning icon as "severely asymmetric," even though the half-rule is typically MORE accurate at this ratio, not less; now renders as an informational note instead, with the genuinely cautionary moderate-asymmetry case unchanged. The ISA/Series/Parallel structure conversion table always displayed seconds regardless of the "engineering unit display" selector, unlike the main results table on the same page; now follows it via fmtTi/fmtTd. The noise-filter suggestion previously ignored a PV filter already entered (i_pvfilt), re-suggesting the full 0.1·τ on top of it; now suggests only the net additional amount, states clearly when the existing filter already suffices, and notes that any genuinely new filtering counts toward the dead-time budget and needs a recalculation. The download card’s redline check only tested |Kc|&gt;100, which almost never fires for realistic loops; now reuses showWarnings()’s already-validated relative criterion (Kc×ΔSP &gt; 0.5×OP span), matching the existing aggressiveness warning. The before/after validation-evidence OP travel was a raw cumulative sum, not normalized by record duration, so a longer "after" paste (more rows) could look like a regression purely from record length; now normalized to a per-hour rate, with a note when the two record lengths differ by more than 30% suggesting comparable-length segments. This closes out all 28 findings from `CODE_REVIEW_V1.1.0_EXPERT.md` (27 fixed, 1 retracted as a false positive after re-derivation).</li>'+
@@ -1343,6 +1355,7 @@ identnote:'<strong>Usage:</strong> Supports open-loop OP steps and closed-loop S
 dropTxt:'Select a step-test CSV file (or drag it here)<br><small style="color:#90a4ae">Supports Time/PV/OP/SP/Mode/Valve Position fields; header row optional</small>',
 identres:'Identification Result',usefit:'Use Fit Results',
 csvcfg:'CSV Columns and Span Confirmation',csvtime:'Time Column',csvpv:'PV Column',csvop:'OP Column (Optional)',csvsp:'SP Column (Optional for Closed Loop)',csvmode:'Controller Mode Column (Optional)',csvvalve:'Valve Feedback Column (Optional)',csvtest:'Test Type',csvtestopen:'Open-Loop OP Step',csvtestclosed:'Closed-Loop SP Step',csvmodefilter:'Mode Filter',csvmodeall:'No Filter',csvmodeman:'Manual Only',csvmodeauto:'Auto/Cascade Only',csvnone:'Not Used',csvpvunit:'PV Unit',csvpvr:'PV Span',csvopunit:'OP Unit',csvopr:'OP Span',
+csvtimeunit:'Time column unit (bare numeric timestamp)',csvtu_s:'Seconds (s)',csvtu_min:'Minutes (min)',csvtu_h:'Hours (h)',csvtu_ms:'Milliseconds (ms)',csv_dt_hint:'Detected median sample interval ≈ {v}s (if this looks off by an order of magnitude, check the time unit above)',
 fit_note_time:'The time axis contains duplicate, reversed, or long-gap samples. Duplicate points were removed; verify sampling quality.',fit_note_snr:'Response signal-to-noise is insufficient: |ΔPV| should be at least four times the pre-step noise standard deviation.',fit_note_inverse:'Inverse response detected: the initial PV movement is opposite to the final response. One-click FOPDT/IPDT use is blocked; review the process structure.',fit_ci_unreliable:'Parameter confidence intervals are not reliable because residual, SNR, boundary, or identifiability checks failed; they will not set the Monte Carlo span.',fit_closed:'Closed-loop SP step: the process model was fitted using measured OP as the model input.',fit_closed_need:'Closed-loop identification requires both SP and OP columns.',fit_mode_need:'A controller mode column is required when mode filtering is enabled.',
 fitwindow:'Identification Windows (Time)',fitprestart:'Pre-step Start',fitpreend:'Pre-step End',fitrespend:'Response End',fitfinalstart:'Final Segment Start',fitfinalend:'Final Segment End',fitexstart:'Exclude Start (Optional)',fitexend:'Exclude End (Optional)',fitrun:'Identify with Confirmed Settings',
 mcen:'Monte Carlo Envelope',mcon:'On (Recommended)',mcoff:'Off',mcn:'Monte Carlo Samples',mcspan:'K/T/τ Perturbation Range (±%)',emc:'Export Monte Carlo CSV',
@@ -1643,6 +1656,7 @@ bumpless_title:'Bumpless Transfer Diagnostic',bumpless_init:'Suggested integrato
 robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>Sensitivity peak too high (over-aggressive). Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings Ms under 1.8 (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
 robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>Gain margin marginal. Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings GM above 2.5 (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
 robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>Phase margin marginal. Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings PM above 37.5° (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
+robust_apply_btn:'Apply suggestion',
 sopdt_pole_extreme:'<strong>ℹ️ SOPDT Pole Ratio T1/T2 = {ratio}:</strong> weak second-order character (T1 much larger than T2) — the process is close to first-order, and the half-rule is typically accurate at this ratio; this by itself is not a problem. If T2 mostly reflects identification noise rather than real dynamics, consider treating the process as FOPDT directly to simplify tuning. Still worth verifying the Td\'=T2 → ISA conversion in simulation for PID mode.',
 sopdt_pole_moderate:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Moderate asymmetry. Verify Skogestad half-rule effectiveness in simulation.'}
 };
@@ -1731,6 +1745,9 @@ document.getElementById('T_m4').textContent=t('m4');
 sT('T_m5','m5');sT('T_m6','m6');sT('T_m7','m7');
 document.getElementById('T_lv').textContent=t('lv');
 document.getElementById('T_stc').textContent=t('stc');
+document.getElementById('T_targetms').textContent=t('targetms');
+document.getElementById('T_targetms_btn').textContent=t('targetms_btn');
+document.getElementById('i_target_ms').placeholder=t('targetms_ph');
 document.getElementById('T_calc').textContent=t('calc');
 document.getElementById('T_save').textContent=t('save');
 document.getElementById('T_warn').textContent=t('warn');
@@ -1764,6 +1781,8 @@ sT('T_identres','identres');sT('T_usefit','usefit');
 sT('T_csvcfg','csvcfg');sT('T_csvtime','csvtime');sT('T_csvpv','csvpv');sT('T_csvop','csvop');
 sT('T_csvsp','csvsp');sT('T_csvmode','csvmode');sT('T_csvvalve','csvvalve');sT('T_csvtest','csvtest');sT('T_csvtestopen','csvtestopen');sT('T_csvtestclosed','csvtestclosed');sT('T_csvmodefilter','csvmodefilter');sT('T_csvmodeall','csvmodeall');sT('T_csvmodeman','csvmodeman');sT('T_csvmodeauto','csvmodeauto');
 sT('T_csvpvunit','csvpvunit');sT('T_csvpvr','csvpvr');sT('T_csvopunit','csvopunit');sT('T_csvopr','csvopr');
+sT('T_csvtimeunit','csvtimeunit');sT('T_csvtu_s','csvtu_s');sT('T_csvtu_min','csvtu_min');sT('T_csvtu_h','csvtu_h');sT('T_csvtu_ms','csvtu_ms');
+if(CSV_RAW)mappedCSVData();
 sT('T_fitwindow','fitwindow');sT('T_fitprestart','fitprestart');sT('T_fitpreend','fitpreend');sT('T_fitrespend','fitrespend');
 sT('T_fitfinalstart','fitfinalstart');sT('T_fitfinalend','fitfinalend');sT('T_fitexstart','fitexstart');sT('T_fitexend','fitexend');sT('T_fitrun','fitrun');
 sT('T_ex_flow','ex_flow');sT('T_ex_temp','ex_temp');sT('T_ex_level','ex_level');sT('T_ex_deadtime','ex_deadtime');sT('T_ex_noisy','ex_noisy');
@@ -2272,19 +2291,36 @@ function checkRobustnessConstraints(r){
   // Ms<1.4/GM>3/PM>45 (green) vs Ms>=2/GM<=2/PM<=30 (red) thresholds, not right at the red-zone
   // boundary — a suggestion that just barely clears the threshold isn't useful margin. See
   // P2-24, 2026-08-15 review.
+  var field=(p==='l')?'i_lam':'i_stc';
+  function applyBtn(sugg){return' <button style="margin-left:6px;padding:2px 8px" onclick="applyRobustSuggestion(\''+field+'\','+sugg+')">'+t('robust_apply_btn')+'</button>';}
   if(ms>2.0){
     var sugg=suggestRobustDesignParam(r,p,'Ms',1.8);
-    warns.push(t('robust_ms_high').replace('{val}',ms.toFixed(2)).replace('{sug}',sugg.toFixed(1)));
+    warns.push(t('robust_ms_high').replace('{val}',ms.toFixed(2)).replace('{sug}',sugg.toFixed(1))+applyBtn(sugg));
   }
   if(gm<2){
     var sugg=suggestRobustDesignParam(r,p,'GM',2.5);
-    warns.push(t('robust_gm_low').replace('{val}',gm.toFixed(2)).replace('{sug}',sugg.toFixed(1)));
+    warns.push(t('robust_gm_low').replace('{val}',gm.toFixed(2)).replace('{sug}',sugg.toFixed(1))+applyBtn(sugg));
   }
   if(pm<30){
     var sugg=suggestRobustDesignParam(r,p,'PM',37.5);
-    warns.push(t('robust_pm_low').replace('{val}',pm.toFixed(1)).replace('{sug}',sugg.toFixed(1)));
+    warns.push(t('robust_pm_low').replace('{val}',pm.toFixed(1)).replace('{sug}',sugg.toFixed(1))+applyBtn(sugg));
   }
   return warns;
+}
+function applyRobustSuggestion(field,val){
+  var e=document.getElementById(field);
+  if(!e)return;
+  e.value=val;
+  if(field==='i_lam')lmChg();
+  calc();
+}
+function solveTargetMs(){
+  if(!R){alert(t('pleasecalc'));return}
+  var target=pf('i_target_ms');
+  if(!isFinite(target)||target<=1.0){alert(t('target_ms_invalid'));return}
+  var rec=getRecommendation(),useSimc=!!(rec&&rec.key==='simc'),p=useSimc?'s':'l';
+  var sugg=suggestRobustDesignParam(R,p,'Ms',target);
+  applyRobustSuggestion(p==='l'?'i_lam':'i_stc',sugg.toFixed(2));
 }
 
 /* #16: SOPDT Pole Diagnostics */
@@ -3191,14 +3227,16 @@ function parseCSVNumber(s,delim){
   if(delim!==','&&/^-?\d+,\d+(e[-+]?\d+)?$/i.test(s))s=s.replace(',','.');
   return parseFloat(s);
 }
-function parseTimeValue(s,delim){
+function parseTimeValue(s,delim,unitScale){
 var v=String(s==null?'':s).trim().replace(/^"|"$/g,'');
-var n=/^-?\d+(?:[.,]\d+)?(?:e[-+]?\d+)?$/i.test(v)?parseCSVNumber(v,delim):NaN;if(isFinite(n))return n;
+// unitScale converts a bare numeric time value (e.g. a DCS export in minutes or ms) to seconds.
+// hh:mm:ss and date/timestamp strings are already unambiguous in real time and are never scaled.
+var n=/^-?\d+(?:[.,]\d+)?(?:e[-+]?\d+)?$/i.test(v)?parseCSVNumber(v,delim):NaN;if(isFinite(n))return n*(unitScale||1);
 var h=v.match(/^(\d{1,2}):(\d{2}):(\d{2}(?:\.\d+)?)$/);if(h)return Number(h[1])*3600+Number(h[2])*60+Number(h[3]);
 var ms=Date.parse(v);return isFinite(ms)?ms/1000:NaN;
 }
-function normalizeTimeValues(values,delim){
-var raw=values.map(function(v){return parseTimeValue(v,delim)}),finite=raw.filter(isFinite);if(!finite.length)return raw;
+function normalizeTimeValues(values,delim,unitScale){
+var raw=values.map(function(v){return parseTimeValue(v,delim,unitScale)}),finite=raw.filter(isFinite);if(!finite.length)return raw;
 var absolute=finite[0]>1e7,base=absolute?finite[0]:0;
 return raw.map(function(v){return isFinite(v)?v-base:NaN});
 }
@@ -3260,6 +3298,13 @@ function fill(id,allowNone,preferred){
  fill('s_csv_op',true,guess(/(^|[^a-z])(op|mv)([^a-z]|$)|output|输出/i,CSV_RAW.headers.length>=3?2:-1));
  fill('s_csv_sp',true,guess(/(^|[^a-z])sp([^a-z]|$)|setpoint|设定/i,-1));fill('s_csv_mode',true,guess(/mode|状态|模式/i,-1));fill('s_csv_valve',true,guess(/valve|position|阀位/i,-1));
 }
+function showCsvSampleInterval(times){
+var box=document.getElementById('csvSampleInterval');if(!box)return;
+var dts=[];for(var i=1;i<times.length;i++)if(isFinite(times[i]-times[i-1])&&times[i]>times[i-1])dts.push(times[i]-times[i-1]);
+if(!dts.length){box.textContent='';return}
+var dtMedian=median(dts);
+box.textContent=t('csv_dt_hint').replace('{v}',dtMedian<1?dtMedian.toFixed(3):dtMedian.toFixed(1));
+}
 function modeMatches(v,filter){
 if(filter==='all')return true;var s=String(v==null?'':v).trim().toLowerCase();
 if(filter==='manual')return /manual|man|手动/.test(s);
@@ -3272,7 +3317,9 @@ var pi=parseInt(document.getElementById('s_csv_pv').value,10);
 var oi=parseInt(document.getElementById('s_csv_op').value,10);
 var si=parseInt(document.getElementById('s_csv_sp').value,10),mi=parseInt(document.getElementById('s_csv_mode').value,10),vi=parseInt(document.getElementById('s_csv_valve').value,10);
 if(ti===pi||ti<0||pi<0)return[];
-var times=normalizeTimeValues(CSV_RAW.rows.map(function(r){return r[ti]}),CSV_RAW.delimiter),filter=document.getElementById('s_csv_modefilter').value;
+var tuEl=document.getElementById('s_csv_timeunit'),timeUnit=tuEl?parseFloat(tuEl.value)||1:1;
+var times=normalizeTimeValues(CSV_RAW.rows.map(function(r){return r[ti]}),CSV_RAW.delimiter,timeUnit),filter=document.getElementById('s_csv_modefilter').value;
+showCsvSampleInterval(times);
 var out=[];
 for(var i=0;i<CSV_RAW.rows.length;i++){
   var raw=CSV_RAW.rows[i];if(mi>=0&&!modeMatches(raw[mi],filter))continue;
@@ -3309,7 +3356,7 @@ CSV_WINDOW_READY=false;
 function runCSVFit(reuseStep){
 if(document.getElementById('s_csv_test').value==='closed'&&(parseInt(document.getElementById('s_csv_sp').value,10)<0||parseInt(document.getElementById('s_csv_op').value,10)<0)){alert(t('fit_closed_need'));return}
 if(document.getElementById('s_csv_modefilter').value!=='all'&&parseInt(document.getElementById('s_csv_mode').value,10)<0){alert(t('fit_mode_need'));return}
-var mappingKey=['s_csv_time','s_csv_pv','s_csv_op','s_csv_sp','s_csv_mode','s_csv_valve','s_csv_test','s_csv_modefilter'].map(function(id){return document.getElementById(id).value}).join('|');
+var mappingKey=['s_csv_time','s_csv_pv','s_csv_op','s_csv_sp','s_csv_mode','s_csv_valve','s_csv_test','s_csv_modefilter','s_csv_timeunit'].map(function(id){return document.getElementById(id).value}).join('|');
 if(mappingKey!==CSV_MAPPING_KEY){CSV_WINDOW_READY=false;CSV_MAPPING_KEY=mappingKey;}
 var data=mappedCSVData();
 if(data.length<10){alert(t('fit_err_pts'));return}
@@ -3448,6 +3495,15 @@ for(var pi=0;pi<preRows.length;pi++)preVariance+=Math.pow(preRows[pi][1]-pv0,2);
 preVariance=Math.sqrt(preVariance/Math.max(preRows.length,1));
 if(finalRows.length<2)finalRows=data.slice(Math.max(0,data.length-Math.max(5,Math.floor(data.length*.05))));
 var finN=finalRows.length;
+// Recompute the OP step size from the SAME pre/final windows used for PV, so a user-narrowed
+// window (e.g. isolating a later OP move when the CSV has several) doesn't leave Kp mixing a
+// windowed dPV with the auto-detected step's original dOP. See A2, 2026-08-30 review.
+if(hasOP&&preRows.length>0&&finalRows.length>0){
+  var opBeforeW=0;for(var pbi=0;pbi<preRows.length;pbi++)opBeforeW+=preRows[pbi][2];opBeforeW/=preRows.length;
+  var opAfterW=0;for(var pai=0;pai<finalRows.length;pai++)opAfterW+=finalRows[pai][2];opAfterW/=finalRows.length;
+  var dOPw=opAfterW-opBeforeW;
+  if(isFinite(dOPw)&&Math.abs(dOPw)>1e-9){opBefore=opBeforeW;opAfter=opAfterW;dOP=dOPw;}
+}
 var pvInf=0;for(var i=0;i<finN;i++)pvInf+=finalRows[i][1];pvInf/=finN;
 // 稳态检查：计算最后 finN 内的方差
 var variance=0;for(var i=0;i<finN;i++)variance+=Math.pow(finalRows[i][1]-pvInf,2);
@@ -3705,6 +3761,14 @@ try{
       var out=[];
       for(var i=0;i<ts.length;i++){var te=ts[i]-stepT-Math.max(0,p[1]);out.push(te<=0?pv0:pv0+p[0]*te);}
       return out;
+    });
+  } else if(closedFit){
+    // ssRes above was computed from the closed-loop (measured-OP-input) model, not the
+    // open-loop analytical step response — the CI's Jacobian/predict function must use the
+    // same model or the linearized covariance is meaningless. See A4, 2026-08-30 review.
+    ciNames=['Kp','T','τ'];
+    ciInfo=fitCI95(ts,ssRes,[Kp,T,tau],function(p){
+      return simulateMeasuredInputFOPDT(data,p[0],Math.max(0.01,p[1]),Math.max(0,p[2]),pv0,opBefore,opRange,pvRange);
     });
   } else {
     ciNames=['Kp','T','τ'];
@@ -4798,7 +4862,10 @@ if(s)s.textContent=t('check_done').replace('{n}',n).replace('{m}',boxes.length);
 function historyCompareHtml(vals){
 var h=readHist();
 if(!h.length)return'';
-var old=h[0],oldBase=tuningByKey(old,old.recKey),oldVals=convertController(oldBase.kc,oldBase.ti,oldBase.td,old.str||'isa');
+var old=null;
+for(var hi=0;hi<h.length;hi++){if(h[hi].obj===R.obj&&(h[hi].name||'')===(R.name||'')){old=h[hi];break}}
+if(!old)return'';
+var oldBase=tuningByKey(old,old.recKey),oldVals=convertController(oldBase.kc,oldBase.ti,oldBase.td,old.str||'isa');
 function pct(a,b){return isFinite(a)&&isFinite(b)&&Math.abs(b)>1e-12?(((a-b)/Math.abs(b))*100).toFixed(1)+'%':'—'}
 return '<div class="nb" style="margin-top:8px"><strong>'+t('hist_compare')+'</strong><br>'+
   'Kc/P '+pct(vals.p,oldVals.p)+' · Ti/I '+pct(vals.i,oldVals.i)+' · Td/D '+pct(vals.d,oldVals.d)+
@@ -5057,7 +5124,8 @@ csv+='lambda(s),'+r.lam+',tc='+r.sTc+'\n';
 csv+=lbls.p+','+fmt(lOut.p)+','+fmt(sOut.p)+'\n';
 csv+=lbls.i+','+fmt(lOut.i)+','+fmt(sOut.i)+'\n';
 csv+=lbls.d+','+fmt(lOut.d)+','+fmt(sOut.d)+'\n';
-csv+='PB_Lambda(%),'+(lOut.p!==0?(100/lOut.p).toFixed(2):'∞')+',PB_SIMC(%),'+(sOut.p!==0?(100/sOut.p).toFixed(2):'∞')+'\n';
+csv+='PB_Lambda(%),'+(lOut.p!==0?(100/lOut.p).toFixed(2):'∞')+',-\n';
+csv+='PB_SIMC(%),-,'+(sOut.p!==0?(100/sOut.p).toFixed(2):'∞')+'\n';
 dl_file('PID_Parameters_'+(r.name||'loop')+'.csv',csv,'text/csv');
 }
 
@@ -5156,7 +5224,6 @@ writeHist(h);
 renderHist();
 renderMultiModel();
 renderBadActorRanking();
-renderMultiModel();
 }
 function renderHist(){
 var h=readHist();
@@ -6067,7 +6134,19 @@ function lsFitFOPDT(){
     if(i>0)dwNumN+=Math.pow(residualsN[i]-residualsN[i-1],2);
   }
   var dwN=(ssRes>1e-12)?(dwNumN/ssRes):2;
-  var modelKeyN=tauN<=0?'ipdt':((dwN<1.0||dwN>3.0)?'sopdt':'fopdt');
+  if(tauN<=0){
+    // LS refine converged to a pure-integrator response: hand off to the dedicated
+    // IPDT ramp fit rather than leaving FIT.ipdtKi/ipdtTau stuck at the earlier
+    // two-point estimate (useFit() would otherwise apply stale IPDT parameters).
+    // Near t=0 the FOPDT step response slope is Kp*gainScale/T, which in the Ki
+    // convention (Ki=(slope/pvRange)/(dOP/opRange)=slope/gainScale) is just Kp/T.
+    FIT.ipdtKi=KpN/Math.max(0.01,TN);
+    FIT.ipdtTau=Math.max(0.01,FIT.tau||0.01);
+    FIT.modelKey='ipdt';
+    lsFitIPDT();
+    return;
+  }
+  var modelKeyN=(dwN<1.0||dwN>3.0)?'sopdt':'fopdt';
   var steadyPctN=isFinite(FIT.steadyPct)?FIT.steadyPct:100;
   var scoreN=100;
   if(r2<0.98)scoreN-=Math.min(35,(0.98-r2)*500);
