@@ -834,10 +834,10 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <summary id="T_ratioshow">展开比值控制（Ratio Control）</summary>
 <div style="margin-top:10px">
 <div class="g4">
-<div class="fg"><label id="T_ratio_r" for="i_ratio_r">目标比值 R = 受控/从动</label><input type="number" id="i_ratio_r" value="0.5" step="any"></div>
-<div class="fg"><label id="T_ratio_wild" for="i_ratio_wild">从动流量量程</label><input type="number" id="i_ratio_wild" value="100" step="any" min="0.001"></div>
-<div class="fg"><label id="T_ratio_ctrl" for="i_ratio_ctrl">受控流量量程</label><input type="number" id="i_ratio_ctrl" value="100" step="any" min="0.001"></div>
-<div class="fg"><label id="T_ratio_pv" for="i_ratio_pv">示例：从动测量值 (%)</label><input type="number" id="i_ratio_pv" value="60" step="any"></div>
+<div class="fg"><label id="T_ratio_r" for="i_ratio_r">目标比值 R = 从动量/主动量</label><input type="number" id="i_ratio_r" value="0.5" step="any"></div>
+<div class="fg"><label id="T_ratio_wild" for="i_ratio_wild">主动量（不可控流量）量程</label><input type="number" id="i_ratio_wild" value="100" step="any" min="0.001"></div>
+<div class="fg"><label id="T_ratio_ctrl" for="i_ratio_ctrl">从动量（受控流量）量程</label><input type="number" id="i_ratio_ctrl" value="100" step="any" min="0.001"></div>
+<div class="fg"><label id="T_ratio_pv" for="i_ratio_pv">示例：主动量测量值 (%)</label><input type="number" id="i_ratio_pv" value="60" step="any"></div>
 </div>
 <div class="bgrp"><button class="btn bp" id="T_ratiocalc" onclick="calcRatio()">计算比值继电器参数</button></div>
 <div id="ratioResult"></div>
@@ -1034,31 +1034,9 @@ cht:'闭环仿真曲线',ecsv:'导出仿真 CSV',epng:'导出图片 PNG',epar:'�
 hist:'回路库与计算历史',histempty:'暂无历史记录',histclr:'清空回路库',
 doc:'工程说明与公式',foot:'PID 参数整定 {ver}（更新于 {date}）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 about_title:'关于 / About',
-about_body:'<p><strong>PID 参数整定 {ver}</strong> 是一个纯前端、无服务器的工程计算工具，用于 FOPDT/SOPDT/IPDT/平均液位对象的 PID 整定、CSV 阶跃辨识、闭环仿真（反算式抗积分饱和）、鲁棒性检查（Ms/GM/PM/Bode/Nyquist）、DCS 参数换算、继电自整定（虚拟仿真或<strong>现场实测</strong>两种模式）、在线趋势诊断（含 PV–OP 相图、模型 Pu 周期对照与 CPM/Harris 性能指数）和现场摘要导出。</p><p>本工具只提供工程参考，不替代现场 MOC、HAZOP、SIS/联锁审查、操作规程或控制系统厂商验证。下装前必须核对控制方向、单位、阀门余量、抗积分饱和、PV 滤波、测量噪声下的 Kc 可实现性和回退参数，并用小阶跃验证。</p><p>数据处理在浏览器本地完成；历史记录保存在本机 localStorage。版本号以页面标题、关于页面和页脚为准。</p>',
-chlog_title:'🗓 版本与更新记录',
-chlog:'<strong>当前版本 {ver} · 更新日期 {date}</strong><br>每次发布后此处同步更新——刷新页面看到此版本号与日期，即表示新版已生效。<ul style="margin:6px 0 0 18px;padding:0">'+
-'<li><strong>v1.1.9（2026-08-30）</strong>：外部 AI 复审 4 项正确性/一致性修复 + 4 项交互与导出清理（复审报告已逐条核实源码后采纳，未采纳项：无）。① CSV 时间列新增单位选择（秒/分钟/小时/毫秒，默认秒不变原行为）并显示检测到的采样间隔中位数，此前纯数字时间戳一律当秒处理，DCS 导出分钟/毫秒时基会静默把 T/τ 错算 60×/1000× 且不触发任何质量门。② fitFOPDT 的 ΔOP（步长幅值）此前在辨识窗口过滤前、按自动探测到的阶跃固定计算，用户缩小窗口对齐 CSV 中第二次 OP 动作时会与窗口内的 ΔPV 错配；现改为与 ΔPV 使用同一组窗口内 pre/final 行重新计算。③ lsFitFOPDT 最小二乘精修收敛到 τ≈0 时会把结果标记为 IPDT，但此前未重算 FIT.ipdtKi/ipdtTau（仍是精修前的两点法旧值），点"使用拟合结果"会套用过期参数；现改为用精修后 Kp/T 按 Ki=Kp/T 换算种子值并转调 lsFitIPDT() 重新拟合。④ 闭环 CSV 辨识（测试类型=闭环 SP 阶跃）的残差平方和由真实闭环模型（含实测 OP 输入）算出，但 95% 置信区间的雅可比预测函数此前仍用开环解析阶跃公式，两者模型口径不一致；现闭环场景下 CI 改用与残差同源的 simulateMeasuredInputFOPDT。⑤ 鲁棒性超限警告（Ms/GM/PM）已用二分法算出建议的 λ/τc 数值，此前只显示文字，现加"应用建议值"按钮直接回填并重算。⑥ 新增"目标 Ms 直接设计"输入框，复用同一二分函数按用户指定的目标 Ms 反解 λ/τc，不再局限于 λ=τ/2τ/3τ 等离散档位。⑦ 导出 CSV（Excel 格式）表头为 3 列，但 PB_Lambda/PB_SIMC 那一行输出了 4 个字段，Excel 中会错列，改为拆成两行各 3 列。⑧ 现场验证/整定前后的历史对比此前无条件与最近一次保存的历史记录比较，可能是完全不同的回路；现改为按回路名+对象类型匹配同一回路的历史记录，无匹配则不显示对比。⑨ saveHist() 中 renderMultiModel() 被重复调用两次，删除多余的一次。以上 A1/A3/A4 已在 tests/review-2026-08-30-followup.test.js 中用独立数值构造验证（不复用被测代码本身的中间量）。</li>'+
-'<li><strong>v1.1.8（2026-08-15）</strong>：完成"示例/模板数值对齐"（此前遗留的最后一项收尾工作）。CSV 识别演示区的"流量 FOPDT"与"温度慢回路"示例数据此前用的是与 TEMPLATES 模板列表无关的任意 Kp/T/τ，用户若先看"液体流量"模板建议（Kp=0.8, T=15s, τ=1s）再加载"流量 FOPDT"示例练习识别，会得到完全不同的数字（原为 Kp=0.45, T=35s, τ=6s），容易造成困惑；现改为示例数据生成时注入的真值 Kp/T/τ 与对应模板（流量→液体流量，温度→换热器出口温度）完全一致，"带噪声数据"示例（复用流量参数）同步更新。液位积分与大滞后示例保持不变——液位示例的 kp 与记录条数 n 是配合调好的一组参数（v1.1.4 已让其在到达满量程前停在约 68%），且其负 Ki 对应出口阀控液位这一与模板（入口阀控制）不同但同样真实的现场组态，强行数值对齐反而会破坏已调好的效果或掩盖这一合理差异；大滞后示例是无专属模板对应的通用 τ/T&gt;1 教学场景，故两者均保留原值，理由已写入代码注释。</li>'+
-'<li><strong>v1.1.7（2026-08-15）</strong>：整定规则对比表新增 <strong>Tyreus-Luyben PI/PID</strong> 两行（此前的"未采纳/搁置"事项之一，现已落地）。系数沿用继电卡片已验证的公式（PI: Kc=Ku/3.2, Ti=2.2Pu；PID: Kc=Ku/2.2, Ti=2.2Pu, Td=Pu/6.3），但 Ku/Pu 不取自继电描述函数近似，而是新增 estimateUltimateGainPeriod()，对 FOPDT/SOPDT 开环相位在 −180° 的穿越频率做数值二分（复用 estimateModelPu() 已验证的技术），直接算出精确的临界增益/临界周期——用 Node 独立仿真交叉验证时发现继电法相对精确解存在约 16%–18%（Ku）与 1%–3%（Pu）的系统性偏差，且不随仿真步长细化而收敛（细化到每时间常数 3000 步偏差仍稳定），确认这是继电描述函数法本身的已知近似误差而非数值误差；由于此处 Kp/T/τ 已知、无需借助继电近似，采用解析精确值更符合 Ziegler-Nichols 对 Ku/Pu 的原始定义。IPDT 对象不显示该两行（Ku/Pu 定义依赖有限相位穿越，纯积分对象相位恒为 −90°−ωτ，不存在 −180° 穿越）。</li>'+
-'<li><strong>v1.1.6（2026-08-15）</strong>：第二轮外部评审第六批（收尾）修复（P2 一致性与文案打磨，5 项）——SOPDT 极点比 T1≫T2（二阶特征弱、过程接近一阶）此前用 ⚠️ 标为"严重非对称"，实际上此比值下半规则通常更准确、并非问题，现改为信息提示（蓝色），中等非对称维持原警告级别不变。PID 结构转换表（ISA/Series/Parallel）此前恒按秒显示，不跟随"工程单位显示"选择器，与同页主结果表不一致；现改用 fmtTi/fmtTd 统一跟随。"噪声/滤波"建议此前对已填的 PV 滤波（i_pvfilt）视而不见，在其之上重复建议全量 0.1·τ；现改为只建议净增量，已足够时明确提示"无需增加"，仍需增加时提示会计入死时间预算需重算。下装卡片的红线检查此前仅 |Kc|&gt;100 一项，几乎不可能触发；改为复用 showWarnings() 已验证的相对判据（Kc·ΔSP &gt; 0.5×OP 量程），与"激进度预警"标准一致。现场验证前后对比的 OP 行程此前是原始累计值，未按记录时长归一化，后段数据行数更多或采样更密时会被误判为"变差"；现改为按每小时行程归一化，并在前后行数相差过大（&gt;30%）时提示应尽量截取时长相近的区间。至此，`CODE_REVIEW_V1.1.0_EXPERT.md` 全部 28 项发现处理完毕（27 项修复，1 项经复核判定为误报未改动）。</li>'+
-'<li><strong>v1.1.5（2026-08-15）</strong>：第二轮外部评审第五批修复（P2 诊断能力升级，3 项）——阀门粘滑诊断此前仅凭 PV 平段占比单一指标；新增 OP 平段占比对比，PV 明显比 OP 更"平"（形态上 OP 平滑变化、PV 阶梯式滞后）时给出确认提示，两者同步平坦时给出反向提示建议复核。原计划采用 OP/PV 互相关奇偶对称性检验（Horch 方法），实现前在 Node 中做数值验证时发现该方法对普通线性振荡存在严重误报——一个 90° 相位差的纯线性振荡（与阀门粘滑无关的常见现象）会被判定为奇偶性=1.0（"最像粘滑"），故未采用，改为形态匹配这一更简单、经验证不受相位差干扰的指标。振荡周期估计此前仅用过零法，噪声大时易失真；过零检测已加滞环（±0.25σ，对纯净信号无影响，对强噪声下的虚假过零有明显抑制），并新增自相关法周期估计作为独立交叉校验（不改变原有判据与置信度评分，两法结果差异较大时仅追加提示，避免在未充分验证的情况下改变已有分类逻辑）——数值验证显示强噪声场景下自相关法能精确复现真实周期，而两种过零法结果均有偏差。鲁棒性指标（Ms/GM/PM）超限时的整定参数建议此前是 (Ms-2.0)×λ 式线性估算，量级缺乏依据；现改为对整定公式与 Ms/GM/PM 实际频域计算数值二分求解，给出"增大至 ≥Xs"的具体值（先在 Node 中验证了 Ms/GM/PM 相对设计参数在两种典型对象上的单调性，才采用二分法）。</li>'+
-'<li><strong>v1.1.4（2026-08-15）</strong>：第二轮外部评审第四批修复（P1 剩余全部 6 项，P1-14 经复核判定为误报，未改动）——继电反馈"回填至原参数对比"此前默认取 ZN（1/4 衰减比，Ms 常在 2.5~3.5，对化工过程偏激进），改为同表已有的 Tyreus-Luyben PI（过程工业常用），按钮文案同步更新。继电幅值 d 的标签未注明是半幅值（总行程=2d），现已在标签与 i18n 中注明；新增磁滞 h 与实测振幅物理不自洽（半幅值 ≤ 磁滞半宽）时的显式报错，替代此前静默退化为无磁滞公式。串级向导外环增益 Kp_o 标签未注明基准是"内环 SP"而非阀位/OP，是串级整定最经典的现场错配来源之一，现已在标签与实施提示中注明。前馈 Lead-Lag 超前/滞后比无上限检查，比值过大会放大扰动测量通道噪声并冲击阀门，新增 >10 时的预警（含限幅与滤波建议）。（前馈可行性判据 τd vs τp 的双阈值顺序经重新推导确认为设计正确——"τd > τp"即完全可行是该场景下的物理事实，与工具自身文档描述一致，故 P1-14 未作改动。）分程向导新增两阀过程增益 Kp_A/Kp_B 可选输入，增益比 >2 时给出增益不连续预警（现场分程回路振荡/迟钝最常见的原因之一），未填时不影响原有行程表功能。液位示例 CSV 此前会在记录末尾恰好冲到 100% 满量程，现缩短记录长度使其停在约 68%，更贴近现场高液位联锁会提前动作的实际情况。</li>'+
-'<li><strong>v1.1.3（2026-08-15）</strong>：第二轮外部评审第三批修复（P1，5 项）——噪声测试仿真此前不管用户填的 PV 测量噪声带，恒用固定 0.2%，与同页噪声抖动预警的数字对不上；现改为直接采用 i_pvnoise（峰峰值百分比，与预警公式同一口径）。推荐方法评分（Lambda vs SIMC）此前完全不看噪声带，即使某方法会把阀门抖得很凶，只要 Ms/GM/PM 好看仍可能胜出；现已按与预警相同的 |Kc|×噪声带 估算扣分。噪声抖动预警此前只说"建议增大 λ/τc"、没有具体数字；现通过对整定核心公式 computeTuningCore() 做数值二分（而非按对象类型手推反函数，IPDT 的 Lambda Kc 公式并非简单反比关系，手推极易出错），给出"增大至 ≥Xs 可将抖动压到 5% 以内"的具体建议。液体/气体流量、管道压力、泵差压四条模板此前用 λ=τ，Kc 激进到会触发预填噪声带下的抖动预警（泵差压甚至到 16.7%，超过红色阈值）；现改用 v1.1.0 新增的 λ=T 档位，抖动估算降到 2%~2.3%，不再触发预警（压缩机防喘振因安全需要快速响应故意保留 λ=τ）。切换模板（loadTpl）此前不重置 DCS 控制周期 Ts 与 PV 滤波 τf，会残留上一个模板或 CSV 辨识清零后的值，导致模板标称的"纯过程死时间"τ 被悄悄改变；现统一重置为字段默认值（Ts=1s，τf=0）。</li>'+
-'<li><strong>v1.1.2（2026-08-15）</strong>：第二轮外部评审第二批修复（P0 剩余 2 项 + P1 2 项）——串级向导"时间尺度分离校验"此前用外环闭环响应（含内环响应本身）与内环响应相比，代数上对默认 Lambda 外环恒 ≥4，"分离不足"分支实为死代码，且同一物理串级仅因外环整定方法不同（Lambda/SIMC）就给出不同结论；改为外环过程自身时间常数 T_o 与内环闭环响应相比，不再与外环整定方法耦合。IPDT（纯积分对象）没有自平衡时间常数，选择 λ∝T 档位时此前会读取隐藏的 FOPDT T 字段算出一个与被控对象无关的 λ；现已在切换为 IPDT 时禁用该三档下拉选项并回退为 λ=3τ。Monte Carlo"最差恢复时间"此前对未在仿真时域内重新收敛的工况计为 −1，导致最坏情形被静默丢弃而非计入最差值；现改为任一工况未收敛时"最差恢复"显示为 ∞ 并新增"未收敛工况"计数。CSV 辨识切换到 IPDT 模型时，Ki 为负（如出料阀控制液位、开阀液位下降的常见组态）此前会被拒绝并清空参数；现改为只拒绝 NaN/零，与主计算器 calc() 的 IPDT 校验和"应用推荐模型"入口保持一致。</li>'+
-'<li><strong>v1.1.1（2026-08-15）</strong>：第二轮外部评审首批修复（P0，4 项）——SOPDT 闭环仿真曾把 T2/2 重复计入死时间（T2 环节已单独建模），导致时域仿真与频域指标（Ms/GM/PM）实际针对两个不同对象，仿真侧整定时间/超调被系统性高估（复算显示极端工况下 +86%/虚假 7.9% 超调）；λ∝T 整定档位（v1.1.0 新增）此前只在切换下拉框那一刻写入 λ，之后修改 T/τ 不会重算、字段又是只读，现已在 calc() 中补齐重算分支并给 T/τ 输入框加上变更即重算；DCS 厂商参数表与"工程单位显示"选择器为"重复/分钟"模式时，Td 此前会跳过换算直接显示秒值（与同页显示"重复/分钟"的 Ti 不在同一时间基准），现已比照"分钟"模式处理；DCS 厂商参数表固定按 ISA 基准给出（因所列平台均为 Gain/Reset/Rate 组态、无独立 P/I/D 增益字段），现在当页面"控制器结构"选择非 ISA 时会显式提示，避免与下装卡片的结构转换数值造成误解。</li>'+
-'<li><strong>v1.1.0（2026-07-30）</strong>：外部专家评审后的可靠性与真实性修复——抗积分饱和改为反算式（back-calculation），解决慢回路仿真步长导致的界面卡顿（同一算例约 200000 步降至 ≤20000 步）；结构转换表、工程单位显示、红线检查统一跟随推荐方法与当前 PID 结构（消除并联型误判红线、单位换算错误）；新增 PV 测量噪声带输入与 Kc 可实现性预警（含 CSV 辨识自动建议）；新增 λ∝T 整定档位（自平衡回路）；SIMC τc 默认改回 Skogestad 建议值（τc=τ，不再与 Lambda 档位联动导致两列重复）；整定规则对比表新增 Ms/GM/PM 列；继电自整定新增"现场实测"模式（直接输入实测振幅/周期，无需预先知道过程模型，支持回填至原参数对比）；趋势诊断新增 PV–OP 相图、与模型 Pu 周期对照，并修正 flatness（stiction）判据对采样率的依赖问题；CSV 示例噪声改为真随机数（原为正弦波，误导 SOPDT 自动辨识）；修复应用 CSV 辨识结果时死时间预算（Ts/2+τf）重复计入；修复暗色主题下图表白底刺眼问题，副图（继电/串级/Smith/诊断/相图）补齐 HiDPI 与窗口缩放重绘。</li>'+
-'<li><strong>v0.9.1（2026-07-10）</strong>：同步静态标题、页眉、页脚与版本单一来源，新增中英文一致的 About/关于说明，便于用户确认工具用途、限制、本地数据处理方式和现场下装责任边界。</li>'+
-'<li><strong>v0.9.0（2026-07-10）</strong>：落地剩余高 ROI 工作——新增 Bad Actor 回路排序、支持 quoted CSV/转义引号/小数逗号解析、扩展公式与解析回归测试、强化 DCS 单位转换精度提示、极端时间轴自动显示 μs/ms/s/min/h，并补现场验证证据与回退触发记录。</li>'+
-'<li><strong>v0.8.0（2026-07-10）</strong>：完成高优先级工程修正——鲁棒性 PM 使用展开相位计算；CSV 阶跃质量门槛改按 PV 量程百分比；IPDT 自动辨识改为更保守的短数据判据；新增保守/正常/激进整定档位；现场 Markdown 摘要增加方法依据、限制、执行步骤和回退计划；补最小公式回归测试。</li>'+
-'<li><strong>v0.7.1（2026-07-08）</strong>：全模块自查稳定性发布——修复大数据量下部分图表的潜在崩溃风险，完善分享链接/历史记录的参数完整性（确保重新加载后整定结果可复现），并优化 CSV 拟合计算性能。</li>'+
-'<li><strong>v0.7（2026-07-06）</strong>：在线趋势诊断新增 <strong>CPM/Harris 最小方差性能指数</strong>（AR 模型 + Levinson-Durbin，需填回路死时间）；新增 <strong>Smith Predictor 设计与仿真</strong>卡片，支持模型失配模拟并与传统 PI 对比响应；新增<strong>特殊控制结构向导</strong>：比值控制（继电器增益换算）、分程控制（OP 分段特性表，支持双阀独立正反作用）、超驰/选择器控制（配置指引 + 抗积分饱和要点）。</li>'+
-'<li><strong>v0.6（2026-07-05）</strong>：CSV 三列数据支持 <strong>SOPDT 自动辨识</strong>（Nelder-Mead 拟合 + 残差改善判据，一键填入）；SOPDT T1/T2 自动排序；IPDT 辨识 τ 改斜率截距法并支持最小二乘精化；辨识给出参数 <strong>95% 置信区间</strong>并据此自动设定 Monte Carlo 扰动范围；趋势诊断新增 <strong>stiction 量化</strong>（OP 峰峰值 + PV 方波度）；串级向导新增<strong>双环闭环仿真</strong>验证；下装卡片补抗积分饱和 Tt 建议；PV 滤波 τf 并入死时间预算；继电测试支持 SOPDT；Bode 卡片可切换 <strong>Nyquist 图</strong>（含 Ms 圆）。</li>'+
-'<li><strong>v0.5.1（2026-07-04）</strong>：整理"工程说明与公式"文档——删除与本区块重复且已过期的"版本说明"章节（原第十节），修正串级整定说明（内环死时间计入 + 4 级分离警告口径），补充 FOPDT+PID、继电自整定、在线趋势诊断、控制周期死时间预算等此前未写入说明的功能条目。</li>'+
-'<li><strong>v0.5（2026-07-04）</strong>：修复 IPDT Ki 量级警告失效、整定时间判据改为 ±2%×ΔSP、AMIGO 公式修正；串级外环计入内环死时间；SOPDT PID 改为标准 SIMC（串联 Td′=T2 → ISA 转换）；新增 DCS 控制周期 Ts 死时间预算（τ+Ts/2，默认 1s）；继电测试磁滞修正并支持 IPDT；FOPDT 启用 PID 时按 Rivera IMC-PID 给参；τ/T&gt;1 时输出 Smith Predictor 主控 PI 参数；GM/PM=∞ 显示"∞ 稳定"；平均液位 Ki 量级示例。页面版本号与本记录区同步上线。</li>'+
-'<li><strong>v0.4（2026-06-12）</strong>：IPDT Ki 量级警告、CSV 拟合网格精化、SOPDT T2&gt;T1 警告、CSV→IPDT 自动填参、负载扰动幅值显示、GM/PM ∞ 显示。</li>'+
-'<li><strong>v0.3（2026-06-12）</strong>：SOPDT 频域 τ 修正、仿真延迟差一步修正、SOPDT PID Kc 修正、IPDT Lambda PID 选项。</li>'+
-'<li><strong>v0.2 / v0.1</strong>：初始版本（13 条模板、FOPDT/SOPDT/IPDT、Lambda/SIMC、仿真、鲁棒性指标）。</li></ul>',
-err1:'请检查输入：时间常数、滞后、量程和限幅必须为正；ΔOP、ΔPV、Ki 可带正负号但不能为 0。',err2:'请确认参数输入完整',
+about_body:'<p><strong>PID 参数整定 {ver}</strong> 是一个纯前端、无服务器的工程计算工具，用于 FOPDT/SOPDT/IPDT/平均液位对象的 PID 整定、CSV 阶跃辨识、闭环仿真（反算式抗积分饱和）、鲁棒性检查（Ms/GM/PM/Bode/Nyquist）、DCS 参数换算、继电自整定（虚拟仿真或<strong>现场实测</strong>两种模式）、在线趋势诊断（含 PV–OP 相图、模型 Pu 周期对照与 CPM/Harris 性能指数）和现场摘要导出。</p><p>本工具只提供工程参考，不替代现场 MOC、HAZOP、SIS/联锁审查、操作规程或控制系统厂商验证。下装前必须核对控制方向、单位、阀门余量、抗积分饱和、PV 滤波、测量噪声下的 Kc 可实现性和回退参数，并用小阶跃验证。</p><p>数据处理在浏览器本地完成；回路库保存在本浏览器的 IndexedDB 中，可导出为项目 JSON。企业内网可使用无统计脚本、禁止一切网络访问的离线版（dist/index-offline.html，附 SHA-256 校验值）。版本号以页面标题、关于页面和页脚为准。</p>',
+
+err1:'请检查输入：时间常数、滞后、量程和限幅必须为正；ΔOP、ΔPV、Ki 可带正负号但不能为 0。',
 kp:'过程增益 Kp',kc:'控制器增益 Kc',ti:'积分时间 Ti (秒)',td:'微分时间 Td (秒)',pgain:'比例增益 Kp',igain:'积分增益 Ki (1/秒)',dgain:'微分增益 Kd',
 kpip:"积分对象增益 Kp' = Ki",
 cact:'控制作用方向',reverse_action:'反作用 Reverse（Kc > 0；PV 升高时 OP 降低）',direct_action:'正作用 Direct（Kc < 0；PV 升高时 OP 升高）',
@@ -1137,7 +1115,7 @@ fit_hdr:'辨识结果（连续时间最小二乘，精确零阶保持输入）�
 fit_dw_minor:'残差存在自相关，但误差幅度较小，暂不据此改变模型推荐。',
 fit_err_pts:'数据点不足（需 ≥ 10）',fit_err_pv:'PV 变化太小',fit_err_noop:'CSV 未含 OP 列，请输入带符号的 ΔOP (%)：',fit_prompt_stept:'CSV 未含 OP 列，请输入阶跃发生时间 (秒)：',fit_err_fit:'无法拟合（PV 可能未达到稳态）',
 casc_err:'请填入所有参数（均为正数）',casc_res:'整定结果',casc_layer:'层',casc_inner:'内环',casc_outer:'外环',casc_meth:'方法',
-casc_ts:'时间尺度分离校验：',casc_sep_ok:'✅ ≥ 3，时间尺度充分分离，串级结构合理。',casc_sep_bad:'❌ &lt; 3，内外环时间尺度太接近，可能出现耦合振荡。建议：① 加快内环（减小内环 λ）；② 放慢外环（增大外环 λ）；③ 重新评估是否需要串级。',
+casc_ts:'时间尺度分离校验：',
 casc_tips:'工程实施提示：',casc_tips_txt:'1. 先整定内环（手动→观察→切自动验证）；2. 内环稳定后再切外环自动；3. 内环 SP 由外环控制器输出提供（跟踪模式）；4. 下装到 DCS 时确认 SP 跟踪与无扰切换；5. 外环 Kp_o/T_o/τ_o_extra 须在内环切自动后阶跃内环 SP 测得——阶跃内环 OP/阀位会把内环自身增益复合进 Kp_o，使外环整定偏差一个内环增益因子。',
 casc_sim_title:'串级闭环仿真（外环 SP 阶跃 10%）',
 casc_sim_note:'蓝=外环 PV，灰虚线=外环 SP，橙=内环 SP（外环输出），绿=内环 PV。仿真含两环死时间与抗积分饱和。若外环明显振铃，增大外环 λ 或核查时间尺度分离比。',
@@ -1169,14 +1147,14 @@ smith_leg_sp:'Smith Predictor',smith_leg_pi:'传统 PI',
 spec:'特殊控制结构向导（比值 / 分程 / 超驰）',
 specnote:'这三类结构的关键在于配置与实施细节，而非数值优化——向导给出标准换算公式与现场调试清单。',
 ratioshow:'展开比值控制（Ratio Control）',
-ratio_r:'目标比值 R = 受控/从动',ratio_wild:'从动流量量程',ratio_ctrl:'受控流量量程',ratio_pv:'示例：从动测量值 (%)',
+ratio_r:'目标比值 R = 从动量/主动量',ratio_wild:'主动量（不可控流量）量程',ratio_ctrl:'从动量（受控流量）量程',ratio_pv:'示例：主动量测量值 (%)',
 ratiocalc:'计算比值继电器参数',
 ratio_err:'请检查比值 R（≠0）与两个量程（&gt;0）输入。',
 ratio_res:'比值继电器换算',
 ratio_example:'示例',
-ratio_wild_ctrl:'量程_从动/量程_受控',
+ratio_wild_ctrl:'量程_主动/量程_从动',
 ratio_tips:'工程实施提示：',
-ratio_tips_txt:'1. 静态比值：SP2=K·PV1+Bias，Bias 可用于配比微调（Trim）；2. 动态比值（从动流量突变时）：在 PV1 支路加 Lead-Lag 补偿两流量响应速度差异，原理同前馈；3. 两路通常都是快速流量回路，用 SIMC τc=τ 或 Lambda λ=τ 整定；4. 现场核实两个流量变送器量程与本计算一致，否则比值会系统性偏差。',
+ratio_tips_txt:'1. 静态比值：SP2=K·PV1+Bias（PV1 为主动量，SP2 为从动量回路设定值），Bias 可用于配比微调（Trim）；2. 动态比值（主动量突变时）：在 PV1 支路加 Lead-Lag 补偿两路流量响应速度差异，原理同前馈；3. 从动量回路按流量回路整定（模板默认 λ=T，测量噪声大时再增大）；4. 现场核实两个流量变送器量程与本计算一致，否则比值会系统性偏差；5. 若流量由差压变送器测量且信号未开方（信号 ∝ F²），比值系数须改为 K′ = K²，且对负荷变化更敏感，建议先开方再做比值。',
 splitshow:'展开分程控制（Split-Range Control）',
 split_bp:'OP 分割点 (%)',split_a:'阀 A 作用于 OP 区间',split_arev:'阀 A 是否反向（OP 增大→阀关小）',split_brev:'阀 B 是否反向（OP 增大→阀关小）',
 split_kpa:'阀 A 过程增益 Kp_A（可选，用于增益不连续检查）',split_kpb:'阀 B 过程增益 Kp_B（可选）',
@@ -1209,7 +1187,7 @@ w_op_sat:'<strong>🟠 OP 饱和提示：</strong>当前仿真中控制输出曾
 w_sopdt_model:'<strong>SOPDT 说明：</strong>PI 整定公式使用 Skogestad 半规则后的 FOPDT 近似；PID、闭环仿真及频域鲁棒性指标 Ms/GM/PM 使用原始 T1/T2/τ 二阶对象。T2 较大时仍需现场小阶跃验证。',
 w_series_bad:'<strong>🔴 Series PID 不可实现：</strong>当前 Td/Ti = {ratio}，超过串联型 PID 的实数等效上限 0.25。请下装 ISA/Parallel 参数，或降低 Td、增大 Ti 后重新计算。',
 sat_hi:'OP 上限',sat_lo:'OP 下限',sat_label:'⚠ OP 饱和区',
-strconv_base:'ISA 标准型 (理想)',strconv_ser:'串联型',strconv_par:'并联型',
+strconv_ser:'串联型',strconv_par:'并联型',
 strconv_basis:'下表按推荐方法 <strong>{method}</strong> 的 ISA 参数换算（并非固定使用 Lambda 列）。',
 // === 新增功能 ===
 
@@ -1220,13 +1198,13 @@ dcs_note:'<strong>下装指南：</strong>表格始终使用当前最终推荐�
 dcs_struct_note:'⚠️ 页面“控制器结构”为 {str}，而所选控制块采用 {form} 形式；本表第二行已按该块的原生形式换算，数值可能与主结果表/下装卡片不同。下装时以与现场块形式一致的一行为准。',
 dcs_platform:'平台',dcs_gain:'增益/比例',dcs_reset:'积分/重置',dcs_rate:'微分/速率',dcs_unit:'单位说明',
 spbeta:'SP 加权 β（0=P-on-PV / 1=P-on-Error）',
-bode_title:'Bode 图（开环频率响应）',bode_mag:'幅度(dB)',bode_phase:'相位(°)',
-nf_td:'建议 PV 滤波器 τf = Td/N =',nf_notd:'无微分，建议 PV 滤波 τf = 0.1·τ =',nf_hint_td:'（在 DCS 中对 PV 信号添加一阶滤波，时间常数填此值）',nf_hint_notd:'（若现场有高频噪声，建议在 DCS 的 PV 测量端开启一阶滤波）',
+bode_title:'Bode 图（开环频率响应）',
+nf_td:'建议 PV 滤波器 τf = Td/N =',nf_hint_td:'（在 DCS 中对 PV 信号添加一阶滤波，时间常数填此值）',
 nf_notd_extra:'无微分；在已填的 PV 滤波（i_pvfilt）基础上，建议再增加约',nf_hint_notd_extra:'（新增滤波会计入死时间预算 τ，调整后需重算）',nf_notd_sufficient:'无微分；已填的 PV 滤波 τf = {v}s 已达建议量级（0.1·τ），无需额外增加。',
 smith_impl:'Smith 预测器实施方案',
 smith_struct:'Smith 预测器由两部分组成：<strong>① 内模</strong> G_m(s) = Kp/(Ts+1)（无滞后模型）；<strong>② 补偿器</strong>，在误差路径上引入"预测 PV = PV - e<sup>-τs</sup>·G_m(s)·OP + G_m(s)·OP"，消除纯滞后对反馈的影响。控制器本质上在控制没有滞后的"内模输出"，而非实际滞后 PV。',
 smith_dcs:'<strong>DCS 实施方法：</strong>Emerson DeltaV → 用 Lead-Lag（LL）与 Dead Time（DT）功能块串联搭建内模；Yokogawa CENTUM → 使用 DLAY-C（死时间补偿）块，其输出经 PID 块的输入补偿（VN，补偿增益 CK=−1）进入偏差；Siemens S7-1500 / PCS 7 → 没有原生 Smith 预估器块，需用滞后块与死时间（延迟）块自行搭建（注意：FB58 TCONT_CP 是温度控制器，不是 Smith 块）；其他平台 → 用标准一阶滞后 + 纯滞后块搭建内模并接入 PID 的反馈通道。上线前务必核对厂商手册。',
-lsfit:'精确拟合（扩大多起点搜索）',lsfit_hdr:'FOPDT 最小二乘优化结果：',lsfit_comp:'扩大搜索前 R²=',lsfit_vs:'，扩大搜索后 R²=',lsfit_used:'（已更新为最小二乘结果，点击"使用辨识结果"即可使用）',
+lsfit:'精确拟合（扩大多起点搜索）',lsfit_comp:'扩大搜索前 R²=',lsfit_vs:'，扩大搜索后 R²=',
 comp_title:'整定方法对比',
 comp_note:'下表对比常见整定方法在相同过程模型下的计算结果。<strong>Lambda / SIMC</strong> 为本工具推荐方法（工业验证、鲁棒性好）；其余经典方法仅供参考。ZN/Cohen-Coon 对大时滞回路偏激进，慎用。',
 comp_rule:'方法',comp_type:'类型',comp_strnote:'特点',
@@ -1295,8 +1273,8 @@ risk_saturation:'OP 饱和',
 risk_robust:'鲁棒性',
 risk_noise:'噪声/滤波',
 risk_ok:'正常',
-risk_review:'需复核',
-risk_high:'高风险',
+
+
 risk_action:'建议动作',
 risk_act_direction:'下装前做小阶跃，确认正/反作用方向。',
 risk_act_deadtime:'增大 λ，必要时考虑 Smith/前馈，不要追求最快响应。',
@@ -1362,13 +1340,13 @@ hist_compare:'与上次保存对比',
 fit_gate_ok:'拟合质量可直接使用。',
 fit_gate_review:'拟合质量需复核，建议重做阶跃或使用精确拟合。',
 fit_gate_block:'拟合质量不足，已阻止一键使用。',
-fit_window:'自动窗口',
+
 check_done:'已勾选 {n}/{m} 项',
 err_field:'请检查字段：{field}',
-fit_tau_negative:'<strong>模型建议：</strong>识别得到延迟 τ &lt; 0，可能表示被测对象是<strong>积分型 (IPDT)</strong>。',
-fit_switch_ipdt:'切换到 IPDT 模型',
-fit_use_fopdt:'使用 FOPDT (自动调整)',
-fit_unsteady:'<strong>⚠️ 末端未稳态：</strong>最后数据段波动约为阶跃幅值的 {pct}%，Kp/T/τ 可能偏差。建议延长阶跃测试或重新选择稳态区间。',
+
+
+
+
 fit_score:'识别质量评分',fit_linearity:'线性趋势评分',
 fit_steady:'稳态评分',
 fit_stepok:'阶跃幅度',
@@ -1377,19 +1355,19 @@ fit_model_fopdt:'FOPDT：一阶惯性加纯滞后模型最能描述当前数据�
 fit_model_ipdt:'IPDT：记录末段仍在线性变化，积分模型更符合数据。',
 fit_model_sopdt:'SOPDT：计入复杂度惩罚（AICc）后二阶模型仍明显优于一阶模型，且第二时间常数显著。',
 fit_apply_model:'应用推荐模型',
-fit_sopdt_manual:'当前结果仅提示可能为 SOPDT，尚未执行二阶模型辨识；请手动输入经确认的 T1/T2/τ 后再计算。',
-fit_sopdt_found:'检测到明显二阶特征：SOPDT 的 AICc 在考虑模型复杂度后仍显著优于 FOPDT，已切换为 SOPDT 模型参数（T1/T2/τ 见上）。',
-fit_ls_sopdt_done:'SOPDT 结果已由非线性最小二乘（Nelder-Mead）拟合得到，无需再次精化。',
+
+
+
 fit_ci:'参数 95% 置信区间（线性化估计）',
 fit_ci_mc:'→ 建议 Monte Carlo 扰动范围 ±{v}%（使用辨识结果时自动应用，替代默认 ±20%）',
-fit_sopdt_nogain:'残差存在自相关，但 SOPDT 拟合未带来显著改善，保留 FOPDT 结果。建议检查数据窗口选择或噪声水平。',
+
 fit_csv_note:'数据预处理提示',
 fit_note_presamples:'阶跃前样本偏少，建议保留更多阶跃前稳态数据。',
 fit_note_uneven:'采样间隔不均，建议先重采样或导出等间隔趋势。',
 fit_note_short:'阶跃后观察时间不足 5T，建议延长测试。',
 fit_note_step_small:'阶跃幅度偏小，建议增大阶跃或提高量程分辨率。',
-fit_used:'实际采用数据',fit_columns:'列映射',fit_ranges:'量程 / 单位',fit_selected_window:'采用窗口',fit_ipdt_trend:'末端仍保持线性变化，已按积分对象趋势评估。',fit_ls_ipdt:'推荐模型为 IPDT，FOPDT 最小二乘拟合不适用于该结果。',
-bumpless_title:'无扰切换诊断（Bumpless Transfer）',bumpless_init:'建议的积分器初值（无扰切换）',bumpless_warn:'积分器初值过大({val})，可能导致快速超调。建议缓慢过渡。',
+fit_used:'实际采用数据',fit_columns:'列映射',fit_ranges:'量程 / 单位',fit_selected_window:'采用窗口',fit_ipdt_trend:'末端仍保持线性变化，已按积分对象趋势评估。',
+
 robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>灵敏度峰值过高（过于激进）。建议将所选方法的 λ/τc 增大至 ≥{sug}s，可使 Ms 降到 1.8 以内（对整定公式与 Ms/GM/PM 实际频域计算数值求解，非估算；调整后请重算确认）。',
 robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>增益裕度不足。建议将所选方法的 λ/τc 增大至 ≥{sug}s，可使 GM 提升到 2.5 以上（对整定公式与 Ms/GM/PM 实际频域计算数值求解，非估算；调整后请重算确认）。',
 robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>相位裕度不足。建议将所选方法的 λ/τc 增大至 ≥{sug}s，可使 PM 提升到 37.5° 以上（对整定公式与 Ms/GM/PM 实际频域计算数值求解，非估算；调整后请重算确认）。',
@@ -1568,6 +1546,7 @@ proj_import:'导入项目 JSON',
 proj_bad:'无法识别该文件：请选择由本工具导出的项目 JSON。',
 proj_imported:'已导入 {n} 条新记录（文件含 {m} 条有效记录）。',
 proj_load_current:'是否同时载入文件中的当前回路设置？',
+fit_note_extrap:'该模型的主时间常数远超观测时长（{v}）：其增益只是外推值，已禁止一键应用；此类记录应使用积分（IPDT）模型，或延长记录直至 PV 接近稳态。',
 /*V120_ZH_END*/_v120:1},
 
 en:{title:'PID Tuning {ver}',lang:'中文',
@@ -1605,31 +1584,9 @@ cht:'Closed-Loop Simulation',ecsv:'Export Sim CSV',epng:'Export PNG',epar:'Expor
 hist:'Loop library and history',histempty:'No history',histclr:'Clear library',
 doc:'Documentation & Formulas',foot:'PID Tuning {ver} (updated {date}) — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 about_title:'About',
-about_body:'<p><strong>PID Tuning {ver}</strong> is a pure front-end, serverless engineering calculator for PID tuning of FOPDT/SOPDT/IPDT/averaging-level processes, CSV step-test identification, closed-loop simulation (back-calculation anti-windup), robustness checks (Ms/GM/PM/Bode/Nyquist), DCS parameter conversion, relay auto-tuning (virtual-simulation or <strong>field-measured</strong> mode), online trend diagnostics (including a PV-OP phase plot, measured-vs-model ultimate-period comparison, and the CPM/Harris performance index), and field-summary export.</p><p>This tool is for engineering reference only. It does not replace field MOC, HAZOP, SIS/interlock review, operating procedures, or control-system vendor validation. Before downloading parameters, verify action direction, units, valve headroom, anti-windup, PV filtering, Kc realizability under measurement noise, and rollback values, and validate with a small step.</p><p>Data processing runs locally in the browser; history is stored in localStorage on this machine. Use the page title, About section, and footer as the release-version source of truth.</p>',
-chlog_title:'🗓 Version & Changelog',
-chlog:'<strong>Current version {ver} · updated {date}</strong><br>Updated with every release — if you see this version and date after refreshing, the new build is live.<ul style="margin:6px 0 0 18px;padding:0">'+
-'<li><strong>v1.1.9 (2026-08-30)</strong>: Addressed 4 correctness/consistency findings plus 4 interaction/export cleanups from an external AI re-review (each finding was independently re-verified against source before being accepted; none were rejected). (1) Added a time-unit selector for the CSV time column (seconds/minutes/hours/milliseconds, default seconds preserves prior behavior) plus a displayed median sample-interval, since a bare numeric time column was previously always treated as seconds — a DCS export in minutes or milliseconds would silently mis-scale T/tau by 60x/1000x without tripping any quality gate. (2) fitFOPDT\'s dOP (step size) was computed from the auto-detected step BEFORE the identification window filter was applied; narrowing the window to align with a second OP move later in the CSV would then mismatch it against the windowed dPV. It now recomputes from the same windowed pre/final rows used for dPV. (3) When the FOPDT least-squares refine converges to tau~=0, it now correctly hands off to lsFitIPDT() with a seed Ki=Kp/T derived from the fresh fit, instead of marking the result IPDT while leaving FIT.ipdtKi/ipdtTau at their stale pre-refine two-point values (which "Use fit result" would otherwise apply). (4) For closed-loop CSV identification (SP-step test type), ssRes came from the true closed-loop model (driven by measured OP), but the 95% CI\'s Jacobian predict function still used the open-loop analytical step formula — a model mismatch; it now uses the same simulateMeasuredInputFOPDT model as the residuals in that case. (5) The Ms/GM/PM robustness warnings already numerically solve a suggested lambda/tauc via bisection but only displayed it as text; added an "Apply suggestion" button that writes it back and recalculates. (6) Added a target-Ms direct-design input that reuses the same bisection to solve lambda/tauc for a user-specified Ms, rather than only the discrete lambda=tau/2tau/3tau presets. (7) The exported parameter CSV\'s header has 3 columns, but the PB_Lambda/PB_SIMC row emitted 4 fields, misaligning columns in Excel; split into two 3-column rows. (8) The tuning-change history comparison unconditionally diffed against the most recently saved history entry, which could belong to an unrelated loop; now matches by loop name + object type and shows nothing if there is no match. (9) Removed a duplicate renderMultiModel() call in saveHist(). Items (1)/(3)/(4) are covered by independently-constructed numerical checks in tests/review-2026-08-30-followup.test.js.</li>'+
-'<li><strong>v1.1.8 (2026-08-15)</strong>: Finished the "template/example CSV numeric alignment" item, the last piece of previously deferred cleanup work. The CSV-identification demo’s "Flow FOPDT" and "Temperature slow loop" example datasets previously used arbitrary Kp/T/tau values unrelated to the TEMPLATES list, so a user who looked at the Liquid Flow template’s recommendation (Kp=0.8, T=15s, tau=1s) and then loaded the "Flow FOPDT" example to practice identification got a completely different process (previously Kp=0.45, T=35s, tau=6s) — confusing when comparing the two. The example generator’s injected ground-truth Kp/T/tau now match the corresponding template exactly (flow → Liquid Flow, temperature → Heat Exchanger Outlet Temp); the "noisy data" example (which reuses the flow process) updates along with it. The level (integrating) and large-dead-time examples are intentionally left as-is: the level example’s kp and record count n were tuned together as a set (v1.1.4 already adjusted this pair so the level stops around 68% of span rather than reaching 100%), and its negative Ki models an outlet-valve-controls-level configuration — a different but equally real field setup than the template’s inlet-valve one, so forcing a numeric match would either undo that tuning or paper over a legitimate difference; the large-dead-time example is a generic tau/T&gt;1 teaching case with no single named template counterpart. Both exceptions and their reasoning are documented in the code comment.</li>'+
-'<li><strong>v1.1.7 (2026-08-15)</strong>: Added <strong>Tyreus-Luyben PI/PID</strong> rows to the tuning-rules comparison table (one of the previously deferred/shelved items, now shipped). The coefficients reuse the formula already verified in the relay card (PI: Kc=Ku/3.2, Ti=2.2Pu; PID: Kc=Ku/2.2, Ti=2.2Pu, Td=Pu/6.3), but Ku/Pu are not taken from the relay describing-function approximation — a new estimateUltimateGainPeriod() numerically bisects the FOPDT/SOPDT open-loop phase for its -180° crossover frequency (reusing the technique already validated in estimateModelPu()) to compute the exact ultimate gain/period directly. Independent cross-validation against the tool’s own relay simulation in Node found a systematic ~16-18% (Ku) and ~1-3% (Pu) bias in the relay method relative to the exact solution that did not shrink with finer simulation timesteps (stable even at 3000 steps per time constant) — confirming this is the relay describing-function method’s known approximation error rather than a numerical artifact. Since Kp/T/tau are already known here, the exact analytical value is used instead of the relay approximation, matching Ziegler-Nichols’ own original definition of Ku/Pu. The two rows are not shown for IPDT objects (Ku/Pu require a finite phase crossover; a pure integrator’s phase is a constant -90°-ωτ and never reaches -180°).</li>'+
-'<li><strong>v1.1.6 (2026-08-15)</strong>: Sixth and final batch from the same review (5 P2 consistency/polish items) — the SOPDT pole ratio T1&gt;&gt;T2 (weak second-order character, process close to first-order) was previously flagged with a warning icon as "severely asymmetric," even though the half-rule is typically MORE accurate at this ratio, not less; now renders as an informational note instead, with the genuinely cautionary moderate-asymmetry case unchanged. The ISA/Series/Parallel structure conversion table always displayed seconds regardless of the "engineering unit display" selector, unlike the main results table on the same page; now follows it via fmtTi/fmtTd. The noise-filter suggestion previously ignored a PV filter already entered (i_pvfilt), re-suggesting the full 0.1·τ on top of it; now suggests only the net additional amount, states clearly when the existing filter already suffices, and notes that any genuinely new filtering counts toward the dead-time budget and needs a recalculation. The download card’s redline check only tested |Kc|&gt;100, which almost never fires for realistic loops; now reuses showWarnings()’s already-validated relative criterion (Kc×ΔSP &gt; 0.5×OP span), matching the existing aggressiveness warning. The before/after validation-evidence OP travel was a raw cumulative sum, not normalized by record duration, so a longer "after" paste (more rows) could look like a regression purely from record length; now normalized to a per-hour rate, with a note when the two record lengths differ by more than 30% suggesting comparable-length segments. This closes out all 28 findings from `CODE_REVIEW_V1.1.0_EXPERT.md` (27 fixed, 1 retracted as a false positive after re-derivation).</li>'+
-'<li><strong>v1.1.5 (2026-08-15)</strong>: Fifth batch from the same review (3 P2 diagnostic-capability upgrades) — stick-slip diagnosis previously relied on a single PV flat-band-ratio statistic; added the same statistic for OP, surfacing a confirming note when PV is markedly flatter than OP (OP varying smoothly while PV lags in steps — the classic stick-slip shape) and a caution note when both are similarly flat. The originally planned approach was an OP/PV cross-correlation odd-vs-even symmetry test (the Horch method); prototyping it numerically in Node before implementation found it false-fires badly on an ordinary linear oscillation — a 90° OP/PV phase lag (common, unrelated to stiction) scores oddness=1.0, "maximally stiction-like" — so it was dropped in favor of the simpler flatness-mismatch signal, verified not to be confounded by phase lag. Period estimation previously relied only on zero-crossing counting, which distorts under heavy noise; the zero-crossing detector now uses hysteresis (±0.25σ — no effect on clean signals, meaningfully suppresses spurious crossings under heavy noise) and gains an independent autocorrelation-based period estimate as a cross-check, surfaced only as an advisory note on disagreement rather than folded into the existing classification or confidence score (numerically verified in Node: under heavy noise the autocorrelation estimate recovered the exact true period while both zero-crossing variants were off). The robustness-constraint (Ms/GM/PM) tuning suggestion previously used an ungrounded linear estimate, (Ms-2.0)×λ; now solved numerically by bisecting the actual tuning formula and Ms/GM/PM frequency response, giving an absolute "increase to ≥Xs" value (monotonicity of Ms/GM/PM in the design parameter was verified in Node across a dead-time-dominant FOPDT and an asymmetric-pole SOPDT case before relying on bisection).</li>'+
-'<li><strong>v1.1.4 (2026-08-15)</strong>: Fourth batch from the same review (all 6 remaining P1 items — P1-14 was investigated and found to be a false positive on re-derivation, so no change was made) — the relay "feed back to as-found comparison" button defaulted to Ziegler-Nichols (1/4 decay ratio, Ms typically 2.5-3.5, over-aggressive for most chemical process loops); switched to Tyreus-Luyben PI, already computed in the same table and the process-industry-standard relay-derived rule, with the button label updated to match. The relay amplitude d label did not disclose it is a half-amplitude (total valve travel = 2d); now stated in the label and its translation, plus a new explicit error when the entered hysteresis and measured amplitude are physically inconsistent (half-amplitude <= half the hysteresis band), replacing a silent fallback to the no-hysteresis formula. The cascade wizard’s outer gain Kp_o label did not disclose that it is measured against the inner loop’s SP, not its valve/OP — one of the most common real field mis-measurements in cascade tuning; now stated in the label and the implementation tips. The feedforward Lead-Lag had no check on the lead/lag ratio; a large ratio amplifies noise on the disturbance measurement channel and hammers the valve — added a warning above 10:1 with filtering/capping suggestions. (The feedforward feasibility threshold order — τd vs τp — was re-derived and confirmed correct as written: "τd > τp" being fully feasible is a physical fact for this scenario and matches the tool’s own documentation, so P1-14 needed no change.) The split-range wizard gained optional Kp_A/Kp_B process-gain inputs and warns above a 2x gain ratio — one of the most common causes of one-side-oscillates/one-side-sluggish behavior in split-range loops — with no effect on the existing valve-travel table when left blank. The level example CSV previously ramped to exactly 100% of span by the end of the record; shortened so it stops around 68%, closer to how a real level test would be interrupted by a high-level interlock before reaching the wall.</li>'+
-'<li><strong>v1.1.3 (2026-08-15)</strong>: Third batch from the same review (5 P1 items) — the "noise" test simulation ignored the user-entered PV measurement noise band and always used a flat 0.2%, disagreeing with the chatter warning banner on the same page; it now uses i_pvnoise directly (peak-to-peak %, same convention as the warning formula). The Lambda-vs-SIMC recommendation score ignored the noise band entirely, so a method that would chatter the valve badly could still win purely on Ms/GM/PM; it now applies the same |Kc|×noise-band chatter penalty the warning banner already uses. The chatter warning previously just said "increase λ/τc" with no number; it now bisects the actual tuning formula (computeTuningCore()) — rather than a hand-derived inverse per object type, since IPDT’s Lambda Kc isn’t simply proportional to 1/(λ+τ) the way FOPDT/SOPDT/SIMC are and a formula copied from one would be silently wrong for the other — to say "increase to ≥Xs to bring chatter under 5%". The four fast, τ≪T templates (liquid/gas flow, pipeline pressure, pump dP) used λ=τ, aggressive enough to trip their own pre-filled noise-chatter warning (pump dP reached 16.7%, into the red band); they now use the λ=T preset added in v1.1.0, bringing the estimate down to 2-2.3% with no warning (compressor anti-surge deliberately keeps λ=τ since it must respond fast for safety). Switching templates didn’t reset the DCS scan period (Ts) or PV filter (τf), so a template could silently inherit a previous template’s or a CSV fit’s leftover value, changing what the template’s documented "pure process dead time" τ actually meant; these now reset to their field defaults (Ts=1s, τf=0) on every template load.</li>'+
-'<li><strong>v1.1.2 (2026-08-15)</strong>: Second batch from the same review (the remaining 2 P0 items plus 2 P1 items) — the cascade wizard’s time-scale separation check compared the outer loop’s closed-loop response (which already contains the inner loop’s response by construction) against the inner response, so it was algebraically ≥ 4 for the default Lambda outer method with the "insufficient separation" branches unreachable, and the same physical cascade could get a different verdict depending only on which outer tuning method was picked; it now compares the outer process’s own time constant T_o against the inner closed-loop response instead, independent of tuning method. IPDT (pure integrator) has no self-regulating time constant, so selecting a λ∝T preset previously read the hidden FOPDT T field and derived a λ unrelated to the actual process — those three presets are now disabled in the dropdown when IPDT is selected and fall back to λ=3τ. The Monte Carlo "worst recovery time" counted a case that never resettled within the simulation horizon as −1, so the single worst outcome a case could produce was silently dropped instead of driving the reported worst case to infinity — it now shows ∞ whenever any case diverges, with a new non-converging-case count. Switching to the IPDT model from a CSV fit rejected a negative identified Ki (a normal configuration — e.g. a level loop controlled via an outlet valve, where opening it further drains the level) and silently cleared the field; it now only rejects NaN/zero, matching calc()’s own IPDT validation and the "apply recommended model" entry point.</li>'+
-'<li><strong>v1.1.1 (2026-08-15)</strong>: First batch (4 P0 items) from a second external review — the SOPDT closed-loop simulation was adding T2/2 to the transport delay on top of the T2 lag already modeled as its own stage, so the time-domain simulation and the frequency-domain metrics (Ms/GM/PM) were effectively running against two different plants (recomputation showed up to +86% settling time and a phantom 7.9% overshoot in an extreme case); the λ-proportional-to-T presets (added in v1.1.0) only wrote λ once, at the moment the dropdown was changed, and the field then stayed read-only — calc() now recomputes them on every run, and the T/τ inputs recompute on change; the DCS vendor table and Td previously fell through to seconds under the "repeats/min" unit mode instead of converting like "minutes" mode, putting Td on a different time base than the accompanying rep/min Ti — now handled the same as minutes mode; the DCS vendor table always reports the ISA baseline (every listed platform configures as Gain/Reset/Rate with no independent P/I/D gain fields) — it now says so explicitly whenever the page’s Controller Structure is set to something other than ISA, instead of silently showing different numbers than the download card.</li>'+
-'<li><strong>v1.1.0 (2026-07-30)</strong>: Reliability and realism fixes from an external expert review — anti-windup switched from clamping to back-calculation; fixed a slow-loop simulation step-size bug that stalled the UI for seconds (~200,000 steps down to ≤20,000 for the same case); unified the structure-conversion table, engineering-unit display, and red-line checks to follow the recommended method and the current PID structure (fixing false Parallel-structure red lines and unit-conversion errors); added a PV measurement-noise-band input with a Kc-realizability warning (auto-suggested from CSV identification); added λ-proportional-to-T lambda modes for self-regulating loops; restored SIMC’s own τc=τ default (Skogestad) instead of scaling with the Lambda profile, which had made the two columns duplicate each other; added Ms/GM/PM columns to the tuning-rules comparison table; added a field-measured relay auto-tuning mode (enter the observed amplitude/period directly, no pre-known process model needed, with feedback into the as-found comparison); trend diagnostics gained a PV-OP phase plot and a measured-vs-model ultimate-period comparison, and the flatness (stiction) metric no longer depends on sample rate; fixed the example-CSV noise generator (was a disguised sine wave that misled SOPDT auto-detection) to use real pseudo-random noise; fixed dead-time budget (Ts/2+τf) double-counting when applying a CSV identification result; fixed dark-theme charts forcing a white background, and added HiDPI/resize support to the secondary charts (relay, cascade, Smith, diagnostics, phase plot).</li>'+
-'<li><strong>v0.9.1 (2026-07-10)</strong>: Synchronized static title/header/footer with the single version source and added bilingual About content covering tool scope, limitations, local data handling, and field-download responsibility boundaries.</li>'+
-'<li><strong>v0.9.0 (2026-07-10)</strong>: Remaining high-ROI work shipped — added Bad Actor loop ranking, quoted CSV / escaped quote / decimal-comma parsing, broader formula and parser regression tests, stronger DCS unit-conversion precision warnings, μs/ms/s/min/h time-axis formatting, and field validation evidence with rollback trigger records.</li>'+
-'<li><strong>v0.8.0 (2026-07-10)</strong>: High-priority engineering fixes — PM now uses unwrapped phase; CSV step quality is checked as percent of PV span; IPDT auto-identification uses a more conservative short-data gate; added Conservative/Normal/Aggressive tuning profiles; Markdown field summary now includes method basis, limitations, field procedure, and rollback plan; added minimal formula regression tests.</li>'+
-'<li><strong>v0.7.1 (2026-07-08)</strong>: Stability release from a full-module self-review — fixed potential chart crashes under large datasets, improved share-link/history completeness (reloaded runs now reliably reproduce the original tuning), and optimized CSV curve-fit performance.</li>'+
-'<li><strong>v0.7 (2026-07-06)</strong>: Online trend diagnostics gains a <strong>CPM/Harris minimum-variance performance index</strong> (AR model + Levinson-Durbin, requires the loop dead time); new <strong>Smith Predictor design &amp; simulation</strong> card with model-mismatch simulation compared against conventional PI; new <strong>Special Control Structures wizard</strong>: Ratio control (relay gain conversion), Split-Range control (OP segment table with independently reversible valves), and Override/Selector control (configuration guidance + anti-windup essentials).</li>'+
-'<li><strong>v0.6 (2026-07-05)</strong>: 3-column CSV now supports <strong>automatic SOPDT identification</strong> (Nelder-Mead fit + residual-improvement gate, one-click apply); SOPDT T1/T2 auto-sorting; IPDT τ now via slope-intercept method with least-squares refinement; fits report <strong>95% confidence intervals</strong> which auto-set the Monte Carlo span; trend diagnostics add <strong>stiction quantification</strong> (OP peak-to-peak + PV squareness); cascade wizard gains a <strong>two-loop closed-loop simulation</strong>; download card adds anti-windup Tt suggestion; PV filter τf folded into the dead-time budget; relay test supports SOPDT; Bode card can switch to a <strong>Nyquist plot</strong> (with Ms circles).</li>'+
-'<li><strong>v0.5.1 (2026-07-04)</strong>: cleaned up the Engineering Notes &amp; Formulas doc — removed the stale "Version Notes" section (formerly section 10), which duplicated and contradicted this changelog; fixed the cascade tuning note (inner dead time now counted, 4-level separation wording corrected); documented previously-missing features: FOPDT+PID, relay auto-tuning, online trend diagnostics, and the scan-period dead-time budget.</li>'+
-'<li><strong>v0.5 (2026-07-04)</strong>: fixed dead IPDT Ki magnitude warning, settling criterion now ±2%×ΔSP, AMIGO formulas corrected; cascade outer loop counts inner dead time; SOPDT PID rewritten to standard SIMC (series Td′=T2 → ISA); new DCS scan period Ts dead-time budget (τ+Ts/2, default 1s); relay hysteresis correction + IPDT relay model; FOPDT with PID uses Rivera IMC-PID; Smith Predictor master PI parameters for τ/T&gt;1; GM/PM=∞ shown as "∞ stable"; averaging-level Ki example. On-page version badge and this changelog shipped together.</li>'+
-'<li><strong>v0.4 (2026-06-12)</strong>: IPDT Ki magnitude warning, CSV fit grid refinement, SOPDT T2&gt;T1 warning, CSV→IPDT auto-fill, load disturbance amplitude display, GM/PM ∞ display.</li>'+
-'<li><strong>v0.3 (2026-06-12)</strong>: SOPDT frequency-domain τ fix, simulation delay off-by-one fix, SOPDT PID Kc fix, IPDT Lambda PID option.</li>'+
-'<li><strong>v0.2 / v0.1</strong>: initial releases (13 templates, FOPDT/SOPDT/IPDT, Lambda/SIMC, simulation, robustness metrics).</li></ul>',
-err1:'Check inputs: time constants, dead times, spans, and limits must be positive; ΔOP, ΔPV, and Ki may be signed but cannot be zero.',err2:'Please complete all inputs',
+about_body:'<p><strong>PID Tuning {ver}</strong> is a pure front-end, serverless engineering calculator for PID tuning of FOPDT/SOPDT/IPDT/averaging-level processes, CSV step-test identification, closed-loop simulation (back-calculation anti-windup), robustness checks (Ms/GM/PM/Bode/Nyquist), DCS parameter conversion, relay auto-tuning (virtual-simulation or <strong>field-measured</strong> mode), online trend diagnostics (including a PV-OP phase plot, measured-vs-model ultimate-period comparison, and the CPM/Harris performance index), and field-summary export.</p><p>This tool is for engineering reference only. It does not replace field MOC, HAZOP, SIS/interlock review, operating procedures, or control-system vendor validation. Before downloading parameters, verify action direction, units, valve headroom, anti-windup, PV filtering, Kc realizability under measurement noise, and rollback values, and validate with a small step.</p><p>Data processing runs locally in the browser; the loop library is stored in this browser\'s IndexedDB and can be exported as a project JSON. For plant networks there is an offline copy without analytics that makes no network requests at all (dist/index-offline.html, with a SHA-256 checksum). Use the page title, About section, and footer as the release-version source of truth.</p>',
+
+err1:'Check inputs: time constants, dead times, spans, and limits must be positive; ΔOP, ΔPV, and Ki may be signed but cannot be zero.',
 kp:'Process Gain Kp',kc:'Controller Gain Kc',ti:'Integral Time Ti (sec)',td:'Derivative Time Td (sec)',pgain:'Proportional Gain Kp',igain:'Integral Gain Ki (1/sec)',dgain:'Derivative Gain Kd',
 kpip:"Integrator Gain Kp' = Ki",
 cact:'Controller Action',reverse_action:'Reverse acting (Kc > 0; OP decreases when PV rises)',direct_action:'Direct acting (Kc < 0; OP increases when PV rises)',
@@ -1708,7 +1665,7 @@ fit_hdr:'identification result (continuous-time least squares, exact zero-order-
 fit_dw_minor:'Residual autocorrelation exists, but its magnitude is small and does not change the model recommendation.',
 fit_err_pts:'Not enough data points (need ≥ 10)',fit_err_pv:'PV change too small',fit_err_noop:'CSV has no OP column, enter signed ΔOP (%):',fit_prompt_stept:'CSV has no OP column, enter step time (sec):',fit_err_fit:'Fit failed (PV may not have reached steady state)',
 casc_err:'Please fill all parameters (positive values)',casc_res:'Results',casc_layer:'Layer',casc_inner:'Inner',casc_outer:'Outer',casc_meth:'Method',
-casc_ts:'Time-Scale Separation Check:',casc_sep_ok:'✅ ≥ 3, adequate separation, cascade structure is valid.',casc_sep_bad:'❌ &lt; 3, inner/outer loops too close in time scale, risk of coupling oscillation. Suggestions: ① Speed up inner loop (decrease λ_inner); ② Slow outer loop (increase λ_outer); ③ Reconsider whether cascade is needed.',
+casc_ts:'Time-Scale Separation Check:',
 casc_tips:'Engineering Implementation Tips:',casc_tips_txt:'1. Tune inner first (manual → observe → auto verify); 2. After inner stable, then switch outer to auto; 3. Inner SP driven by outer PID output (tracking mode); 4. In DCS: verify SP tracking and bumpless transfer; 5. Measure outer Kp_o/T_o/τ_o_extra by stepping the inner SP with the inner loop in auto — stepping the inner OP/valve instead folds the inner loop’s own gain into Kp_o, biasing the outer tuning by that factor.',
 casc_sim_title:'Cascade Closed-Loop Simulation (10% outer SP step)',
 casc_sim_note:'Blue = outer PV, gray dashed = outer SP, orange = inner SP (outer output), green = inner PV. Simulation includes both dead times and anti-windup. If the outer loop rings, increase the outer λ or re-check the time-scale separation.',
@@ -1740,14 +1697,14 @@ smith_leg_sp:'Smith Predictor',smith_leg_pi:'Conventional PI',
 spec:'Special Control Structures Wizard (Ratio / Split-Range / Override)',
 specnote:'These three structures are mainly about configuration and commissioning detail rather than numerical optimization — the wizard gives the standard sizing formula plus the field checklist that actually matters.',
 ratioshow:'Open Ratio Control Wizard',
-ratio_r:'Target Ratio R = Controlled/Wild',ratio_wild:'Wild Flow Span',ratio_ctrl:'Controlled Flow Span',ratio_pv:'Example: Wild Measurement (%)',
+ratio_r:'Target Ratio R = Controlled/Wild',ratio_wild:'Wild (uncontrolled) Flow Span',ratio_ctrl:'Controlled Flow Span',ratio_pv:'Example: Wild Measurement (%)',
 ratiocalc:'Compute Ratio Relay Parameters',
 ratio_err:'Check ratio R (≠0) and both spans (&gt;0).',
 ratio_res:'Ratio Relay Conversion',
 ratio_example:'Example',
 ratio_wild_ctrl:'Span_wild/Span_controlled',
 ratio_tips:'Implementation Tips:',
-ratio_tips_txt:'1. Static ratio: SP2=K·PV1+Bias; Bias enables trim adjustment; 2. Dynamic ratio (wild flow changes suddenly): add Lead-Lag on the PV1 branch to compensate the two flows\' differing response speeds — same principle as feedforward; 3. Both loops are usually fast flow loops — tune with SIMC τc=τ or Lambda λ=τ; 4. Verify in the field that both flow transmitter spans match this calculation, otherwise the ratio will be systematically off.',
+ratio_tips_txt:'1. Static ratio: SP2=K·PV1+Bias (PV1 = wild flow, SP2 = set point of the controlled-flow loop); Bias enables trim adjustment; 2. Dynamic ratio (wild flow changes suddenly): add Lead-Lag on the PV1 branch to compensate the two flows\' differing response speeds — same principle as feedforward; 3. Tune the controlled-flow loop as a flow loop (the templates use λ=T; increase it if the measurement is noisy); 4. Verify in the field that both flow transmitter spans match this calculation, otherwise the ratio will be systematically off; 5. If the flows are measured by DP transmitters without square-root extraction (signal ∝ F²), the ratio factor becomes K′ = K² and is more sensitive to load changes — extract the square root before ratioing.',
 splitshow:'Open Split-Range Control Wizard',
 split_bp:'OP Split Point (%)',split_a:'Valve A Acts Over OP Range',split_arev:'Valve A Reversed (OP up → valve closes)',split_brev:'Valve B Reversed (OP up → valve closes)',
 split_kpa:'Valve A Process Gain Kp_A (optional, for gain-discontinuity check)',split_kpb:'Valve B Process Gain Kp_B (optional)',
@@ -1780,7 +1737,7 @@ w_op_sat:'<strong>🟠 OP Saturation Notice:</strong> During simulation the cont
 w_sopdt_model:'<strong>SOPDT Note:</strong> PI tuning uses the Skogestad half-rule FOPDT approximation; PID tuning, closed-loop simulation, and Ms/GM/PM use the original T1/T2/tau second-order model. Field small-step validation remains required when T2 is material.',
 w_series_bad:'<strong>🔴 Series PID infeasible:</strong> Current Td/Ti = {ratio}, above the real-valued Series PID equivalence limit of 0.25. Download ISA/Parallel parameters, or reduce Td / increase Ti and recalculate.',
 sat_hi:'OP Upper Limit',sat_lo:'OP Lower Limit',sat_label:'⚠ OP Saturated',
-strconv_base:'ISA Standard (Ideal)',strconv_ser:'Series',strconv_par:'Parallel',
+strconv_ser:'Series',strconv_par:'Parallel',
 strconv_basis:'The table below converts the ISA parameters of the <strong>recommended method ({method})</strong> — not always the Lambda column.',
 // === New features ===
 
@@ -1791,13 +1748,13 @@ dcs_note:'<strong>Download Guide:</strong> The table always uses the final recom
 dcs_struct_note:'⚠️ The page\'s controller structure is {str}, while the selected block uses the {form} form; the second row is converted to the block\'s native form, so its values can differ from the main results table and the download card. Download the row that matches the field block.',
 dcs_platform:'Platform',dcs_gain:'Gain/Prop',dcs_reset:'Integral/Reset',dcs_rate:'Derivative/Rate',dcs_unit:'Unit Notes',
 spbeta:'SP Weight β (0=P-on-PV / 1=P-on-Error)',
-bode_title:'Bode Plot (Open-Loop Frequency Response)',bode_mag:'Magnitude(dB)',bode_phase:'Phase(°)',
-nf_td:'Recommended PV filter τf = Td/N =',nf_notd:'No derivative — PV filter τf = 0.1·τ =',nf_hint_td:' (add first-order PV filter in DCS with this time constant)',nf_hint_notd:' (if high-freq noise exists, enable PV filter at the measurement input)',
+bode_title:'Bode Plot (Open-Loop Frequency Response)',
+nf_td:'Recommended PV filter τf = Td/N =',nf_hint_td:' (add first-order PV filter in DCS with this time constant)',
 nf_notd_extra:'No derivative; on top of the PV filter already entered (i_pvfilt), recommend adding roughly',nf_hint_notd_extra:' (new filtering counts toward the dead-time budget τ — recalculate after adjusting)',nf_notd_sufficient:'No derivative; the entered PV filter τf = {v}s already meets the suggested magnitude (0.1·τ) — no further increase needed.',
 smith_impl:'Smith Predictor Implementation',
 smith_struct:'A Smith Predictor consists of: <strong>① Inner model</strong> G_m(s) = Kp/(Ts+1) (delay-free); <strong>② Compensator</strong> that modifies the feedback error as "predicted PV = PV - e<sup>-τs</sup>·G_m(s)·OP + G_m(s)·OP", eliminating the effect of dead time on feedback. The controller effectively controls the delay-free inner model output.',
 smith_dcs:'<strong>DCS implementation:</strong> Emerson DeltaV → build the internal model from Lead-Lag (LL) and Dead Time (DT) blocks in series; Yokogawa CENTUM → use the DLAY-C (dead-time compensation) block, whose output enters the PID error through the PID block\'s input compensation (VN, compensation gain CK=−1); Siemens S7-1500 / PCS 7 → there is no native Smith-predictor block — build it from lag and dead-time (delay) blocks (note: FB58 TCONT_CP is a temperature controller, not a Smith block); other platforms → build the internal model from standard first-order-lag + dead-time blocks feeding the PID feedback path. Verify against the vendor manual before commissioning.',
-lsfit:'Exhaustive fit (wider multi-start search)',lsfit_hdr:'FOPDT Least-Squares Result:',lsfit_comp:'R² before the wider search = ',lsfit_vs:'; after = ',lsfit_used:' (results updated — click "Use Fit" to apply)',
+lsfit:'Exhaustive fit (wider multi-start search)',lsfit_comp:'R² before the wider search = ',lsfit_vs:'; after = ',
 comp_title:'Tuning Methods Comparison',
 comp_note:'The table below compares common tuning methods for the same process model. <strong>Lambda / SIMC</strong> are the recommended methods (industrially validated, robust); other classic methods are shown for reference only. ZN / Cohen-Coon can be aggressive on high-deadtime loops — use with caution.',
 comp_rule:'Method',comp_type:'Type',comp_strnote:'Characteristics',
@@ -1866,8 +1823,8 @@ risk_saturation:'OP saturation',
 risk_robust:'Robustness',
 risk_noise:'Noise/filter',
 risk_ok:'OK',
-risk_review:'Review',
-risk_high:'High risk',
+
+
 risk_action:'Recommended action',
 risk_act_direction:'Before download, run a small step to confirm direct/reverse action.',
 risk_act_deadtime:'Increase λ; consider Smith/feedforward if needed. Do not chase fastest response.',
@@ -1933,13 +1890,13 @@ hist_compare:'Compare with last saved',
 fit_gate_ok:'Fit quality is ready to use.',
 fit_gate_review:'Fit quality needs review; repeat step test or run precise fit.',
 fit_gate_block:'Fit quality is too weak; one-click use is blocked.',
-fit_window:'Auto window',
+
 check_done:'Checked {n}/{m} items',
 err_field:'Check field: {field}',
-fit_tau_negative:'<strong>Model suggestion:</strong> fitting resulted in negative delay τ &lt; 0, suggesting the process may be <strong>Integrating (IPDT)</strong>.',
-fit_switch_ipdt:'Switch to IPDT Model',
-fit_use_fopdt:'Use FOPDT (auto-adjust)',
-fit_unsteady:'<strong>⚠️ Final data not steady:</strong> final-window variation is about {pct}% of the step response. Kp/T/τ may be biased. Extend the step test or choose a steadier window.',
+
+
+
+
 fit_score:'Identification quality score',fit_linearity:'Linear-trend score',
 fit_steady:'Steady-state score',
 fit_stepok:'Step size',
@@ -1948,19 +1905,19 @@ fit_model_fopdt:'FOPDT: a first-order-plus-dead-time model describes the data be
 fit_model_ipdt:'IPDT: the record is still ramping at its end; an integrating model fits the data best.',
 fit_model_sopdt:'SOPDT: after the complexity penalty (AICc) the second-order model is still clearly better and its second time constant is significant.',
 fit_apply_model:'Apply recommended model',
-fit_sopdt_manual:'This result only suggests possible SOPDT behavior; no second-order identification has been performed. Enter verified T1/T2/tau values before calculating.',
-fit_sopdt_found:'Clear second-order behavior detected: SOPDT remains materially better than FOPDT after the AICc complexity penalty; switched to the SOPDT parameters above.',
-fit_ls_sopdt_done:'The SOPDT result was already obtained by nonlinear least squares (Nelder-Mead); no further refinement needed.',
+
+
+
 fit_ci:'Parameter 95% confidence intervals (linearized)',
 fit_ci_mc:'→ Suggested Monte Carlo span ±{v}% (applied automatically when the fit is used, replacing the default ±20%)',
-fit_sopdt_nogain:'Residuals are autocorrelated, but an SOPDT fit did not improve them materially; keeping the FOPDT result. Check the data window selection or noise level.',
+
 fit_csv_note:'Data preprocessing notes',
 fit_note_presamples:'Too few pre-step samples. Keep more steady-state data before the step.',
 fit_note_uneven:'Sampling interval is uneven. Resample or export an even-interval trend.',
 fit_note_short:'Post-step observation is shorter than 5T. Extend the test.',
 fit_note_step_small:'Step amplitude is small. Increase the step or improve range resolution.',
-fit_used:'Data Actually Used',fit_columns:'Column Mapping',fit_ranges:'Spans / Units',fit_selected_window:'Selected Windows',fit_ipdt_trend:'The response continues with a linear end trend and was assessed as an integrating process.',fit_ls_ipdt:'The recommended model is IPDT; FOPDT least-squares fitting does not apply to this result.',
-bumpless_title:'Bumpless Transfer Diagnostic',bumpless_init:'Suggested integrator initial value (bumpless transfer)',bumpless_warn:'Integrator ramp-up may be too large ({val}). Suggest gradual transition.',
+fit_used:'Data Actually Used',fit_columns:'Column Mapping',fit_ranges:'Spans / Units',fit_selected_window:'Selected Windows',fit_ipdt_trend:'The response continues with a linear end trend and was assessed as an integrating process.',
+
 robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>Sensitivity peak too high (over-aggressive). Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings Ms under 1.8 (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
 robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>Gain margin marginal. Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings GM above 2.5 (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
 robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>Phase margin marginal. Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings PM above 37.5° (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
@@ -2139,6 +2096,7 @@ proj_import:'Import project JSON',
 proj_bad:'Unrecognised file: choose a project JSON exported by this tool.',
 proj_imported:'Imported {n} new entries ({m} valid entries in the file).',
 proj_load_current:'Also load the file\'s current loop settings?',
+fit_note_extrap:'This model\'s dominant time constant far exceeds the observed record ({v}): its gain is only an extrapolation, so one-click use is blocked; use the integrating (IPDT) model or extend the record until the PV approaches steady state.',
 /*V120_EN_END*/_v120:1}
 };
 function t(k){var s=TX[L][k]||k;return(typeof s==='string')?s.replace(/\{ver\}/g,APP_VER).replace(/\{date\}/g,APP_DATE):s}
@@ -2191,30 +2149,14 @@ function toggleLang(){
   if(BODE_L)drawBode();
 }
 
-function updateUnitLabels(){
-  // Ensure all unit labels are consistent during language switch
-  var unitMap={
-    'T_ti_unit': {zh:'积分时间 Ti (秒)', en:'Integral Time Ti (sec)'},
-    'T_td_unit': {zh:'微分时间 Td (秒)', en:'Derivative Time Td (sec)'},
-    'T_kc_unit': {zh:'控制器增益 Kc (无量纲)', en:'Controller Gain Kc (dimensionless)'},
-    'T_tl_unit': {zh:'时间 (秒)', en:'Time (sec)'}
-  };
-  for(var id in unitMap){
-    var elem=document.getElementById(id);
-    if(elem) elem.textContent=unitMap[id][L];
-  }
-}
 function applyL(){
 document.documentElement.lang=L==='zh'?'zh-CN':'en';
 document.title=t('title');
 document.getElementById('T_title').textContent=t('title');
-var chTitle=document.getElementById('T_chlog_title');if(chTitle)chTitle.textContent=t('chlog_title');
-var chBox=document.getElementById('chlogBox');if(chBox)chBox.innerHTML=t('chlog');
 document.getElementById('T_about_title').textContent=t('about_title');
 document.getElementById('aboutBox').innerHTML=t('about_body');
 document.getElementById('langBtn').textContent=t('lang');
 document.getElementById('T_sym').innerHTML=t('sym');
-updateUnitLabels();
 document.getElementById('T_tmpl').textContent=t('tmpl');
 document.getElementById('T_tmplNote').innerHTML=t('tmplNote');
 document.getElementById('T_tmplShow').textContent=t('tmplShow');
@@ -2767,22 +2709,6 @@ var inp=document.getElementById('i_mc_pct');if(inp&&String(inp.value)!==String(p
 }
 
 /* #14: Bumpless Transfer Calculator */
-function calcBumpless(r,spVal){
-  var selected=tuningByKey(r,getRecommendation().key);
-  if(r.obj==='avg'||r.obj==='ipdt'||!selected.kc||selected.kc===0||!selected.ti||selected.ti===0)return null;
-  var kc=selected.kc;
-  var opCurrent=parseFloat(document.getElementById('i_opbias').value)||50;
-  var pvCurrent=0;
-  var spNew=spVal||pvCurrent;
-  var error=spNew-pvCurrent;
-  // ISA positional form at switchover: OP = Kc·e + I ⇒ integrator preload I₀ = OP − Kc·e (in %OP)
-  var initI=opCurrent-kc*error;
-  var warn=null;
-  if(initI<0||initI>100){
-    warn=t('bumpless_warn').replace('{val}',initI.toFixed(1));
-  }
-  return{initI:initI.toFixed(2),warn:warn};
-}
 
 // Bisect the method's own design parameter (λ for Lambda, τc for SIMC) for the smallest value
 // that brings the P-only OP-chatter estimate (|Kc|*pvNoisePct) down to targetPct. Uses
@@ -2904,7 +2830,7 @@ function solveTargetMs(){
     // instead of silently returning the floor.
     var got=R[p+'Ms'],unreachable=isFinite(got)&&got<target-0.02;
     note.innerHTML=t(unreachable?'target_ms_floor':'target_ms_done').replace(/\{par\}/g,p==='l'?'λ':'τc')
-      .replace('{v}',fmt(sugg)).replace('{ms}',isFinite(got)?got.toFixed(2):'—').replace('{target}',target.toFixed(2));
+      .replace('{v}',fmtSec(sugg)).replace('{ms}',isFinite(got)?got.toFixed(2):'—').replace('{target}',target.toFixed(2));
   }
 }
 
@@ -4451,7 +4377,12 @@ if(!ciReliable&&ciInfo&&!ciTooWide)notes.push(['fit_ci_unreliable']);
 var mcSuggest=(ciReliable&&ciInfo.max>0)?Math.max(5,Math.min(50,Math.round(ciInfo.max))):NaN;
 // One-click use needs an acceptable score, a usable step AND identifiable parameters: a CI wider
 // than ±100% means the data cannot pin that parameter down (e.g. an SOPDT forced onto a ramp).
-var useAllowed=score>=65&&r2>=0.9&&stepOk&&!ciTooWide;
+// A self-regulating model whose dominant lag exceeds 3x the observed record only extrapolates its
+// gain (K and T1 are nearly collinear on such data even when the linearised CI looks narrow), so a
+// forced FOPDT/SOPDT on a ramp is never one-click usable; the IPDT candidate is the right model.
+var extrapolated=(modelKey!=='ipdt')&&(chosen.T1>3*obsWin);
+if(extrapolated)notes.push(['fit_note_extrap',(+chosen.T1.toPrecision(3))+' s > 3×'+(+obsWin.toPrecision(3))+' s']);
+var useAllowed=score>=65&&r2>=0.9&&stepOk&&!ciTooWide&&!extrapolated;
 // Pre-step baseline noise as %PV-span peak-to-peak (±2σ≈4σ) → Kc-realizability noise band.
 var pvNoiseSuggestPct=(pvRange>1e-9)?Math.max(0,(preSd*4/pvRange)*100):NaN;
 var ipdtKi=ip?ip.K:(tailReg.slope/pvRange)/(dOP/opRange),ipdtTau=ip?Math.max(0.01,ip.tau):Math.max(0.01,ipTau0);
@@ -4534,7 +4465,7 @@ if(F.notes.length){
   html+='<div class="wb" style="margin-top:8px"><strong>'+t('fit_csv_note')+':</strong><br>'+F.notes.map(function(nt){
     var k=nt[0],s=t(k);
     if(k==='fit_selected_window')return escHtml(s+': '+nt[1]);
-    if(k==='fit_note_decim'||k==='fit_unsteady_note')return escHtml(s.replace('{v}',nt[1]));
+    if(k==='fit_note_decim'||k==='fit_unsteady_note'||k==='fit_note_extrap')return escHtml(s.replace('{v}',nt[1]));
     return escHtml(s);
   }).join('<br>')+'</div>';
 }
@@ -5107,7 +5038,7 @@ function calcRatio(){
   var K=R_*(wild/ctrl);
   var sp2=K*pvEx;
   var html='<div class="sub-card"><h4>'+t('ratio_res')+'</h4><div class="fm">';
-  html+='K (%OP1→%SP2) = R·('+t('ratio_wild_ctrl')+') = '+fmt(R_)+'·('+wild+'/'+ctrl+') = <strong>'+fmt(K)+'</strong>\n';
+  html+='K (%PV1→%SP2) = R·('+t('ratio_wild_ctrl')+') = '+fmt(R_)+'·('+wild+'/'+ctrl+') = <strong>'+fmt(K)+'</strong>\n';
   html+='SP2(%) = K·PV1(%) + Bias(%)\n\n';
   html+=t('ratio_example')+': PV1='+fmt(pvEx)+'% → SP2 = '+fmt(K)+'×'+fmt(pvEx)+'% = <strong>'+fmt(sp2)+'%</strong>';
   html+='</div></div>';
@@ -7304,184 +7235,148 @@ function lsFitFOPDT(){
 function buildDoc(){
 var d=document.getElementById('docBox');
 if(L==='zh') d.innerHTML=`
-<h3>一、Lambda 整定法原理</h3>
-<p>Lambda 法基于内模控制（IMC）简化，由 Emerson 等在 1980 年代推广。核心思想：用户指定闭环时间常数 λ，反算 PI 参数，使闭环响应呈一阶非振荡形式。优点：简单、稳健、无超调、工程师易理解。被 Emerson、Honeywell、Yokogawa、ABB 等主流 DCS 厂商广泛采用为默认推荐方法。</p>
+<h3>一、工作流程</h3>
+<p>页面按五步组织：<strong>① 数据与模型</strong>（模板、手工输入、CSV 阶跃辨识、继电测试）→ <strong>② 整定</strong>（推荐参数、预警、规则对比）→ <strong>③ 验证</strong>（闭环仿真、KPI、Bode/Nyquist/鲁棒性图）→ <strong>④ 下装</strong>（工程建议、原参数对比、现场验证、DCS 控制块换算）→ <strong>⑤ 报告与回路库</strong>（一页式报告、项目文件、多工况与优先级）。串级、前馈、Smith、比值/分程/超驰、趋势诊断在“工具箱”中；“全部”显示整页。</p>
 
-<h3>二、核心公式</h3>
-<p><strong>1. 稳定对象 FOPDT：</strong>G(s) = Kp·e<sup>-τs</sup>/(Ts+1)</p>
-<div class="fm">Kp = (ΔPV/PV量程) / (ΔOP/OP量程)
-Kc = T / [Kp·(λ+τ)]
-Ti = T，Td = 0</div>
+<h3>二、Lambda / IMC 整定原理</h3>
+<p>Lambda 整定源于 Dahlin（1968）的直接综合思想，与 IMC 整定（Rivera、Morari、Skogestad 1986）等价：指定闭环时间常数 λ，使设定值响应近似为无超调的一阶响应。它在制浆造纸与化工行业应用广泛，许多 DCS 整定工具也提供该方法（各厂商的默认设置以其文档为准）。</p>
 
-<p><strong>2. 积分对象 IPDT：</strong>G(s) = Ki·e<sup>-τs</sup>/s（Ki 即积分速率 %PV/s per %OP）</p>
-<div class="fm">Kc = (2λ+τ) / [Ki·(λ+τ)²]
-Ti = 2λ+τ，Td = 0</div>
+<h3>三、核心公式（Kc 为 ISA 标准型，带符号；Ti、Td 单位为秒）</h3>
+<p><strong>1. 自衡对象 FOPDT：</strong>G(s) = Kp·e<sup>−τs</sup>/(Ts+1)，Kp = (ΔPV/PV量程)/(ΔOP/OP量程)</p>
+<div class="fm">Lambda-PI:  Kc = T/[Kp·(λ+τ)]，Ti = T
+IMC-PID（启用 PID，Rivera 1986）: Kc = (2T+τ)/[Kp·(2λ+τ)]，Ti = T+τ/2，Td = Tτ/(2T+τ)
+SIMC-PI:    Kc = T/[Kp·(τc+τ)]，Ti = min{T, 4(τc+τ)}</div>
+<p><strong>2. 积分对象 IPDT：</strong>G(s) = Ki·e<sup>−τs</sup>/s（Ki 为 %PV/s 每 %OP，可为负）</p>
+<div class="fm">Lambda-PI:  Kc = (2λ+τ)/[Ki·(λ+τ)²]，Ti = 2λ+τ
+IMC-PID（启用 PID，Chien &amp; Fruehauf 1990，一阶 Padé）: Kc = (2λ+τ)/[Ki·(λ+τ/2)²]，Ti = 2λ+τ，Td = (λτ+τ²/4)/(2λ+τ)
+SIMC-PI:    Kc = 1/[Ki·(τc+τ)]，Ti = 4(τc+τ)</div>
+<p><strong>3. 二阶对象 SOPDT：</strong>PI 模式按 Skogestad 半规则化为 FOPDT（T_eff = T1+T2/2，τ_eff = τ+T2/2）；PID 模式按 SIMC 串联形 Kc′=T1/[Kp(τc+τ)]，Ti′=min{T1, 4(τc+τ)}，Td′=T2，再换算为 ISA 形式。T1、T2 自动按 T1 ≥ T2 排序。</p>
+<p><strong>4. 平均液位（Shinskey / Bialkowski）：</strong>Kc = sign(Ki)·ΔOP_max/ΔPV_max，Ti = 4·ΔPV_max/(|Ki|·ΔOP_max)。出口阀控液位（最常见组态）Ki&lt;0，控制器为正作用。</p>
+<p><strong>5. 死时间预算：</strong>设计时 τ = τ_过程 + Ts/2 + τf（DCS 控制周期的零阶保持约相当于 Ts/2 纯滞后，PV 一阶滤波约相当于 τf）。仿真则按 Ts 离散执行 PID、PV 经真实一阶滤波，Ms/GM/PM 按 τ_过程 + Ts/2 加一阶滤波滞后计算。</p>
 
-<p><strong>3. SIMC 法（Skogestad）：</strong>侧重扰动抑制</p>
-<div class="fm">FOPDT: Kc = (1/Kp)·T/(τc+τ)，Ti = min{T, 4(τc+τ)}
-IPDT:  Kc = 1/[Ki·(τc+τ)]，Ti = 4(τc+τ)</div>
-<p>τc 为 SIMC 设计参数，推荐 τc ∈ [τ, 3τ]。τc=τ 最快但需注意鲁棒性，τc=3τ 稳健。</p>
+<h3>四、λ 与 τc 的选择（由开环传递函数直接计算）</h3>
+<p><strong>FOPDT Lambda-PI：</strong>Ti = T 时开环 L(s) = e<sup>−τs</sup>/[(λ+τ)s]，Ms 只取决于 λ/τ，与 τ/T 无关：λ = τ → Ms ≈ 1.59（GM 3.14，PM 61°）；λ = 2τ → Ms ≈ 1.35；λ = 3τ → Ms ≈ 1.25。λ ≥ τ 为本工具的鲁棒性下限（不是稳定性条件）。τ ≪ T 的流量/压力回路可用 λ = T/2T/3T 档位，以免 Kc 过大放大测量噪声。</p>
+<p><strong>IPDT Lambda-PI：</strong>λ = τ → Ms ≈ 3.29（过于激进，已禁用）；λ = 2τ → 1.95；λ = 3τ → 1.61；λ = 4τ → 1.46。因此积分对象的档位为 2τ/3τ/4τ。</p>
+<p><strong>SIMC：</strong>默认 τc = τ（含死时间预算），FOPDT 上 Ms ≈ 1.6，IPDT 上 Ms ≈ 1.7；可切换 τc = 2τ 或自定义。</p>
+<p><strong>按目标 Ms 设计：</strong>输入目标 Ms，工具对 λ 或 τc 做二分求解；鲁棒性预警中的“应用建议值”同理，并自动切换为自定义档位。</p>
 
-<p><strong>4. 平均液位整定（Averaging Level，Shinskey / Bialkowski）：</strong></p>
-<div class="fm">Kc = sign(Ki)·ΔOP_max / ΔPV_max
-Ti = 4·ΔPV_max / (|Ki|·ΔOP_max)</div>
-<p>适用于缓冲罐、塔釜、闪蒸罐等容量罐液位——目标是平稳下游流量，而非严控液位。</p>
+<h3>五、τ/T 与典型回路</h3>
+<p><strong>τ/T &lt; 0.3：</strong>时间常数主导，PI 即可。<strong>0.3–1：</strong>λ ≥ 2τ。<strong>τ/T &gt; 1：</strong>死时间主导，考虑 Smith 预估器或 MPC，本工具只给保守 PID。</p>
+<p><strong>流量 / 管道压力：</strong>τ/T 很小且测量噪声较大，模板采用 λ = T（Ms ≈ 1.1）；需要更快时可取 λ = τ~2τ，但须检查噪声带下的 OP 抖动预警与阀门余量。</p>
+<p><strong>容器压力、温度：</strong>λ = 2τ~3τ；温度等慢回路可启用 PID 并采用微分作用于 PV。</p>
+<p><strong>液位：</strong>严格控制按 IPDT（λ = 2τ~4τ）；缓冲罐用平均液位整定。</p>
+<p><strong>成分 / 分析仪：</strong>死时间大，λ ≥ 3τ，并考虑前馈。</p>
+<p><strong>压缩机防喘振：</strong>安全相关回路，须按压缩机与防喘振系统厂商的专项设计；工具给出的参数仅供参考。</p>
 
-<h3>三、λ 与 τc 选择指南</h3>
-<p><strong>λ = 3τ（稳健推荐）：</strong>适用大多数工况，Ms ≈ 1.4（该近似值在 τ/T ≈ 0.3–0.5 时最准确；τ/T 较小时 Ms 可低至 1.2，τ/T 接近 1 时可达 1.6），性能与鲁棒性平衡。</p>
-<p><strong>λ = 2τ（平衡）：</strong>响应稍快，Ms ≈ 1.6（同样依赖 τ/T）。</p>
-<p><strong>λ = τ（最快）：</strong>Ms ≈ 2.0（τ/T 大时可能更高），接近稳定极限，不推荐高噪声/高不确定性回路。</p>
-<p><strong>工程原则：</strong>λ ≥ τ 始终成立；λ 越大越稳健但响应越慢；如果对象 τ/T &gt; 1，λ 应取更大或改用 Smith Predictor（τ/T &gt; 1 时，警告区会自动给出 Smith Predictor 主控 PI 参数供参考）。</p>
-
-<h3>四、τ/T 比值的工程含义</h3>
-<p><strong>τ/T &lt; 0.3（低滞后）：</strong>时间常数主导，PI 即可，Lambda/SIMC 均适用。</p>
-<p><strong>0.3 ≤ τ/T ≤ 1.0（中等滞后）：</strong>需谨慎选择 λ，推荐 λ ≥ 2τ。</p>
-<p><strong>τ/T &gt; 1.0（纯滞后主导）：</strong>纯 PID 效果有限，建议考虑 Smith Predictor、IMC-dead-time 或 MPC。本工具仅给出保守 PID 参数，不能替代更高级控制结构。</p>
-
-<h3>五、典型过程回路整定要点</h3>
-<p><strong>流量回路：</strong>τ/T 极小（通常 &lt; 0.1），首选 SIMC τc=τ 或 Lambda λ=τ。响应要快，确认阀门可用余量足够。</p>
-<p><strong>压力回路：</strong>管道压力响应快，同流量处理；容器/反应器压力时间常数较大，可用 λ=3τ 稳健整定。</p>
-<p><strong>温度回路：</strong>时间常数大（分钟量级），τ/T 在 0.1~0.5 之间常见；推荐 D-on-PV 减少阀门冲击；慢回路可适当加微分改善动态响应。如与快速执行机构串级，外环用 λ=3τ。</p>
-<p><strong>液位回路：</strong>严格控制用 IPDT 模型，积分速率 Ki 需通过阶跃测试辨识；缓冲用途用 Averaging Level 整定（Kc 小、Ti 大），以平抑下游流量波动为首要目标。</p>
-<p><strong>成分/质量回路：</strong>分析仪滞后大，τ/T 常 &gt; 0.5，属于控制困难区；λ ≥ 3τ 为最低要求；组合前馈（进料流量/组成）可大幅改善。</p>
-<p><strong>防喘振回路：</strong>响应必须极快（λ=τ 或更小），参数宜偏激进并做好联锁保护。</p>
-
-<h3>六、PID 结构转换要点</h3>
-<p>本工具默认输出 ISA 标准型参数。工业 DCS 常见三种结构：</p>
+<h3>六、PID 结构与 DCS 控制块</h3>
 <ul>
-<li><strong>ISA / Ideal：</strong>u = Kc·[e + (1/Ti)∫e dt + Td·de/dt]。DeltaV、Experion、Siemens 默认。</li>
-<li><strong>Series / Interacting：</strong>u = Kc·(1+1/(Ti·s))·(1+Td·s)·e。Honeywell TDC3000、老式 Yokogawa 部分型号。</li>
-<li><strong>Parallel / Independent：</strong>u = Kp·e + Ki·∫e dt + Kd·de/dt。Allen-Bradley、部分 PLC。</li>
+<li><strong>ISA / 理想型：</strong>u = Kc·[e + (1/Ti)∫e dt + Td·de/dt]。</li>
+<li><strong>串联 / 交互式：</strong>u = Kc′(1+1/(Ti′s))(1+Td′s)·e；PID 时要求 Ti ≥ 4Td 才有实数等效参数，α = (1+√(1−4Td/Ti))/2。</li>
+<li><strong>并联 / 独立增益：</strong>u = Kp·e + Ki∫e dt + Kd·de/dt，Ki = Kc/Ti，Kd = Kc·Td。</li>
 </ul>
-<p>对 PI 控制（Td=0），三种结构等价，仅参数名称不同。对 PID 控制需按公式转换：Series↔ISA 的转换系数 α = 0.5·(1+√(1-4Td/Ti))；只有 Td/Ti ≤ 0.25 时才存在实数等效 Series 参数。</p>
+<p>“④ 下装”中的 DCS 换算按所选控制块的原生形式、参数名和单位输出，并用同一记录把原参数换回 ISA 进行对比。已核对的约定：Emerson DeltaV（FORM 默认 Standard；GAIN、RESET 秒/重复、RATE 秒；STRUCTURE/BETA/GAMMA）、Honeywell Experion（K、T1 分钟/重复、T2 分钟；交互式/非交互式）、Yokogawa CENTUM VP（P 比例带 %、I/D 秒；默认“自动判定”在 AUT 下为 I-PD）、Siemens PCS 7 APL PIDConL（Gain、TI、TD、DiffGain）与 S7-1200/1500 PID_Compact（Gain、Ti、Td、PWeighting、DWeighting、TdFiltRatio）、Foxboro PIDA（PBAND、INT/DERIV 分钟、KD；PID 为交互式、NIPID 为非交互式）、Rockwell PIDE（Dependent：PGain、IGain 分钟/重复、DGain 分钟；Independent：IGain 1/分钟、DGain 分钟；默认 P 作用于误差、D 作用于 PV）。ABB、中控、和利时的约定未经一手手册核实，表中同时给出增益/比例带与秒/分钟。DCS 增益一律为无符号值，作用方向单独设置。</p>
+<p><strong>微分位置：</strong>微分作用于 PV 可避免设定值冲击，是常见组态，但不是所有平台的默认值（如 Yokogawa 在 AUT 下默认 I-PD，比例也作用于 PV），下装前以块参数为准。选择 Yokogawa 时仿真自动取 β = 0。</p>
 
-<h3>七、DCS 品牌参数对照（常用）</h3>
-<div class="fm">Emerson DeltaV:    Gain=Kc, Reset=Ti(秒或分钟可选), Rate=Td
-Honeywell Experion: K=Kc, T1=Ti/60(分钟), T2=Td/60(分钟)
-Yokogawa Centum:   PB(%)=100/Kc, I=Ti(秒), D=Td(秒)
-Siemens PID_Compact: Kp=Kc, Ti(秒), Td(秒)
-ABB AC800M/Freelance: Gain=Kc, Ti(秒), Td(秒)
-Supcon/中控 ECS:     PB(%)=100/Kc, I=Ti(秒), D=Td(秒)</div>
-<p><strong>注意：</strong>下装前务必确认三件事：① 结构类型；② 时间单位（秒/分钟）；③ Ti 是否用"重复时间"还是"积分时间"概念（通常两者相同，个别厂家相反）。</p>
+<h3>七、辨识、仿真与鲁棒性</h3>
+<p><strong>CSV 辨识：</strong>用实测 OP（或阀位反馈）作为输入，对 FOPDT、IPDT、SOPDT 三种模型做精确零阶保持仿真与多起点 Nelder–Mead 拟合，按 AICc 与物理合理性选择模型；开环、闭环（SP 阶跃）数据均适用。结果给出 95% 置信区间，参数不可辨识（区间 &gt; ±100%）或质量评分不足时禁止一键应用。</p>
+<p><strong>仿真：</strong>按 DCS 周期离散执行的 PID、反算式抗积分饱和、可选阀门模型（Choudhury 2005 两参数粘滞 S/J、行程速率限制、线性/等百分比特性）；测试类型为 SP 阶跃、负载扰动、测量噪声、SP 阶跃 + 负载。Monte Carlo 在后台线程中扰动 K、T、τ。</p>
+<p><strong>鲁棒性：</strong>Ms/GM/PM、Bode、Nyquist，以及“鲁棒性图”：控制器固定，横轴为死时间比、纵轴为增益比，给出稳定边界与 Ms = 2 等值线，并叠加 Monte Carlo 工况。Ms 1.2–1.4 为稳健，1.4–2.0 为常用范围，&gt; 2.0 对模型误差敏感。</p>
+<p><strong>推荐方法：</strong>按所选“整定目标”（均衡 / SP 跟踪 / 扰动抑制 / 阀门平稳）用专门的 SP 与负载仿真评分，与当前打开的仿真标签无关；Lambda 不满足鲁棒性底线（Ms ≤ 2、GM ≥ 2、PM ≥ 30°）而 SIMC 满足时推荐 SIMC。</p>
 
-<h3>八、工程实施建议</h3>
-<p>1. 整定前做阶跃测试（OP 阶跃 5-10%，稳定后记录 PV 响应）。</p>
-<p>2. 本工具参数为"起点"，现场需实际微调（±30% 以内）。</p>
-<p>3. 下装顺序：先手动→观察 PV→切自动→观察无扰→小幅 SP 扰动验证。</p>
-<p>4. 抗积分饱和（Anti-windup）：工业 PID 必须启用，推荐 back-calculation 方式。</p>
-<p>5. 记录每次整定前后参数与现场工况，建立回路整定记录。</p>
-<p>6. 死时间预算：可在整定输入区填写 DCS 控制周期 Ts（默认 1s），工具自动将 τ 增加 Ts/2 计入整定（EnTech/ISA 惯例）。快速回路（τ 与 Ts 同量级，如流量/压力）该项影响显著；不确定时保持默认值即可。</p>
+<h3>八、工具箱要点</h3>
+<p><strong>串级：</strong>先整定内环；外环的有效死时间计入内环闭环响应 (λ+τ)<sub>inner</sub>。分离判据为外环过程时间常数与内环闭环响应之比 T<sub>o</sub>/(λ+τ)<sub>inner</sub>：≥ 3 充分，≥ 2.5 接近界限，≥ 2 不足，&lt; 2 串级无效。</p>
+<p><strong>前馈：</strong>静态增益 −Kd/Kp，Lead-Lag (Tp·s+1)/(Td·s+1)，并按 τd 与 τp 判断可实现性。</p>
+<p><strong>比值：</strong>主动量为不可控流量，从动量为受控流量，R = 从动量/主动量；差压信号未开方时比值系数为 K²。</p>
+<p><strong>趋势诊断：</strong>振荡周期、粘滞特征、PV–OP 相图；Harris 指数按 Desborough &amp; Harris（1992）取 b = ⌊θ/Δt⌋ + 1，对去均值序列计算。</p>
+<p><strong>继电自整定：</strong>Åström–Hägglund 描述函数法（含磁滞修正），回填默认采用 Tyreus–Luyben。</p>
 
-<h3>九、参考文献</h3>
-<p>1. Åström, K.J., Hägglund, T. <em>Advanced PID Control</em>, ISA, 2006.</p>
-<p>2. Skogestad, S. "Simple analytic rules for model reduction and PID controller tuning." <em>J. Process Control</em>, 2003.</p>
-<p>3. Bialkowski, W. "Dreams vs. reality: A view from both sides of the gap." <em>Pulp & Paper Canada</em>, 1993.</p>
-<p>4. Shinskey, F.G. <em>Process Control Systems</em>, 4th ed., McGraw-Hill, 1996.</p>
-<p>5. Emerson, "Lambda Tuning—Universal Method for PID Controllers in Industrial Applications", White Paper.</p>
-<p>6. controlguru.com 系列在线教程.</p>
+<h3>九、下装与记录</h3>
+<p>1. 下装前做小阶跃确认作用方向；2. 核对单位、控制块形式与微分位置；3. 启用抗积分饱和（建议 Tt ≈ √(Ti·Td) 或 Ti/3）；4. 记录原参数作为回退值；5. 用“⑤ 报告”生成一页式报告，回路库保存在本浏览器（IndexedDB），可导出项目 JSON。企业内网可使用无统计脚本、禁止网络访问的离线版（dist/index-offline.html，附 SHA-256）。</p>
 
-<h3>十、主要功能使用指南</h3>
-<p><strong>1. SOPDT 对象：</strong>适用温度/精馏塔等二阶过程。PI 模式：用 Skogestad 半规则归一化为 FOPDT（T_eff = T1 + T2/2, τ_eff = τ + T2/2）后按 FOPDT 公式整定。PID 模式：按标准 SIMC 直接在未简化模型上整定串联形 Kc'=(1/Kp)·T1/(τc+τ), Ti'=min(T1, 4(τc+τ)), Td'=T2（死时间用原始 τ），再转换为 ISA 形式输出。闭环仿真使用原始二阶对象；Ms/GM/PM 频域指标使用真实 SOPDT 模型（T1, T2, tau_raw）计算。</p>
-<p><strong>2. FOPDT 启用 PID：</strong>FOPDT 理论最优是 PI（IMC 理论），默认 Td=0。若手动启用 PID，Lambda 列改用 Rivera et al.(1986) IMC-PID：Kc=(2T+τ)/[Kp·(2λ+τ)]，Ti=T+τ/2，Td=Tτ/(2T+τ)；仅对 τ/T 较大、PV 噪声较低的回路有实际收益，一般回路建议保持 PI。SIMC 无对应 FOPDT+Td 公式，始终为 PI。</p>
-<p><strong>3. D on PV vs D on Error：</strong>SP 变化时 D-on-Error 会产生 setpoint kick（阀门剧烈动作），D-on-PV 完全避免此问题。工业 DCS 默认均为 D-on-PV，本工具默认亦如此。</p>
-<p><strong>4. 扰动抑制测试：</strong>SP 阶跃测试只能看伺服性能；负载扰动测试看 regulatory 性能（更贴近实际工艺运行）；噪声测试看抗干扰能力。SIMC 法在负载扰动下通常优于 Lambda 法。</p>
-<p><strong>5. Ms 指标：</strong>最大灵敏度 Ms 是鲁棒性的黄金标准。Ms &lt; 1.4：非常保守；1.4-2.0：工程推荐；&gt; 2.0：偏激进，对模型误差敏感。下装前 Ms 应 ≤ 2.0。若 GM/PM 显示"∞ 稳定"，代表频率扫描范围内未出现增益/相位穿越，属于好事而非计算异常。</p>
-<p><strong>6. CSV 辨识：</strong>支持相对秒、HH:MM:SS 和 historian 日期时间，可映射 PV、OP、SP、Mode 与阀位反馈。开环测试按持续 OP 阶跃辨识；闭环 SP bump 使用实测 OP 驱动 FOPDT 模型。质量门槛同时检查 PV 量程、4 倍噪声信噪比、稳态、残差、观察长度、逆响应及参数置信度；不合格结果会阻止一键应用。</p>
-<p><strong>7. 串级整定：</strong>先填内环参数（快速回路如流量、压力），选方法（推荐 SIMC 快速）；再填外环参数（慢回路如温度、成分），外环的"额外滞后"指外环本身的滞后（不含内环等效）。工具将内环闭环响应时间（λ_inner+τ_inner，死时间不因闭环消失）计入外环总滞后并计算外环参数，同时按 (λ+τ)_outer/(λ+τ)_inner 比值给出 4 级分离警告：≥3 充分分离，≥2.5 接近界限（可接受但需现场验证），≥2 分离不足（耦合风险高），&lt;2 严重不足（串级无效）。</p>
-<p><strong>8. 前馈补偿：</strong>需要扰动通道和主通道的传递函数（均 FOPDT 形式）。工具给出静态前馈 K_ff = -Kd/Kp，动态 Lead-Lag 补偿器 (Tp·s+1)/(Td·s+1)，延迟项 e<sup>-(τd-τp)s</sup>，并根据 τd vs τp 判断三种情形（可行 / 部分可行 / 不可行）。典型应用：进料流量前馈到温度控制、扰动流量前馈到成分控制。</p>
-<p><strong>9. 继电反馈自整定：</strong>输入过程近似参数（FOPDT 的 Kp/T/τ，或 IPDT 的 Ki/τ），工具虚拟仿真继电振荡，按 Åström-Hägglund 描述函数法（含磁滞修正）反算极限增益 Ku 与极限周期 Pu，给出 Tyreus-Luyben 与 Ziegler-Nichols 参数。适合无法做常规阶跃测试、但可接受短时闭环振荡的回路。</p>
-<p><strong>10. 在线趋势诊断：</strong>粘贴 PV（可选 OP）历史数据，工具估计振荡周期与强度，识别等幅振荡、间歇性扰动、阀门粘滞（stiction）等常见异常模式，并给出 OP 饱和占比，用于快速筛查问题回路，判断是调参问题还是设备/阀门问题。</p>
-<p><strong>11. 现场下装与导出：</strong>计算后优先查看"工程建议与现场摘要"。最终推荐方法统一驱动下装卡、DCS 参数、滤波和报告；现场方向确认冲突会阻止计算。可比较原参数与推荐参数的 IAE、超调、调节时间、饱和与 OP 行程，并用整定前后趋势形成验证证据。DCS 换算必须选择实际控制块配置并核对厂商手册。</p>
+<h3>十、参考文献</h3>
+<p>1. Åström, K.J., Hägglund, T. <em>Advanced PID Control</em>. ISA, 2006.</p>
+<p>2. Åström, K.J., Hägglund, T. Revisiting the Ziegler–Nichols step response method for PID control. <em>J. Process Control</em> 14 (2004) 635–650.</p>
+<p>3. Hägglund, T., Åström, K.J. Revisiting the Ziegler–Nichols tuning rules for PI control. <em>Asian J. Control</em> 4 (2002) 364–380.</p>
+<p>4. Skogestad, S. Simple analytic rules for model reduction and PID controller tuning. <em>J. Process Control</em> 13 (2003) 291–309.</p>
+<p>5. Rivera, D.E., Morari, M., Skogestad, S. Internal model control. 4. PID controller design. <em>Ind. Eng. Chem. Process Des. Dev.</em> 25 (1986) 252–265.</p>
+<p>6. Chien, I.-L., Fruehauf, P.S. Consider IMC tuning to improve controller performance. <em>Chem. Eng. Prog.</em> 86(10) (1990) 33–41.</p>
+<p>7. Tyreus, B.D., Luyben, W.L. Tuning PI controllers for integrator/dead time processes. <em>Ind. Eng. Chem. Res.</em> 31 (1992) 2625–2628.</p>
+<p>8. Choudhury, M.A.A.S., Thornhill, N.F., Shah, S.L. Modelling valve stiction. <em>Control Eng. Practice</em> 13 (2005) 641–658.</p>
+<p>9. Desborough, L., Harris, T. Performance assessment measures for univariate feedback control. <em>Can. J. Chem. Eng.</em> 70 (1992) 1186–1197.</p>
+<p>10. Shinskey, F.G. <em>Process Control Systems</em>, 4th ed. McGraw-Hill, 1996.</p>
+<p>11. Seborg, D.E., Edgar, T.F., Mellichamp, D.A., Doyle, F.J. <em>Process Dynamics and Control</em>, 4th ed. Wiley, 2016.</p>
 `;
 else d.innerHTML=`
-<h3>1. Lambda Tuning Principle</h3>
-<p>Lambda method is based on IMC (Internal Model Control) simplification, popularized by Emerson et al. in the 1980s. User specifies closed-loop time constant λ; PI parameters are back-calculated for first-order non-oscillatory response. Simple, robust, no overshoot, easy to understand. Widely adopted by Emerson, Honeywell, Yokogawa, ABB as default recommended method.</p>
+<h3>1. Workflow</h3>
+<p>The page is organised in five steps: <strong>① Data &amp; model</strong> (templates, manual entry, CSV step-test identification, relay test) → <strong>② Tuning</strong> (recommended settings, alerts, rule comparison) → <strong>③ Verification</strong> (closed-loop simulation, KPIs, Bode/Nyquist/robustness map) → <strong>④ Download</strong> (field recommendations, as-found comparison, field validation, DCS block conversion) → <strong>⑤ Report &amp; loop library</strong> (one-page report, project file, operating points and priorities). Cascade, feedforward, Smith predictor, ratio/split-range/override and trend diagnostics are in the Toolbox; "All" shows the whole page.</p>
 
-<h3>2. Core Formulas</h3>
-<p><strong>1. FOPDT:</strong> G(s) = Kp·e<sup>-τs</sup>/(Ts+1)</p>
-<div class="fm">Kp = (ΔPV/PV_span) / (ΔOP/OP_span)
-Kc = T / [Kp·(λ+τ)]
-Ti = T, Td = 0</div>
+<h3>2. Lambda / IMC tuning</h3>
+<p>Lambda tuning stems from Dahlin's (1968) direct-synthesis idea and is equivalent to IMC tuning (Rivera, Morari &amp; Skogestad 1986): a closed-loop time constant λ is specified so that the set-point response is close to a first-order response without overshoot. It is widely used in pulp &amp; paper and chemical plants, and many DCS tuning tools offer it (each vendor's defaults are as documented by that vendor).</p>
 
-<p><strong>2. IPDT:</strong> G(s) = Ki·e<sup>-τs</sup>/s (Ki = integrator rate %PV/s per %OP)</p>
-<div class="fm">Kc = (2λ+τ) / [Ki·(λ+τ)²]
-Ti = 2λ+τ, Td = 0</div>
+<h3>3. Core formulas (Kc in ISA form, signed; Ti, Td in seconds)</h3>
+<p><strong>1. Self-regulating FOPDT:</strong> G(s) = Kp·e<sup>−τs</sup>/(Ts+1), Kp = (ΔPV/PV span)/(ΔOP/OP span)</p>
+<div class="fm">Lambda-PI:  Kc = T/[Kp·(λ+τ)], Ti = T
+IMC-PID (PID enabled, Rivera 1986): Kc = (2T+τ)/[Kp·(2λ+τ)], Ti = T+τ/2, Td = Tτ/(2T+τ)
+SIMC-PI:    Kc = T/[Kp·(τc+τ)], Ti = min{T, 4(τc+τ)}</div>
+<p><strong>2. Integrating IPDT:</strong> G(s) = Ki·e<sup>−τs</sup>/s (Ki in %PV/s per %OP, may be negative)</p>
+<div class="fm">Lambda-PI:  Kc = (2λ+τ)/[Ki·(λ+τ)²], Ti = 2λ+τ
+IMC-PID (PID enabled, Chien &amp; Fruehauf 1990, first-order Padé): Kc = (2λ+τ)/[Ki·(λ+τ/2)²], Ti = 2λ+τ, Td = (λτ+τ²/4)/(2λ+τ)
+SIMC-PI:    Kc = 1/[Ki·(τc+τ)], Ti = 4(τc+τ)</div>
+<p><strong>3. Second-order SOPDT:</strong> PI mode uses Skogestad's half rule (T_eff = T1+T2/2, τ_eff = τ+T2/2); PID mode uses the SIMC series form Kc′=T1/[Kp(τc+τ)], Ti′=min{T1, 4(τc+τ)}, Td′=T2, converted to ISA form. T1 and T2 are sorted so that T1 ≥ T2.</p>
+<p><strong>4. Averaging level (Shinskey / Bialkowski):</strong> Kc = sign(Ki)·ΔOP_max/ΔPV_max, Ti = 4·ΔPV_max/(|Ki|·ΔOP_max). With the outlet valve manipulated (the usual configuration) Ki&lt;0 and the controller is direct acting.</p>
+<p><strong>5. Dead-time budget:</strong> for design τ = τ_process + Ts/2 + τf (the zero-order hold of the DCS scan acts like about Ts/2 of dead time, a first-order PV filter like about τf). The simulation executes the PID every scan Ts with a real first-order PV filter, and Ms/GM/PM use τ_process + Ts/2 plus the filter lag.</p>
 
-<p><strong>3. SIMC (Skogestad):</strong> Focuses on disturbance rejection</p>
-<div class="fm">FOPDT: Kc = (1/Kp)·T/(τc+τ), Ti = min{T, 4(τc+τ)}
-IPDT:  Kc = 1/[Ki·(τc+τ)], Ti = 4(τc+τ)</div>
-<p>τc ∈ [τ, 3τ] recommended. τc=τ fastest, τc=3τ robust.</p>
+<h3>4. Choosing λ and τc (computed from the open loop)</h3>
+<p><strong>FOPDT Lambda-PI:</strong> with Ti = T the loop is L(s) = e<sup>−τs</sup>/[(λ+τ)s], so Ms depends only on λ/τ, not on τ/T: λ = τ → Ms ≈ 1.59 (GM 3.14, PM 61°); λ = 2τ → Ms ≈ 1.35; λ = 3τ → Ms ≈ 1.25. λ ≥ τ is this tool's robustness floor (not a stability condition). Flow/pressure loops with τ ≪ T can use the λ = T/2T/3T presets so Kc does not amplify measurement noise.</p>
+<p><strong>IPDT Lambda-PI:</strong> λ = τ → Ms ≈ 3.29 (too aggressive, disabled); λ = 2τ → 1.95; λ = 3τ → 1.61; λ = 4τ → 1.46. Integrating processes therefore use the 2τ/3τ/4τ presets.</p>
+<p><strong>SIMC:</strong> default τc = τ (including the dead-time budget), giving Ms ≈ 1.6 on FOPDT and ≈ 1.7 on IPDT; τc = 2τ or a custom value can be selected.</p>
+<p><strong>Target-Ms design:</strong> enter a target Ms and the tool bisects λ or τc; the robustness alerts' "Apply suggestion" does the same and switches the preset to custom.</p>
 
-<p><strong>4. Averaging Level (Shinskey/Bialkowski):</strong></p>
-<div class="fm">Kc = sign(Ki)·ΔOP_max / ΔPV_max
-Ti = 4·ΔPV_max / (|Ki|·ΔOP_max)</div>
-<p>For buffer/surge tanks (column sumps, flash drums, receiver vessels) — smooth outflow, not tight level control.</p>
+<h3>5. τ/T and typical loops</h3>
+<p><strong>τ/T &lt; 0.3:</strong> lag-dominant, PI is enough. <strong>0.3–1:</strong> λ ≥ 2τ. <strong>τ/T &gt; 1:</strong> dead-time dominant — consider a Smith predictor or MPC; the tool only gives conservative PID settings.</p>
+<p><strong>Flow / line pressure:</strong> τ/T is small and the measurement noisy, so the templates use λ = T (Ms ≈ 1.1); for a faster loop λ = τ–2τ is possible, but check the OP-chatter warning for the noise band and the valve headroom.</p>
+<p><strong>Vessel pressure, temperature:</strong> λ = 2τ–3τ; slow temperature loops may use PID with derivative on PV.</p>
+<p><strong>Level:</strong> tight control as IPDT (λ = 2τ–4τ); surge vessels with averaging-level tuning.</p>
+<p><strong>Composition / analysers:</strong> large dead time, λ ≥ 3τ, consider feedforward.</p>
+<p><strong>Compressor anti-surge:</strong> safety-related; follow the compressor and anti-surge system vendors' dedicated design — the tool's numbers are for reference only.</p>
 
-<h3>3. λ and τc Selection Guide</h3>
-<p><strong>λ = 3τ (Robust, recommended):</strong> Ms ≈ 1.4 (most accurate for τ/T ≈ 0.3–0.5; can be ~1.2 for small τ/T and ~1.6 near τ/T = 1), balanced performance and robustness.</p>
-<p><strong>λ = 2τ (Balanced):</strong> Ms ≈ 1.6 (also τ/T-dependent).</p>
-<p><strong>λ = τ (Fastest):</strong> Ms ≈ 2.0 (may exceed 2.0 at high τ/T), near stability limit.</p>
-<p><strong>Rule:</strong> λ ≥ τ always; larger λ = more robust but slower; if τ/T &gt; 1, use larger λ or Smith Predictor (for τ/T &gt; 1 the warning panel auto-generates reference Smith Predictor master-PI parameters).</p>
-
-<h3>4. τ/T Ratio Engineering Meaning</h3>
-<p><strong>τ/T &lt; 0.3 (low delay):</strong> Time-constant-dominant, PI works well.</p>
-<p><strong>0.3 ≤ τ/T ≤ 1.0 (moderate):</strong> Careful λ selection, recommend λ ≥ 2τ.</p>
-<p><strong>τ/T &gt; 1.0 (dead-time dominant):</strong> Pure PID limited, consider Smith Predictor / IMC-dead-time / MPC.</p>
-
-<h3>5. Typical Process Loop Tuning</h3>
-<p><strong>Flow:</strong> τ/T typically &lt; 0.1 — very fast. Use SIMC τc=τ or Lambda λ=τ. Confirm adequate valve headroom.</p>
-<p><strong>Pressure:</strong> Pipe pressure: fast, treat like flow. Vessel/reactor pressure: larger T, use λ=3τ robust.</p>
-<p><strong>Temperature:</strong> Large T (minutes), τ/T often 0.1–0.5. D-on-PV recommended to reduce valve kick. Cascade outer loop: use λ=3τ.</p>
-<p><strong>Level:</strong> Tight control: use IPDT, identify Ki from step test. Buffering use: Averaging Level (small Kc, large Ti) to smooth downstream flow.</p>
-<p><strong>Composition/Quality:</strong> Large analyzer deadtime; τ/T often &gt; 0.5 (difficult zone). λ ≥ 3τ minimum; combine with feedforward (feed flow/composition) for best results.</p>
-<p><strong>Anti-surge:</strong> Must respond extremely fast. Use λ=τ in this robust mode; do not force λ below τ without a dedicated anti-surge control design and interlock review.</p>
-
-<h3>6. PID Structure Conversion</h3>
-<p>Tool outputs ISA standard by default. Three common industrial structures:</p>
+<h3>6. PID structure and DCS blocks</h3>
 <ul>
-<li><strong>ISA / Ideal:</strong> u = Kc·[e + (1/Ti)∫e + Td·de/dt]. DeltaV, Experion, Siemens default.</li>
-<li><strong>Series / Interacting:</strong> u = Kc·(1+1/(Ti·s))·(1+Td·s)·e. Honeywell TDC3000, some legacy Yokogawa.</li>
-<li><strong>Parallel / Independent:</strong> u = Kp·e + Ki·∫e + Kd·de/dt. Allen-Bradley, some PLCs.</li>
+<li><strong>ISA / ideal:</strong> u = Kc·[e + (1/Ti)∫e dt + Td·de/dt].</li>
+<li><strong>Series / interacting:</strong> u = Kc′(1+1/(Ti′s))(1+Td′s)·e; a real-valued equivalent of a PID requires Ti ≥ 4Td, α = (1+√(1−4Td/Ti))/2.</li>
+<li><strong>Parallel / independent:</strong> u = Kp·e + Ki∫e dt + Kd·de/dt, Ki = Kc/Ti, Kd = Kc·Td.</li>
 </ul>
-<p>For PI (Td=0), three structures are equivalent. For PID: Series↔ISA conversion factor α = 0.5·(1+√(1-4Td/Ti)); a real-valued Series equivalent exists only when Td/Ti ≤ 0.25.</p>
+<p>The DCS conversion in "④ Download" outputs the selected block's native form, parameter names and units, and the same record converts as-found settings back to ISA for the comparison. Verified conventions: Emerson DeltaV (FORM default Standard; GAIN, RESET s/repeat, RATE s; STRUCTURE/BETA/GAMMA), Honeywell Experion (K, T1 min/repeat, T2 min; interactive or non-interactive), Yokogawa CENTUM VP (P proportional band %, I/D s; default "automatic determination" is I-PD in AUT), Siemens PCS 7 APL PIDConL (Gain, TI, TD, DiffGain) and S7-1200/1500 PID_Compact (Gain, Ti, Td, PWeighting, DWeighting, TdFiltRatio), Foxboro PIDA (PBAND, INT/DERIV min, KD; PID interacting, NIPID non-interacting), Rockwell PIDE (dependent: PGain, IGain min/repeat, DGain min; independent: IGain 1/min, DGain min; default P on error, D on PV). ABB, Supcon and Hollysys conventions are not verified against a primary manual, so both gain/PB and seconds/minutes are shown. DCS gains are always unsigned; the action is set separately.</p>
+<p><strong>Derivative placement:</strong> derivative on PV avoids set-point kick and is a common configuration, but not every platform's default (Yokogawa in AUT defaults to I-PD, with proportional action on PV too) — check the block parameters before download. Selecting Yokogawa sets the simulation to β = 0.</p>
 
-<h3>7. DCS Brand Parameter Table</h3>
-<div class="fm">Emerson DeltaV:    Gain=Kc, Reset=Ti(sec or min), Rate=Td
-Honeywell Experion: K=Kc, T1=Ti/60(min), T2=Td/60(min)
-Yokogawa Centum:   PB(%)=100/Kc, I=Ti(sec), D=Td(sec)
-Siemens PID_Compact: Kp=Kc, Ti(sec), Td(sec)
-ABB AC800M/Freelance: Gain=Kc, Ti(sec), Td(sec)
-Supcon ECS:          PB(%)=100/Kc, I=Ti(sec), D=Td(sec)</div>
-<p><strong>Before commissioning, verify:</strong> (1) structure type; (2) time unit (sec/min); (3) Ti definition (integral time vs repeat time).</p>
+<h3>7. Identification, simulation and robustness</h3>
+<p><strong>CSV identification:</strong> the measured OP (or valve feedback) drives exact zero-order-hold simulations of FOPDT, IPDT and SOPDT models, fitted by multi-start Nelder–Mead; the model is chosen by AICc and physical plausibility, for open-loop and closed-loop (SP step) data alike. Results include 95% confidence intervals; one-click use is blocked when parameters are unidentifiable (interval &gt; ±100%) or the quality score is too low.</p>
+<p><strong>Simulation:</strong> PID executed at the DCS scan, back-calculation anti-windup, optional valve model (Choudhury 2005 two-parameter stiction S/J, stroking-rate limit, linear/equal-percentage characteristic); tests: SP step, load disturbance, measurement noise, SP step + load. Monte Carlo perturbs K, T and τ in a background thread.</p>
+<p><strong>Robustness:</strong> Ms/GM/PM, Bode, Nyquist and the robustness map: with the controller fixed, dead-time ratio on the x-axis and gain ratio on the y-axis, it shows the stability boundary and the Ms = 2 contour with the Monte Carlo cases overlaid. Ms 1.2–1.4 is robust, 1.4–2.0 the usual range, &gt; 2.0 sensitive to model error.</p>
+<p><strong>Recommended method:</strong> scored on the selected tuning objective (balanced / SP tracking / disturbance rejection / smooth valve) from dedicated SP and load simulations, independent of the open simulation tab; when Lambda misses the robustness floor (Ms ≤ 2, GM ≥ 2, PM ≥ 30°) and SIMC meets it, SIMC is recommended.</p>
 
-<h3>8. Implementation Recommendations</h3>
-<p>1. Perform step test before tuning (5-10% OP step, record PV response).</p>
-<p>2. Tool values are starting points; field fine-tuning ±30% expected.</p>
-<p>3. Commissioning: manual → observe PV → auto → verify with small SP changes.</p>
-<p>4. Anti-windup: MUST be enabled, preferably back-calculation type.</p>
-<p>5. Keep a loop tuning log with before/after values.</p>
-<p>6. Dead-time budget: enter the DCS scan period Ts (default 1s) in the tuning inputs; the tool adds Ts/2 to τ automatically (EnTech/ISA practice). Significant for fast loops where τ and Ts are comparable (e.g. flow/pressure); keep the default if unsure.</p>
+<h3>8. Toolbox notes</h3>
+<p><strong>Cascade:</strong> tune the inner loop first; the outer loop's effective dead time includes the inner closed-loop response (λ+τ)<sub>inner</sub>. Separation is judged by the outer process time constant over the inner closed-loop response, T<sub>o</sub>/(λ+τ)<sub>inner</sub>: ≥ 3 adequate, ≥ 2.5 near the limit, ≥ 2 insufficient, &lt; 2 cascade ineffective.</p>
+<p><strong>Feedforward:</strong> static gain −Kd/Kp, lead-lag (Tp·s+1)/(Td·s+1), feasibility from τd versus τp.</p>
+<p><strong>Ratio:</strong> the wild flow is uncontrolled, the controlled flow follows it, R = controlled/wild; with DP signals not square-rooted the ratio factor becomes K².</p>
+<p><strong>Trend diagnostics:</strong> oscillation period, stiction signatures, PV–OP phase plot; the Harris index follows Desborough &amp; Harris (1992) with b = ⌊θ/Δt⌋ + 1 on the mean-centred series.</p>
+<p><strong>Relay auto-tuning:</strong> Åström–Hägglund describing function with hysteresis correction; the feedback to the as-found comparison uses Tyreus–Luyben.</p>
 
-<h3>9. References</h3>
-<p>1. Åström, K.J., Hägglund, T. <em>Advanced PID Control</em>, ISA, 2006.</p>
-<p>2. Skogestad, S. "Simple analytic rules for model reduction and PID controller tuning." <em>J. Process Control</em>, 2003.</p>
-<p>3. Bialkowski, W. "Dreams vs. reality: A view from both sides of the gap." <em>Pulp & Paper Canada</em>, 1993.</p>
-<p>4. Shinskey, F.G. <em>Process Control Systems</em>, 4th ed., McGraw-Hill, 1996.</p>
-<p>5. Emerson, "Lambda Tuning—Universal Method for PID Controllers", White Paper.</p>
-<p>6. controlguru.com tutorials.</p>
+<h3>9. Download and records</h3>
+<p>1. Confirm the action with a small step before download; 2. check units, block form and derivative placement; 3. enable anti-windup (Tt ≈ √(Ti·Td) or Ti/3); 4. record the as-found settings as the rollback; 5. build the one-page report in "⑤ Report". The loop library is stored in this browser (IndexedDB) and can be exported as a project JSON. For plant networks, an offline copy without analytics and with no network access is available (dist/index-offline.html with its SHA-256).</p>
 
-<h3>10. Feature Guide</h3>
-<p><strong>1. SOPDT:</strong> For temperature/column processes. PI mode: Skogestad half-rule reduction (T_eff = T1 + T2/2, τ_eff = τ + T2/2), then FOPDT formulas. PID mode: standard SIMC on the un-reduced model — series form Kc'=(1/Kp)·T1/(τc+τ), Ti'=min(T1, 4(τc+τ)), Td'=T2 with raw dead time τ, converted to ISA for output. Closed-loop simulation uses the original second-order plant; Ms/GM/PM use the true SOPDT model (T1, T2, tau_raw).</p>
-<p><strong>2. FOPDT with PID enabled:</strong> The theoretical optimum for FOPDT is PI (IMC theory); Td=0 by default. If PID is enabled manually, the Lambda column switches to Rivera et al.(1986) IMC-PID: Kc=(2T+τ)/[Kp·(2λ+τ)], Ti=T+τ/2, Td=Tτ/(2T+τ) — real benefit only for τ-dominant, low-noise loops; typical loops should keep PI. SIMC has no FOPDT+Td formula and always stays PI.</p>
-<p><strong>3. D on PV vs D on Error:</strong> D-on-Error causes setpoint kick (valve slamming) on SP changes. D-on-PV eliminates this. Industrial default is D-on-PV; tool default same.</p>
-<p><strong>4. Disturbance Testing:</strong> SP step shows servo performance; load disturbance shows regulatory (closer to actual operation); noise shows noise rejection. SIMC typically outperforms Lambda for load disturbance.</p>
-<p><strong>5. Ms Metric:</strong> Max sensitivity Ms is the robustness gold standard. Ms &lt; 1.4: very conservative; 1.4-2.0: recommended; &gt; 2.0: aggressive, model-error sensitive. Before commissioning, Ms ≤ 2.0. A "∞ stable" GM/PM reading means no gain/phase crossover was found in the swept range — that's a good outcome, not a computation error.</p>
-<p><strong>6. CSV Identification:</strong> Supports elapsed seconds, HH:MM:SS, and historian date-time values with PV, OP, SP, Mode, and valve-feedback mapping. Open-loop tests use a sustained OP step; closed-loop SP bumps fit FOPDT dynamics using measured OP as the model input. Quality gates cover PV span, four-times-noise SNR, steady state, residuals, observation length, inverse response, and confidence reliability; failed results are blocked from one-click use.</p>
-<p><strong>7. Cascade Tuning:</strong> Inner loop first (fast loop: flow, pressure), recommend SIMC; outer loop (slow: temp, composition), "extra dead time" is outer's own delay (excluding inner equivalent). The tool folds the inner closed-loop response time (λ_inner+τ_inner — dead time survives closing a loop) into the outer total delay, then rates time-scale separation by (λ+τ)_outer/(λ+τ)_inner: ≥3 sufficient, ≥2.5 near the limit (acceptable, verify in the field), ≥2 insufficient (high coupling risk), &lt;2 severely insufficient (cascade invalid).</p>
-<p><strong>8. Feedforward:</strong> Requires disturbance and process channel FOPDT models. Tool outputs static K_ff = -Kd/Kp, dynamic Lead-Lag (Tp·s+1)/(Td·s+1), delay term e<sup>-(τd-τp)s</sup>, and judges feasibility by τd vs τp (three cases). Typical use: feed flow FF to temperature, disturbance flow FF to composition control.</p>
-<p><strong>9. Relay Auto-Tuning:</strong> Enter approximate process parameters (FOPDT Kp/T/τ, or IPDT Ki/τ); the tool simulates relay-induced oscillation and back-calculates ultimate gain Ku and ultimate period Pu via the Åström-Hägglund describing-function method (with hysteresis correction), then reports Tyreus-Luyben and Ziegler-Nichols parameters. Useful when a conventional step test isn't practical but a brief closed-loop oscillation is acceptable.</p>
-<p><strong>10. Online Trend Diagnostics:</strong> Paste PV (and optionally OP) history; the tool estimates oscillation period and strength, flags common patterns — sustained oscillation, intermittent upsets, valve stiction — and reports OP saturation percentage, helping you quickly triage whether a problem loop needs re-tuning or a hardware/valve fix.</p>
-<p><strong>11. Field Download and Export:</strong> The final recommended method consistently drives the download card, DCS values, filtering, and reports; a field-action conflict blocks calculation. As-found and recommended tuning can be compared by IAE, overshoot, settling, saturation, and OP travel, while before/after trend data records validation evidence. Select the actual DCS block profile and verify it against the vendor manual.</p>
+<h3>10. References</h3>
+<p>1. Åström, K.J., Hägglund, T. <em>Advanced PID Control</em>. ISA, 2006.</p>
+<p>2. Åström, K.J., Hägglund, T. Revisiting the Ziegler–Nichols step response method for PID control. <em>J. Process Control</em> 14 (2004) 635–650.</p>
+<p>3. Hägglund, T., Åström, K.J. Revisiting the Ziegler–Nichols tuning rules for PI control. <em>Asian J. Control</em> 4 (2002) 364–380.</p>
+<p>4. Skogestad, S. Simple analytic rules for model reduction and PID controller tuning. <em>J. Process Control</em> 13 (2003) 291–309.</p>
+<p>5. Rivera, D.E., Morari, M., Skogestad, S. Internal model control. 4. PID controller design. <em>Ind. Eng. Chem. Process Des. Dev.</em> 25 (1986) 252–265.</p>
+<p>6. Chien, I.-L., Fruehauf, P.S. Consider IMC tuning to improve controller performance. <em>Chem. Eng. Prog.</em> 86(10) (1990) 33–41.</p>
+<p>7. Tyreus, B.D., Luyben, W.L. Tuning PI controllers for integrator/dead time processes. <em>Ind. Eng. Chem. Res.</em> 31 (1992) 2625–2628.</p>
+<p>8. Choudhury, M.A.A.S., Thornhill, N.F., Shah, S.L. Modelling valve stiction. <em>Control Eng. Practice</em> 13 (2005) 641–658.</p>
+<p>9. Desborough, L., Harris, T. Performance assessment measures for univariate feedback control. <em>Can. J. Chem. Eng.</em> 70 (1992) 1186–1197.</p>
+<p>10. Shinskey, F.G. <em>Process Control Systems</em>, 4th ed. McGraw-Hill, 1996.</p>
+<p>11. Seborg, D.E., Edgar, T.F., Mellichamp, D.A., Doyle, F.J. <em>Process Dynamics and Control</em>, 4th ed. Wiley, 2016.</p>
 `;
 }
 
@@ -7929,9 +7824,14 @@ function diagnoseTrend(){
   // CPM / Harris index (optional: requires a user-supplied loop dead time and enough data)
   var tauDelay=pf('i_diag_tau'),harris=null;
   if(isFinite(tauDelay)&&tauDelay>0&&n>=50){
-    var hB=Math.max(1,Math.round(tauDelay/dt));
+    // Desborough & Harris (1992): the controller-invariant horizon is b = ⌊θ/Δt⌋ + 1 samples (the
+    // dead time plus the zero-order-hold step); round(θ/Δt) under-counted it and understated η.
+    // The series is mean-centred, not linearly detrended: a slow drift left by weak integral action
+    // is part of the variance the index must see (P2-2, 2026-09-25 review).
+    var hB=Math.max(1,Math.floor(tauDelay/dt+1e-9)+1);
+    var xm=vals.reduce(function(a,v){return a+v;},0)/Math.max(n,1),xc=vals.map(function(v){return v-xm;});
     var hOrder=Math.max(4,Math.min(30,hB+10,Math.floor(n/4)-1));
-    if(hOrder>=hB)harris=harrisIndexCPM(x,hB,hOrder);
+    if(hOrder>=hB)harris=harrisIndexCPM(xc,hB,hOrder);
   }
   // Reference: the open-loop process's own ultimate period Pu, from the main calculator's model
   // (if one is loaded for this same loop) — informational only, does not change the classification
