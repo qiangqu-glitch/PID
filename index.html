@@ -411,16 +411,19 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <!-- FIELD RECOMMENDATION -->
 <div id="recCard" class="card" style="display:none">
 <h2 id="T_rec_title">工程建议与现场摘要</h2>
+<div class="g3"><div class="fg"><label id="T_objective" for="s_objective">整定目标（决定推荐方法）</label><select id="s_objective" onchange="objectiveChg()"><option value="balanced" id="T_obj_bal">均衡（SP 跟踪 + 扰动抑制）</option><option value="servo" id="T_obj_servo">SP 跟踪</option><option value="load" id="T_obj_load">扰动抑制</option><option value="smooth" id="T_obj_smooth">阀门平稳（低噪声放大）</option></select></div></div>
 <div id="recBox"></div>
 <div id="workflowBox" style="margin-top:10px"></div>
 <div class="sub-card">
 <h4 id="T_asfound_title">原参数与推荐参数对比</h4>
+<div class="small-note" id="asFoundProfNote"></div>
 <div class="g4">
-<div class="fg"><label id="T_asfound_kc">原 Kc/P</label><input id="i_asfound_kc" type="number" step="any"></div>
-<div class="fg"><label id="T_asfound_ti">原 Ti/I</label><input id="i_asfound_ti" type="number" step="any"></div>
-<div class="fg"><label id="T_asfound_td">原 Td/D</label><input id="i_asfound_td" type="number" step="any" value="0"></div>
-<div class="fg" style="align-self:end"><button class="btn bo" id="T_asfound_run" onclick="compareAsFound()" style="width:100%">运行对比</button></div>
+<div class="fg"><label id="T_asfound_kc" for="i_asfound_kc">原 Kc</label><input id="i_asfound_kc" type="number" step="any" min="0"></div>
+<div class="fg"><label id="T_asfound_ti" for="i_asfound_ti">原 Ti [s]</label><input id="i_asfound_ti" type="number" step="any" min="0"></div>
+<div class="fg"><label id="T_asfound_td" for="i_asfound_td">原 Td [s]</label><input id="i_asfound_td" type="number" step="any" value="0" min="0"></div>
+<div class="fg"><label id="T_asfound_act" for="s_asfound_act">原参数作用方向</label><select id="s_asfound_act"><option value="auto" id="T_asfound_act_auto">按模型推断</option><option value="reverse" id="T_asfound_act_rev">反作用</option><option value="direct" id="T_asfound_act_dir">正作用</option></select></div>
 </div>
+<div class="bgrp"><button class="btn bo" id="T_asfound_run" onclick="compareAsFound()">运行对比</button></div>
 <div id="asFoundResult"></div>
 </div>
 <div class="sub-card">
@@ -488,7 +491,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <option value="min" id="T_unit_min">分钟</option>
 <option value="rpm" id="T_unit_rpm">重复/分钟</option>
 </select></div>
-<div class="fg"><label id="T_dcsprofile">控制器算法配置</label><select id="s_dcs_profile" onchange="showDCSTable()"><option value="isa">ISA Gain / Ti / Td</option><option value="deltav">Emerson DeltaV PID</option><option value="honeywell">Honeywell Experion PID</option><option value="yokogawa">Yokogawa CENTUM PID</option><option value="siemens">Siemens PCS 7 PIDConL</option><option value="abb">ABB 800xA PID</option><option value="supcon" id="T_dcs_supcon">Supcon ECS-700 PID</option><option value="rpm">Generic Gain / repeats-min</option></select></div>
+<div class="fg"><label id="T_dcsprofile">控制器算法配置</label><select id="s_dcs_profile" onchange="dcsProfileChg()"><option value="isa">ISA Kc / Ti / Td</option></select></div>
 </div>
 <div style="overflow-x:auto"><table id="dcsTbl">
 <thead><tr id="dcsHead"></tr></thead>
@@ -983,8 +986,8 @@ w_lam_sm:'<strong>🟠 λ &lt; τ 警告：</strong>λ 小于 τ 在理论上可
 err_lam_lt_tau:'λ 必须 ≥ τ（当前 λ={lam}s < τ={tau}s）。本工具按稳健工业整定建议强制 λ ≥ τ；请增大 λ 或减小 τ。',
 w_ipdt_ki:'<strong>🔵 IPDT 提示：</strong>如果不知道 Ki，可通过阶跃测试反算：阶跃后 PV 呈线性增长阶段，Ki = 斜率 / ΔOP%.',
 w_ipdt_ki_mag:'<strong>🟠 IPDT 警告：</strong>Ki 值异常（期望范围 0.0001–10 s⁻¹）。请核查单位：Ki = (ΔPV%/s) ÷ ΔOP%。典型化工过程为 0.001–0.1 s⁻¹。',
-ipdt_td_note_on:'<strong>ℹ IPDT Td 说明：</strong>Lambda 列已按 Rivera et al.(1986) 二阶 IMC 滤波器启用理论 Td = λτ/(2λ+τ) = <strong>{v}s</strong>。SIMC 对 IPDT 无标准 Td 公式，SIMC 列仍为纯 PI（Td=0）。',
-ipdt_td_note_off:'<strong>ℹ IPDT Td 说明：</strong>根据 Rivera et al.(1986) 二阶 IMC 滤波器推导，理论 Td = λτ/(2λ+τ) = <strong>{v}s</strong>，当前为纯 PI（Td=0）。对快速回路（τ &lt; 5s）如需更精确，可启用 PID（微分实现方式≠禁用）。',
+ipdt_td_note_on:'<strong>ℹ IPDT PID 说明：</strong>Lambda 列按积分加纯滞后对象的 IMC-PID（Chien &amp; Fruehauf 1990，一阶 Padé 近似）：Kc=(2λ+τ)/[Ki(λ+τ/2)²]，Ti=2λ+τ，Td=(λτ+τ²/4)/(2λ+τ) = <strong>{v}s</strong>。与同 λ 的 PI 相比 Ms 基本相同，负载扰动恢复约快 20%。SIMC 对 IPDT 无标准 Td，SIMC 列仍为纯 PI。',
+ipdt_td_note_off:'<strong>ℹ IPDT PID 说明：</strong>当前为纯 PI（Td=0）。若启用 PID，Lambda 列将改用 IMC-PID（Chien &amp; Fruehauf 1990）：Kc=(2λ+τ)/[Ki(λ+τ/2)²]，Ti=2λ+τ，Td=(λτ+τ²/4)/(2λ+τ) = <strong>{v}s</strong>；同 λ 下 Ms 基本不变、负载恢复约快 20%，代价是对 PV 噪声更敏感。',
 w_sopdt_swapped:'<strong>ℹ SOPDT 排序：</strong>输入的 T2 &gt; T1，已自动按 T1 ≥ T2 排序计算（半规则与 SIMC PID 的 Td′=T2 均要求 T1 为主时间常数）。物理模型不变，仅内部角色互换。',
 o4:'二阶对象 (SOPDT)',tc2:'第二时间常数 T2 (秒)',sopdtnote:'SOPDT 简化方式（随下方 PID 开关变化）',
 sopdtnote_pi_val:'T_eff = T1 + T2/2, τ_eff = τ + T2/2（半规则，仅 PI）',
@@ -1119,9 +1122,9 @@ strconv_basis:'下表按推荐方法 <strong>{method}</strong> 的 ISA 参数换
 
 share:'🔗 分享',share_copied:'链接已复制到剪贴板！',share_url:'分享链接（复制后发送给同事）',
 print_pdf:'🖨️ 打印/PDF',theme_dark:'🌙',theme_light:'☀️',
-dcs_title:'DCS 参数换算',dcsprofile:'控制器算法配置',dcs_supcon:'中控 ECS-700 PID',dcs_assumption:'当前表仅适用于所选控制块和单位假设；下装前必须与项目组态及厂商手册逐项核对。',
+dcs_title:'DCS 参数换算',dcsprofile:'控制器算法配置',dcs_assumption:'当前表仅适用于所选控制块和单位假设；下装前必须与项目组态及厂商手册逐项核对。',
 dcs_note:'<strong>下装指南：</strong>表格始终使用当前最终推荐方法。请选择现场实际控制块配置，并核对结构、时间单位、微分位置、滤波和控制方向。',
-dcs_struct_note:'⚠️ 当前"控制器结构"选择为 {str}，但本表固定按 ISA 标准型（Kc/Ti/Td）给出——下方厂商全部为 Gain/Reset(Ti)/Rate(Td) 组态，没有独立 P/I/D 增益字段，套用并联型 Ki/Kd 会得到错误数值。若现场控制块确为并联型（如部分 PLC），请改用主结果表或下装卡片中的 Kp/Ki/Kd。',
+dcs_struct_note:'⚠️ 页面“控制器结构”为 {str}，而所选控制块采用 {form} 形式；本表第二行已按该块的原生形式换算，数值可能与主结果表/下装卡片不同。下装时以与现场块形式一致的一行为准。',
 dcs_platform:'平台',dcs_gain:'增益/比例',dcs_reset:'积分/重置',dcs_rate:'微分/速率',dcs_unit:'单位说明',
 spbeta:'SP 加权 β（0=P-on-PV / 1=P-on-Error）',
 bode_title:'Bode 图（开环频率响应）',bode_mag:'幅度(dB)',bode_phase:'相位(°)',
@@ -1134,7 +1137,7 @@ lsfit:'精确拟合（扩大多起点搜索）',lsfit_hdr:'FOPDT 最小二乘优
 comp_title:'📐 整定方法对比',
 comp_note:'下表对比常见整定方法在相同过程模型下的计算结果。<strong>Lambda / SIMC</strong> 为本工具推荐方法（工业验证、鲁棒性好）；其余经典方法仅供参考。ZN/Cohen-Coon 对大时滞回路偏激进，慎用。',
 comp_rule:'方法',comp_type:'类型',comp_strnote:'特点',
-comp_zn:'激进·振荡风险↑',comp_cc:'中等·大时滞偏差',comp_amigo:'鲁棒·适合首选PI',comp_tl:'较 ZN 更稳健·经典继电/连续振荡法',
+comp_zn:'激进·振荡风险↑',comp_cc:'中等·大时滞偏差',comp_amigo:'鲁棒·按 Ms≈1.4 设计的 PID',comp_tl:'较 ZN 更稳健·经典继电/连续振荡法',
 comp_lam:'⭐ 推荐·鲁棒',comp_simc:'⭐ 推荐·高效',
 relay_title:'⚡ 继电反馈自整定（Åström-Hägglund）',
 relay_note:'两种模式：① 虚拟仿真——对输入的过程模型施加继电反馈仿真，自动检测极限增益 Ku 和极限周期 Pu，仅供教学/快速估算，不连接真实现场；② 现场实测——直接输入实测振荡峰峰值与周期，无需预先知道过程模型，可用于真实继电测试数据。两种模式均输出 Tyreus-Luyben 和 ZN 参数。',
@@ -1234,7 +1237,7 @@ copy_summary:'复制现场摘要',
 copy_ok:'已复制到剪贴板',
 validation_title:'现场验证记录',valprekc:'原 Kc/P',valpreti:'原 Ti/I',valpretd:'原 Td/D',valkc:'实际应用 Kc/P',valti:'实际应用 Ti/I',valtd:'实际应用 Td/D',valstatus:'小阶跃验证结果',valpending:'待验证',valpass:'通过',valfail:'未通过 / 需复核',valnote:'验证说明 / 风险备注',valrollback:'回退触发条件 / 观察',validation_record:'验证记录',valbefore:'整定前数据（每行 PV,OP）',valafter:'整定后数据（每行 PV,OP）',val_dt:'采样间隔 dt（秒，前后数据共用）',valcompare:'计算前后效果',valcompare_result:'前后效果比较',
 val_n_mismatch:'⚠️ 前后数据行数相差较大（前 {nb} 行，后 {na} 行），OP 行程/小时已按各自时长归一化，但仍建议尽量截取时长相近的区间再比较，避免开头/结尾瞬态占比不同带来的偏差。',val_optravel_rate:'OP 行程/小时',
-asfound_title:'原参数与推荐参数对比',asfound_kc:'原 Kc/P',asfound_ti:'原 Ti/I',asfound_td:'原 Td/D',asfound_run:'运行对比',asfound_invalid:'请输入有效的原参数。',asfound_result:'原参数仿真',
+asfound_title:'原参数与推荐参数对比',asfound_run:'运行对比',asfound_invalid:'请输入有效的原参数。',asfound_result:'原参数仿真',
 multimodel_title:'多工况模型比较',multimodel_note:'按相同回路名称比较已保存工况的 Kp/T/τ；显著差异提示过程非线性。此功能不自动生成增益调度。',multimodel_refresh:'刷新比较',multimodel_empty:'至少为同一回路保存两个不同工况后才能比较。',multimodel_review:'工况差异显著，建议按工况分别整定并采用更保守的一组参数。',
 badactor_title:'Bad Actor Ranking / 回路优先级',
 badactor_note:'基于当前回路和历史记录的风险排序。分数只用于筛选优先处理对象，最终仍需结合现场约束、工艺重要度和操作员反馈。',
@@ -1336,6 +1339,64 @@ fit_cand_params:'参数',
 fit_cand_use:'选用此模型',
 fit_cand_note:'选择规则：积分模型需记录末段仍在线性变化且 AICc 更优（或一阶模型的 T 超过记录长度 3 倍）；二阶模型需 AICc 至少优 6 且 T2 显著（≥2 个采样且 ≥0.1·T1）。',
 fit_ci_block:'参数置信区间无法估计或超过 ±100%：数据不足以确定该模型的参数，已阻止一键应用（可改选其他候选模型）。',
+dcsp_isa:'ISA 标准型（Kc，Ti/Td 秒）',
+dcsp_gen_ser:'通用串联型 / 交互式（秒）',
+dcsp_gen_par:'通用并联型 / 独立增益（Kp, Ki 1/s, Kd s）',
+dcsp_deltav:'Emerson DeltaV PID（FORM=Standard）',
+dcsp_deltav_ser:'Emerson DeltaV PID（FORM=Series）',
+dcsp_hw_ni:'Honeywell Experion PID（非交互式）',
+dcsp_hw_int:'Honeywell Experion PID（交互式）',
+dcsp_yokogawa:'Yokogawa CENTUM VP PID',
+dcsp_pidconl:'Siemens PCS 7 APL PIDConL',
+dcsp_pidcompact:'Siemens S7-1200/1500 PID_Compact',
+dcsp_abb:'ABB 800xA / AC 800M PID（待核实）',
+dcsp_fox_ni:'Foxboro PIDA（NIPID 非交互）',
+dcsp_fox_int:'Foxboro PIDA（PID 交互式）',
+dcsp_pide_dep:'Rockwell Logix PIDE（Dependent 相关增益）',
+dcsp_pide_ind:'Rockwell Logix PIDE（Independent 独立增益）',
+dcsp_supcon:'中控 ECS-700 PID（待核实）',
+dcsp_hollysys:'和利时 MACS / HOLLiAS PID（待核实）',
+dcsp_rpm:'通用 Gain / 重复每分钟 / 分钟',
+dcsp_pbmin:'通用 比例带 % / 分钟',
+dcsn_isa:'工具内部基准形式；适用于标准型（ISA/理想型）且以秒计时的控制块。',
+dcsn_gen_ser:'Kc′=Kc·α，Ti′=Ti·α，Td′=Td/α，α=(1+√(1−4Td/Ti))/2；要求 Ti ≥ 4Td。',
+dcsn_gen_par:'Ki=Kc/Ti，Kd=Kc·Td，多见于 PLC 指令；核对 Ki 的时间基准（1/s 或 1/min）。',
+dcsn_deltav:'RESET 单位为秒/重复，RATE 为秒；STRUCTURE 选“PI 作用于误差、D 作用于 PV”对应本页 D-on-PV；二自由度结构下 BETA/GAMMA 为 P/D 的 SP 加权。',
+dcsn_deltav_ser:'FORM=Series 时按交互式换算（要求 Ti ≥ 4Td）；PI 时与 Standard 数值相同。',
+dcsn_hw_ni:'T1 为分钟/重复，T2 为分钟。方程类型：EQA 为 P/I/D 均作用于误差，EQB 为 D 作用于 PV，EQC 为 P、D 作用于 PV。',
+dcsn_hw_int:'交互式形式（微分滤波系数 a=0.1），要求 Ti ≥ 4Td；PI 时与非交互式数值相同。',
+dcsn_yokogawa:'P 为比例带 %，I/D 为秒。控制算法默认“自动判定”：AUT 模式为 I-PD（SP 变化无比例冲击），串级/远程模式切换为 PI-D 类，细节以手册为准。',
+dcsn_pidconl:'Gain/TI/TD（秒）；微分滞后时间 = TD/DiffGain。P、D 作用位置按块参数组态核对。',
+dcsn_pidcompact:'带 SP 加权的理想型：PWeighting=β，DWeighting=γ（D-on-PV 取 0），TdFiltRatio=微分滤波时间/Td。',
+dcsn_abb:'常见为 Gain/Ti/Td（秒）；不同库（PidCC、PidSimpleReal 等）的微分滤波与方向参数不同，以块帮助为准。',
+dcsn_fox_ni:'PBAND 为比例带 %，INT/DERIV 为分钟；KD 为微分增益（测量滤波时间 = DERIV/KD）；MODOPT 选 NIPID。',
+dcsn_fox_int:'MODOPT=PID 为交互式，要求 Ti ≥ 4Td；PI 时与非交互式数值相同。',
+dcsn_pide_dep:'Dependent：PGain=Kc，IGain=Ti（分钟/重复），DGain=Td（分钟）。默认 P 作用于误差、D 作用于 PV（PVEProportional/PVEDerivative）。',
+dcsn_pide_ind:'Independent：PGain=Kp，IGain=Ki（1/分钟），DGain=Kd（分钟）。默认 P 作用于误差、D 作用于 PV。',
+dcsn_supcon:'未能从公开手册核实比例项（增益或比例带）与时间单位，故同时给出两种表达；以组态软件的块帮助为准。',
+dcsn_hollysys:'未能从公开手册核实比例项（增益或比例带）与时间单位，故同时给出两种表达；以组态软件的块帮助为准。',
+dcsn_rpm:'积分以 重复/分钟 表示（=60/Ti[s]），微分以分钟表示。',
+dcsn_pbmin:'比例带 PB=100/|Kc|（%），Ti/Td 以分钟表示。',
+dcs_filter:'微分滤波',
+dcs_filt_fixed:'块内固定 / 见说明',
+dcs_isa_row:'工具内部基准（带符号 Kc，秒）',
+dcs_sim_note:'ℹ️ 该控制块的默认算法相当于 SP 加权 β={b}、{d}，仿真已按此设置（选择其他控制块时恢复原设置）。',
+dcs_dpv:'微分作用于 PV',
+dcs_derr:'微分作用于误差',
+dcs_verify_note:'⚠️ 该平台的参数约定未经一手手册核实：表中同时给出增益/比例带与秒/分钟，请按组态软件的块帮助选取。',
+dcs_ser_infeasible:'⚠️ 所选控制块为串联（交互式）形式，而当前参数 Td > Ti/4，交互式形式无法精确实现。请减小 Td、改用非交互式配置，或按交互式形式重新整定。',
+asfound_lbl:'原 {n}',
+asfound_prof_note:'按“DCS 参数换算”卡片中所选控制块（{p}）的参数名与单位填写；增益填无符号数值，作用方向在右侧选择。',
+asfound_act:'原参数作用方向',
+asfound_act_auto:'按模型推断',
+asfound_iae:'IAE（%·s）',
+objective:'整定目标（决定推荐方法）',
+obj_bal:'均衡（SP 跟踪 + 扰动抑制）',
+obj_servo:'SP 跟踪',
+obj_load:'扰动抑制',
+obj_smooth:'阀门平稳（低噪声放大）',
+rec_fallback_simc:'Lambda 当前参数未满足鲁棒性底线（Ms≤2、GM≥2、PM≥30°），而 SIMC 满足，故推荐 SIMC；如需保留 Lambda，请按预警中的建议增大 λ。',
+comp_amigo_pi:'鲁棒·按 Ms≈1.4 设计的 PI',
 /*V120_ZH_END*/_v120:1},
 
 en:{title:'PID Tuning {ver}',lang:'中文',
@@ -1418,8 +1479,8 @@ w_lam_sm:'<strong>🟠 λ &lt; τ Warning:</strong> λ < τ is theoretically pos
 err_lam_lt_tau:'λ must be ≥ τ (current λ={lam}s < τ={tau}s). This tool enforces λ ≥ τ as a robust industrial tuning recommendation; please increase λ or decrease τ.',
 w_ipdt_ki:'<strong>🔵 IPDT Hint:</strong> If Ki unknown, calc from step test: during linear PV rise after step, Ki = slope / ΔOP%.',
 w_ipdt_ki_mag:'<strong>🟠 IPDT Warning:</strong> Ki value looks unusual (expected 0.0001–10 s⁻¹). Please verify units: Ki = (ΔPV%/s) ÷ ΔOP%. Typical chemical process: 0.001–0.1 s⁻¹.',
-ipdt_td_note_on:'<strong>ℹ IPDT Td Note:</strong> The Lambda column already applies the Rivera et al.(1986) 2nd-order IMC theoretical Td = λτ/(2λ+τ) = <strong>{v}s</strong>. SIMC has no standard IPDT Td formula, so the SIMC column stays pure PI (Td=0).',
-ipdt_td_note_off:'<strong>ℹ IPDT Td Note:</strong> By Rivera et al.(1986) 2nd-order IMC filter derivation, theoretical Td = λτ/(2λ+τ) = <strong>{v}s</strong>. Currently pure PI (Td=0). For fast loops (τ &lt; 5s) requiring precision, enable PID (derivative mode ≠ off).',
+ipdt_td_note_on:'<strong>ℹ IPDT PID Note:</strong> The Lambda column uses the IMC-PID for an integrator with dead time (Chien &amp; Fruehauf 1990, first-order Padé): Kc=(2λ+τ)/[Ki(λ+τ/2)²], Ti=2λ+τ, Td=(λτ+τ²/4)/(2λ+τ) = <strong>{v}s</strong>. Compared with the PI at the same λ, Ms is about the same and load recovery is roughly 20% faster. SIMC has no standard IPDT Td, so the SIMC column stays pure PI.',
+ipdt_td_note_off:'<strong>ℹ IPDT PID Note:</strong> Currently pure PI (Td=0). With PID enabled, the Lambda column switches to the IMC-PID (Chien &amp; Fruehauf 1990): Kc=(2λ+τ)/[Ki(λ+τ/2)²], Ti=2λ+τ, Td=(λτ+τ²/4)/(2λ+τ) = <strong>{v}s</strong>; at the same λ Ms is about unchanged and load recovery is roughly 20% faster, at the cost of more sensitivity to PV noise.',
 w_sopdt_swapped:'<strong>ℹ SOPDT sorted:</strong> the entered T2 &gt; T1; internally re-sorted so T1 ≥ T2 (both the half-rule and SIMC PID Td′=T2 require T1 to be the dominant lag). The physical model is unchanged — only the roles are swapped.',
 o4:'Second-Order (SOPDT)',tc2:'2nd Time Constant T2 (sec)',sopdtnote:'SOPDT reduction (changes with the PID switch below)',
 sopdtnote_pi_val:'T_eff = T1 + T2/2, tau_eff = tau + T2/2 (half-rule, PI only)',
@@ -1554,9 +1615,9 @@ strconv_basis:'The table below converts the ISA parameters of the <strong>recomm
 
 share:'🔗 Share',share_copied:'Link copied to clipboard!',share_url:'Share link (copy and send)',
 print_pdf:'🖨️ Print/PDF',theme_dark:'🌙',theme_light:'☀️',
-dcs_title:'DCS Parameter Conversion',dcsprofile:'Controller Algorithm Profile',dcs_supcon:'Supcon ECS-700 PID',dcs_assumption:'This table applies only to the selected block and unit assumptions. Verify every value against the configured project block and vendor manual before download.',
+dcs_title:'DCS Parameter Conversion',dcsprofile:'Controller Algorithm Profile',dcs_assumption:'This table applies only to the selected block and unit assumptions. Verify every value against the configured project block and vendor manual before download.',
 dcs_note:'<strong>Download Guide:</strong> The table always uses the final recommended method. Select the actual field block profile and verify structure, time units, derivative placement, filtering, and controller action.',
-dcs_struct_note:'⚠️ This page has "Controller Structure" set to {str}, but this table always reports the ISA baseline (Kc/Ti/Td) — every vendor listed below configures as Gain/Reset(Ti)/Rate(Td), with no independent P/I/D gain fields, so substituting Parallel Ki/Kd here would be numerically wrong. If your actual block genuinely is Parallel form (e.g. some PLCs), use the Kp/Ki/Kd shown in the main results table or the download card instead.',
+dcs_struct_note:'⚠️ The page\'s controller structure is {str}, while the selected block uses the {form} form; the second row is converted to the block\'s native form, so its values can differ from the main results table and the download card. Download the row that matches the field block.',
 dcs_platform:'Platform',dcs_gain:'Gain/Prop',dcs_reset:'Integral/Reset',dcs_rate:'Derivative/Rate',dcs_unit:'Unit Notes',
 spbeta:'SP Weight β (0=P-on-PV / 1=P-on-Error)',
 bode_title:'Bode Plot (Open-Loop Frequency Response)',bode_mag:'Magnitude(dB)',bode_phase:'Phase(°)',
@@ -1569,7 +1630,7 @@ lsfit:'Exhaustive fit (wider multi-start search)',lsfit_hdr:'FOPDT Least-Squares
 comp_title:'📐 Tuning Methods Comparison',
 comp_note:'The table below compares common tuning methods for the same process model. <strong>Lambda / SIMC</strong> are the recommended methods (industrially validated, robust); other classic methods are shown for reference only. ZN / Cohen-Coon can be aggressive on high-deadtime loops — use with caution.',
 comp_rule:'Method',comp_type:'Type',comp_strnote:'Characteristics',
-comp_zn:'Aggressive · oscillation risk↑',comp_cc:'Moderate · high-deadtime bias',comp_amigo:'Robust · good first PI choice',comp_tl:'More robust than ZN · classic relay/continuous-cycling method',
+comp_zn:'Aggressive · oscillation risk↑',comp_cc:'Moderate · high-deadtime bias',comp_amigo:'Robust · PID designed for Ms≈1.4',comp_tl:'More robust than ZN · classic relay/continuous-cycling method',
 comp_lam:'⭐ Recommended · robust',comp_simc:'⭐ Recommended · efficient',
 relay_title:'⚡ Relay Feedback Auto-Tuning (Åström-Hägglund)',
 relay_note:'Two modes: ① Virtual simulation — applies relay feedback to the input process model, auto-detects ultimate gain Ku and ultimate period Pu; for teaching / rapid estimation only, does not connect to real plant. ② Field-measured — enter the actually observed oscillation peak-to-peak and period directly, no process model needed; usable with real relay test data. Both modes output Tyreus-Luyben and ZN parameters.',
@@ -1669,7 +1730,7 @@ copy_summary:'Copy Field Summary',
 copy_ok:'Copied to clipboard',
 validation_title:'Field Validation Record',valprekc:'Original Kc/P',valpreti:'Original Ti/I',valpretd:'Original Td/D',valkc:'Applied Kc/P',valti:'Applied Ti/I',valtd:'Applied Td/D',valstatus:'Small-step Validation',valpending:'Pending',valpass:'Pass',valfail:'Failed / Review Required',valnote:'Validation Notes / Risks',valrollback:'Rollback Trigger / Observation',validation_record:'Validation Record',valbefore:'Before-Tuning Data (PV,OP per line)',valafter:'After-Tuning Data (PV,OP per line)',val_dt:'Sample Interval dt (sec, shared by before/after)',valcompare:'Calculate Before/After Evidence',valcompare_result:'Before/After Evidence',
 val_n_mismatch:'⚠️ Before/after row counts differ substantially ({nb} vs {na} rows) — OP travel/hour is already normalized by each record’s own duration, but still try to compare segments of similar length where possible, since the start/end transient makes up a different share of a shorter record.',val_optravel_rate:'OP Travel / hour',
-asfound_title:'As-Found vs Recommended Tuning',asfound_kc:'As-Found Kc/P',asfound_ti:'As-Found Ti/I',asfound_td:'As-Found Td/D',asfound_run:'Run Comparison',asfound_invalid:'Enter valid as-found parameters.',asfound_result:'As-Found Simulation',
+asfound_title:'As-Found vs Recommended Tuning',asfound_run:'Run Comparison',asfound_invalid:'Enter valid as-found parameters.',asfound_result:'As-Found Simulation',
 multimodel_title:'Multi-Operating-Point Model Review',multimodel_note:'Compares Kp/T/tau across saved operating points with the same loop name. Material differences indicate nonlinearity; this tool does not generate automatic gain scheduling.',multimodel_refresh:'Refresh Comparison',multimodel_empty:'Save at least two operating points for the same loop before comparing.',multimodel_review:'Material operating-point differences found. Tune each regime separately and use the more conservative parameters.',
 badactor_title:'Bad Actor Ranking / Loop Triage',
 badactor_note:'Risk ranking based on the current loop and saved history. The score is only a triage aid; final priority still depends on process constraints, business criticality, and operator feedback.',
@@ -1771,6 +1832,64 @@ fit_cand_params:'Parameters',
 fit_cand_use:'Use this model',
 fit_cand_note:'Selection rule: IPDT needs the record still ramping at its end and a better AICc (or an FOPDT T longer than 3× the record); SOPDT needs an AICc at least 6 lower and a significant T2 (≥2 samples and ≥0.1·T1).',
 fit_ci_block:'The parameter CI cannot be estimated or exceeds ±100%: the data cannot pin this model\'s parameters down, so one-click use is blocked (choose another candidate).',
+dcsp_isa:'ISA ideal (Kc, Ti/Td in s)',
+dcsp_gen_ser:'Generic series / interacting (s)',
+dcsp_gen_par:'Generic parallel / independent (Kp, Ki 1/s, Kd s)',
+dcsp_deltav:'Emerson DeltaV PID (FORM=Standard)',
+dcsp_deltav_ser:'Emerson DeltaV PID (FORM=Series)',
+dcsp_hw_ni:'Honeywell Experion PID (non-interactive)',
+dcsp_hw_int:'Honeywell Experion PID (interactive)',
+dcsp_yokogawa:'Yokogawa CENTUM VP PID',
+dcsp_pidconl:'Siemens PCS 7 APL PIDConL',
+dcsp_pidcompact:'Siemens S7-1200/1500 PID_Compact',
+dcsp_abb:'ABB 800xA / AC 800M PID (verify)',
+dcsp_fox_ni:'Foxboro PIDA (NIPID, non-interacting)',
+dcsp_fox_int:'Foxboro PIDA (PID, interacting)',
+dcsp_pide_dep:'Rockwell Logix PIDE (dependent gains)',
+dcsp_pide_ind:'Rockwell Logix PIDE (independent gains)',
+dcsp_supcon:'Supcon ECS-700 PID (verify)',
+dcsp_hollysys:'Hollysys MACS / HOLLiAS PID (verify)',
+dcsp_rpm:'Generic Gain / repeats per min / min',
+dcsp_pbmin:'Generic PB % / min',
+dcsn_isa:'Internal reference form; fits ideal (ISA) blocks with times in seconds.',
+dcsn_gen_ser:'Kc′=Kc·α, Ti′=Ti·α, Td′=Td/α, α=(1+√(1−4Td/Ti))/2; requires Ti ≥ 4Td.',
+dcsn_gen_par:'Ki=Kc/Ti, Kd=Kc·Td, common in PLC instructions; check the Ki time base (1/s or 1/min).',
+dcsn_deltav:'RESET is seconds per repeat, RATE seconds; STRUCTURE “PI action on error, D action on PV” matches D-on-PV here; with the two-degree-of-freedom structure BETA/GAMMA are the P/D set-point weights.',
+dcsn_deltav_ser:'With FORM=Series the interacting conversion applies (requires Ti ≥ 4Td); for PI the values equal the Standard form.',
+dcsn_hw_ni:'T1 is minutes per repeat, T2 minutes. Equation types: EQA = P/I/D on error, EQB = D on PV, EQC = P and D on PV.',
+dcsn_hw_int:'Interactive form (derivative filter coefficient a=0.1), requires Ti ≥ 4Td; for PI the values equal the non-interactive form.',
+dcsn_yokogawa:'P is proportional band %, I/D in seconds. The default control algorithm is “automatic determination”: I-PD in AUT (no proportional kick on SP changes), switching to a PI-D type in cascade/remote modes; see the manual for details.',
+dcsn_pidconl:'Gain/TI/TD (seconds); derivative lag = TD/DiffGain. Verify where P and D act in the block configuration.',
+dcsn_pidcompact:'Ideal form with set-point weights: PWeighting=β, DWeighting=γ (0 for D-on-PV), TdFiltRatio = derivative filter time / Td.',
+dcsn_abb:'Typically Gain/Ti/Td (seconds); derivative filtering and action parameters differ between libraries (PidCC, PidSimpleReal, ...), so check the block help.',
+dcsn_fox_ni:'PBAND is proportional band %, INT/DERIV minutes; KD is the derivative gain (measurement filter time = DERIV/KD); select MODOPT NIPID.',
+dcsn_fox_int:'MODOPT=PID is interacting, requires Ti ≥ 4Td; for PI the values equal the non-interacting form.',
+dcsn_pide_dep:'Dependent: PGain=Kc, IGain=Ti (minutes per repeat), DGain=Td (minutes). Default: P on error, D on PV (PVEProportional/PVEDerivative).',
+dcsn_pide_ind:'Independent: PGain=Kp, IGain=Ki (1/min), DGain=Kd (minutes). Default: P on error, D on PV.',
+dcsn_supcon:'The proportional convention (gain or band) and time units could not be verified from a public manual, so both forms are shown; follow the block help in the configuration software.',
+dcsn_hollysys:'The proportional convention (gain or band) and time units could not be verified from a public manual, so both forms are shown; follow the block help in the configuration software.',
+dcsn_rpm:'Integral as repeats per minute (=60/Ti[s]), derivative in minutes.',
+dcsn_pbmin:'Proportional band PB=100/|Kc| (%), Ti/Td in minutes.',
+dcs_filter:'Derivative filter',
+dcs_filt_fixed:'Fixed in block / see note',
+dcs_isa_row:'Internal reference (signed Kc, seconds)',
+dcs_sim_note:'ℹ️ This block\'s default algorithm corresponds to set-point weight β={b} with {d}; the simulation has been set to match (your own settings return when another block is selected).',
+dcs_dpv:'derivative on PV',
+dcs_derr:'derivative on error',
+dcs_verify_note:'⚠️ This platform\'s conventions are not verified against a primary manual: the table shows both gain/PB and seconds/minutes — pick the one the block help specifies.',
+dcs_ser_infeasible:'⚠️ The selected block uses the series (interacting) form, and the current tuning has Td > Ti/4, which the interacting form cannot reproduce exactly. Reduce Td, use a non-interacting configuration, or retune for the interacting form.',
+asfound_lbl:'As-found {n}',
+asfound_prof_note:'Enter values in the names and units of the block selected in the DCS conversion card ({p}); enter the gain unsigned and set the action on the right.',
+asfound_act:'As-found action',
+asfound_act_auto:'Inferred from model',
+asfound_iae:'IAE (%·s)',
+objective:'Tuning objective (decides the recommendation)',
+obj_bal:'Balanced (SP tracking + disturbance)',
+obj_servo:'SP tracking',
+obj_load:'Disturbance rejection',
+obj_smooth:'Smooth valve (low noise amplification)',
+rec_fallback_simc:'The current Lambda design misses the robustness floor (Ms≤2, GM≥2, PM≥30°) while SIMC meets it, so SIMC is recommended; to keep Lambda, increase λ as suggested in the warnings.',
+comp_amigo_pi:'Robust · PI designed for Ms≈1.4',
 /*V120_EN_END*/_v120:1}
 };
 function t(k){var s=TX[L][k]||k;return(typeof s==='string')?s.replace(/\{ver\}/g,APP_VER).replace(/\{date\}/g,APP_DATE):s}
@@ -1965,7 +2084,6 @@ sT('T_ovshow','ovshow');sT('T_ov_type','ov_type');sT('T_ov_which','ov_which');sT
 sT('T_ovtype_lo','ovtype_lo');sT('T_ovtype_hi','ovtype_hi');sT('T_ovwhich_normal','ovwhich_normal');sT('T_ovwhich_constraint','ovwhich_constraint');
 sT('T_spbeta','spbeta');sT('T_dcs_title','dcs_title');sT('T_dcs_note','dcs_note',true);
 sT('T_dcsprofile','dcsprofile');
-sT('T_dcs_supcon','dcs_supcon');
 sT('T_unitmode','unitmode');sT('T_unit_sec','unit_sec');sT('T_unit_min','unit_min');sT('T_unit_rpm','unit_rpm');
 sT('T_bode_title','bode_title');sT('T_lsfit','lsfit');
 var _bt=document.getElementById('T_bode_toggle');if(_bt)_bt.textContent=t((typeof BODE_VIEW!=='undefined'&&BODE_VIEW==='nyq')?'bode_toggle_bode':'bode_toggle_nyq');
@@ -1978,8 +2096,8 @@ sT('T_relay_pp','relay_pp');sT('T_relay_pu','relay_pu_field');sT('T_relay_field_
 sT('T_diag_title','diag_title');sT('T_diag_note','diag_note',true);sT('T_diag_show','diag_show');
 sT('T_diag_dt','diag_dt');sT('T_diag_run','diag_run');sT('T_diag_pv','diag_pv');sT('T_diag_op','diag_op');sT('T_diag_oplo','diag_oplo');sT('T_diag_ophi','diag_ophi');sT('T_diag_tau','diag_tau');
 sT('T_diag_phase_title','diag_phase_title');sT('T_diag_phase_note','diag_phase_note',true);
-sT('T_rec_title','rec_title');sT('T_esum','summary_export');sT('T_emd','summary_md');sT('T_copyrec','copy_summary');sT('T_examplecsv','example_csv');
-sT('T_asfound_title','asfound_title');sT('T_asfound_kc','asfound_kc');sT('T_asfound_ti','asfound_ti');sT('T_asfound_td','asfound_td');sT('T_asfound_run','asfound_run');
+sT('T_rec_title','rec_title');sT('T_objective','objective');sT('T_obj_bal','obj_bal');sT('T_obj_servo','obj_servo');sT('T_obj_load','obj_load');sT('T_obj_smooth','obj_smooth');sT('T_esum','summary_export');sT('T_emd','summary_md');sT('T_copyrec','copy_summary');sT('T_examplecsv','example_csv');
+sT('T_asfound_title','asfound_title');sT('T_asfound_run','asfound_run');sT('T_asfound_act','asfound_act');sT('T_asfound_act_auto','asfound_act_auto');sT('T_asfound_act_rev','actionreverse');sT('T_asfound_act_dir','actiondirect');buildDcsProfileOptions();updateAsFoundLabels();
 sT('T_validation_title','validation_title');sT('T_valprekc','valprekc');sT('T_valpreti','valpreti');sT('T_valpretd','valpretd');sT('T_valkc','valkc');sT('T_valti','valti');sT('T_valtd','valtd');sT('T_valstatus','valstatus');sT('T_valpending','valpending');sT('T_valpass','valpass');sT('T_valfail','valfail');sT('T_valnote','valnote');sT('T_valrollback','valrollback');
 sT('T_valbefore','valbefore');sT('T_valafter','valafter');sT('T_val_dt','val_dt');sT('T_valcompare','valcompare');
 sT('T_badactor_title','badactor_title');sT('T_badactor_note','badactor_note',true);sT('T_badactor_refresh','badactor_refresh');
@@ -2305,8 +2423,15 @@ if(p.obj==='fopdt'||p.obj==='sopdt'){
     }
   }
 }else if(p.obj==='ipdt'){
-  out.lKc=(2*p.lam+p.tau)/(p.Kp*Math.pow(p.lam+p.tau,2));out.lTi=2*p.lam+p.tau;
-  out.lTd=(p.usePID&&p.dMode!=='off')?p.lam*p.tau/(2*p.lam+p.tau):0;
+  if(p.usePID&&p.dMode!=='off'){
+    // IMC-PID for K·e^(-τs)/s with a first-order Padé delay (Chien & Fruehauf 1990; Seborg et al.
+    // Table 12.1): the PID keeps the PI's Ms but rejects load ~20 % faster. The earlier "PI gain +
+    // Td=λτ/(2λ+τ)" was only a detuned PI with a little derivative (P1-2, 2026-09-25 review).
+    var lh=p.lam+p.tau/2;
+    out.lKc=(2*p.lam+p.tau)/(p.Kp*lh*lh);out.lTi=2*p.lam+p.tau;out.lTd=(p.lam*p.tau+p.tau*p.tau/4)/(2*p.lam+p.tau);
+  }else{
+    out.lKc=(2*p.lam+p.tau)/(p.Kp*Math.pow(p.lam+p.tau,2));out.lTi=2*p.lam+p.tau;out.lTd=0;
+  }
   out.sKc=1/(p.Kp*(p.sTc+p.tau));out.sTi=4*(p.sTc+p.tau);
 }
 return out;
@@ -2926,12 +3051,11 @@ row(t('cact'),controllerAction(r.lKc),controllerAction(r.sKc));
 row(lbls.p,fmt(lOut.p),fmt(sOut.p));
 row(lbls.i,fmtTi(lOut.i,curStr),fmtTi(sOut.i,curStr));
 row(lbls.d,fmtTd(lOut.d,curStr),fmtTd(sOut.d,curStr));
-// IPDT: Rivera(1986) 2nd-order IMC gives a theoretical Td=λτ/(2λ+τ) for the Lambda column only
-// (SIMC has no standard IPDT Td, stays pure PI per CLAUDE.md). Note branches on whether PID is
-// actually enabled, since that determines whether lTd already equals tdTh or is held at 0.
+// IPDT: the IMC-PID (Chien & Fruehauf 1990, Padé delay) applies to the Lambda column only (SIMC
+// has no standard IPDT Td and stays PI). The note branches on whether PID is actually enabled.
 // Series-structure feasibility is already checked (structure-aware) by showWarnings()'s w_series_bad.
 if(r.obj==='ipdt'&&r.lam>0&&r.tau>0){
-  var tdTh=r.lam*r.tau/(2*r.lam+r.tau);
+  var tdTh=(r.lam*r.tau+r.tau*r.tau/4)/(2*r.lam+r.tau);
   var pidOn=r.usePID&&r.dMode!=='off';
   var nb=document.createElement('tr');
   nb.innerHTML='<td colspan="3"><div class="nb" style="margin:4px 0;font-size:.85em">'+
@@ -3304,6 +3428,7 @@ var tL=computeTimeMetrics(SD.l);
 var tS=computeTimeMetrics(SD.s);
 r.lIAE=tL.IAE;r.lOS=tL.overshoot;r.lST=tL.settling;
 r.sIAE=tS.IAE;r.sOS=tS.overshoot;r.sST=tS.settling;
+r.obj_l=objectiveMetrics(r.lKc,r.lTi,r.lTd,r);r.obj_s=objectiveMetrics(r.sKc,r.sTi,r.sTd,r);
 renderKpiPanel('kpiL',mL,tL,SD.l);
 renderKpiPanel('kpiS',mS,tS,SD.s);
 // Bode data (separate pass, fewer points for speed)
@@ -4935,19 +5060,54 @@ function safeFileName(s){return String(s==null?'':s).replace(/[\\/:*?"<>|\u0000-
 function escHtml(s){
 return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]});
 }
+// Objective metrics for the recommendation, computed from dedicated SP-step and load-step
+// simulations so the recommended method depends on the engineer's stated objective, not on
+// which simulation tab happens to be open (P2-1, 2026-09-25 review).
+function objectiveMetrics(Kc,Ti,Td,r){
+var sv=simulate(Kc,Ti,Td,r,'sp'),ld=simulate(Kc,Ti,Td,r,'load');
+var ts=computeTimeMetrics(sv),tl=computeTimeMetrics(ld);
+var dN=r.dN||10;
+return{servoIAE:ts.IAE,servoOS:ts.overshoot,loadIAE:tl.IAE,sat:Math.max(sv.satPct||0,ld.satPct||0),
+  // high-frequency controller gain |C(j∞)| = |Kc|(1+N) with filtered D, |Kc| for PI: sets how much
+  // PV noise reaches the valve
+  hfGain:Math.abs(Kc)*(Td>0?1+dN:1)};
+}
+function currentObjective(){var e=document.getElementById('s_objective');return e?e.value:'balanced';}
+function objectiveChg(){
+if(!R||R.obj==='avg')return;
+showWarnings();showRes();showDCSTable();
+}
+function methodRobust(prefix){
+var ms=R[prefix+'Ms'],gm=R[prefix+'GM'],pm=R[prefix+'PM'];
+return(!ms)||(ms<=2&&gm>=2&&pm>=30);
+}
 function getRecommendation(){
 if(!R)return{method:t('rec_manual'),reason:t('rec_no_calc'),key:'manual'};
 if(R.obj==='avg')return{method:t('rec_avg'),reason:t('rec_avg_reason'),key:'lambda'};
-var sat=Math.max(SD&&SD.l?SD.l.satPct:0,SD&&SD.s?SD.s.satPct:0);
+var ol=R.obj_l,os_=R.obj_s,objective=currentObjective();
+var sat=(ol&&os_)?Math.max(ol.sat,os_.sat):Math.max(SD&&SD.l?SD.l.satPct:0,SD&&SD.s?SD.s.satPct:0);
+// Objective value per method (lower is better); 'balanced' averages SP and load IAE normalized to Lambda.
+function objVal(o){
+  if(!o||!ol)return NaN;
+  if(objective==='servo')return o.servoIAE;
+  if(objective==='load')return o.loadIAE;
+  if(objective==='smooth')return o.hfGain;
+  return 0.5*o.servoIAE/Math.max(ol.servoIAE,1e-12)+0.5*o.loadIAE/Math.max(ol.loadIAE,1e-12);
+}
+var vL=objVal(ol),vS=objVal(os_);
 function methodScore(prefix){
-  var ms=R[prefix+'Ms'],gm=R[prefix+'GM'],pm=R[prefix+'PM'],iae=R[prefix+'IAE'],os=R[prefix+'OS'];
+  var ms=R[prefix+'Ms'],gm=R[prefix+'GM'],pm=R[prefix+'PM'],o=prefix==='l'?ol:os_,os=o?o.servoOS:R[prefix+'OS'];
   var score=100;
   if(ms>2)score-=30;else if(ms>1.4)score-=10;
   if(gm<2)score-=25;else if(gm<3)score-=8;
   if(pm<30)score-=25;else if(pm<45)score-=8;
-  if(os>20)score-=12;else if(os>5)score-=5;
-  if(prefix==='s'&&isFinite(iae)&&isFinite(R.lIAE)&&iae<R.lIAE*0.95)score+=8;
-  if(prefix==='s'&&sat>10)score-=10;
+  if(objective!=='load'){if(os>20)score-=12;else if(os>5)score-=5;}
+  // Bonus to whichever method is better on the stated objective: +8 when ≥5 % better. An explicit
+  // performance objective (SP tracking / disturbance) earns +15 when ≥25 % better, enough to
+  // outweigh the Ms 1.4–2 penalty; 'balanced' keeps the conservative Lambda-first default.
+  var mine=prefix==='l'?vL:vS,other=prefix==='l'?vS:vL;
+  if(isFinite(mine)&&isFinite(other)&&mine<other*0.95)score+=((objective==='servo'||objective==='load')&&mine<other*0.75)?15:8;
+  if(o&&o.sat>10)score-=10;
   // PV measurement noise realizability: a method that scores well on Ms/GM/PM but would chatter
   // the valve under the loop's actual measured noise floor shouldn't win on frequency-domain
   // merit alone. Same P-only chatter estimate as showWarnings()'s w_noise_chatter_* banner
@@ -4961,12 +5121,19 @@ function methodScore(prefix){
   return Math.round(Math.max(0,score));
 }
 var lScore=methodScore('l'),sScore=methodScore('s');
-var lambdaRobust=(!R.lMs)||(R.lMs<=2&&R.lGM>=2&&R.lPM>=30);
-if(!lambdaRobust||sat>15)return{method:t('rec_manual'),reason:t('rec_review_reason'),key:'lambda',lScore:lScore,sScore:sScore};
-if(sScore>=lScore+5){
-  return{method:t('rec_simc'),reason:t('rec_simc_reason'),key:'simc',lScore:lScore,sScore:sScore};
+var lRob=methodRobust('l'),sRob=methodRobust('s');
+var base={lScore:lScore,sScore:sScore,objective:objective};
+// Lambda fails robustness but SIMC passes: recommend SIMC instead of printing Lambda's parameters
+// under a "manual review" label (P0-7, 2026-09-25 review).
+if(!lRob&&sRob&&!(os_&&os_.sat>15))return Object.assign(base,{method:t('rec_simc'),reason:t('rec_fallback_simc'),key:'simc'});
+if(!lRob||sat>15){
+  // Neither is acceptable: keep the more robust method (lower Ms) so the warning's one-click detune
+  // (checkRobustnessConstraints) targets the parameter that is actually shown for download.
+  var key=(isFinite(R.sMs)&&isFinite(R.lMs)&&R.sMs<R.lMs)?'simc':'lambda';
+  return Object.assign(base,{method:t('rec_manual'),reason:t('rec_review_reason'),key:key,manual:true});
 }
-return{method:t('rec_lambda'),reason:t('rec_lambda_reason'),key:'lambda',lScore:lScore,sScore:sScore};
+if(sRob&&sScore>=lScore+5)return Object.assign(base,{method:t('rec_simc'),reason:t('rec_simc_reason'),key:'simc'});
+return Object.assign(base,{method:t('rec_lambda'),reason:t('rec_lambda_reason'),key:'lambda'});
 }
 function getRiskRows(){
 if(!R)return[];
@@ -5123,20 +5290,55 @@ if(vkc&&vkc.value==='')vkc.value=fmt(vals.p);
 if(vti&&vti.value==='')vti.value=fmt(vals.i);
 if(vtd&&vtd.value==='')vtd.value=fmt(vals.d);
 renderBadActorRanking();
+renderAsFound();
 }
+// As-found settings are typed in the selected DCS block's own names and units (Gain or PB;
+// s, min, repeats/min; ideal, series or parallel form) with an unsigned gain — the way they read
+// on the faceplate. Direction comes from the model (same action as the recommendation) unless
+// the engineer overrides it. Before v1.2.0 the fields were taken as signed ISA seconds, so a
+// copied DCS gain on a direct-acting loop simulated as positive feedback (P0-4, 2026-09-25).
+function asFoundProfile(){var prof=dcsCurrentProfile();return prof.verify?dcsProfile('isa'):prof;}
 function compareAsFound(){
 if(!R||R.obj==='avg')return;
-var p=pf('i_asfound_kc'),i=pf('i_asfound_ti'),d=pf('i_asfound_td');
-if(!isFinite(p)||!isFinite(i)||i<=0||!isFinite(d)){document.getElementById('asFoundResult').innerHTML='<div class="eb">'+t('asfound_invalid')+'</div>';return;}
-var isa=controllerToIsa(p,i,d,currentStructure());
-if(!isFinite(isa.kc)||!isFinite(isa.ti)||isa.ti<=0||!isFinite(isa.td)){document.getElementById('asFoundResult').innerHTML='<div class="eb">'+t('asfound_invalid')+'</div>';return;}
-AS_FOUND={input:{p:p,i:i,d:d,str:currentStructure()},isa:isa,modelSig:modelSignature(R)};
+var box=document.getElementById('asFoundResult');
+var prof=asFoundProfile(),p=pf('i_asfound_kc'),i=pf('i_asfound_ti'),d=pf('i_asfound_td');
+if(!isFinite(d))d=0;
+var mag=isFinite(p)?dcsToIsa(Math.abs(p),i,d,prof):null;
+if(!mag){box.innerHTML='<div class="eb">'+t('asfound_invalid')+'</div>';return;}
+var act=(document.getElementById('s_asfound_act')||{}).value||'auto',sel=selectedTuning();
+var sign=act==='reverse'?1:(act==='direct'?-1:signNZ(sel.kc));
+var isa={kc:sign*mag.kc,ti:mag.ti,td:mag.td};
+AS_FOUND={input:{p:p,i:i,d:d,prof:prof.id,act:act},isa:isa,modelSig:modelSignature(R)};
 runSim();
-var dat=SD.old,tm=computeTimeMetrics(dat),sel=selectedTuning(),newDat=sel.key==='simc'?SD.s:SD.l,newTm=computeTimeMetrics(newDat);
+renderAsFound();
+}
+// Rendered from the live simulation (SD.old is re-simulated by runSim whenever the model matches),
+// so the table follows later tuning, test-mode and language changes; cleared when the model changes.
+function renderAsFound(){
+var box=document.getElementById('asFoundResult');
+if(!box)return;
+if(!AS_FOUND||!AS_FOUND.isa||!R||R.obj==='avg'||!SD||!SD.old||AS_FOUND.modelSig!==modelSignature(R)){box.innerHTML='';return;}
+var sel=selectedTuning(),isa=AS_FOUND.isa,dat=SD.old,newDat=sel.key==='simc'?SD.s:SD.l;
+var tm=computeTimeMetrics(dat),newTm=computeTimeMetrics(newDat);
 AS_FOUND.metrics={old:tm,newer:newTm,oldTravel:dat.opTravel,newTravel:newDat.opTravel,oldSat:dat.satPct,newSat:newDat.satPct};
-var html='<div class="nb"><strong>'+t('asfound_result')+'</strong><br><table><thead><tr><th></th><th>'+t('asfound_result')+'</th><th>'+escHtml(sel.rec.method)+'</th></tr></thead><tbody>'+
-'<tr><td>IAE</td><td>'+fmt(tm.IAE)+'</td><td>'+fmt(newTm.IAE)+'</td></tr><tr><td>'+t('k_os')+'</td><td>'+fmt(tm.overshoot)+'%</td><td>'+fmt(newTm.overshoot)+'%</td></tr><tr><td>'+t('k_st')+'</td><td>'+fmt(tm.settling)+'s</td><td>'+fmt(newTm.settling)+'s</td></tr><tr><td>'+t('k_optravel')+'</td><td>'+fmt(dat.opTravel)+'%</td><td>'+fmt(newDat.opTravel)+'%</td></tr><tr><td>'+t('risk_saturation')+'</td><td>'+fmt(dat.satPct)+'%</td><td>'+fmt(newDat.satPct)+'%</td></tr></tbody></table></div>';
-document.getElementById('asFoundResult').innerHTML=html;
+var isaTxt='Kc '+dcsNum(isa.kc)+' · Ti '+fmtTi(isa.ti)+' · Td '+(isa.td>0?fmtTd(isa.td):'0');
+box.innerHTML='<div class="nb"><strong>'+t('asfound_result')+'</strong> <span class="muted">('+isaTxt+')</span><br><table><thead><tr><th></th><th>'+t('asfound_result')+'</th><th>'+escHtml(sel.rec.method)+'</th></tr></thead><tbody>'+
+'<tr><td>'+t('asfound_iae')+'</td><td>'+fmtKpi('IAE',tm.IAE)+'</td><td>'+fmtKpi('IAE',newTm.IAE)+'</td></tr><tr><td>'+t('k_os')+'</td><td>'+fmtKpi('OS',tm.overshoot)+'%</td><td>'+fmtKpi('OS',newTm.overshoot)+'%</td></tr><tr><td>'+t('k_st')+'</td><td>'+fmtSec(tm.settling)+' s</td><td>'+fmtSec(newTm.settling)+' s</td></tr><tr><td>'+t('k_optravel')+'</td><td>'+fmtSig(dat.opTravel,3)+'%</td><td>'+fmtSig(newDat.opTravel,3)+'%</td></tr><tr><td>'+t('risk_saturation')+'</td><td>'+fmtSig(dat.satPct,3)+'%</td><td>'+fmtSig(newDat.satPct,3)+'%</td></tr></tbody></table></div>';
+}
+// Restore saved as-found inputs. Entries saved before v1.2.0 hold signed values in the page's
+// structure form with seconds; map them onto the equivalent generic profile and action.
+function restoreAsFound(af){
+if(!af||!af.input)return;
+var inp=af.input,profId=inp.prof,act=inp.act;
+if(!profId){profId=({isa:'isa',ser:'gen_ser',par:'gen_par'})[inp.str]||'isa';act=inp.p<0?'direct':'reverse';}
+var ps=document.getElementById('s_dcs_profile');
+if(ps&&dcsProfile(profId).id===profId&&!dcsProfile(profId).verify)ps.value=profId;
+var sa=document.getElementById('s_asfound_act');if(sa)sa.value=act||'auto';
+document.getElementById('i_asfound_kc').value=isFinite(inp.p)?Math.abs(inp.p):'';
+document.getElementById('i_asfound_ti').value=inp.i;
+document.getElementById('i_asfound_td').value=inp.d;
+updateAsFoundLabels();
+AS_FOUND=af;
 }
 function parseEvidenceSeries(raw){
 var rows=String(raw||'').split(/\r?\n/).map(function(line){return line.trim();}).filter(Boolean).map(function(line){return line.split(/[;,\t ]+/).map(Number).filter(isFinite)}).filter(function(r){return r.length>0});
@@ -5228,7 +5430,7 @@ lines.push('Applied Kc/P, Ti/I, Td/D: '+fmt(vr.kc)+' / '+fmt(vr.ti)+' / '+fmt(vr
 lines.push(t('valrollback')+': '+vr.rollback);
 lines.push(t('valnote')+': '+vr.note);
 if(vr.metrics)lines.push(t('valcompare_result')+': PV sigma '+fmt(vr.metrics.before.std)+' -> '+fmt(vr.metrics.after.std)+'; OP travel/hr '+fmt(vr.metrics.before.opTravel)+' -> '+fmt(vr.metrics.after.opTravel));
-if(AS_FOUND&&AS_FOUND.metrics)lines.push(t('asfound_result')+': IAE '+fmt(AS_FOUND.metrics.old.IAE)+' -> '+fmt(AS_FOUND.metrics.newer.IAE)+'; OP travel '+fmt(AS_FOUND.metrics.oldTravel)+' -> '+fmt(AS_FOUND.metrics.newTravel));
+if(AS_FOUND&&AS_FOUND.metrics)lines.push(t('asfound_result')+': IAE(%·s) '+fmtKpi('IAE',AS_FOUND.metrics.old.IAE)+' -> '+fmtKpi('IAE',AS_FOUND.metrics.newer.IAE)+'; OP travel '+fmt(AS_FOUND.metrics.oldTravel)+' -> '+fmt(AS_FOUND.metrics.newTravel));
 if(DIAG)lines.push(t('diag_title')+': '+t(DIAG.key).replace(/<[^>]*>/g,'')+(DIAG.hasOP?' '+t('diag_with_op'):'')+'; '+t('diag_conf')+' '+t('diag_conf_'+(DIAG.confidence||'low')));
 lines.push('');
 lines.push(t('checklist_title')+': '+t('checklist_txt'));
@@ -5293,7 +5495,7 @@ lines.push('- '+t('valkc')+' / '+t('valti')+' / '+t('valtd')+': '+fmt(vr.kc)+' /
 lines.push('- '+t('valrollback')+': '+vr.rollback);
 lines.push('- '+t('valnote')+': '+vr.note);
 if(vr.metrics)lines.push('- '+t('valcompare_result')+': PV sigma '+fmt(vr.metrics.before.std)+' -> '+fmt(vr.metrics.after.std)+'; OP travel/hr '+fmt(vr.metrics.before.opTravel)+' -> '+fmt(vr.metrics.after.opTravel));
-if(AS_FOUND&&AS_FOUND.metrics)lines.push('- '+t('asfound_result')+': IAE '+fmt(AS_FOUND.metrics.old.IAE)+' -> '+fmt(AS_FOUND.metrics.newer.IAE)+'; OP travel '+fmt(AS_FOUND.metrics.oldTravel)+' -> '+fmt(AS_FOUND.metrics.newTravel));
+if(AS_FOUND&&AS_FOUND.metrics)lines.push('- '+t('asfound_result')+': IAE(%·s) '+fmtKpi('IAE',AS_FOUND.metrics.old.IAE)+' -> '+fmtKpi('IAE',AS_FOUND.metrics.newer.IAE)+'; OP travel '+fmt(AS_FOUND.metrics.oldTravel)+' -> '+fmt(AS_FOUND.metrics.newTravel));
 if(DIAG)lines.push('- '+t('diag_title')+': '+t(DIAG.key).replace(/<[^>]*>/g,'')+(DIAG.hasOP?' '+t('diag_with_op'):'')+'; '+t('diag_conf')+' '+t('diag_conf_'+(DIAG.confidence||'low')));
 lines.push('');
 lines.push('## '+t('checklist_title'));
@@ -5426,7 +5628,7 @@ var e={
     dmode:document.getElementById('s_dmode').value,
     dfilt:pf('i_dfilt'),
     stepamp:pf('i_stepamp'),opbias:pf('i_opbias'),oplo:pf('i_oplo'),ophi:pf('i_ophi'),
-    spbeta:pf('i_spbeta'),
+    spbeta:pf('i_spbeta'),objective:currentObjective(),dcsprof:(document.getElementById('s_dcs_profile')||{}).value||'isa',
     mc_enable:document.getElementById('s_mc_enable').value,
     mc_n:document.getElementById('s_mc_n').value,
     mc_pct:pf('i_mc_pct'),
@@ -5598,6 +5800,8 @@ if(e.raw){
   if(isFinite(e.raw.pvfilt))document.getElementById('i_pvfilt').value=e.raw.pvfilt;
   if(isFinite(e.raw.pvnoise))document.getElementById('i_pvnoise').value=e.raw.pvnoise;
   if(e.raw.action)document.getElementById('s_action_confirm').value=e.raw.action;
+  if(e.raw.objective&&/^(balanced|servo|load|smooth)$/.test(e.raw.objective))document.getElementById('s_objective').value=e.raw.objective;
+  if(e.raw.dcsprof){var dpS=document.getElementById('s_dcs_profile');if(dpS&&dcsProfile(e.raw.dcsprof).id===e.raw.dcsprof){dpS.value=e.raw.dcsprof;DCS_SIM_PREV=null;updateAsFoundLabels();}}
   if(e.raw.oplabel!==undefined)document.getElementById('i_op_label').value=e.raw.oplabel||'';
 }
 if(e.validation){
@@ -5612,12 +5816,7 @@ if(e.validation){
   document.getElementById('i_val_note').value=e.validation.note==='-'?'':(e.validation.note||'');
   VALIDATION_METRICS=e.validation.metrics||null;
 }
-if(e.asFound&&e.asFound.input){
-  document.getElementById('i_asfound_kc').value=e.asFound.input.p;
-  document.getElementById('i_asfound_ti').value=e.asFound.input.i;
-  document.getElementById('i_asfound_td').value=e.asFound.input.d;
-  AS_FOUND=e.asFound;
-}
+if(e.asFound&&e.asFound.input)restoreAsFound(e.asFound);
 lmChg();
 calc();
 gotoCard('resCard');
@@ -5658,7 +5857,7 @@ function encodeState(){
     dm:document.getElementById('s_dmode').value,
     df:pf('i_dfilt'),
     sa:pf('i_stepamp'),ob:pf('i_opbias'),ol:pf('i_oplo'),oh:pf('i_ophi'),
-    b:pf('i_spbeta'),
+    b:pf('i_spbeta'),obj2:currentObjective(),dcs:(document.getElementById('s_dcs_profile')||{}).value||'isa',
     vpk:pf('i_val_pre_kc'),vpt:pf('i_val_pre_ti'),vpd:pf('i_val_pre_td'),
     vk:pf('i_val_kc'),vt:pf('i_val_ti'),vd:pf('i_val_td'),vs:document.getElementById('s_val_status').value,
     vrb:document.getElementById('i_val_rollback').value,vn:document.getElementById('i_val_note').value,
@@ -5700,6 +5899,8 @@ function decodeState(){
     if(isFinite(s.ol))sv('i_oplo',s.ol);
     if(isFinite(s.oh))sv('i_ophi',s.oh);
     if(isFinite(s.b))sv('i_spbeta',s.b);
+    if(typeof s.obj2==='string'&&/^(balanced|servo|load|smooth)$/.test(s.obj2))sv('s_objective',s.obj2);
+    if(typeof s.dcs==='string'&&dcsProfile(s.dcs).id===s.dcs){sv('s_dcs_profile',s.dcs);DCS_SIM_PREV=null;updateAsFoundLabels();}
     sv('i_val_pre_kc',s.vpk);sv('i_val_pre_ti',s.vpt);sv('i_val_pre_td',s.vpd);
     sv('i_val_kc',s.vk);sv('i_val_ti',s.vt);sv('i_val_td',s.vd);
     if(s.vs)sv('s_val_status',s.vs);
@@ -5775,6 +5976,12 @@ function showCompTable(){
       Kc:(T/(Kp*tau))*(4/3+rr/4),
       Ti:tau*(32+6*rr)/(13+8*rr),
       Td:4*tau/(11+2*rr), note:ccNote, cls:''});
+    // AMIGO PI (Åström & Hägglund 2004, J. Process Control 14:635; Advanced PID Control 2006):
+    // K=[0.15+0.35T/τ−T²/(τ+T)²]/Kp, Ti=0.35τ+13τT²/(T²+12τT+7τ²) — designed for Ms≈1.4.
+    rows.push({n:'AMIGO PI', tp:'PI',
+      Kc:(0.15+0.35*T/tau-T*T/Math.pow(tau+T,2))/Kp,
+      Ti:0.35*tau+13*tau*T*T/(T*T+12*tau*T+7*tau*tau),
+      Td:0, note:t('comp_amigo_pi'), cls:''});
     // AMIGO PID (Åström-Hägglund 2004): Kc=(0.2+0.45T/τ)/Kp, Ti=τ(0.4τ+0.8T)/(τ+0.1T), Td=0.5τT/(0.3τ+T)
     rows.push({n:'AMIGO PID', tp:'PID',
       Kc:(0.2+0.45*T/tau)/Kp,
@@ -5835,6 +6042,139 @@ function showCompTable(){
 }
 
 /* ===== DCS VENDOR TABLE ===== */
+/* ===== DCS PROFILE ENGINE (v1.2.0) =====
+ One record per controller block. The recommended tuning (always held internally as signed
+ ISA/ideal Kc, Ti[s], Td[s]) is converted to the block's native form and units, and the same
+ record drives the reverse conversion of as-found settings typed in those units.
+  form : 'isa' ideal/non-interacting | 'ser' series/interacting | 'par' parallel/independent
+  gain : 'k' dimensionless gain | 'pb' proportional band % (PB = 100/|Kc|)
+  iu   : I field unit — 's' | 'min' (time per repeat) | 'rpm' (repeats/min);
+         for form 'par' the I field is a rate: 's' = 1/s, 'min' = 1/min
+  du   : D field unit — 's' | 'min' (for 'par' it is Kc·Td, which scales like a time)
+  lab  : native parameter names [P, I, D]
+  filt : derivative-filter parameter — kind 'N' (derivative gain), 'inv' (ratio 1/N),
+         'Tf' (filter time Td/N), 'fixed' (not user-set; text in the profile note)
+  sim  : simulation defaults implied by the block's default algorithm (beta = P set-point
+         weight, dpv = derivative on PV)
+  verify: block conventions not verified against a primary manual — show both gain/PB and
+         s/min so the engineer can pick the one the block uses
+ Gains are always shown unsigned: DCS blocks set the action (direct/reverse) separately. */
+var DCS_PROFILES=[
+ {id:'isa',form:'isa',gain:'k',iu:'s',du:'s',lab:['Kc','Ti','Td'],filt:'N'},
+ {id:'gen_ser',form:'ser',gain:'k',iu:'s',du:'s',lab:['Kc\'','Ti\'','Td\''],filt:'N'},
+ {id:'gen_par',form:'par',gain:'k',iu:'s',du:'s',lab:['Kp','Ki','Kd'],filt:'Tf'},
+ {id:'deltav',form:'isa',gain:'k',iu:'s',du:'s',lab:['GAIN','RESET','RATE'],filt:'fixed'},
+ {id:'deltav_ser',form:'ser',gain:'k',iu:'s',du:'s',lab:['GAIN','RESET','RATE'],filt:'fixed'},
+ {id:'hw_ni',form:'isa',gain:'k',iu:'min',du:'min',lab:['K','T1','T2'],filt:'fixed'},
+ {id:'hw_int',form:'ser',gain:'k',iu:'min',du:'min',lab:['K','T1','T2'],filt:'fixed'},
+ {id:'yokogawa',form:'isa',gain:'pb',iu:'s',du:'s',lab:['P','I','D'],filt:'fixed',sim:{beta:0,dpv:true}},
+ {id:'pidconl',form:'isa',gain:'k',iu:'s',du:'s',lab:['Gain','TI','TD'],filt:'N',filtName:'DiffGain'},
+ {id:'pidcompact',form:'isa',gain:'k',iu:'s',du:'s',lab:['Gain','Ti','Td'],filt:'inv',filtName:'TdFiltRatio'},
+ {id:'abb',form:'isa',gain:'k',iu:'s',du:'s',lab:['Gain','Ti','Td'],filt:'fixed',verify:true},
+ {id:'fox_ni',form:'isa',gain:'pb',iu:'min',du:'min',lab:['PBAND','INT','DERIV'],filt:'N',filtName:'KD'},
+ {id:'fox_int',form:'ser',gain:'pb',iu:'min',du:'min',lab:['PBAND','INT','DERIV'],filt:'N',filtName:'KD'},
+ {id:'pide_dep',form:'isa',gain:'k',iu:'min',du:'min',lab:['PGain','IGain','DGain'],filt:'fixed',sim:{beta:1,dpv:true}},
+ {id:'pide_ind',form:'par',gain:'k',iu:'min',du:'min',lab:['PGain','IGain','DGain'],filt:'fixed',sim:{beta:1,dpv:true}},
+ {id:'supcon',form:'isa',gain:'pb',iu:'s',du:'s',lab:['P','I','D'],filt:'fixed',verify:true},
+ {id:'hollysys',form:'isa',gain:'k',iu:'s',du:'s',lab:['Kc','Ti','Td'],filt:'fixed',verify:true},
+ {id:'rpm',form:'isa',gain:'k',iu:'rpm',du:'min',lab:['Gain','Reset','Rate'],filt:'N'},
+ {id:'pbmin',form:'isa',gain:'pb',iu:'min',du:'min',lab:['PB','Ti','Td'],filt:'N'}
+];
+function dcsProfile(id){
+for(var i=0;i<DCS_PROFILES.length;i++)if(DCS_PROFILES[i].id===id)return DCS_PROFILES[i];
+return DCS_PROFILES[0];
+}
+function dcsCurrentProfile(){
+var e=document.getElementById('s_dcs_profile');
+return dcsProfile(e?e.value:'isa');
+}
+function dcsUnitText(prof,which){
+var u=which==='i'?prof.iu:prof.du;
+if(prof.form==='par'&&which==='i')return u==='min'?'1/min':'1/s';
+if(which==='i'&&u==='rpm')return 'rep/min';
+return u==='min'?'min':'s';
+}
+// ISA (signed Kc, Ti s, Td s) -> block-native unsigned values. ok=false when the block's form
+// cannot represent the controller (series form needs Ti >= 4·Td).
+function dcsFromIsa(kc,ti,td,prof){
+var ak=Math.abs(kc),v=convertController(ak,ti,td,prof.form);
+if(!isFinite(v.p)||!isFinite(v.i)||!isFinite(v.d))return{ok:false};
+var P=prof.gain==='pb'?(v.p>1e-12?100/v.p:Infinity):v.p,I,D;
+if(prof.form==='par')I=prof.iu==='min'?v.i*60:v.i;
+else if(prof.iu==='rpm')I=v.i>0?60/v.i:0;
+else I=prof.iu==='min'?v.i/60:v.i;
+D=prof.du==='min'?v.d/60:v.d;
+return{ok:true,P:P,I:I,D:D};
+}
+// Block-native unsigned values -> ISA magnitudes (Kc>0, Ti s, Td s); null when invalid.
+function dcsToIsa(P,I,D,prof){
+if(!isFinite(P)||P<=0||!isFinite(I)||I<=0||!isFinite(D)||D<0)return null;
+var p=prof.gain==='pb'?100/P:P,d=prof.du==='min'?D*60:D,out;
+if(prof.form==='par'){var ki=prof.iu==='min'?I/60:I;out=controllerToIsa(p,ki,d,'par');}
+else{var i=prof.iu==='rpm'?60/I:(prof.iu==='min'?I*60:I);out=controllerToIsa(p,i,d,prof.form);}
+return(isFinite(out.kc)&&out.kc>0&&isFinite(out.ti)&&out.ti>0&&isFinite(out.td)&&out.td>=0)?out:null;
+}
+function dcsNum(v){return isFinite(v)?fmtSig(v,5):'—';}
+function dcsFilterText(prof,td,dN){
+if(!(td>0))return'—';
+if(prof.filt==='N')return(prof.filtName||'N')+' = '+dcsNum(dN);
+if(prof.filt==='inv')return(prof.filtName||'1/N')+' = '+dcsNum(1/dN);
+if(prof.filt==='Tf')return'Tf = '+dcsNum(td/dN)+' s';
+return t('dcs_filt_fixed');
+}
+function dcsActionText(kc){return kc<0?t('actiondirect'):t('actionreverse');}
+// Cells for one profile row: [P, I, D] strings in the block's own names and units.
+function dcsCells(prof,kc,ti,td){
+var v=dcsFromIsa(kc,ti,td,prof);
+if(!v.ok)return{ok:false,cells:['—','—','—']};
+var lab=prof.lab,ui=dcsUnitText(prof,'i'),ud=dcsUnitText(prof,'d');
+if(prof.verify){
+  var kAbs=Math.abs(kc),pbTxt=kAbs>1e-12?dcsNum(100/kAbs)+' %':'∞';
+  return{ok:true,v:v,cells:[
+    'Gain = '+dcsNum(kAbs)+' / PB = '+pbTxt,
+    dcsNum(ti)+' s = '+dcsNum(ti/60)+' min',
+    td>0?dcsNum(td)+' s = '+dcsNum(td/60)+' min':'0']};
+}
+return{ok:true,v:v,cells:[
+  lab[0]+' = '+(isFinite(v.P)?dcsNum(v.P):'∞')+(prof.gain==='pb'?' %':''),
+  lab[1]+' = '+dcsNum(v.I)+' '+ui,
+  lab[2]+' = '+(v.D>0?dcsNum(v.D)+' '+ud:'0')]};
+}
+function buildDcsProfileOptions(){
+var sel=document.getElementById('s_dcs_profile');
+if(!sel)return;
+var cur=sel.value||'isa';
+sel.innerHTML=DCS_PROFILES.map(function(p){return'<option value="'+p.id+'">'+escHtml(t('dcsp_'+p.id))+'</option>';}).join('');
+sel.value=dcsProfile(cur).id;
+}
+var DCS_SIM_PREV=null;
+// Selecting a block whose default algorithm differs from the simulation's P/D placement (e.g.
+// Yokogawa "automatic determination" = I-PD in AUT: no proportional kick on SP changes) sets the
+// simulation to match, and restores the engineer's own settings when another block is selected.
+function dcsProfileChg(){
+var prof=dcsCurrentProfile(),b=document.getElementById('i_spbeta'),dm=document.getElementById('s_dmode'),changed=false;
+if(prof.sim&&b&&dm){
+  if(!DCS_SIM_PREV)DCS_SIM_PREV={beta:b.value,dmode:dm.value};
+  if(parseFloat(b.value)!==prof.sim.beta){b.value=prof.sim.beta;changed=true;}
+  if(prof.sim.dpv&&dm.value==='err'){dm.value='pv';changed=true;}
+}else if(DCS_SIM_PREV&&b&&dm){
+  if(b.value!==DCS_SIM_PREV.beta||dm.value!==DCS_SIM_PREV.dmode){b.value=DCS_SIM_PREV.beta;dm.value=DCS_SIM_PREV.dmode;changed=true;}
+  DCS_SIM_PREV=null;
+}
+updateAsFoundLabels();
+if(changed&&R&&R.obj!=='avg'){R.dMode=dm.value;simCfgChg();}
+showDCSTable();
+}
+function updateAsFoundLabels(){
+var prof=dcsCurrentProfile(),lab=prof.verify?['Gain','Ti','Td']:prof.lab;
+var units=prof.verify?['','s','s']:[prof.gain==='pb'?'%':'',dcsUnitText(prof,'i'),dcsUnitText(prof,'d')];
+['kc','ti','td'].forEach(function(k,i){
+  var el=document.getElementById('T_asfound_'+k);
+  if(el)el.textContent=t('asfound_lbl').replace('{n}',lab[i])+(units[i]?' ['+units[i]+']':'');
+});
+var note=document.getElementById('asFoundProfNote');
+if(note)note.textContent=t('asfound_prof_note').replace('{p}',t('dcsp_'+prof.id));
+}
 function showDCSTable(){
   var card=document.getElementById('dcsCard');
   if(!R||!card)return;
@@ -5843,50 +6183,21 @@ function showDCSTable(){
   card.style.display='';
   var selected=selectedTuning();
   var Kc=selected.kc,Ti=selected.ti,Td=selected.td;
-  // The vendor rows below are all Gain/Reset(Ti)/Rate(Td)-native platforms (none expose
-  // independent Kp/Ki/Kd fields), so this table intentionally always reports the ISA baseline —
-  // it does not follow the page's structure selector the way the main results table and download
-  // card do. That's correct for these platforms, but easy to misread as a contradiction when the
-  // structure selector isn't ISA, so surface it explicitly. See P0-3, 2026-08-15 review.
-  var structNote=(selected.str&&selected.str!=='isa')?('<br>'+t('dcs_struct_note').replace('{str}',structureName(selected.str))):'';
-  document.getElementById('T_dcs_note').innerHTML=t('dcs_note')+'<br><strong>'+t('dcs_assumption')+'</strong>'+structNote;
-  var absKc=Math.abs(Kc);
-  var PB=absKc>1e-12?(100/absKc).toFixed(3)+'%':'∞';
-  var Ti_min=(Ti/60).toFixed(4);
-  var Td_min=(Td/60).toFixed(4);
-  var Td_m=Td>0?Td_min+' min':'0';
-
-  // Precision loss detection: round-trip conversion check
-  var precisionWarning='';
-  if(Ti>0){
-    var Ti_loss=roundTripLossSec(Ti,Ti_min);
-    if(Ti_loss>0.001){  // >0.1% loss
-      precisionWarning+='Ti '+t('dcs_precision_loss')+' '+
-        (Ti_loss*100).toFixed(2)+'%<br>';
-    }
-  }
-  if(Td>0.001){  // Only check if Td is significant
-    var Td_loss=roundTripLossSec(Td,Td_min);
-    if(Td_loss>0.001){
-      precisionWarning+='Td '+t('dcs_precision_loss')+' '+
-        (Td_loss*100).toFixed(2)+'%<br>';
-    }
-  }
+  var prof=dcsCurrentProfile(),dN=Math.max(R.dN||10,1);
+  // The block row is converted to the selected block's own form (prof.form), which can differ
+  // from the page's structure selector (main table / download card). Say so whenever they differ.
+  var formDiffers=(selected.str&&selected.str!=='isa')?(selected.str!==prof.form):(prof.form!=='isa');
+  var structNote=formDiffers?('<br>'+t('dcs_struct_note').replace('{str}',structureName(selected.str||'isa')).replace('{form}',structureName(prof.form))):'';
+  var simNote=prof.sim?('<br>'+t('dcs_sim_note').replace('{b}',prof.sim.beta).replace('{d}',prof.sim.dpv?t('dcs_dpv'):t('dcs_derr'))):'';
+  var verifyNote=prof.verify?('<br><strong>'+t('dcs_verify_note')+'</strong>'):'';
+  document.getElementById('T_dcs_note').innerHTML=t('dcs_note')+'<br><strong>'+t('dcs_assumption')+'</strong>'+structNote+simNote+verifyNote;
   var thead=document.getElementById('dcsHead');
-  thead.innerHTML='<th>'+t('dcs_platform')+'</th><th>'+t('dcs_gain')+'</th><th>'+t('dcs_reset')+'</th><th>'+t('dcs_rate')+'</th><th>'+t('dcs_unit')+'</th>';
-  var profile=(document.getElementById('s_dcs_profile')||{}).value||'isa';
-  var tf=Td>0?Td/Math.max(R.dN||10,1):0;
-  var profiles={
-    isa:['ISA Gain / Ti / Td','Kc = '+fmt(Kc),'Ti = '+fmtTi(Ti),'Td = '+fmtTd(Td),selected.rec.method],
-    deltav:['Emerson DeltaV PID','Gain = '+fmt(Kc),'Reset = '+fmt(Ti)+' s/repeat','Rate = '+fmt(Td)+' s',L==='zh'?'假设标准 PID 块，D-on-PV 按项目组态':'Assumes standard PID block; verify derivative mode'],
-    honeywell:['Honeywell Experion PID','K = '+fmt(Kc),'T1 = '+Ti_min+' min','T2 = '+Td_m,L==='zh'?'假设分钟制理想型':'Assumes minute-based ideal form'],
-    yokogawa:['Yokogawa CENTUM PID','PB = '+PB,'I = '+fmt(Ti)+' s','D = '+fmt(Td)+' s','PB=100/|Kc|; '+(R.dMode==='pv'?'PI-D / D-on-PV':'PID / D-on-error')],
-    siemens:['Siemens PCS 7 PIDConL','Gain = '+fmt(Kc),'TN = '+fmt(Ti)+' s','TV = '+fmt(Td)+' s','TM_LAG = '+fmt(tf)+' s; '+(R.dMode==='pv'?'DFDB_SEL=TRUE':'verify DFDB_SEL')],
-    abb:['ABB 800xA PID','Gain = '+fmt(Kc),'Ti = '+fmt(Ti)+' s','Td = '+fmt(Td)+' s',L==='zh'?'核对块类型与时间基准':'Verify block type and time base'],
-    supcon:[L==='zh'?'中控 ECS-700 PID':'Supcon ECS-700 PID','PB = '+PB,'I = '+fmt(Ti)+' s','D = '+fmt(Td)+' s','PB=100/|Kc|'],
-    rpm:['Generic Gain / repeats-min','Gain = '+fmt(Kc),'Reset = '+fmt(60/Math.max(Ti,1e-12))+' rep/min','Rate = '+fmt(Td/60)+' min',L==='zh'?'积分为重复/分钟':'Integral is repeats/min']
-  };
-  var rows=[['ISA '+(L==='zh'?'基准':'Baseline'),'Kc = '+fmt(Kc),'Ti = '+fmt(Ti)+' s','Td = '+fmt(Td)+' s',selected.rec.method],profiles[profile]||profiles.isa];
+  thead.innerHTML='<th>'+t('dcs_platform')+'</th><th>'+t('dcs_gain')+'</th><th>'+t('dcs_reset')+'</th><th>'+t('dcs_rate')+'</th><th>'+t('dcs_filter')+'</th><th>'+t('dcs_unit')+'</th>';
+  var blk=dcsCells(prof,Kc,Ti,Td);
+  var rows=[
+    ['ISA '+(L==='zh'?'基准':'Baseline')+' · '+escHtml(selected.rec.method),'Kc = '+dcsNum(Kc),'Ti = '+dcsNum(Ti)+' s','Td = '+(Td>0?dcsNum(Td)+' s':'0'),Td>0?'N = '+dcsNum(dN)+' (Tf = '+dcsNum(Td/dN)+' s)':'—',t('dcs_isa_row')],
+    [escHtml(t('dcsp_'+prof.id))+' · '+structureName(prof.form)].concat(blk.cells,[dcsFilterText(prof,Td,dN),dcsActionText(Kc)+'<br>'+t('dcsn_'+prof.id)])
+  ];
   var tbody=document.getElementById('dcsBody');tbody.innerHTML='';
   rows.forEach(function(row,i){
     var tr=document.createElement('tr');
@@ -5894,17 +6205,20 @@ function showDCSTable(){
     tr.innerHTML=row.map(function(c){return'<td>'+c+'</td>';}).join('');
     tbody.appendChild(tr);
   });
-
-  // Display precision warning if applicable
-  if(precisionWarning){
+  var warnHtml='';
+  if(!blk.ok)warnHtml+=t('dcs_ser_infeasible')+'<br>';
+  // Minute-based fields are often configured with 4 decimals; flag values that lose >0.1 %.
+  if(blk.ok&&!prof.verify&&prof.form!=='par'){
+    if(prof.iu==='min'&&Ti>0&&roundTripLossSec(Ti,(Ti/60).toFixed(4))>0.001)warnHtml+=prof.lab[1]+' '+t('dcs_precision_loss')+' '+(roundTripLossSec(Ti,(Ti/60).toFixed(4))*100).toFixed(2)+'%<br>';
+    if(prof.du==='min'&&Td>0.001&&roundTripLossSec(Td,(Td/60).toFixed(4))>0.001)warnHtml+=prof.lab[2]+' '+t('dcs_precision_loss')+' '+(roundTripLossSec(Td,(Td/60).toFixed(4))*100).toFixed(2)+'%<br>';
+  }
+  if(warnHtml){
     var warn=document.createElement('div');
     warn.id='dcsPrecisionWarn';
     warn.className='wb';
     warn.style.marginTop='8px';
-    warn.innerHTML='<strong>'+t('dcs_precision_loss')+': '+
-      '</strong><br>'+precisionWarning+
-      t('dcs_precision_reco');
-    document.getElementById('dcsCard').insertBefore(warn,document.getElementById('dcsTbl'));
+    warn.innerHTML=warnHtml+(blk.ok?t('dcs_precision_reco'):'');
+    card.insertBefore(warn,document.getElementById('dcsTbl').parentNode);
   }
 }
 
@@ -6523,10 +6837,15 @@ function feedbackRelayToMain(){
   // standard relay-derived rule and is already computed in the same rows array (index 0).
   // See P1-10, 2026-08-15 review.
   var tl=RELAY_RESULT.rows[0]; // Tyreus-Luyben PI
+  // Written in the units of the selected DCS block (the as-found fields follow it); the relay
+  // gives a magnitude, so the action is left to the model.
   var kc=document.getElementById('i_asfound_kc'),ti=document.getElementById('i_asfound_ti'),td=document.getElementById('i_asfound_td');
-  if(kc)kc.value=tl.Kc.toFixed(4);
-  if(ti)ti.value=tl.Ti.toFixed(4);
-  if(td)td.value=tl.Td.toFixed(4);
+  var v=dcsFromIsa(Math.abs(tl.Kc),tl.Ti,tl.Td,asFoundProfile());
+  if(!v.ok)v={P:Math.abs(tl.Kc),I:tl.Ti,D:tl.Td};
+  if(kc)kc.value=+fmtSig(v.P,5);
+  if(ti)ti.value=+fmtSig(v.I,5);
+  if(td)td.value=v.D>0?+fmtSig(v.D,5):0;
+  var sa=document.getElementById('s_asfound_act');if(sa)sa.value='auto';
   if(R&&R.obj!=='avg'){
     compareAsFound();
     gotoCard('recCard');
