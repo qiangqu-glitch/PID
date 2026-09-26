@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://plausible.io https://static.cloudflareinsights.com; connect-src 'self' https://plausible.io https://cloudflareinsights.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>PID 参数整定 v1.2.1</title>
+<title>PID 参数整定 v1.3.0</title>
 <!-- ANALYTICS:BEGIN — page-view statistics for the public deployment only (Plausible, no cookies;
      Cloudflare Web Analytics). Loaded only when served from chemcalc.cn: file://, intranet and offline
      copies make no external requests. tools/build-offline.js strips this whole block. -->
@@ -217,7 +217,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v1.2.1</h1>
+<h1 id="T_title">PID 参数整定 v1.3.0</h1>
 <div class="hdr-actions" role="toolbar">
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">深色</button>
@@ -488,7 +488,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="g3"><div class="fg"><label id="T_objective" for="s_objective">整定目标（决定推荐方法）</label><select id="s_objective" onchange="objectiveChg()"><option value="balanced" id="T_obj_bal">均衡（SP 跟踪 + 扰动抑制）</option><option value="servo" id="T_obj_servo">SP 跟踪</option><option value="load" id="T_obj_load">扰动抑制</option><option value="smooth" id="T_obj_smooth">阀门平稳（低噪声放大）</option></select></div></div>
 <div id="recBox"></div>
 <div id="workflowBox" style="margin-top:10px"></div>
-<div class="sub-card">
+<div class="sub-card" id="asFoundBox">
 <h4 id="T_asfound_title">原参数与推荐参数对比</h4>
 <div class="small-note" id="asFoundProfNote"></div>
 <div class="g4">
@@ -939,12 +939,28 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 </div>
 
-<!-- MULTI-MODEL OPERATING-POINT REVIEW -->
-<div class="card" id="multiModelCard" data-step="5">
-<h2 id="T_multimodel_title">多工况模型比较</h2>
+<!-- MULTI-OPERATING-POINT ROBUST TUNING -->
+<div class="card" id="multiModelCard" data-step="2 5">
+<h2 id="T_multimodel_title">多工况鲁棒整定</h2>
 <div class="nb" id="T_multimodel_note"></div>
 <div id="multiModelBox"></div>
-<div class="bgrp"><button class="btn bo" id="T_multimodel_refresh" onclick="renderMultiModel()">刷新比较</button></div>
+<div class="sub-card">
+<h4 id="T_mm_add_title">添加工况模型</h4>
+<div class="g4">
+<div class="fg"><label id="T_mm_label" for="i_mm_label">工况标签</label><input id="i_mm_label" type="text" maxlength="40"></div>
+<div class="fg"><label id="T_mm_obj" for="s_mm_obj">对象类型</label><select id="s_mm_obj" onchange="mmObjChg()"><option value="fopdt">FOPDT</option><option value="sopdt">SOPDT</option><option value="ipdt">IPDT</option></select></div>
+<div class="fg" id="mm_kp_box"><label id="T_mm_kp" for="i_mm_kp">Kp（归一化，%PV/%OP）</label><input id="i_mm_kp" type="number" step="any"></div>
+<div class="fg" id="mm_ki_box" hidden><label id="T_mm_ki" for="i_mm_ki">Ki（%PV/秒 per %OP）</label><input id="i_mm_ki" type="number" step="any"></div>
+<div class="fg" id="mm_t1_box"><label id="T_mm_t1" for="i_mm_t1">T / T1（秒）</label><input id="i_mm_t1" type="number" step="any" min="0"></div>
+<div class="fg" id="mm_t2_box" hidden><label id="T_mm_t2" for="i_mm_t2">T2（秒）</label><input id="i_mm_t2" type="number" step="any" min="0"></div>
+<div class="fg"><label id="T_mm_tau" for="i_mm_tau">纯过程死时间 τ（秒）</label><input id="i_mm_tau" type="number" step="any" min="0"></div>
+</div>
+<div class="bgrp"><button class="btn bo" id="T_mm_add" onclick="mmAddModel()">添加工况</button><button class="btn bo" id="T_mm_addcur" onclick="mmAddCurrent()">添加当前模型</button></div>
+</div>
+<div class="g3"><div class="fg"><label id="T_mm_ms" for="i_mm_ms">目标 Ms（同时约束 Mt）</label><input id="i_mm_ms" type="number" value="1.4" step="0.05" min="1.1" max="3"></div></div>
+<div class="bgrp"><button class="btn bp" id="T_mm_run" onclick="runRobustDesign()">多工况鲁棒整定</button><button class="btn bo" id="T_multimodel_refresh" onclick="renderMultiModel()">刷新模型集</button></div>
+<div id="mmResult"></div>
+<canvas id="mmCv" class="fit-plot" hidden></canvas>
 </div>
 
 <!-- DOCUMENTATION -->
@@ -960,7 +976,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v1.2.1（更新于 2026-09-26）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v1.3.0（更新于 2026-09-26）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
 
 <!-- Non-blocking dialog used instead of native alert()/prompt()/confirm() -->
 <div id="uiModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="uiModalTitle" hidden>
@@ -1011,7 +1027,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布更新 APP_VER / APP_DATE；详细变更仅写入仓库交接文档，不在页面展示 ===== */
-var APP_VER='v1.2.1',APP_DATE='2026-09-26';
+var APP_VER='v1.3.0',APP_DATE='2026-09-26';
 /* ===== TIME INPUT UNITS =====
  Time inputs are entered in seconds or minutes (selector in the process-input card). Registered
  fields are read through pf(), which converts to seconds ('t') or to a per-second rate ('r', Ki in
@@ -1022,9 +1038,9 @@ var TIME_UNIT='s';
 var TIME_FIELDS={i_T:'t',i_T2:'t',i_tau:'t',i_iptau:'t',i_lam:'t',i_stc:'t',i_ki:'r',i_avgki:'r',
   i_fit_pre_start:'t',i_fit_pre_end:'t',i_fit_resp_end:'t',i_fit_final_start:'t',i_fit_final_end:'t',i_fit_ex_start:'t',i_fit_ex_end:'t',
   ci_T:'t',ci_tau:'t',co_T:'t',co_tau:'t',ff_Tp:'t',ff_taup:'t',ff_Td:'t',ff_taud:'t',
-  i_smith_T:'t',i_smith_tau:'t',i_smith_lamp:'t',i_relay_T:'t',i_relay_tau:'t',i_relay_T2:'t',i_relay_pu:'t',i_diag_dt:'t',i_diag_tau:'t'};
+  i_smith_T:'t',i_smith_tau:'t',i_smith_lamp:'t',i_relay_T:'t',i_relay_tau:'t',i_relay_T2:'t',i_relay_pu:'t',i_diag_dt:'t',i_diag_tau:'t',i_mm_t1:'t',i_mm_t2:'t',i_mm_tau:'t',i_mm_ki:'r'};
 // Label element and TX key per field; 'w' = window positions, whose labels carry no unit and get one appended.
-var TIME_LABELS={i_T:['T_tc','tc'],i_T2:['T_tc2','tc2'],i_tau:['T_tau','tau'],i_iptau:['T_iptau','iptau'],i_lam:['T_lv','lv'],i_stc:['T_stc','stc'],
+var TIME_LABELS={i_mm_t1:['T_mm_t1','mm_t1'],i_mm_t2:['T_mm_t2','mm_t2'],i_mm_tau:['T_mm_tau','mm_tau'],i_mm_ki:['T_mm_ki','mm_ki'],i_T:['T_tc','tc'],i_T2:['T_tc2','tc2'],i_tau:['T_tau','tau'],i_iptau:['T_iptau','iptau'],i_lam:['T_lv','lv'],i_stc:['T_stc','stc'],
   i_ki:['T_ki','ki'],i_avgki:['T_avgki','avgki'],
   i_fit_pre_start:['T_fitprestart','fitprestart','w'],i_fit_pre_end:['T_fitpreend','fitpreend','w'],i_fit_resp_end:['T_fitrespend','fitrespend','w'],
   i_fit_final_start:['T_fitfinalstart','fitfinalstart','w'],i_fit_final_end:['T_fitfinalend','fitfinalend','w'],i_fit_ex_start:['T_fitexstart','fitexstart','w'],i_fit_ex_end:['T_fitexend','fitexend','w'],
@@ -1351,7 +1367,18 @@ copy_ok:'已复制到剪贴板',
 validation_title:'现场验证记录',valprekc:'原 Kc/P',valpreti:'原 Ti/I',valpretd:'原 Td/D',valkc:'实际应用 Kc/P',valti:'实际应用 Ti/I',valtd:'实际应用 Td/D',valstatus:'小阶跃验证结果',valpending:'待验证',valpass:'通过',valfail:'未通过 / 需复核',valnote:'验证说明 / 风险备注',valrollback:'回退触发条件 / 观察',validation_record:'验证记录',valbefore:'整定前数据（每行 PV,OP）',valafter:'整定后数据（每行 PV,OP）',val_dt:'采样间隔 dt（秒，前后数据共用）',valcompare:'计算前后效果',valcompare_result:'前后效果比较',
 val_n_mismatch:'⚠️ 前后数据行数相差较大（前 {nb} 行，后 {na} 行），OP 行程/小时已按各自时长归一化，但仍建议尽量截取时长相近的区间再比较，避免开头/结尾瞬态占比不同带来的偏差。',val_optravel_rate:'OP 行程/小时',
 asfound_title:'原参数与推荐参数对比',asfound_run:'运行对比',asfound_invalid:'请输入有效的原参数。',asfound_result:'原参数仿真',
-multimodel_title:'多工况模型比较',multimodel_note:'按相同回路名称比较已保存工况的 Kp/T/τ；显著差异提示过程非线性。此功能不自动生成增益调度。',multimodel_refresh:'刷新比较',multimodel_empty:'至少为同一回路保存两个不同工况后才能比较。',multimodel_review:'工况差异显著，建议按工况分别整定并采用更保守的一组参数。',
+multimodel_title:'多工况鲁棒整定',multimodel_note:'同一回路在不同负荷/工况下的模型：在回路库中以相同回路名称保存（填写工况标签），或在下方手工添加。鲁棒整定求一组 PI，在所有选中工况的 Ms 与 Mt 都不超过目标值的前提下使积分增益 ki = Kc/Ti 最大（单位负载阶跃的积分误差 IE = 1/ki），即 MIGO 准则（Åström & Hägglund）的多模型推广；同时给出各工况单独最优参数（增益调度表），并复核当前推荐参数在各工况下的 Ms。各工况共用当前计算器中的控制周期 Ts 与 PV 滤波 τf。',multimodel_refresh:'刷新模型集',
+mm_empty:'尚无模型：先在“数据与模型”中计算当前回路，或在下方手工添加工况模型。',mm_current:'当前模型',mm_use:'选用',mm_col_label:'工况',mm_col_src:'来源',mm_col_model:'模型',mm_src_cur:'当前计算',mm_src_lib:'回路库',mm_src_man:'手工添加',mm_remove:'删除',
+mm_spread:'选中工况的参数范围：Kp 最大/最小 = {k}，T 最大/最小 = {t}，τ 最大/最小 = {tau}（Kp 超过 1.5 倍或 T、τ 超过 2 倍通常说明过程明显非线性）。',
+mm_add_title:'添加工况模型',mm_label:'工况标签',mm_obj:'对象类型',mm_kp:'Kp（归一化，%PV/%OP）',mm_ki:'Ki（%PV/秒 per %OP）',mm_t1:'T / T1（秒）',mm_t2:'T2（秒）',mm_tau:'纯过程死时间 τ（秒）',mm_add:'添加工况',mm_addcur:'添加当前模型',mm_ms:'目标 Ms（同时约束 Mt）',mm_run:'多工况鲁棒整定',
+mm_err_none:'没有选中的工况模型。',mm_err_gain:'存在增益为 0 的模型。',mm_err_sign:'各工况的过程增益符号不同（正/反作用相反）：一组控制器参数无法同时适用，请检查模型或分别整定。',mm_err_infeasible:'在该目标 Ms 下找不到可行的 PI，请放宽目标 Ms 或检查模型。',mm_err_ms:'目标 Ms 应在 1.05–3 之间。',mm_err_input:'请完整输入该工况的增益、时间常数和死时间（时间须为正；增益不能为 0，可为负）。',mm_dup:'当前模型已在手工列表中。',mm_err_dcs:'所选控制块形式无法表示该 PI。',
+mm_res_title:'鲁棒 PI（所有选中工况 Ms、Mt ≤ {m}，积分增益最大）',mm_res_dcs:'按控制块 {prof}',mm_res_ie:'单位负载阶跃（1% OP 当量）的积分误差 IE = 1/ki = {v} %·s',
+mm_col_rob:'鲁棒 PI 下',mm_col_cur:'当前推荐（{m}）',mm_col_ind:'该工况单独最优',mm_col_ratio:'单独最优 ki / 鲁棒 ki',
+mm_table_note:'“单独最优 ki / 鲁棒 ki”是该工况负载扰动积分误差被放大的倍数（IE = 1/ki）；单独最优参数即该工况的增益调度值（同一目标 Ms）。Ms/GM/PM 用与主计算器相同的回路频域模型（纯死时间 + Ts/2，PV 滤波为一阶滞后）。',
+mm_sched_yes:'有工况的负载抑制比其单独最优差 {v} 倍（>2）：建议采用增益调度（按负荷或阀位切换上表“单独最优”参数，或用阀门特性修正抵消增益变化），而不是单组参数。',
+mm_sched_no:'单组鲁棒参数在各工况的负载抑制损失不超过 {v} 倍：可直接采用，无需增益调度。',
+mm_cur_bad:'当前推荐参数（{m}）在以下工况超出目标 Ms：{list}。',mm_load_af:'载入“原参数对比”（在当前工况下仿真比较）',
+rep_fit_mode_open:'开环 OP 阶跃',rep_fit_mode_closed:'闭环 SP 阶跃',rep_fit_mode_routine:'常规运行数据（两阶段法）',rep_mm:'多工况鲁棒 PI（各工况 Ms、Mt ≤ {m}）：Kc {kc} · Ti {ti} s',mm_plot_x:'负载阶跃后时间',mm_plot_y:'PV 偏差（%），5% OP 当量负载',mm_plot_aria:'各工况在鲁棒 PI 下的负载阶跃响应',
 badactor_title:'Bad Actor Ranking / 回路优先级',
 badactor_note:'基于当前回路和历史记录的风险排序。分数只用于筛选优先处理对象，最终仍需结合现场约束、工艺重要度和操作员反馈。',
 badactor_refresh:'刷新排序',
@@ -1944,7 +1971,18 @@ copy_ok:'Copied to clipboard',
 validation_title:'Field Validation Record',valprekc:'Original Kc/P',valpreti:'Original Ti/I',valpretd:'Original Td/D',valkc:'Applied Kc/P',valti:'Applied Ti/I',valtd:'Applied Td/D',valstatus:'Small-step Validation',valpending:'Pending',valpass:'Pass',valfail:'Failed / Review Required',valnote:'Validation Notes / Risks',valrollback:'Rollback Trigger / Observation',validation_record:'Validation Record',valbefore:'Before-Tuning Data (PV,OP per line)',valafter:'After-Tuning Data (PV,OP per line)',val_dt:'Sample Interval dt (sec, shared by before/after)',valcompare:'Calculate Before/After Evidence',valcompare_result:'Before/After Evidence',
 val_n_mismatch:'⚠️ Before/after row counts differ substantially ({nb} vs {na} rows) — OP travel/hour is already normalized by each record’s own duration, but still try to compare segments of similar length where possible, since the start/end transient makes up a different share of a shorter record.',val_optravel_rate:'OP Travel / hour',
 asfound_title:'As-Found vs Recommended Tuning',asfound_run:'Run Comparison',asfound_invalid:'Enter valid as-found parameters.',asfound_result:'As-Found Simulation',
-multimodel_title:'Multi-Operating-Point Model Review',multimodel_note:'Compares Kp/T/tau across saved operating points with the same loop name. Material differences indicate nonlinearity; this tool does not generate automatic gain scheduling.',multimodel_refresh:'Refresh Comparison',multimodel_empty:'Save at least two operating points for the same loop before comparing.',multimodel_review:'Material operating-point differences found. Tune each regime separately and use the more conservative parameters.',
+multimodel_title:'Multi-Operating-Point Robust Tuning',multimodel_note:'Models of the same loop at different loads/operating points: save them in the loop library under the same loop name (with an operating-point label), or add them below. The robust design finds one PI that maximises the integral gain ki = Kc/Ti (the integrated error after a unit load step is IE = 1/ki) while Ms and Mt stay at or below the target for every selected operating point: the MIGO criterion (Åström & Hägglund) extended to several models. It also gives the individually optimal parameters per operating point (the gain-schedule table) and re-checks the current recommendation at every point. All points share the scan period Ts and PV filter τf of the calculator.',multimodel_refresh:'Refresh Model Set',
+mm_empty:'No models yet: calculate the current loop in Data & Model first, or add operating-point models below.',mm_current:'Current model',mm_use:'Use',mm_col_label:'Operating point',mm_col_src:'Source',mm_col_model:'Model',mm_src_cur:'Current',mm_src_lib:'Loop library',mm_src_man:'Added by hand',mm_remove:'Remove',
+mm_spread:'Spread of the selected points: Kp max/min = {k}, T max/min = {t}, τ max/min = {tau} (Kp beyond 1.5× or T, τ beyond 2× usually indicates a clearly non-linear process).',
+mm_add_title:'Add Operating-Point Model',mm_label:'Operating-point label',mm_obj:'Model type',mm_kp:'Kp (normalised, %PV/%OP)',mm_ki:'Ki (%PV/sec per %OP)',mm_t1:'T / T1 (sec)',mm_t2:'T2 (sec)',mm_tau:'Pure process dead time τ (sec)',mm_add:'Add Point',mm_addcur:'Add Current Model',mm_ms:'Target Ms (Mt limited too)',mm_run:'Robust Multi-Point Tuning',
+mm_err_none:'No operating-point model is selected.',mm_err_gain:'A model has zero gain.',mm_err_sign:'The operating points have process gains of opposite sign (opposite action): one controller cannot serve them all; check the models or tune them separately.',mm_err_infeasible:'No feasible PI exists for this target Ms; relax the target or check the models.',mm_err_ms:'The target Ms must be between 1.05 and 3.',mm_err_input:'Enter the gain, time constants and dead time of the point (times positive; the gain may be negative but not zero).',mm_dup:'The current model is already in the hand-added list.',mm_err_dcs:'The selected control block form cannot represent this PI.',
+mm_res_title:'Robust PI (Ms, Mt ≤ {m} at every selected point, maximum integral gain)',mm_res_dcs:'In block {prof}',mm_res_ie:'Integrated error after a unit load step (1% OP equivalent) IE = 1/ki = {v} %·s',
+mm_col_rob:'Under the robust PI',mm_col_cur:'Current recommendation ({m})',mm_col_ind:'Individually optimal',mm_col_ratio:'Individual ki / robust ki',
+mm_table_note:'"Individual ki / robust ki" is the factor by which the integrated load-disturbance error of that point grows under the single robust setting (IE = 1/ki); the individually optimal parameters are the gain-schedule values (same target Ms). Ms/GM/PM use the calculator\'s loop frequency model (pure dead time + Ts/2, PV filter as a first-order lag).',
+mm_sched_yes:'At some operating point the load rejection is {v}× worse than its individual optimum (>2): use gain scheduling (switch the individually optimal parameters above by load or valve position, or compensate the gain change with valve characterisation) rather than one parameter set.',
+mm_sched_no:'The single robust setting loses at most {v}× load-rejection performance at any point: use it directly; no gain scheduling is needed.',
+mm_cur_bad:'The current recommendation ({m}) exceeds the target Ms at: {list}.',mm_load_af:'Load into the As-Found Comparison (simulated at the current point)',
+rep_fit_mode_open:'open-loop OP step',rep_fit_mode_closed:'closed-loop SP step',rep_fit_mode_routine:'routine data (two-stage)',rep_mm:'Multi-point robust PI (Ms, Mt ≤ {m} at every point): Kc {kc} · Ti {ti} s',mm_plot_x:'Time after the load step',mm_plot_y:'PV deviation (%), 5% OP-equivalent load',mm_plot_aria:'Load-step responses of every operating point under the robust PI',
 badactor_title:'Bad Actor Ranking / Loop Triage',
 badactor_note:'Risk ranking based on the current loop and saved history. The score is only a triage aid; final priority still depends on process constraints, business criticality, and operator feedback.',
 badactor_refresh:'Refresh Ranking',
@@ -2272,10 +2310,9 @@ function toggleLang(){
   // Re-render dynamic content that embeds translated strings
   if(R){showCompTable();showDCSTable();updateNoiseFilter();updatePrintHdr();}
   if(FIT)renderFitResult(); // re-render in the new language; no need to re-run the fit
-  if(CSV_RAW)drawCsvTrend();
-  renderMultiModel();renderBadActorRanking();
+  renderMultiModel();if(MM_LAST)renderRobustDesign();renderBadActorRanking();
   if(DIAG)diagnoseTrend();
-  if(BODE_L)drawBode();
+  redrawVisibleCharts(); // canvas legends and axis titles are translated too (fit, simulation, Bode, trend, ...)
 }
 
 function applyL(){
@@ -2422,7 +2459,7 @@ sT('T_asfound_title','asfound_title');sT('T_asfound_run','asfound_run');sT('T_as
 sT('T_validation_title','validation_title');sT('T_valprekc','valprekc');sT('T_valpreti','valpreti');sT('T_valpretd','valpretd');sT('T_valkc','valkc');sT('T_valti','valti');sT('T_valtd','valtd');sT('T_valstatus','valstatus');sT('T_valpending','valpending');sT('T_valpass','valpass');sT('T_valfail','valfail');sT('T_valnote','valnote');sT('T_valrollback','valrollback');
 sT('T_valbefore','valbefore');sT('T_valafter','valafter');sT('T_val_dt','val_dt');sT('T_valcompare','valcompare');
 sT('T_badactor_title','badactor_title');sT('T_badactor_note','badactor_note',true);sT('T_badactor_refresh','badactor_refresh');
-sT('T_multimodel_title','multimodel_title');sT('T_multimodel_note','multimodel_note');sT('T_multimodel_refresh','multimodel_refresh');
+sT('T_multimodel_title','multimodel_title');sT('T_multimodel_note','multimodel_note');sT('T_multimodel_refresh','multimodel_refresh');['mm_add_title','mm_label','mm_obj','mm_kp','mm_add','mm_addcur','mm_ms','mm_run'].forEach(function(k){sT('T_'+k,k);});
 if(CSV_RAW)buildCSVSelectors();
 var _tb=document.getElementById('themeBtn');if(_tb)_tb.textContent=t(THEME==='dark'?'theme_light':'theme_dark');
 var _sh=document.getElementById('shareBtn');if(_sh){_sh.title=t('share');_sh.textContent=t('share');}
@@ -2677,6 +2714,7 @@ if(um){if(u==='min'&&um.value==='sec')um.value='min';else if(u==='s'&&um.value==
 applyTimeUnitLabels();
 if(!noCalc&&R)calc();
 if(typeof CSV_RAW!=='undefined'&&CSV_RAW&&typeof drawCsvTrend==='function')drawCsvTrend();
+if(typeof renderMultiModel==='function'){renderMultiModel();if(MM_LAST)renderRobustDesign();}
 }
 function timeUnitChg(){var sel=document.getElementById('s_time_unit');setTimeUnit(sel?sel.value:'s');}
 function unitizeLabel(txt){
@@ -7222,17 +7260,242 @@ for(var i=0;i<ranked.length;i++){
 html+='</tbody></table>';
 box.innerHTML=html;
 }
+/* ===== MULTI-OPERATING-POINT ROBUST PI (v1.3.0) =====
+ One PI controller for a set of operating-point models: maximise the integral gain ki = Kc/Ti — the
+ integrated error after a unit load step is IE = 1/ki — subject to max_i Ms_i ≤ M and max_i Mt_i ≤ M
+ over all models (MIGO: Åström, Panagopoulos & Hägglund 1998; Åström & Hägglund 2006 §7; the
+ multi-model extension of the same constraint, cf. Hast, Åström, Bernhardsson & Boyd 2013). Each
+ model uses the loop frequency model of computeMs_GM_PM (pure dead time + Ts/2, PV filter as a real
+ lag). Every candidate is reached along a continuous path from a stable low-gain start (geometric
+ steps + bisection), so a bounded Ms also certifies closed-loop stability. models: [{obj,K,T1,T2,tau}]
+ (tau = pure process dead time), loop: {scanTs, pvTf}. */
+function mmFreqGrid(models,loop){
+  var tMin=Infinity,tMax=0;
+  models.forEach(function(m){
+    [m.tau+(loop.scanTs||0)/2,m.obj==='ipdt'?0:m.T1,m.obj==='sopdt'?m.T2:0,loop.pvTf||0].forEach(function(v){if(v>0){tMin=Math.min(tMin,v);tMax=Math.max(tMax,v);}});
+  });
+  if(!isFinite(tMin)){tMin=1;tMax=1;}
+  var wLo=1e-3/tMax,wHi=40/tMin,K=600,w=new Float64Array(K);
+  for(var i=0;i<K;i++)w[i]=wLo*Math.pow(wHi/wLo,i/(K-1));
+  return w;
+}
+function mmPlantFR(m,loop,w){
+  var td=m.tau+(loop.scanTs||0)/2,n=w.length,re=new Float64Array(n),im=new Float64Array(n);
+  for(var i=0;i<n;i++){
+    var g=processFreqResp(m.obj,Math.abs(m.K),m.obj==='ipdt'?0:m.T1,td,w[i],m.obj==='sopdt'?m.T2:0);
+    var f=applyFilterLag(g[0],g[1],w[i],loop.pvTf||0);re[i]=f[0];im[i]=f[1];
+  }
+  return{re:re,im:im};
+}
+// worst max(|S|,|T|) over all models for C = kp + ki/(jω)
+function mmPeak(frs,w,kp,ki){
+  var worst=0;
+  for(var m=0;m<frs.length;m++){
+    var G=frs[m];
+    for(var i=0;i<w.length;i++){
+      var ci=-ki/w[i],lr=kp*G.re[i]-ci*G.im[i],li=kp*G.im[i]+ci*G.re[i];
+      var d2=(1+lr)*(1+lr)+li*li,s=1/Math.sqrt(d2),tt=Math.sqrt((lr*lr+li*li)/d2);
+      if(s>worst)worst=s;if(tt>worst)worst=tt;
+    }
+  }
+  return worst;
+}
+// largest ki reachable from ki≈0 at fixed kp with the peak ≤ M
+function mmMaxKi(frs,w,kp,M,kiStart){
+  if(mmPeak(frs,w,kp,0)>M)return 0;
+  var lo=0,k=kiStart,guard=0;
+  while(mmPeak(frs,w,kp,k)<=M&&guard<200){lo=k;k*=1.25;guard++;}
+  if(guard>=200)return lo;
+  var hi=k;
+  for(var it=0;it<40;it++){var mid=0.5*(lo+hi);if(mmPeak(frs,w,kp,mid)<=M)lo=mid;else hi=mid;if(hi-lo<=1e-7*hi)break;}
+  return lo;
+}
+function mmRobustPI(models,loop,M){
+  if(!models.length)return{ok:false,err:'mm_err_none'};
+  var sg=models.map(function(m){return m.K>0?1:(m.K<0?-1:0);});
+  if(sg.some(function(v){return v===0}))return{ok:false,err:'mm_err_gain'};
+  if(sg.some(function(v){return v!==sg[0]}))return{ok:false,err:'mm_err_sign'};
+  var w=mmFreqGrid(models,loop),frs=models.map(function(m){return mmPlantFR(m,loop,w);});
+  // P-only limit kp_hi (continuous path from a tiny gain)
+  var kp=1e-9,guard=0;
+  // start from a gain small enough for every model: |L| < 0.05 at all grid frequencies (IPDT: at ω ≥ wLo)
+  var gmax=0;frs.forEach(function(G){for(var i=0;i<w.length;i++)gmax=Math.max(gmax,Math.hypot(G.re[i],G.im[i]));});
+  kp=0.02/Math.max(gmax,1e-300);
+  var lo=0;while(mmPeak(frs,w,kp,0)<=M&&guard<400){lo=kp;kp*=1.25;guard++;}
+  var hi=kp;for(var it=0;it<40;it++){var md=0.5*(lo+hi);if(mmPeak(frs,w,md,0)<=M)lo=md;else hi=md;}
+  var kpHi=lo;if(!(kpHi>0))return{ok:false,err:'mm_err_infeasible'};
+  var tMax=0;models.forEach(function(m){tMax=Math.max(tMax,m.tau+(m.obj==='ipdt'?0:m.T1)+(m.obj==='sopdt'?m.T2:0));});
+  function kiAt(kpv){return mmMaxKi(frs,w,kpv,M,kpv/(1e4*Math.max(tMax,1e-9)));}
+  // coarse log grid over kp ∈ [kpHi·1e-3, kpHi], then golden-section refinement of log kp
+  var J=36,best=null,grid=[];
+  for(var j=0;j<J;j++){var kpj=kpHi*Math.pow(10,-3*(1-j/(J-1)))*0.999,kij=kiAt(kpj);grid.push([kpj,kij]);if(!best||kij>best.ki)best={kp:kpj,ki:kij,j:j};}
+  var a=Math.log(grid[Math.max(0,best.j-1)][0]),b=Math.log(grid[Math.min(J-1,best.j+1)][0]),gr=(Math.sqrt(5)-1)/2;
+  var c=b-gr*(b-a),d=a+gr*(b-a),fc=kiAt(Math.exp(c)),fd=kiAt(Math.exp(d));
+  for(it=0;it<30;it++){if(fc>fd){b=d;d=c;fd=fc;c=b-gr*(b-a);fc=kiAt(Math.exp(c));}else{a=c;c=d;fc=fd;d=a+gr*(b-a);fd=kiAt(Math.exp(d));}}
+  var kpOpt=fc>fd?Math.exp(c):Math.exp(d),kiOpt=Math.max(fc,fd);
+  if(kiOpt<best.ki){kpOpt=best.kp;kiOpt=best.ki;}
+  if(!(kiOpt>0))return{ok:false,err:'mm_err_infeasible'};
+  return{ok:true,kc:sg[0]*kpOpt,ti:kpOpt/kiOpt,kp:kpOpt,ki:kiOpt,peak:mmPeak(frs,w,kpOpt,kiOpt),kpHi:kpHi,sign:sg[0]};
+}
+// Model object in the form computeMs_GM_PM()/simulate() expect (pure dead time + Ts/2 + PV filter).
+function mmRobj(m,loop,dN){
+  var sc=loop.scanTs||0,tf=loop.pvTf||0,b=m.tau+sc/2+tf;
+  if(m.obj==='ipdt')return{obj:'ipdt',Kp:m.K,T:0,tau:b,tau_raw:b,T_raw:0,T2_raw:0,tauProc:m.tau,scanTs:sc,pvTf:tf,dN:dN,dMode:'pv'};
+  if(m.obj==='sopdt')return{obj:'sopdt',Kp:m.K,T:m.T1+m.T2/2,tau:b+m.T2/2,tau_raw:b,T_raw:m.T1,T2_raw:m.T2,tauProc:m.tau,scanTs:sc,pvTf:tf,dN:dN,dMode:'pv'};
+  return{obj:'fopdt',Kp:m.K,T:m.T1,tau:b,tau_raw:b,T_raw:m.T1,T2_raw:0,tauProc:m.tau,scanTs:sc,pvTf:tf,dN:dN,dMode:'pv'};
+}
+// --- multi-operating-point model set: the current model, the loop-library entries with the same
+// loop name (one per operating point, labelled), and models added by hand. Each model carries the
+// PURE process dead time; the loop's scan period and PV filter (current calculator settings) are
+// common to all operating points.
+var MM_EXTRA=[],MM_OFF={},MM_LAST=null;
+function mmModelKey(m){return[m.obj,+(+m.K).toPrecision(6),+(+m.T1||0).toPrecision(6),+(+m.T2||0).toPrecision(6),+(+m.tau).toPrecision(6)].join('~');}
+function mmFromEntry(e){
+var r=e.raw||{};
+if(e.obj==='ipdt'){var ki=isFinite(r.ki)?r.ki:e.Kp,ti=isFinite(r.iptau)?r.iptau:e.tau;return(isFinite(ki)&&ki!==0&&ti>0)?{obj:'ipdt',K:ki,T1:0,T2:0,tau:ti}:null;}
+if(e.obj!=='fopdt'&&e.obj!=='sopdt')return null;
+var K=(isFinite(r.dpv)&&isFinite(r.pvr)&&isFinite(r.dop)&&isFinite(r.opr)&&r.dop&&r.pvr)?(r.dpv/r.pvr)/(r.dop/r.opr):e.Kp;
+var T1=isFinite(r.T)?r.T:e.T,T2=e.obj==='sopdt'?(isFinite(r.T2)?r.T2:0):0,tau=isFinite(r.tau)?r.tau:e.tau;
+if(T2>T1){var sw=T1;T1=T2;T2=sw;}
+return(isFinite(K)&&K!==0&&T1>0&&tau>0)?{obj:e.obj,K:K,T1:T1,T2:T2,tau:tau}:null;
+}
+function mmFromR(){
+if(!R||R.obj==='avg')return null;
+var tp=isFinite(R.tauProc)?R.tauProc:Math.max(0.01,R.tau-(R.scanTs||0)/2-(R.pvTf||0));
+if(R.obj==='ipdt')return{obj:'ipdt',K:R.Kp,T1:0,T2:0,tau:tp};
+return{obj:R.obj,K:R.Kp,T1:R.T_raw||R.T,T2:R.obj==='sopdt'?(R.T2_raw||0):0,tau:tp};
+}
+function mmCollect(){
+var list=[],seen={},nm=R&&R.name?String(R.name).trim().toLowerCase():'';
+function add(m,label,src){if(!m)return;var k=mmModelKey(m);if(seen[k])return;seen[k]=1;m.label=label;m.src=src;m.key=k;m.on=!MM_OFF[k];list.push(m);}
+add(mmFromR(),(R&&R.opLabel)||t('mm_current'),'cur');
+if(nm)readHist().forEach(function(e){if(String(e.name||'').trim().toLowerCase()===nm)add(mmFromEntry(e),e.opLabel||e.ts||'—','lib');});
+MM_EXTRA.forEach(function(m){add({obj:m.obj,K:m.K,T1:m.T1,T2:m.T2,tau:m.tau},m.label,'man');});
+return list;
+}
+function mmModelText(m){
+if(m.obj==='ipdt')return'IPDT · Ki '+(TIME_UNIT==='min'?fmt(m.K*60)+' min⁻¹':fmt(m.K)+' s⁻¹')+' · τ '+fmtTimeIn(m.tau);
+return m.obj.toUpperCase()+' · Kp '+fmt(m.K)+' · T'+(m.obj==='sopdt'?'1':'')+' '+fmtTimeIn(m.T1)+(m.obj==='sopdt'?' · T2 '+fmtTimeIn(m.T2):'')+' · τ '+fmtTimeIn(m.tau);
+}
+function mmLoop(){return{scanTs:R?(R.scanTs||0):Math.max(0,pf('i_scan')||0),pvTf:R?(R.pvTf||0):Math.max(0,pf('i_pvfilt')||0)};}
 function renderMultiModel(){
 var box=document.getElementById('multiModelBox');if(!box)return;
-var entries=readHist().slice();if(R)entries.unshift({name:R.name||'',opLabel:R.opLabel||'',Kp:R.Kp,T:R.T,tau:R.tau,obj:R.obj,current:true});
-var groups={};
-entries.forEach(function(e){var k=String(e.name||'').trim().toLowerCase();if(!k)return;(groups[k]||(groups[k]=[])).push(e)});
-var html='';
-Object.keys(groups).forEach(function(k){var seen={},g=groups[k].filter(function(e){var sig=(e.opLabel||'')+'|'+[e.Kp,e.T,e.tau].join('|');if(seen[sig])return false;seen[sig]=1;return true});if(g.length<2)return;var kp=g.map(function(e){return Math.abs(e.Kp)}).filter(function(v){return isFinite(v)&&v>0}),tt=g.map(function(e){return e.T}).filter(function(v){return isFinite(v)&&v>0}),tu=g.map(function(e){return e.tau}).filter(function(v){return isFinite(v)&&v>=0});if(kp.length<2)return;
-  var kr=arrMax(kp)/Math.max(arrMin(kp),1e-12),tr=tt.length>1?arrMax(tt)/Math.max(arrMin(tt),1e-12):1,tur=tu.length>1?arrMax(tu)/Math.max(arrMin(tu),1e-12):1,review=kr>1.5||tr>2||tur>2;
-  html+='<div class="'+(review?'wb':'sb')+'"><strong>'+escHtml(g[0].name)+'</strong> · Kp max/min '+fmt(kr)+' · T max/min '+fmt(tr)+' · τ max/min '+fmt(tur)+(review?'<br>'+t('multimodel_review'):'')+'<br><small>'+g.map(function(e){return escHtml(e.opLabel||'-')+': Kp '+fmt(e.Kp)+', T '+fmt(e.T)+', τ '+fmt(e.tau)}).join('<br>')+'</small></div>';
+var list=mmCollect();
+if(!list.length){box.innerHTML='<p class="muted">'+t('mm_empty')+'</p>';return;}
+var html='<div style="overflow-x:auto"><table class="kv"><thead><tr><th>'+t('mm_use')+'</th><th>'+t('mm_col_label')+'</th><th>'+t('mm_col_src')+'</th><th>'+t('mm_col_model')+'</th><th></th></tr></thead><tbody>';
+list.forEach(function(m){
+  html+='<tr><td><input type="checkbox" '+(m.on?'checked ':'')+'aria-label="'+escHtml(m.label)+'" onchange="mmToggle(\''+m.key+'\',this.checked)"></td><td>'+escHtml(m.label)+'</td><td>'+t('mm_src_'+m.src)+'</td><td>'+mmModelText(m)+'</td><td>'+
+    (m.src==='man'?'<button class="btn bo btn-sm" onclick="mmRemove(\''+m.key+'\')">'+t('mm_remove')+'</button>':'')+'</td></tr>';
 });
-box.innerHTML=html||'<p style="color:#90a4ae;font-size:.88em">'+t('multimodel_empty')+'</p>';
+html+='</tbody></table></div>';
+var on=list.filter(function(m){return m.on;}),sr=on.filter(function(m){return m.obj!=='ipdt';});
+if(on.length>=2){
+  // gains are compared within one model class only (Kp is dimensionless, an integrator's Ki is a rate)
+  var ip=on.filter(function(m){return m.obj==='ipdt';}),grp=sr.length>=ip.length?sr:ip;
+  var kk=grp.map(function(m){return Math.abs(m.K);}),tu=on.map(function(m){return m.tau;}),tt=sr.map(function(m){return m.T1;});
+  var kr=kk.length>1?arrMax(kk)/arrMin(kk):1,tur=arrMax(tu)/arrMin(tu),trr=tt.length>1?arrMax(tt)/arrMin(tt):1;
+  html+='<div class="'+((kr>1.5||tur>2||trr>2)?'wb':'sb')+'" style="margin-top:6px">'+t('mm_spread').replace('{k}',kr.toFixed(2)).replace('{t}',trr.toFixed(2)).replace('{tau}',tur.toFixed(2))+'</div>';
+}
+box.innerHTML=html;
+}
+function mmToggle(k,on){if(on)delete MM_OFF[k];else MM_OFF[k]=1;renderMultiModel();}
+function mmRemove(k){MM_EXTRA=MM_EXTRA.filter(function(m){return mmModelKey(m)!==k;});renderMultiModel();}
+function mmObjChg(){
+var o=document.getElementById('s_mm_obj').value;
+document.getElementById('mm_kp_box').hidden=(o==='ipdt');document.getElementById('mm_ki_box').hidden=(o!=='ipdt');
+document.getElementById('mm_t1_box').hidden=(o==='ipdt');document.getElementById('mm_t2_box').hidden=(o!=='sopdt');
+}
+function mmAddModel(){
+var o=document.getElementById('s_mm_obj').value,lab=(document.getElementById('i_mm_label').value||'').trim().slice(0,40)||('#'+(MM_EXTRA.length+1));
+var m={label:lab,obj:o,K:o==='ipdt'?pf('i_mm_ki'):pf('i_mm_kp'),T1:o==='ipdt'?0:pf('i_mm_t1'),T2:o==='sopdt'?pf('i_mm_t2'):0,tau:pf('i_mm_tau')};
+if(!isFinite(m.K)||m.K===0||!(m.tau>0)||(o!=='ipdt'&&!(m.T1>0))||(o==='sopdt'&&!(m.T2>0))){uiAlert(t('mm_err_input'));return;}
+if(o==='sopdt'&&m.T2>m.T1){var sw=m.T1;m.T1=m.T2;m.T2=sw;}
+MM_EXTRA.push(m);renderMultiModel();
+}
+function mmAddCurrent(){
+var m=mmFromR();if(!m){uiAlert(t('pleasecalc'));return;}
+m.label=(R.opLabel||t('mm_current'))+' ('+new Date().toLocaleTimeString()+')';
+if(MM_EXTRA.some(function(x){return mmModelKey(x)===mmModelKey(m);})){uiAlert(t('mm_dup'));return;}
+MM_EXTRA.push(m);renderMultiModel();
+}
+function runRobustDesign(){
+var box=document.getElementById('mmResult'),cv=document.getElementById('mmCv');
+var list=mmCollect().filter(function(m){return m.on;});
+if(!list.length){box.innerHTML='<div class="wb">'+t('mm_err_none')+'</div>';cv.hidden=true;return;}
+var M=pf('i_mm_ms');if(!(M>1.05&&M<=3)){uiAlert(t('mm_err_ms'));return;}
+var loop=mmLoop(),dN=R?(R.dN||10):10,rob=mmRobustPI(list,loop,M);
+if(!rob.ok){box.innerHTML='<div class="eb">'+t(rob.err)+'</div>';cv.hidden=true;MM_LAST=null;return;}
+var sel=(R&&R.obj!=='avg')?selectedTuning():null;
+var rows=list.map(function(m){
+  var ro=mmRobj(m,loop,dN),ind=mmRobustPI([m],loop,M);
+  return{m:m,rob:computeMs_GM_PM(rob.kc,rob.ti,0,ro),cur:sel?computeMs_GM_PM(sel.kc,sel.ti,sel.td,ro):null,ind:ind,ratio:ind.ok?ind.ki/rob.ki:NaN};
+});
+MM_LAST={M:M,loop:loop,dN:dN,rob:rob,rows:rows,sel:sel?{kc:sel.kc,ti:sel.ti,td:sel.td,method:sel.rec.method,key:sel.rec.key}:null};
+renderRobustDesign();
+}
+function renderRobustDesign(){
+var box=document.getElementById('mmResult'),cv=document.getElementById('mmCv');if(!box)return;
+if(!MM_LAST){box.innerHTML='';if(cv)cv.hidden=true;return;}
+var Z=MM_LAST,rob=Z.rob,prof=dcsCurrentProfile(),dv=dcsFromIsa(rob.kc,rob.ti,0,prof);
+var selName=Z.sel?((Z.sel.key==='simc'||Z.sel.key==='lambda')?t('rec_'+Z.sel.key):Z.sel.method):'—';
+var maxRatio=0,curBad=[];Z.rows.forEach(function(r){if(isFinite(r.ratio))maxRatio=Math.max(maxRatio,r.ratio);if(r.cur&&r.cur.Ms>Z.M+0.005)curBad.push(r.m.label);});
+var h='<div class="sb" style="margin-top:8px"><strong>'+t('mm_res_title').replace('{m}',Z.M.toFixed(2))+'</strong><br>'+
+  'Kc = <strong>'+dcsNum(rob.kc)+'</strong> · Ti = <strong>'+fmtTi(rob.ti)+'</strong> · Td = 0 ('+(rob.kc>=0?t('actionreverse'):t('actiondirect'))+')<br>'+
+  (dv.ok?t('mm_res_dcs').replace('{prof}',escHtml(t('dcsp_'+prof.id)))+': '+escHtml(prof.lab[0])+' '+dcsNum(dv.P)+' · '+escHtml(prof.lab[1])+' '+dcsNum(dv.I)+' '+dcsUnitText(prof,'i')+'<br>':'')+
+  t('mm_res_ie').replace('{v}',fmtSig(1/rob.ki,3))+'</div>';
+h+='<div style="overflow-x:auto;margin-top:8px"><table class="kv"><thead><tr><th>'+t('mm_col_label')+'</th><th>'+t('mm_col_model')+'</th><th>'+t('mm_col_rob')+'</th><th>'+t('mm_col_cur').replace('{m}',escHtml(selName))+'</th><th>'+t('mm_col_ind')+'</th><th>'+t('mm_col_ratio')+'</th></tr></thead><tbody>';
+Z.rows.forEach(function(r){
+  var a=r.rob,c=r.cur,bad=c&&c.Ms>Z.M+0.005;
+  h+='<tr><td>'+escHtml(r.m.label)+'</td><td>'+mmModelText(r.m)+'</td><td>Ms '+a.Ms.toFixed(2)+' · GM '+(isFinite(a.GM)?a.GM.toFixed(2):'∞')+' · PM '+(isFinite(a.PM)?a.PM.toFixed(0)+'°':'∞')+'</td>'+
+    '<td'+(bad?' class="eb"':'')+'>'+(c?'Ms '+c.Ms.toFixed(2):'—')+'</td>'+
+    '<td>'+(r.ind.ok?'Kc '+dcsNum(r.ind.kc)+' · Ti '+fmtTi(r.ind.ti):'—')+'</td><td>'+(isFinite(r.ratio)?r.ratio.toFixed(2)+'×':'—')+'</td></tr>';
+});
+h+='</tbody></table></div><small>'+t('mm_table_note')+'</small>';
+h+='<div class="'+(maxRatio>2?'wb':'nb')+'" style="margin-top:8px">'+(maxRatio>2?t('mm_sched_yes').replace('{v}',maxRatio.toFixed(1)):t('mm_sched_no').replace('{v}',maxRatio.toFixed(1)))+'</div>';
+if(curBad.length)h+='<div class="eb" style="margin-top:8px">'+t('mm_cur_bad').replace('{m}',escHtml(selName)).replace('{list}',curBad.map(escHtml).join('、'))+'</div>';
+h+='<div class="bgrp" style="margin-top:6px">'+(R&&R.obj!=='avg'?'<button class="btn bo" onclick="mmLoadAsFound()">'+t('mm_load_af')+'</button>':'')+'</div>';
+box.innerHTML=h;
+drawRobustDesign();
+}
+// Load-step responses of every operating point under the single robust PI (same simulator as the
+// main chart: sampled PID, PV filter, valve model), 5 % OP-equivalent load at the process input.
+function drawRobustDesign(){
+var cv=document.getElementById('mmCv');if(!cv||!MM_LAST)return;
+var Z=MM_LAST,rob=Z.rob,tMax=0,tMin=Infinity;
+Z.rows.forEach(function(r){var m=r.m;tMax=Math.max(tMax,m.tau+(m.T1||0)+(m.T2||0));[m.tau,m.T1,m.T2].forEach(function(v){if(v>0)tMin=Math.min(tMin,v);});});
+var H=Math.max(10*(rob.ti+tMax),30),dt=Math.max(Math.min(H/4000,tMin/15),H/30000),N=Math.ceil(H/dt),dS=0.04*H,sc=readSimConfig();
+var series=Z.series||(Z.series=Z.rows.map(function(r){
+  var ro=mmRobj(r.m,Z.loop,Z.dN);ro.lam=rob.ti;ro.simCfg=sc;
+  var d=simulate(rob.kc,rob.ti,0,ro,'load',{grid:{horizon:H,dt:dt,N:N,dStepT:dS},simCfg:sc});
+  var y=[];for(var k=0;k<d.N;k+=Math.max(1,Math.floor(d.N/1500)))y.push([k*d.dt,d.pv[k]-d.sp[k]]);return{label:r.m.label,y:y};
+}));
+cv.hidden=false;
+var W=canvasCssWidth(cv,800),Hh=260;cv.width=W*2;cv.height=Hh*2;cv.style.width=W+'px';cv.style.height=Hh+'px';
+var c=cv.getContext('2d');c.scale(2,2);var ct=chartTheme();c.fillStyle=ct.bg;c.fillRect(0,0,W,Hh);
+var ml=52,mr=16,mt=16,mb=34,pw=W-ml-mr,ph=Hh-mt-mb,yLo=0,yHi=0;
+series.forEach(function(sr){sr.y.forEach(function(p){yLo=Math.min(yLo,p[1]);yHi=Math.max(yHi,p[1]);});});
+var yr=(yHi-yLo)||1;yLo-=yr*0.08;yHi+=yr*0.08;
+var xS=function(v){return ml+v/H*pw;},yS=function(v){return mt+ph-(v-yLo)/(yHi-yLo)*ph;};
+c.strokeStyle=ct.grid;c.lineWidth=0.5;for(var g=0;g<=4;g++){var gy=mt+ph/4*g;c.beginPath();c.moveTo(ml,gy);c.lineTo(ml+pw,gy);c.stroke();}
+c.strokeStyle=ct.axis;c.lineWidth=1.2;c.beginPath();c.moveTo(ml,mt);c.lineTo(ml,mt+ph);c.lineTo(ml+pw,mt+ph);c.stroke();
+c.strokeStyle='#90a4ae';c.setLineDash([4,4]);c.beginPath();c.moveTo(ml,yS(0));c.lineTo(ml+pw,yS(0));c.stroke();c.setLineDash([]);
+c.fillStyle=ct.text;c.font='10px sans-serif';c.textAlign='right';c.fillText(fmtSig(yHi,3),ml-4,mt+8);c.fillText(fmtSig(yLo,3),ml-4,mt+ph);
+c.textAlign='center';var ax=trendAxisUnit(H);c.fillText('0',ml,mt+ph+13);c.fillText(fmtSig(H/ax.u,3),ml+pw,mt+ph+13);c.fillText(t('mm_plot_x')+' ('+ax.name+')',ml+pw/2,Hh-4);
+var pal=['#1565c0','#ef6c00','#2e7d32','#6a1b9a','#c62828','#00838f','#8d6e63','#546e7a'];
+series.forEach(function(sr,i){c.strokeStyle=pal[i%pal.length];c.lineWidth=1.6;c.beginPath();sr.y.forEach(function(p,k){var x=xS(p[0]),yv=yS(p[1]);if(k===0)c.moveTo(x,yv);else c.lineTo(x,yv);});c.stroke();
+  c.fillStyle=pal[i%pal.length];c.textAlign='left';c.fillText(sr.label,ml+8,mt+12+12*i);});
+c.fillStyle=ct.text;c.textAlign='right';c.fillText(t('mm_plot_y'),ml+pw-4,mt+12);
+cv.setAttribute('role','img');cv.setAttribute('aria-label',t('mm_plot_aria'));
+}
+function mmLoadAsFound(){
+if(!MM_LAST||!R||R.obj==='avg')return;
+var prof=asFoundProfile(),v=dcsFromIsa(MM_LAST.rob.kc,MM_LAST.rob.ti,0,prof);
+if(!v.ok){uiAlert(t('mm_err_dcs'));return;}
+document.getElementById('i_asfound_kc').value=+v.P.toPrecision(6);
+document.getElementById('i_asfound_ti').value=+v.I.toPrecision(6);
+document.getElementById('i_asfound_td').value=0;
+var sa=document.getElementById('s_asfound_act');if(sa)sa.value=MM_LAST.rob.kc>=0?'reverse':'direct';
+compareAsFound();gotoCard('asFoundBox');
 }
 function loadHist(i){
 var h=readHist();var e=h[i];if(!e)return;
@@ -7357,6 +7620,8 @@ function stateObject(){
     avgki:pf('i_avgki'),avgdpv:pf('i_avgdpv'),avgdop:pf('i_avgdop'),
     scan:pf('i_scan'),pvf:pf('i_pvfilt'),pvn:pf('i_pvnoise')
   };
+  if(typeof MM_EXTRA!=='undefined'&&MM_EXTRA.length)s.mm=MM_EXTRA.map(function(m){return{l:m.label,o:m.obj,K:m.K,T1:m.T1,T2:m.T2,tau:m.tau};});
+  var mmMs=pf('i_mm_ms');if(isFinite(mmMs)&&mmMs!==1.4)s.mms=mmMs;
   return s;
 }
 function decodeState(){
@@ -7406,6 +7671,13 @@ function applyStateObject(s){
     if(s.mce)sv('s_mc_enable',s.mce);
     if(s.mcn)sv('s_mc_n',s.mcn);
     if(isFinite(s.mcp))sv('i_mc_pct',s.mcp);
+    // hand-added operating-point models (validated: type, finite non-zero gain, positive times)
+    if(Array.isArray(s.mm)){
+      MM_EXTRA=s.mm.slice(0,20).filter(function(m){return m&&['fopdt','sopdt','ipdt'].indexOf(m.o)>=0&&isFinite(m.K)&&m.K!==0&&m.tau>0&&(m.o==='ipdt'||m.T1>0)&&(m.o!=='sopdt'||m.T2>0);})
+        .map(function(m){return{label:String(m.l||'').slice(0,40),obj:m.o,K:+m.K,T1:m.o==='ipdt'?0:+m.T1,T2:m.o==='sopdt'?+m.T2:0,tau:+m.tau};});
+      MM_LAST=null;
+    }
+    if(isFinite(s.mms)&&s.mms>1.05&&s.mms<=3)sv('i_mm_ms',s.mms);
     return true;
   }catch(e){return false;}
 }
@@ -7459,6 +7731,7 @@ function redrawVisibleCharts(){
   if(typeof CASC_SIM_CACHE!=='undefined'&&CASC_SIM_CACHE)drawCascSim(CASC_SIM_CACHE);
   if(typeof SMITH_SIM_CACHE!=='undefined'&&SMITH_SIM_CACHE)drawSmithSim(SMITH_SIM_CACHE.simSP,SMITH_SIM_CACHE.simConv);
   if(typeof RELAY_PLOT_CACHE!=='undefined'&&RELAY_PLOT_CACHE)drawRelayPlot(RELAY_PLOT_CACHE.pvArr,RELAY_PLOT_CACHE.opArr,RELAY_PLOT_CACHE.dt,RELAY_PLOT_CACHE.sketch);
+  if(typeof MM_LAST!=='undefined'&&MM_LAST)drawRobustDesign();
 }
 // Sticky "current vs recommended" strip shown in every step once a result exists.
 function renderSummaryBar(){
@@ -7507,7 +7780,9 @@ function buildReport(){
     m.push(row(['τ',fmtSec(isFinite(R.tauProc)?R.tauProc:R.tau_raw)+' s']));
   }
   if(R.obj!=='avg')m.push(row([t('rep_budget'),'Ts '+fmtSig(R.scanTs||0,3)+' s · τf '+fmtSig(R.pvTf||0,3)+' s → τ '+fmtSec(R.tau)+' s']));
-  if(FIT&&isFinite(FIT.r2))m.push(row([t('rep_fit'),'R² '+FIT.r2.toFixed(4)+(isFinite(FIT.score)?' · '+t('rep_fit_score')+' '+FIT.score:'')+(FIT.modelKey?' · '+FIT.modelKey.toUpperCase():'')]));
+  if(FIT&&isFinite(FIT.r2))m.push(row([t('rep_fit'),t('rep_fit_mode_'+(FIT.testMode||'open'))+' · '+(FIT.modelKey?FIT.modelKey.toUpperCase()+' · ':'')+
+    (FIT.testMode==='routine'?'':'R² '+FIT.r2.toFixed(4)+' · ')+(isFinite(FIT.score)?t('rep_fit_score')+' '+FIT.score:'')+
+    (FIT.nss?' · NSS: '+t('nss_k_'+FIT.nss.kind):'')+(FIT.ciPct&&FIT.ciNames?' · 95% CI '+FIT.ciNames.map(function(nm,i){return nm+' ±'+(isFinite(FIT.ciPct[i])?FIT.ciPct[i].toFixed(0):'—')+'%';}).join(' '):'')]));
   h.push('<h4>1. '+t('rep_s_model')+' ('+escHtml(R.obj.toUpperCase())+')</h4><table>'+m.join('')+'</table>');
   // 2. Recommended settings: tool reference form and the selected DCS block's own units
   var blk=dcsCells(prof,sel.kc,sel.ti,sel.td),dN=Math.max(R.dN||10,1);
@@ -7534,6 +7809,11 @@ function buildReport(){
     rb.push(row(['Ms',fmtKpi('Ms',R.lMs),fmtKpi('Ms',R.sMs)]),row(['GM',fmtKpi('GM',R.lGM),fmtKpi('GM',R.sGM)]),row(['PM',fmtKpi('PM',R.lPM)+'°',fmtKpi('PM',R.sPM)+'°']));
     if(MC&&MC.l&&MC.s)rb.push(row([t('rep_mc').replace('{n}',MC.l.n).replace('{p}',Math.round(MC_SPAN*100)),t('mc_wiae')+' '+fmtKpi('IAE',MC.l.worstIAE)+' · '+t('mc_diverge')+' '+(MC.l.divergeCount||0),t('mc_wiae')+' '+fmtKpi('IAE',MC.s.worstIAE)+' · '+t('mc_diverge')+' '+(MC.s.divergeCount||0)]));
     h.push('<h4>4. '+t('rep_s_robust')+'</h4><table>'+rb.join('')+'</table>');
+    if(typeof MM_LAST!=='undefined'&&MM_LAST){
+      var mr=[row([t('mm_col_label'),t('mm_col_rob'),t('mm_col_ind'),t('mm_col_ratio')],true)];
+      MM_LAST.rows.forEach(function(r){mr.push(row([escHtml(r.m.label),'Ms '+r.rob.Ms.toFixed(2)+' · PM '+(isFinite(r.rob.PM)?r.rob.PM.toFixed(0)+'°':'∞'),r.ind.ok?'Kc '+dcsNum(r.ind.kc)+' · Ti '+fmtSec(r.ind.ti)+' s':'—',isFinite(r.ratio)?r.ratio.toFixed(2)+'×':'—']));});
+      h.push('<p>'+t('rep_mm').replace('{m}',MM_LAST.M.toFixed(2)).replace('{kc}',dcsNum(MM_LAST.rob.kc)).replace('{ti}',fmtSec(MM_LAST.rob.ti))+'</p><table>'+mr.join('')+'</table>');
+    }
   }
   var risks=getRiskRows();
   if(risks.length)h.push('<table>'+row([t('rep_risk'),t('rep_value'),t('rep_action')],true)+risks.map(function(r){return row([escHtml(r[0]),escHtml(r[1]),escHtml(r[3])]);}).join('')+'</table>');
@@ -8379,9 +8659,12 @@ SIMC-PI:    Kc = 1/[Ki·(τc+τ)]，Ti = 4(τc+τ)</div>
 <p><strong>时间输入单位：</strong>过程输入卡片可选“秒”或“分钟”。时间常数、死时间、λ/τc、Ki 的时间基准、辨识窗口以及工具箱中的时间参数都按所选单位输入与显示；DCS 控制周期 Ts 与 PV 滤波 τf 始终为秒。切换单位只改变显示，计算结果不变；历史记录与分享链接内部一律按秒保存。</p>
 <p><strong>拖选辨识窗口：</strong>载入 CSV 后显示整段趋势（PV、SP、OP/阀位）。在图上按住拖动即设定辨识窗口并自动重新辨识，阶跃在所选窗口内检测——可只取记录中的第二次 OP 动作；按住 Shift 拖动（触屏可切换到“排除区间”）剔除仪表跳变或外来扰动；双击恢复整段。窗口边界自动对齐到采样点，阶跃前段与末端稳态段按检测到的阶跃自动确定，也可在下方输入框精确修改。</p>
 <p><strong>CSV 辨识：</strong>用实测 OP（或阀位反馈）作为输入，对 FOPDT、IPDT、SOPDT 三种模型做精确零阶保持仿真与多起点 Nelder–Mead 拟合，按 AICc 与物理合理性选择模型；开环、闭环（SP 阶跃）数据均适用。结果给出 95% 置信区间，参数不可辨识（区间 &gt; ±100%）或质量评分不足时禁止一键应用。</p>
+<p><strong>非稳态基线（NSS）：</strong>阶跃前过程常常并未稳定——仍在消化此前的 OP 动作（初始瞬态），或有缓慢负荷漂移。辨识时把偏置、窗口内线性漂移、以及模型自身时间常数的自由响应（初始瞬态）作为可分离的线性项与 Kp/T/τ 同时拟合（可分离最小二乘，Golub &amp; Pereyra 1973）。“自动”模式下，只有当似然比检验（按残差自相关修正有效样本数 n(1−ρ)/(1+ρ)，Bretherton 等 1999）在 0.1% 水平拒绝稳态基线、且该项对 PV 的影响 ≥ 阶跃响应的 3% 时才保留；自动检验需要至少 8 个阶跃前样本。ΔPV、稳态与信噪比检查均按扣除基线后的响应计算，拟合图以灰色虚线画出基线。积分对象只有漂移项（阶跃前已存在的进出不平衡）。示例“温度：漂移 + 未稳定起点”中，关闭 NSS 得 Kp 0.985/T 193 s/τ 0，自动 NSS 得 0.600/120/19.9（真值 0.6/120/20）。</p>
+<p><strong>常规运行数据闭环辨识：</strong>回路在自动、没有专门测试时，SP 变化是唯一的外部激励。直接用实测 OP 做输出误差拟合在闭环中有偏——扰动驱动的那部分 OP 与噪声相关，没有外部激励时估计趋向控制器的逆 −1/C（Forssell &amp; Ljung 1999）。本工具采用两阶段法（Van den Hof &amp; Schrama 1993）：第一阶段用正则化阶跃响应模型把 OP 投影到 SP 上（二阶差分惩罚，广义交叉验证选权，并用残差的 AR 模型预白化），得到“SP 驱动的 OP”；第二阶段只用这部分 OP 做预白化输出误差拟合（广义最小二乘，AR 噪声模型由 Levinson–Durbin + AIC 确定），带偏置 + 漂移基线。稳态增益逐次核对：积分作用使 PV 在每次 SP 变化后回到 SP，自衡对象的稳态 OP 偏移 = ΔSP/Kp、积分对象 ≈ 0；用平静时段 OP 在同样时长内的自然漂移给出 Kp 的置信区间，并据此判别自衡/积分。验证采用以实测 OP 驱动模型的残差与 SP 的互相关（正滞后 = 模型充分性，负滞后 = SP 是否独立），置信带按 Bartlett 公式计入两序列的自相关；并与直接法对照。SP 基本不变时拒绝辨识。独立闭环仿真的 Monte Carlo（4 种场景 × 16 个种子）中，K、T、τ 的 95% 区间覆盖率为 15–16/16，模型结构无误判。串级副回路的 SP 由主控制器计算、与扰动相关，不能作为独立激励。</p>
 <p><strong>仿真：</strong>按 DCS 周期离散执行的 PID、反算式抗积分饱和、可选阀门模型（Choudhury 2005 两参数粘滞 S/J、行程速率限制、线性/等百分比特性）；测试类型为 SP 阶跃、负载扰动、测量噪声、SP 阶跃 + 负载。Monte Carlo 在后台线程中扰动 K、T、τ。</p>
 <p><strong>鲁棒性：</strong>Ms/GM/PM、Bode、Nyquist，以及“鲁棒性图”：控制器固定，横轴为死时间比、纵轴为增益比，给出稳定边界与 Ms = 2 等值线，并叠加 Monte Carlo 工况。Ms 1.2–1.4 为稳健，1.4–2.0 为常用范围，&gt; 2.0 对模型误差敏感。</p>
 <p><strong>推荐方法：</strong>按所选“整定目标”（均衡 / SP 跟踪 / 扰动抑制 / 阀门平稳）用专门的 SP 与负载仿真评分，与当前打开的仿真标签无关；Lambda 不满足鲁棒性底线（Ms ≤ 2、GM ≥ 2、PM ≥ 30°）而 SIMC 满足时推荐 SIMC。</p>
+<p><strong>多工况鲁棒整定：</strong>同一回路在不同负荷下的模型（回路库中相同回路名、不同工况标签，或手工添加）求一组 PI：在所有工况的 Ms、Mt ≤ 目标值下使积分增益 ki = Kc/Ti 最大，单位负载阶跃的积分误差 IE = 1/ki（MIGO 准则，Åström、Panagopoulos &amp; Hägglund 1998 的多模型推广）。每个候选参数都沿连续路径从低增益到达，Ms 有界即保证闭环稳定。表中同时给出各工况单独最优参数（增益调度值）、负载性能损失倍数和当前推荐参数在各工况的 Ms；损失超过 2 倍时建议增益调度或阀门特性修正。例：Kp 0.6/0.9/1.2 三个工况，鲁棒 PI 由满负荷工况决定（Ms = 1.40），低负荷工况负载抑制损失 2.3 倍。</p>
 
 <h3>八、工具箱要点</h3>
 <p><strong>串级：</strong>先整定内环；外环的有效死时间计入内环闭环响应 (λ+τ)<sub>inner</sub>。分离判据为外环过程时间常数与内环闭环响应之比 T<sub>o</sub>/(λ+τ)<sub>inner</sub>：≥ 3 充分，≥ 2.5 接近界限，≥ 2 不足，&lt; 2 串级无效。</p>
@@ -8405,6 +8688,15 @@ SIMC-PI:    Kc = 1/[Ki·(τc+τ)]，Ti = 4(τc+τ)</div>
 <p>9. Desborough, L., Harris, T. Performance assessment measures for univariate feedback control. <em>Can. J. Chem. Eng.</em> 70 (1992) 1186–1197.</p>
 <p>10. Shinskey, F.G. <em>Process Control Systems</em>, 4th ed. McGraw-Hill, 1996.</p>
 <p>11. Seborg, D.E., Edgar, T.F., Mellichamp, D.A., Doyle, F.J. <em>Process Dynamics and Control</em>, 4th ed. Wiley, 2016.</p>
+<p>12. Van den Hof, P.M.J., Schrama, R.J.P. An indirect method for transfer function estimation from closed loop data. <em>Automatica</em> 29 (1993) 1523–1527.</p>
+<p>13. Forssell, U., Ljung, L. Closed-loop identification revisited. <em>Automatica</em> 35 (1999) 1215–1241.</p>
+<p>14. Ljung, L. <em>System Identification: Theory for the User</em>, 2nd ed. Prentice Hall, 1999.</p>
+<p>15. Golub, G.H., Pereyra, V. The differentiation of pseudo-inverses and nonlinear least squares problems whose variables separate. <em>SIAM J. Numer. Anal.</em> 10 (1973) 413–432.</p>
+<p>16. Golub, G.H., Heath, M., Wahba, G. Generalized cross-validation as a method for choosing a good ridge parameter. <em>Technometrics</em> 21 (1979) 215–223.</p>
+<p>17. Bretherton, C.S., Widmann, M., Dymnikov, V.P., Wallace, J.M., Bladé, I. The effective number of spatial degrees of freedom of a time-varying field. <em>J. Climate</em> 12 (1999) 1990–2009.</p>
+<p>18. Bartlett, M.S. On the theoretical specification and sampling properties of autocorrelated time-series. <em>J. R. Stat. Soc. Suppl.</em> 8 (1946) 27–41.</p>
+<p>19. Åström, K.J., Panagopoulos, H., Hägglund, T. Design of PI controllers based on non-convex optimization. <em>Automatica</em> 34 (1998) 585–601.</p>
+<p>20. Hast, M., Åström, K.J., Bernhardsson, B., Boyd, S. PID design by convex-concave optimization. <em>Proc. European Control Conference</em>, Zürich, 2013.</p>
 `;
 else d.innerHTML=`
 <h3>1. Workflow</h3>
@@ -8453,9 +8745,12 @@ SIMC-PI:    Kc = 1/[Ki·(τc+τ)], Ti = 4(τc+τ)</div>
 <p><strong>Time input unit:</strong> the process-input card offers seconds or minutes. Time constants, dead times, λ/τc, the Ki time base, the identification window and the toolbox time parameters are entered and shown in that unit; the DCS scan Ts and the PV filter τf are always seconds. Switching the unit changes only the display, not the results; history entries and share links always store seconds.</p>
 <p><strong>Drag-selected identification window:</strong> after a CSV is loaded the whole record is plotted (PV, SP, OP/valve). Dragging across the chart sets the identification window and re-runs the fit, with the step detected inside the window — so a later OP move in the same record can be identified on its own; Shift-drag (or the "exclusion" mode on touch screens) removes an instrument glitch or an external upset; double-click restores the whole record. Window edges snap to recorded samples, the pre-step and final steady segments follow the detected step, and the fields below allow exact edits.</p>
 <p><strong>CSV identification:</strong> the measured OP (or valve feedback) drives exact zero-order-hold simulations of FOPDT, IPDT and SOPDT models, fitted by multi-start Nelder–Mead; the model is chosen by AICc and physical plausibility, for open-loop and closed-loop (SP step) data alike. Results include 95% confidence intervals; one-click use is blocked when parameters are unidentifiable (interval &gt; ±100%) or the quality score is too low.</p>
+<p><strong>Non-steady-state baseline (NSS):</strong> the process is often not at rest before the step — still settling from earlier OP moves (initial transient) or under a slow load drift. The bias, a linear drift across the window and the free response of the model's own lags (initial transient) are fitted as separable linear terms together with Kp/T/τ (separable least squares, Golub &amp; Pereyra 1973). In Auto a term is kept only if a likelihood-ratio test, with the effective sample size corrected for residual autocorrelation n(1−ρ)/(1+ρ) (Bretherton et al. 1999), rejects the steady baseline at the 0.1% level and the term moves the PV by at least 3% of the step response; the automatic test needs at least 8 pre-step samples. ΔPV, steadiness and signal-to-noise checks use the baseline-free response, and the fit chart draws the baseline as a grey dashed line. An integrator only has the drift term (an in/out imbalance present before the step). In the example "Temperature: drift + unsettled start", NSS off gives Kp 0.985/T 193 s/τ 0, NSS Auto 0.600/120/19.9 (truth 0.6/120/20).</p>
+<p><strong>Routine closed-loop data:</strong> with the loop in AUTO and no dedicated test, setpoint changes are the only external excitation. Output-error fitting on the measured OP is biased in closed loop — the disturbance-driven part of the OP is correlated with the noise, and without excitation the estimate tends to the inverse controller −1/C (Forssell &amp; Ljung 1999). The tool uses the two-stage method (Van den Hof &amp; Schrama 1993): stage 1 projects the OP onto the SP with a regularised step-response model (second-difference penalty, weight chosen by generalised cross-validation, prewhitened with an AR model of the residual), giving the SP-driven OP; stage 2 fits the process model by prewhitened output error on that part only (generalised least squares, AR noise model by Levinson–Durbin and AIC), with a bias + drift baseline. The steady-state gain is checked move by move: integral action returns the PV to SP after each change, so the steady OP shift is ΔSP/Kp for a self-regulating process and ≈ 0 for an integrator; the OP wander over the same span in quiet stretches sets the Kp confidence interval and the self-regulating/integrating decision. Validation cross-correlates the residual of the model driven by the measured OP with the SP (positive lags: model adequacy; negative lags: SP independence), with a Bartlett band that accounts for both autocorrelations, and compares with the direct method. Periods without SP changes are refused. In a Monte Carlo study with an independent closed-loop simulator (4 scenarios × 16 seeds) the 95% intervals covered the true K, T, τ in 15–16 of 16 runs and the model structure was never wrong. A cascade inner loop's SP is computed by the master and correlated with the disturbances: it is not an independent excitation.</p>
 <p><strong>Simulation:</strong> PID executed at the DCS scan, back-calculation anti-windup, optional valve model (Choudhury 2005 two-parameter stiction S/J, stroking-rate limit, linear/equal-percentage characteristic); tests: SP step, load disturbance, measurement noise, SP step + load. Monte Carlo perturbs K, T and τ in a background thread.</p>
 <p><strong>Robustness:</strong> Ms/GM/PM, Bode, Nyquist and the robustness map: with the controller fixed, dead-time ratio on the x-axis and gain ratio on the y-axis, it shows the stability boundary and the Ms = 2 contour with the Monte Carlo cases overlaid. Ms 1.2–1.4 is robust, 1.4–2.0 the usual range, &gt; 2.0 sensitive to model error.</p>
 <p><strong>Recommended method:</strong> scored on the selected tuning objective (balanced / SP tracking / disturbance rejection / smooth valve) from dedicated SP and load simulations, independent of the open simulation tab; when Lambda misses the robustness floor (Ms ≤ 2, GM ≥ 2, PM ≥ 30°) and SIMC meets it, SIMC is recommended.</p>
+<p><strong>Multi-operating-point robust tuning:</strong> for models of the same loop at different loads (same loop name with different operating-point labels in the loop library, or added by hand) one PI is designed that maximises the integral gain ki = Kc/Ti — the integrated error after a unit load step is IE = 1/ki — while Ms and Mt stay at or below the target at every point (the MIGO criterion of Åström, Panagopoulos &amp; Hägglund 1998, extended to several models). Every candidate is reached along a continuous path from low gain, so a bounded Ms also certifies closed-loop stability. The table gives the individually optimal parameters per point (the gain-schedule values), the load-performance loss factor and the Ms of the current recommendation at each point; a loss beyond 2× suggests gain scheduling or valve characterisation. Example: three points with Kp 0.6/0.9/1.2 — the full-load point sets the robust PI (Ms = 1.40) and the low-load point loses 2.3× in load rejection.</p>
 
 <h3>8. Toolbox notes</h3>
 <p><strong>Cascade:</strong> tune the inner loop first; the outer loop's effective dead time includes the inner closed-loop response (λ+τ)<sub>inner</sub>. Separation is judged by the outer process time constant over the inner closed-loop response, T<sub>o</sub>/(λ+τ)<sub>inner</sub>: ≥ 3 adequate, ≥ 2.5 near the limit, ≥ 2 insufficient, &lt; 2 cascade ineffective.</p>
@@ -8479,6 +8774,15 @@ SIMC-PI:    Kc = 1/[Ki·(τc+τ)], Ti = 4(τc+τ)</div>
 <p>9. Desborough, L., Harris, T. Performance assessment measures for univariate feedback control. <em>Can. J. Chem. Eng.</em> 70 (1992) 1186–1197.</p>
 <p>10. Shinskey, F.G. <em>Process Control Systems</em>, 4th ed. McGraw-Hill, 1996.</p>
 <p>11. Seborg, D.E., Edgar, T.F., Mellichamp, D.A., Doyle, F.J. <em>Process Dynamics and Control</em>, 4th ed. Wiley, 2016.</p>
+<p>12. Van den Hof, P.M.J., Schrama, R.J.P. An indirect method for transfer function estimation from closed loop data. <em>Automatica</em> 29 (1993) 1523–1527.</p>
+<p>13. Forssell, U., Ljung, L. Closed-loop identification revisited. <em>Automatica</em> 35 (1999) 1215–1241.</p>
+<p>14. Ljung, L. <em>System Identification: Theory for the User</em>, 2nd ed. Prentice Hall, 1999.</p>
+<p>15. Golub, G.H., Pereyra, V. The differentiation of pseudo-inverses and nonlinear least squares problems whose variables separate. <em>SIAM J. Numer. Anal.</em> 10 (1973) 413–432.</p>
+<p>16. Golub, G.H., Heath, M., Wahba, G. Generalized cross-validation as a method for choosing a good ridge parameter. <em>Technometrics</em> 21 (1979) 215–223.</p>
+<p>17. Bretherton, C.S., Widmann, M., Dymnikov, V.P., Wallace, J.M., Bladé, I. The effective number of spatial degrees of freedom of a time-varying field. <em>J. Climate</em> 12 (1999) 1990–2009.</p>
+<p>18. Bartlett, M.S. On the theoretical specification and sampling properties of autocorrelated time-series. <em>J. R. Stat. Soc. Suppl.</em> 8 (1946) 27–41.</p>
+<p>19. Åström, K.J., Panagopoulos, H., Hägglund, T. Design of PI controllers based on non-convex optimization. <em>Automatica</em> 34 (1998) 585–601.</p>
+<p>20. Hast, M., Åström, K.J., Bernhardsson, B., Boyd, S. PID design by convex-concave optimization. <em>Proc. European Control Conference</em>, Zürich, 2013.</p>
 `;
 }
 

@@ -157,4 +157,43 @@ function closedLoop(o) {
   rel(c.K, 0.01, 0.2, 'Ki from routine data'); near(c.tau, 8, 1.5, 'tau');
   n++;
 }
+// ---- (C) multi-operating-point robust PI (max ki s.t. Ms, Mt ≤ M at every point)
+const mm = new Function(`var ROBUSTNESS_CACHE_FOR=null,MS_CACHED=null,GM_CACHED=null,PM_CACHED=null;
+  ${['processFreqResp', 'controllerFreqResp', 'loopFreqModel', 'applyFilterLag', 'computeMs_GM_PM',
+     'mmFreqGrid', 'mmPlantFR', 'mmPeak', 'mmMaxKi', 'mmRobustPI', 'mmRobj'].map(extractFunction).join('\n')}
+  return {mmRobustPI, mmRobj, mmPeak, mmFreqGrid, mmPlantFR, computeMs_GM_PM};`)();
+{
+  const loop = { scanTs: 0, pvTf: 0 }, m = { obj: 'fopdt', K: 1, T1: 10, T2: 0, tau: 1 };
+  const r = mm.mmRobustPI([m], loop, 1.4);
+  assert.ok(r.ok);
+  const ms = mm.computeMs_GM_PM(r.kc, r.ti, 0, mm.mmRobj(m, loop, 10)).Ms;
+  near(ms, 1.4, 0.01, 'the Ms constraint is active at the optimum (app metric)');
+  // local optimality: nearby designs are infeasible or have a smaller integral gain
+  const w = mm.mmFreqGrid([m], loop), fr = [mm.mmPlantFR(m, loop, w)];
+  for (const [fk, fi] of [[1.05, 1], [0.95, 1], [1, 1.03], [1.05, 1.03], [0.95, 1.03]]) {
+    const kp = r.kp * fk, ki = r.ki * fi;
+    assert.ok(mm.mmPeak(fr, w, kp, ki) > 1.4 || ki <= r.ki + 1e-12, `perturbation ${fk}/${fi} is not better`);
+  }
+  // time domain, independent Euler simulation: load response well damped
+  const dt = 0.005, nd = Math.round(1 / dt), buf = new Array(nd).fill(0); let x = 0, I = 0, peak = 0, under = 0, tPeak = -1;
+  for (let k = 0; k < 40 * 11 / dt; k++) { const e = -x; I += r.ki * e * dt; const u = r.kp * e + I + 1; buf.push(u); x += dt * (-x + buf.shift()) / 10;
+    if (x > peak) { peak = x; tPeak = k; } if (tPeak >= 0 && k > tPeak && x < under) under = x; }
+  assert.ok(-under < 0.15 * peak, `load response undershoot ${(-under / peak * 100).toFixed(1)}% of the peak`);
+  n++;
+}
+{
+  // points that differ only in gain: the highest gain sets the robust PI; ki ratios = gain ratios
+  const loop = { scanTs: 1, pvTf: 0 };
+  const pts = [0.5, 1, 2].map((K) => ({ obj: 'fopdt', K, T1: 10, T2: 0, tau: 1 }));
+  const r = mm.mmRobustPI(pts, loop, 1.4), hi = mm.mmRobustPI([pts[2]], loop, 1.4);
+  rel(r.kc, hi.kc, 0.01, 'robust Kc = individual optimum of the highest-gain point'); rel(r.ti, hi.ti, 0.02, 'robust Ti');
+  pts.forEach((p) => { const ind = mm.mmRobustPI([p], loop, 1.4); rel(ind.ki / r.ki, 2 / p.K, 0.03, `ki ratio at K=${p.K}`); });
+  const worst = Math.max(...pts.map((p) => mm.computeMs_GM_PM(r.kc, r.ti, 0, mm.mmRobj(p, loop, 10)).Ms));
+  near(worst, 1.4, 0.01, 'worst-case Ms across the points');
+  assert.equal(mm.mmRobustPI([pts[0], { obj: 'fopdt', K: -1, T1: 10, T2: 0, tau: 1 }], loop, 1.4).err, 'mm_err_sign');
+  // integrating point: Ms 1.4 is tighter than SIMC (τc = τ) — a smaller gain
+  const ip = mm.mmRobustPI([{ obj: 'ipdt', K: 0.01, T1: 0, T2: 0, tau: 8 }], { scanTs: 0, pvTf: 0 }, 1.4);
+  assert.ok(ip.ok && ip.kc < 1 / (0.01 * 16), `IPDT robust Kc ${ip.kc} below SIMC's 6.25`);
+  n++;
+}
 console.log(`# v1.3.0 suite passed (${n} groups)`);
