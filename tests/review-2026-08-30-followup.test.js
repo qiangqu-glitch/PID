@@ -63,7 +63,7 @@ function extractFunction(name) {
 // of silently mixing an open-loop analytical curve into a closed-loop fit.
 // ---------------------------------------------------------------------------
 {
-  const src = [extractFunction('median'), extractFunction('idSimulate'), extractFunction('idPredict'), extractFunction('idFitModel'), extractFunction('simulateMeasuredInputFOPDT'), extractFunction('fitMeasuredInputFOPDT'), extractFunction('nmMinimize')].join('\n');
+  const src = [extractFunction('median'), extractFunction('idSimulate'), extractFunction('idPredict'), extractFunction('idSolveLin'), extractFunction('idNssCols'), extractFunction('idLinLS'), extractFunction('idFitModel'), extractFunction('simulateMeasuredInputFOPDT'), extractFunction('fitMeasuredInputFOPDT'), extractFunction('nmMinimize')].join('\n');
   const ctx = {};
   vm.createContext(ctx);
   vm.runInContext(src, ctx);

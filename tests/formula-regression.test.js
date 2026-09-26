@@ -45,6 +45,9 @@ const helperSource = [
   extractFunction('parseCSVRows'),
   extractFunction('idSimulate'),
   extractFunction('idPredict'),
+  extractFunction('idSolveLin'),
+  extractFunction('idNssCols'),
+  extractFunction('idLinLS'),
   extractFunction('idFitModel'),
   extractFunction('simulateMeasuredInputFOPDT'),
   extractFunction('fitMeasuredInputFOPDT'),
@@ -148,13 +151,17 @@ assert.ok(bad.reasons.some((r) => /stiction|saturation|Harris/i.test(r)));
 
 assert.match(html, /PM=180\+gcUnwrap\*180\/Math\.PI;/, 'PM must use unwrapped crossover phase');
 assert.match(html, /pcFrac=\(-Math\.PI-prevUnwrap\)\//, 'GM phase crossover must use unwrapped interpolation');
-assert.match(html, /var stepPct=Math\.abs\(dPV\/pvRange\)\*100;/, 'CSV step gate must use PV span percent');
+// v1.3.0: dPVe = the step-driven ΔPV (equal to the raw ΔPV unless an NSS drift/transient baseline was
+// fitted, in which case that baseline is removed first).
+assert.match(html, /var stepPct=Math\.abs\(dPVe\/pvRange\)\*100;/, 'CSV step gate must use PV span percent');
 assert.match(html, /var snrOk=snrRatio>=4;/, 'CSV step gate must enforce signal-to-noise');
 // v1.2.0: IPDT is chosen by model competition, but conservatively — only with integrating evidence
 // (record still ramping at its end) AND a better AICc or a never-settling FOPDT lag. The old
 // `rawTau<0` rule never fired for a real ramp (see P0-2, 2026-09-25 review); behaviour is pinned in
 // tests/review-2026-09-25-identification.test.js.
-assert.match(html, /if\(ip&&stillRamping&&\(aI<=aF-2\|\|\(fo&&fo\.T1>3\*obsWin\)\)\)modelKey='ipdt';/, 'IPDT auto-classification must stay conservative');
+// v1.3.0: ipRamping = stillRamping, re-evaluated on the step-driven part when an NSS ramp is fitted.
+assert.match(html, /var ipRamping=stillRamping;/, 'IPDT ramp evidence starts from the raw end-of-record ramp test');
+assert.match(html, /if\(ip&&ipRamping&&\(aI<=aF-2\|\|\(fo&&fo\.T1>3\*obsWin\)\)\)modelKey='ipdt';/, 'IPDT auto-classification must stay conservative');
 assert.match(html, /parseCSVLine/, 'CSV parser must use tokenizer helpers');
 assert.match(html, /badActorScoreEntry/, 'Bad Actor scoring helper must exist');
 assert.match(html, /roundTripLossSec/, 'DCS precision guard helper must exist');

@@ -410,9 +410,10 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg"><label id="T_csvmode" for="s_csv_mode">控制模式列（可选）</label><select id="s_csv_mode" onchange="drawCsvTrend()"></select></div>
 <div class="fg"><label id="T_csvvalve" for="s_csv_valve">阀位反馈列（可选）</label><select id="s_csv_valve" onchange="drawCsvTrend()"></select></div>
 </div>
-<div class="g2">
+<div class="g3">
 <div class="fg"><label id="T_csvtest" for="s_csv_test">测试类型</label><select id="s_csv_test" onchange="csvTestModeChanged()"><option value="open" id="T_csvtestopen">开环 OP 阶跃</option><option value="closed" id="T_csvtestclosed">闭环 SP 阶跃</option></select></div>
 <div class="fg"><label id="T_csvmodefilter" for="s_csv_modefilter">模式筛选</label><select id="s_csv_modefilter"><option value="all" id="T_csvmodeall">不筛选</option><option value="manual" id="T_csvmodeman">仅手动</option><option value="auto" id="T_csvmodeauto">仅自动/串级</option></select></div>
+<div class="fg"><label id="T_csvnss" for="s_csv_nss">非稳态基线（NSS）</label><select id="s_csv_nss" onchange="if(CSV_RAW)runCSVFit()"><option value="auto" id="T_csvnss_auto">自动（显著性检验）</option><option value="off" id="T_csvnss_off">关闭（假设阶跃前稳态）</option><option value="drift" id="T_csvnss_drift">强制：线性漂移</option><option value="ic" id="T_csvnss_ic">强制：初始瞬态</option><option value="both" id="T_csvnss_both">强制：漂移 + 初始瞬态</option></select></div>
 </div>
 <div class="g4">
 <div class="fg"><label id="T_csvpvunit" for="i_csv_pvunit">PV 单位</label><input id="i_csv_pvunit" type="text" value="%"></div>
@@ -459,6 +460,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <option value="level" id="T_ex_level">液位积分对象</option>
 <option value="deadtime" id="T_ex_deadtime">大滞后对象</option>
 <option value="noisy" id="T_ex_noisy">带噪声数据</option>
+<option value="drift" id="T_ex_drift">温度：漂移 + 未稳定起点（NSS）</option>
 </select>
 <button class="btn bo" id="T_examplecsv" onclick="loadExampleCSV()">加载示例 CSV</button>
 </div>
@@ -1365,7 +1367,7 @@ ex_flow:'流量 FOPDT',
 ex_temp:'温度慢回路',
 ex_level:'液位积分对象',
 ex_deadtime:'大滞后对象',
-ex_noisy:'带噪声数据',
+ex_noisy:'带噪声数据',ex_drift:'温度：漂移 + 未稳定起点（NSS）',
 unitmode:'工程单位显示',
 unit_sec:'秒',
 unit_min:'分钟',
@@ -1586,6 +1588,13 @@ proj_bad:'无法识别该文件：请选择由本工具导出的项目 JSON。',
 proj_imported:'已导入 {n} 条新记录（文件含 {m} 条有效记录）。',
 proj_load_current:'是否同时载入文件中的当前回路设置？',
 fit_note_extrap:'该模型的主时间常数远超观测时长（{v}）：其增益只是外推值，已禁止一键应用；此类记录应使用积分（IPDT）模型，或延长记录直至 PV 接近稳态。',
+csvnss:'非稳态基线（NSS）',csvnss_auto:'自动（显著性检验）',csvnss_off:'关闭（假设阶跃前稳态）',csvnss_drift:'强制：线性漂移',csvnss_ic:'强制：初始瞬态',csvnss_both:'强制：漂移 + 初始瞬态',
+nss_k_drift:'线性漂移',nss_k_ic:'初始瞬态',nss_k_both:'漂移 + 初始瞬态',fit_nss_line:'非稳态基线（NSS）',nss_drift:'漂移速率',nss_ic:'初始瞬态（t₀ 处）',nss_amp:'基线在窗口内的变化 = 阶跃响应的 {v}%',fit_nss_base:'-- 非稳态基线',
+fit_note_nss:'已同时拟合非稳态基线：漂移与初始瞬态作为扰动项估计，不进入过程模型；Kp/T/τ 为扣除基线后的阶跃响应参数，ΔPV 与稳态、信噪比检查也按扣除基线后的响应计算。',
+fit_note_prestep_drift:'阶跃前 PV 有明显趋势（按该斜率在整个记录上约为阶跃响应的 {v}%），而当前按稳态基线辨识：建议把“非稳态基线”设为“自动”，或把窗口起点移近阶跃。',
+fit_note_prestep_trend_ns:'阶跃前 PV 有趋势（外推约为阶跃响应的 {v}%），但经残差自相关修正的似然比检验不足以确认为漂移或初始瞬态（可能是低频噪声），已按稳态基线处理；若确知存在漂移，可在“非稳态基线”中强制选择。',
+fit_note_nss_ci:'非稳态基线与阶跃响应在该记录中无法充分区分（参数置信区间过宽）：请延长阶跃前的稳定段或延长记录，使漂移/瞬态与阶跃响应在时间上分开。',
+fit_cand_nss_note:'NSS 规则：漂移/初始瞬态项仅在经残差自相关修正的似然比检验（0.1% 显著性）通过、且对 PV 的影响 ≥ 阶跃响应 3% 时保留，参数计入 AICc；自动检验需要至少 8 个阶跃前样本。',
 time_unit:'时间输入单位',
 tu_s:'秒 (s)',
 tu_min:'分钟 (min)',
@@ -1930,7 +1939,7 @@ ex_flow:'Flow FOPDT',
 ex_temp:'Slow temperature loop',
 ex_level:'Integrating level',
 ex_deadtime:'High dead-time process',
-ex_noisy:'Noisy data',
+ex_noisy:'Noisy data',ex_drift:'Temperature: drift + unsettled start (NSS)',
 unitmode:'Engineering unit display',
 unit_sec:'Seconds',
 unit_min:'Minutes',
@@ -2151,6 +2160,13 @@ proj_bad:'Unrecognised file: choose a project JSON exported by this tool.',
 proj_imported:'Imported {n} new entries ({m} valid entries in the file).',
 proj_load_current:'Also load the file\'s current loop settings?',
 fit_note_extrap:'This model\'s dominant time constant far exceeds the observed record ({v}): its gain is only an extrapolation, so one-click use is blocked; use the integrating (IPDT) model or extend the record until the PV approaches steady state.',
+csvnss:'Non-steady-state baseline (NSS)',csvnss_auto:'Auto (significance test)',csvnss_off:'Off (steady before the step)',csvnss_drift:'Force: linear drift',csvnss_ic:'Force: initial transient',csvnss_both:'Force: drift + initial transient',
+nss_k_drift:'linear drift',nss_k_ic:'initial transient',nss_k_both:'drift + initial transient',fit_nss_line:'Non-steady-state baseline (NSS)',nss_drift:'drift rate',nss_ic:'initial transient (at t₀)',nss_amp:'baseline change across the window = {v}% of the step response',fit_nss_base:'-- NSS baseline',
+fit_note_nss:'A non-steady-state baseline was fitted jointly: drift and initial transient are estimated as disturbance terms and are not part of the process model; Kp/T/τ describe the step response with the baseline removed, and the ΔPV, steadiness and signal-to-noise checks use that baseline-free response.',
+fit_note_prestep_drift:'The PV trends before the step (that slope over the record ≈ {v}% of the step response) while a steady baseline is assumed: set the non-steady-state baseline to Auto, or move the window start closer to the step.',
+fit_note_prestep_trend_ns:'The PV trends before the step (≈ {v}% of the step response when extrapolated), but a likelihood-ratio test corrected for residual autocorrelation does not confirm a drift or initial transient (it may be low-frequency noise), so a steady baseline was kept; force a baseline in the NSS selector if a drift is known to exist.',
+fit_note_nss_ci:'The non-steady-state baseline cannot be separated from the step response in this record (parameter confidence intervals too wide): extend the steady segment before the step or the record, so that the drift/transient and the step response separate in time.',
+fit_cand_nss_note:'NSS rule: a drift/initial-transient term is kept only if a likelihood-ratio test corrected for residual autocorrelation passes at the 0.1% level and the term moves the PV by at least 3% of the step response; its parameters count in AICc; the automatic test needs at least 8 pre-step samples.',
 time_unit:'Time input unit',
 tu_s:'Seconds (s)',
 tu_min:'Minutes (min)',
@@ -2311,13 +2327,13 @@ sT('T_stepamp','stepamp');sT('T_opbias','opbias');sT('T_oplo','oplo');sT('T_ophi
 sT('T_ident','ident');sT('T_identnote','identnote',true);sT('T_dropTxt','dropTxt',true);
 sT('T_identres','identres');sT('T_usefit','usefit');
 sT('T_csvcfg','csvcfg');sT('T_csvtime','csvtime');sT('T_csvpv','csvpv');sT('T_csvop','csvop');
-sT('T_csvsp','csvsp');sT('T_csvmode','csvmode');sT('T_csvvalve','csvvalve');sT('T_csvtest','csvtest');sT('T_csvtestopen','csvtestopen');sT('T_csvtestclosed','csvtestclosed');sT('T_csvmodefilter','csvmodefilter');sT('T_csvmodeall','csvmodeall');sT('T_csvmodeman','csvmodeman');sT('T_csvmodeauto','csvmodeauto');
+sT('T_csvsp','csvsp');sT('T_csvmode','csvmode');sT('T_csvvalve','csvvalve');sT('T_csvtest','csvtest');sT('T_csvtestopen','csvtestopen');sT('T_csvtestclosed','csvtestclosed');sT('T_csvmodefilter','csvmodefilter');sT('T_csvnss','csvnss');['auto','off','drift','ic','both'].forEach(function(k){sT('T_csvnss_'+k,'csvnss_'+k);});sT('T_csvmodeall','csvmodeall');sT('T_csvmodeman','csvmodeman');sT('T_csvmodeauto','csvmodeauto');
 sT('T_csvpvunit','csvpvunit');sT('T_csvpvr','csvpvr');sT('T_csvopunit','csvopunit');sT('T_csvopr','csvopr');
 sT('T_csvtimeunit','csvtimeunit');sT('T_csvtu_s','csvtu_s');sT('T_csvtu_min','csvtu_min');sT('T_csvtu_h','csvtu_h');sT('T_csvtu_ms','csvtu_ms');sT('T_csvpvfilt','csvpvfilt');
 if(CSV_RAW)mappedCSVData();
 sT('T_fitwindow','fitwindow');sT('T_fitprestart','fitprestart');sT('T_fitpreend','fitpreend');sT('T_fitrespend','fitrespend');
 sT('T_fitfinalstart','fitfinalstart');sT('T_fitfinalend','fitfinalend');sT('T_fitexstart','fitexstart');sT('T_fitexend','fitexend');sT('T_fitrun','fitrun');
-sT('T_ex_flow','ex_flow');sT('T_ex_temp','ex_temp');sT('T_ex_level','ex_level');sT('T_ex_deadtime','ex_deadtime');sT('T_ex_noisy','ex_noisy');
+sT('T_ex_flow','ex_flow');sT('T_ex_temp','ex_temp');sT('T_ex_level','ex_level');sT('T_ex_deadtime','ex_deadtime');sT('T_ex_noisy','ex_noisy');sT('T_ex_drift','ex_drift');
 sT('T_mcen','mcen');sT('T_mcon','mcon');sT('T_mcoff','mcoff');sT('T_mcn','mcn');sT('T_mcspan','mcspan');sT('T_emc','emc');
 sT('T_tsp','tsp');sT('T_tld','tld');sT('T_tns','tns');
 sT('T_kpi','kpi');sT('T_kpinote','kpinote',true);sT('T_kpilam','kpilam');sT('T_kpisimc','kpisimc');
@@ -4159,7 +4175,7 @@ function fitWindowOptions(){
 return{preStart:pf('i_fit_pre_start'),preEnd:pf('i_fit_pre_end'),respEnd:pf('i_fit_resp_end'),finalStart:pf('i_fit_final_start'),finalEnd:pf('i_fit_final_end'),exStart:pf('i_fit_ex_start'),exEnd:pf('i_fit_ex_end'),
   opRange:Math.max(pf('i_csv_opr')||100,1e-9),pvRange:Math.max(pf('i_csv_pvr')||100,1e-9),
   opUnit:document.getElementById('i_csv_opunit').value||'%',pvUnit:document.getElementById('i_csv_pvunit').value||'%',
-  testMode:document.getElementById('s_csv_test').value,
+  testMode:document.getElementById('s_csv_test').value,nss:(document.getElementById('s_csv_nss')||{}).value||'auto',
   columns:{time:document.getElementById('s_csv_time').selectedOptions[0].textContent,pv:document.getElementById('s_csv_pv').selectedOptions[0].textContent,op:document.getElementById('s_csv_op').selectedOptions[0].textContent,sp:document.getElementById('s_csv_sp').selectedOptions[0].textContent,mode:document.getElementById('s_csv_mode').selectedOptions[0].textContent,valve:document.getElementById('s_csv_valve').selectedOptions[0].textContent}};
 }
 function csvTestModeChanged(){
@@ -4205,7 +4221,11 @@ var cfg={
   // stops around 68% instead. See P1-18, 2026-08-15 review.
   level:{pv0:45,op0:55,dop:-8,kp:-0.018,T:9999,tau:8,stepT:30,n:200,noise:0.04,integrating:true},
   deadtime:{pv0:30,op0:45,dop:12,kp:0.5,T:45,tau:55,stepT:30,n:360,noise:0.03},
-  noisy:{pv0:20,op0:50,dop:10,kp:0.8,T:15,tau:1,stepT:20,n:180,noise:0.80}
+  noisy:{pv0:20,op0:50,dop:10,kp:0.8,T:15,tau:1,stepT:20,n:180,noise:0.80},
+  // Heat-exchanger template process (Kp 0.6, T 120 s, τ 20 s) recorded while the outlet was still
+  // settling from an earlier move (−1.5 %, decaying with T) and a slow load drift (+0.004 %/s)
+  // was under way — the case the non-steady-state (NSS) baseline is for.
+  drift:{pv0:80,op0:40,dop:10,kp:0.6,T:120,tau:20,stepT:150,n:900,noise:0.08,drift:0.004,ic:-1.5}
 }[kind];
 var pv0=cfg.pv0,op0=cfg.op0,dop=cfg.dop,kp=cfg.kp,T=cfg.T,tau=cfg.tau,stepT=cfg.stepT;
 // Seeded pseudo-random noise (not a sine) so this synthetic data behaves like real sensor noise —
@@ -4218,6 +4238,8 @@ for(var i=0;i<=cfg.n;i++){
   var tm=i,pv=pv0,op=tm<stepT?op0:op0+dop;
   var x=tm-stepT-tau;
   if(x>0)pv=cfg.integrating?pv0+kp*dop*x:(pv0+kp*dop*(1-Math.exp(-x/T)));
+  if(cfg.drift)pv+=cfg.drift*tm;
+  if(cfg.ic)pv+=cfg.ic*Math.exp(-tm/T);
   pv+=(cfg.noise||0)*2*rnd();
   rows.push(tm+','+pv.toFixed(4)+','+op.toFixed(2));
 }
@@ -4263,28 +4285,79 @@ function idPredict(model,t,u,p,pv0,pvRange){
   for(var i=0;i<t.length;i++)out[i]=pv0+x[i]*pvRange+b;
   return out;
 }
+// Small dense linear solve (Gaussian elimination with partial pivoting); null when singular.
+function idSolveLin(G,h){
+  var m=h.length,A=G.map(function(r){return r.slice();}),b=h.slice(),i,j,k;
+  for(k=0;k<m;k++){
+    var p=k;for(i=k+1;i<m;i++)if(Math.abs(A[i][k])>Math.abs(A[p][k]))p=i;
+    if(!(Math.abs(A[p][k])>1e-300))return null;
+    if(p!==k){var tr=A[p];A[p]=A[k];A[k]=tr;var tb=b[p];b[p]=b[k];b[k]=tb;}
+    for(i=k+1;i<m;i++){var f=A[i][k]/A[k][k];if(!f)continue;for(j=k;j<m;j++)A[i][j]-=f*A[k][j];b[i]-=f*b[k];}
+  }
+  var x=new Array(m);
+  for(i=m-1;i>=0;i--){var s=b[i];for(j=i+1;j<m;j++)s-=A[i][j]*x[j];x[i]=s/A[i][i];}
+  return x;
+}
+// Non-steady-state (NSS) baseline columns on the record's time axis: [1, (t−t0)/span,
+// e^{−(t−t0)/T1}, e^{−(t−t0)/T2}] = bias, linear drift across the window, and the free response of
+// the model's own lags from an unknown initial state (the process was still settling from moves
+// made before the window). flags = {drift, ic}. An integrator has no decaying free response (its
+// initial state is the bias), so for IPDT only the drift — a pre-existing in/out imbalance — exists.
+function idNssCols(model,t,T1,T2,flags){
+  var n=t.length,t0=t[0],span=Math.max(t[n-1]-t0,1e-12),cols=[],k;
+  var one=new Float64Array(n);for(k=0;k<n;k++)one[k]=1;cols.push(one);
+  if(flags&&flags.drift){var s=new Float64Array(n);for(k=0;k<n;k++)s[k]=(t[k]-t0)/span;cols.push(s);}
+  if(flags&&flags.ic&&model!=='ipdt'){
+    var e1=new Float64Array(n);for(k=0;k<n;k++)e1[k]=Math.exp(-(t[k]-t0)/Math.max(T1,1e-9));cols.push(e1);
+    if(model==='sopdt'){var e2=new Float64Array(n);for(k=0;k<n;k++)e2[k]=Math.exp(-(t[k]-t0)/Math.max(T2,1e-9));cols.push(e2);}
+  }
+  return cols;
+}
+// Weighted linear least squares of y on the columns. A 1e-10 relative ridge keeps near-collinear
+// columns solvable (T1 ≫ record: e^{−t/T1} ≈ 1 − t/T1 is almost a bias plus a drift); whether such
+// terms are identifiable is judged later from the confidence intervals, not here.
+function idLinLS(cols,y,w){
+  var m=cols.length,n=y.length,G=[],h=[],a,b,k;
+  for(a=0;a<m;a++){G.push(new Array(m).fill(0));h.push(0);}
+  for(k=0;k<n;k++){var wk=w?w[k]:1;if(!wk)continue;for(a=0;a<m;a++){var pa=cols[a][k]*wk;h[a]+=pa*y[k];for(b=a;b<m;b++)G[a][b]+=pa*cols[b][k];}}
+  for(a=0;a<m;a++){for(b=0;b<a;b++)G[a][b]=G[b][a];G[a][a]=G[a][a]*(1+1e-10)+1e-300;}
+  var c=idSolveLin(G,h);if(!c)return null;
+  var s=0,base=new Float64Array(n);
+  for(k=0;k<n;k++){var v=0;for(a=0;a<m;a++)v+=c[a]*cols[a][k];base[k]=v;var wk2=w?w[k]:1;if(!wk2)continue;var r=y[k]-v;s+=wk2*r*r;}
+  return{coef:c,base:base,sse:s};
+}
 // Least-squares fit of one model structure from several seeds (Nelder-Mead in scaled coordinates:
-// gain relative to its seed, time constants in log space, dead time in units of tauScale). An
-// optional constant bias is solved in closed form inside the cost (separable least squares).
+// gain relative to its seed, time constants in log space, dead time in units of tauScale). The
+// constant bias — and, with o.nss = {drift, ic}, the NSS baseline terms of idNssCols() — enter
+// linearly and are solved in closed form inside the cost (separable least squares, Golub &
+// Pereyra 1973), so the simplex only moves the dynamic parameters. o.w = optional sample weights
+// (0 = sample ignored).
 function idFitModel(model,t,u,pv,pv0,pvRange,seeds,o){
   o=o||{};
-  var n=t.length,useBias=o.bias!==false,best=null,maxIter=o.maxIter||600;
-  var tauScale=Math.max(o.tauScale||1,1e-6),sst=0,pm=0,i;
-  for(i=0;i<n;i++)pm+=pv[i];pm/=Math.max(n,1);
-  for(i=0;i<n;i++)sst+=(pv[i]-pm)*(pv[i]-pm);
-  var tol=Math.max(1e-14,1e-12*sst);
+  var n=t.length,useBias=o.bias!==false,best=null,maxIter=o.maxIter||600,w=o.w||null;
+  var nss=(useBias&&o.nss&&(o.nss.drift||(o.nss.ic&&model!=='ipdt')))?{drift:!!o.nss.drift,ic:!!o.nss.ic&&model!=='ipdt'}:null;
+  var tauScale=Math.max(o.tauScale||1,1e-6),sst=0,pm=0,sw=0,i;
+  for(i=0;i<n;i++){var wi=w?w[i]:1;pm+=wi*pv[i];sw+=wi;}pm/=Math.max(sw,1e-300);
+  for(i=0;i<n;i++)sst+=(w?w[i]:1)*(pv[i]-pm)*(pv[i]-pm);
+  var tol=Math.max(1e-14,1e-12*sst),yRes=new Float64Array(n);
+  function evalP(p){
+    var x=idSimulate(model,t,u,p.K,p.T1,p.T2,p.tau),s=0,m=0,k,r;
+    if(nss){
+      for(k=0;k<n;k++)yRes[k]=pv[k]-pv0-x[k]*pvRange;
+      var ls=idLinLS(idNssCols(model,t,p.T1,p.T2,nss),yRes,w);
+      return ls&&isFinite(ls.sse)?{x:x,sse:ls.sse,ls:ls}:{x:x,sse:1e300,ls:null};
+    }
+    if(useBias){for(k=0;k<n;k++){if(w&&!w[k])continue;m+=(w?w[k]:1)*(pv[k]-pv0-x[k]*pvRange);}m/=Math.max(sw,1e-300);}
+    for(k=0;k<n;k++){if(w&&!w[k])continue;r=pv[k]-pv0-x[k]*pvRange-m;s+=(w?w[k]:1)*r*r;}
+    return{x:x,sse:isFinite(s)?s:1e300,bias:m};
+  }
   seeds.forEach(function(sd){
     var K0=(isFinite(sd.K)&&Math.abs(sd.K)>1e-12)?sd.K:1,T10=Math.max(sd.T1||1,1e-6),T20=Math.max(sd.T2||T10*0.25,1e-6);
     function unpack(q){
       return{K:K0*q[0],T1:(model==='ipdt')?0:T10*Math.exp(Math.max(-30,Math.min(30,q[1]))),
              T2:(model==='sopdt')?T20*Math.exp(Math.max(-30,Math.min(30,q[2]))):0,tau:Math.max(0,tauScale*q[q.length-1])};
     }
-    function cost(q){
-      var p=unpack(q),x=idSimulate(model,t,u,p.K,p.T1,p.T2,p.tau),s=0,m=0,k,r;
-      if(useBias){for(k=0;k<n;k++)m+=pv[k]-pv0-x[k]*pvRange;m/=n;}
-      for(k=0;k<n;k++){r=pv[k]-pv0-x[k]*pvRange-m;s+=r*r;}
-      return isFinite(s)?s:1e300;
-    }
+    function cost(q){return evalP(unpack(q)).sse;}
     var q0=[1];if(model!=='ipdt')q0.push(0);if(model==='sopdt')q0.push(0);q0.push(Math.max(0,sd.tau||0)/tauScale);
     var q=nmMinimize(cost,q0,{maxIter:maxIter,tol:tol});
     q=nmMinimize(cost,q,{maxIter:Math.round(maxIter/2),tol:tol}); // restart: fresh simplex around the optimum
@@ -4292,12 +4365,33 @@ function idFitModel(model,t,u,pv,pv0,pvRange,seeds,o){
     if(!best||s<best.sse){var p=unpack(q);best={model:model,K:p.K,T1:p.T1,T2:p.T2,tau:p.tau,sse:s};}
   });
   if(!best)return null;
-  if(model==='sopdt'&&best.T2>best.T1){var sw=best.T1;best.T1=best.T2;best.T2=sw;}
-  var x=idSimulate(model,t,u,best.K,best.T1,best.T2,best.tau),m=0;
-  if(useBias){for(i=0;i<n;i++)m+=pv[i]-pv0-x[i]*pvRange;m/=n;}
-  best.bias=m;best.fitPv=new Array(n);
-  for(i=0;i<n;i++)best.fitPv[i]=pv0+x[i]*pvRange+m;
+  if(model==='sopdt'&&best.T2>best.T1){var sw2=best.T1;best.T1=best.T2;best.T2=sw2;}
+  var fin=evalP(best),x=fin.x;
+  best.fitPv=new Array(n);best.nss=null;best.nssComp=null;
+  if(nss&&fin.ls){
+    var cf=fin.ls.coef,c=0,span=Math.max(t[n-1]-t[0],1e-12);
+    best.bias=cf[c++];
+    best.nss={drift:nss.drift,ic:nss.ic,dN:nss.drift?cf[c++]:0,c1:nss.ic?cf[c++]:0,c2:(nss.ic&&model==='sopdt')?cf[c++]:0,span:span};
+    best.nss.driftRate=best.nss.dN/span;
+    best.nssComp=new Float64Array(n);
+    for(i=0;i<n;i++){best.nssComp[i]=fin.ls.base[i]-best.bias;best.fitPv[i]=pv0+x[i]*pvRange+fin.ls.base[i];}
+  }else{
+    best.bias=useBias?fin.bias:0;
+    for(i=0;i<n;i++)best.fitPv[i]=pv0+x[i]*pvRange+best.bias;
+  }
+  var xa=0;for(i=0;i<n;i++)if(Math.abs(x[i])>xa)xa=Math.abs(x[i]);
+  best.xAmp=xa*pvRange; // largest excursion of the input-driven (forced) response, PV units
   return best;
+}
+// Smith (1972) two-point (28.3 % / 63.2 %) FOPDT seed on a step response pvArr (index stepIdx on).
+function idTwoPoint(ts,pvArr,stepIdx,stepT,pv0,d){
+  var n=ts.length,t283=-1,t632=-1,tg283=pv0+0.283*d,tg632=pv0+0.632*d,up=d>0;
+  for(var k=stepIdx;k<n;k++){
+    if(t283<0&&(up?pvArr[k]>=tg283:pvArr[k]<=tg283))t283=(k>stepIdx&&pvArr[k]!==pvArr[k-1])?ts[k-1]+(tg283-pvArr[k-1])/(pvArr[k]-pvArr[k-1])*(ts[k]-ts[k-1]):ts[k];
+    if(t632<0&&(up?pvArr[k]>=tg632:pvArr[k]<=tg632)){t632=(k>stepIdx&&pvArr[k]!==pvArr[k-1])?ts[k-1]+(tg632-pvArr[k-1])/(pvArr[k]-pvArr[k-1])*(ts[k]-ts[k-1]):ts[k];break;}
+  }
+  if(t283>=0&&t632>=0){var T=1.5*(t632-t283);if(T>0)return{T:T,tau:Math.max(0,t632-stepT-T)};}
+  return null;
 }
 function linReg(rows){
   var n=rows.length,sx=0,sy=0,sxx=0,sxy=0,syy=0;
@@ -4448,35 +4542,157 @@ if(n>=20&&fo){
   var sS=[{K:fo.K,T1:fo.T1*0.7,T2:fo.T1*0.3,tau:fo.tau*0.6},{K:fo.K,T1:fo.T1,T2:fo.T1*0.15,tau:fo.tau},{K:fo.K,T1:fo.T1*0.5,T2:fo.T1*0.5,tau:fo.tau*0.3}];
   so=idFitModel('sopdt',ts,u,pv,pv0,pvRange,sS,{tauScale:tauScale,maxIter:mi});
 }
-// --- model competition: AICc (bias counted as a parameter everywhere) plus physical plausibility
-function aicOf(c,k){return c?aiccScore(n,c.sse,k+1):Infinity;}
+// --- NSS (non-steady-state) baseline. The record may start while the PV is still moving: a slow
+// load drift, or the free response to moves made before the window. Each structure is refitted with
+// drift / initial-transient terms (idNssCols); in 'auto' a variant is kept only when a likelihood-
+// ratio test on the SSE — corrected for residual autocorrelation with the effective sample size
+// n(1−ρ)/(1+ρ) (Bretherton et al. 1999), since coloured noise otherwise makes any slow extra term
+// look significant — rejects the steady baseline at the 0.1 % level AND the term moves the PV by
+// ≥ 3 % of the forced response. Only pre-step samples separate a baseline trend from the step
+// response, so the automatic test needs ≥ 8 of them. 'drift' / 'ic' / 'both' force a variant.
+var nssMode=(['off','drift','ic','both'].indexOf(opts.nss)>=0)?opts.nss:'auto';
+var obsSpan=Math.max(ts[n-1]-ts[0],dtMed),nssRun=(nssMode==='auto')?preRows.length>=8:(nssMode!=='off');
+var CHI2_999=[0,10.83,13.82,16.27],nssRejected=false;
+function lag1Rho(f){
+  var a=0,b=0,k,r0=pv[0]-f.fitPv[0];b=r0*r0;
+  for(k=1;k<n;k++){var r1=pv[k]-f.fitPv[k];a+=r1*r0;b+=r1*r1;r0=r1;}
+  return b>0?Math.max(0,Math.min(0.95,a/b)):0;
+}
+function nssPasses(base,alt,dk){
+  if(!base||!alt||!alt.nss||!(alt.sse>0)||!(base.sse>alt.sse))return false;
+  var rho=lag1Rho(alt),lr=n*Math.log(base.sse/alt.sse)*(1-rho)/(1+rho),lo=Infinity,hi=-Infinity;
+  for(var k=0;k<n;k++){var v=alt.nssComp[k];if(v<lo)lo=v;if(v>hi)hi=v;}
+  return lr>CHI2_999[Math.min(3,Math.max(1,dk))]&&(hi-lo)>=0.03*Math.max(alt.xAmp,1e-12);
+}
+function nssFlags(model,kind){return{drift:model==='ipdt'||kind!=='ic',ic:kind!=='drift'&&model!=='ipdt'};}
+function nssDkOf(model,fl){return(fl.drift?1:0)+(fl.ic?(model==='sopdt'?2:1):0);}
+// Cheap screen before the nonlinear refit: regress the steady-baseline residual on the NSS columns
+// with the dynamics held. A real drift / transient leaves a structured residual (above all in the
+// pre-step segment, where the model predicts a flat PV), so a variant whose screen reaches less
+// than a fifth of the test threshold is not refitted at all.
+// The noise colour for the screen comes from the pre-step segment after a quadratic detrend (the
+// model predicts a flat PV there, so this residual is noise, not structural misfit of the held
+// dynamics — which would make any residual look strongly autocorrelated).
+var rhoNoise=0;
+if(preRows.length>=8){
+  var np0=preRows.length,pt0=preRows[0][0],pSp=Math.max(preRows[np0-1][0]-pt0,1e-12),q0c=new Float64Array(np0),q1c=new Float64Array(np0),q2c=new Float64Array(np0),qy=new Float64Array(np0);
+  for(i=0;i<np0;i++){var zq=(preRows[i][0]-pt0)/pSp;q0c[i]=1;q1c[i]=zq;q2c[i]=zq*zq;qy[i]=preRows[i][1];}
+  var qls=idLinLS([q0c,q1c,q2c],qy,null);
+  if(qls){var qa=0,qb=0,qr0=qy[0]-qls.base[0];qb=qr0*qr0;for(i=1;i<np0;i++){var qr1=qy[i]-qls.base[i];qa+=qr1*qr0;qb+=qr1*qr1;qr0=qr1;}rhoNoise=qb>0?Math.max(0,Math.min(0.95,qa/qb)):0;}
+}
+function nssScreen(model,base,fl){
+  var y=new Float64Array(n),k;for(k=0;k<n;k++)y[k]=pv[k]-base.fitPv[k];
+  var ls=idLinLS(idNssCols(model,ts,base.T1,base.T2,fl),y,null);if(!ls||!(ls.sse>0))return Infinity;
+  return n*Math.log(base.sse/ls.sse)*(1-rhoNoise)/(1+rhoNoise);
+}
+function nssFit(model,base,kind,extra){
+  var fl=nssFlags(model,kind);
+  var sd=[{K:base.K,T1:base.T1,T2:base.T2,tau:base.tau}].concat(extra||[]);
+  var f=idFitModel(model,ts,u,pv,pv0,pvRange,sd,{tauScale:tauScale,maxIter:ex?900:400,nss:fl});
+  if(!f||!f.nss)return null;
+  f.nssKind=(fl.drift&&fl.ic)?'both':(fl.drift?'drift':'ic');f.nssDk=nssDkOf(model,fl);
+  return f;
+}
+function pickNss(model,base,extra){
+  if(!base)return base;
+  if(nssMode!=='auto'){var ff=nssFit(model,base,model==='ipdt'?'drift':nssMode,extra);return ff||base;}
+  var sel=null,icOk=model!=='ipdt'&&base.T1<0.5*obsSpan,screened=false;
+  ['drift','ic'].forEach(function(kind){
+    if(kind==='ic'&&!icOk)return;
+    var fl=nssFlags(model,kind);
+    if(nssScreen(model,base,fl)<0.2*CHI2_999[Math.min(3,nssDkOf(model,fl))])return;
+    screened=true;
+    var f=nssFit(model,base,kind,kind==='drift'?extra:null);
+    if(f&&nssPasses(base,f,f.nssDk)&&(!sel||aiccScore(n,f.sse,KB[model]+1+f.nssDk)<aiccScore(n,sel.sse,KB[model]+1+sel.nssDk)))sel=f;
+  });
+  if(icOk&&screened){
+    var fb=nssFit(model,sel||base,'both',sel?null:extra);
+    if(fb&&nssPasses(sel||base,fb,fb.nssDk-(sel?sel.nssDk:0)))sel=fb;
+  }
+  if(!sel&&screened)nssRejected=true;
+  return sel||base;
+}
+var KB={fopdt:3,ipdt:2,sopdt:4};
+if(nssRun){
+  // extra seeds from the record detrended with the pre-step line (a strong drift distorts the
+  // two-point seed and the tail slope of the raw record)
+  var xSeedF=[],xSeedI=[];
+  if(preRows.length>=3){
+    var preLin=linReg(preRows),tRef=0;for(i=0;i<preRows.length;i++)tRef+=preRows[i][0];tRef/=preRows.length;
+    var pvDT=new Array(n),fS=0,fN=0;
+    for(i=0;i<n;i++){pvDT[i]=pv[i]-preLin.slope*(ts[i]-tRef);if(ts[i]>=w.finalStart&&ts[i]<=w.finalEnd){fS+=pvDT[i];fN++;}}
+    var dPVdt=fN?fS/fN-pv0:NaN,tpS=isFinite(dPVdt)?idTwoPoint(ts,pvDT,stepIdx,stepT,pv0,dPVdt):null;
+    if(tpS&&Math.abs(dPVdt)>1e-9)xSeedF.push({K:(dPVdt/pvRange)/(dOP/opRange),T1:Math.max(tpS.T,dtMed),tau:tpS.tau});
+    var tailDT=[];for(i=0;i<n;i++)if(ts[i]>=stepT)tailDT.push([ts[i],pvDT[i]]);
+    if(tailDT.length>=8){var trDT=linReg(tailDT.slice(Math.floor(tailDT.length*.25))),kiDT=(trDT.slope/pvRange)/(dOP/opRange);if(isFinite(kiDT)&&kiDT!==0)xSeedI.push({K:kiDT,tau:ipTau0});}
+  }
+  var soCompetitive=so&&(nssMode!=='auto'||opts.forceModel==='sopdt'||aiccScore(n,so.sse,5)<aiccScore(n,fo?fo.sse:Infinity,4)+2);
+  fo=pickNss('fopdt',fo,xSeedF);
+  ip=pickNss('ipdt',ip,xSeedI);
+  if(soCompetitive)so=pickNss('sopdt',so,null);
+}
+// --- model competition: AICc (bias and NSS terms counted as parameters everywhere) plus physical
+// plausibility
+function aicOf(c,k){return c?aiccScore(n,c.sse,k+1+(c.nssDk||0)):Infinity;}
 var cand=[];
 if(fo)cand.push({model:'fopdt',fit:fo,aicc:aicOf(fo,3)});
 if(ip)cand.push({model:'ipdt',fit:ip,aicc:aicOf(ip,2)});
 if(so)cand.push({model:'sopdt',fit:so,aicc:aicOf(so,4)});
 var aF=aicOf(fo,3),aI=aicOf(ip,2),aS=aicOf(so,4);
 var modelKey='fopdt';
+// Integrating evidence is judged on the step-driven part of the record: with an NSS ramp (a
+// pre-existing imbalance) removed, the IPDT response must still be ramping at the end.
+var ipRamping=stillRamping;
+if(ip&&ip.nss){
+  var pvI=[];for(i=0;i<n;i++)if(ts[i]>=stepT+0.75*obsWin)pvI.push([ts[i],pv[i]-ip.bias-ip.nssComp[i]]);
+  var rgI=pvI.length>=5?linReg(pvI):null,peI=rgI?rgI.intercept+rgI.slope*ts[n-1]:NaN;
+  ipRamping=!!rgI&&Math.abs(rgI.slope)*obsWin/Math.max(Math.abs(peI-pv0),1e-9)>0.5&&rgI.r2>0.9;
+}
 // IPDT only with integrating evidence: the response is still ramping at the end of the record, and
 // either the ramp model wins on AICc or the FOPDT lag never settles inside the record (T > 3×window).
-if(ip&&stillRamping&&(aI<=aF-2||(fo&&fo.T1>3*obsWin)))modelKey='ipdt';
+if(ip&&ipRamping&&(aI<=aF-2||(fo&&fo.T1>3*obsWin)))modelKey='ipdt';
 else if(so&&aS<aF-6&&so.T2>=Math.max(2*dtMed,0.1*so.T1))modelKey='sopdt';
 if(opts.forceModel&&(opts.forceModel==='fopdt'&&fo||opts.forceModel==='ipdt'&&ip||opts.forceModel==='sopdt'&&so))modelKey=opts.forceModel;
 var chosen=modelKey==='ipdt'?ip:(modelKey==='sopdt'?so:fo);
 if(!chosen)return{err:'fit_err_fit'};
-if(stillRamping&&modelKey==='ipdt')notes.push(['fit_ipdt_trend']);
+if(ipRamping&&modelKey==='ipdt')notes.push(['fit_ipdt_trend']);
+// Gates and the reported ΔPV use the step-driven part of the response: with an NSS baseline the
+// drift / initial transient (and bias) are removed first. Without NSS these are the raw values.
+var pvEval=pv,dPVe=dPV,pvInfE=pvInf,tailSdE=tailSd,preSdE=preSd,nssRep=null,nssBase=null;
+if(chosen.nss){
+  pvEval=new Array(n);nssBase=new Array(n);
+  var pIdx=[],fIdx=[];
+  for(i=0;i<n;i++){
+    pvEval[i]=pv[i]-chosen.bias-chosen.nssComp[i];nssBase[i]=pv0+chosen.bias+chosen.nssComp[i];
+    if(ts[i]>=w.preStart&&ts[i]<w.preEnd)pIdx.push(i);
+    if(ts[i]>=w.finalStart&&ts[i]<=w.finalEnd)fIdx.push(i);
+  }
+  if(fIdx.length<2){fIdx=[];for(i=Math.max(0,n-Math.max(5,Math.floor(n*.05)));i<n;i++)fIdx.push(i);}
+  var mF=0;fIdx.forEach(function(k){mF+=pvEval[k];});pvInfE=mF/fIdx.length;
+  var vF=0;fIdx.forEach(function(k){vF+=Math.pow(pvEval[k]-pvInfE,2);});tailSdE=Math.sqrt(vF/fIdx.length);
+  dPVe=pvInfE-pv0;
+  if(pIdx.length>=2){var mP=0;pIdx.forEach(function(k){mP+=pvEval[k];});mP/=pIdx.length;var vP=0;pIdx.forEach(function(k){vP+=Math.pow(pvEval[k]-mP,2);});preSdE=Math.sqrt(vP/pIdx.length);}
+  var cn=chosen.nss,lo=Infinity,hi=-Infinity;for(i=0;i<n;i++){lo=Math.min(lo,chosen.nssComp[i]);hi=Math.max(hi,chosen.nssComp[i]);}
+  nssRep={kind:chosen.nssKind,driftRate:cn.driftRate,driftTotal:cn.dN,ic:cn.c1+cn.c2,amp:hi-lo,ampPct:(hi-lo)/Math.max(Math.abs(dPVe),1e-9)*100};
+  notes.push(['fit_note_nss',nssRep]);
+}else if(preRows.length>=8){
+  // a clear pre-step trend that the steady baseline ignores (NSS off, or not significant)
+  var preTr=linReg(preRows),trPct=Math.abs(preTr.slope)*obsSpan/Math.max(Math.abs(dPV),1e-9)*100;
+  if(trPct>5&&preTr.r2>0.3)notes.push([nssMode==='off'?'fit_note_prestep_drift':'fit_note_prestep_trend_ns',trPct.toFixed(0)]);
+}
 // --- residual statistics of the selected model
 var fitPv=chosen.fitPv,residuals=[],ssRes=0,ssTot=0,pvMean=0,maxAbsRes=0,dwNum=0;
 for(i=0;i<n;i++)pvMean+=pv[i];pvMean/=n;
 for(i=0;i<n;i++){var rr=pv[i]-fitPv[i];residuals.push(rr);ssRes+=rr*rr;ssTot+=(pv[i]-pvMean)*(pv[i]-pvMean);if(Math.abs(rr)>maxAbsRes)maxAbsRes=Math.abs(rr);if(i>0)dwNum+=Math.pow(rr-residuals[i-1],2);}
 var r2=(ssTot>1e-12)?(1-ssRes/ssTot):((ssRes<1e-12)?1:0);
 var rmse=Math.sqrt(ssRes/n),dw=(ssRes>1e-12)?(dwNum/ssRes):2;
-var residualIssue=(dw<1.0||dw>3.0)&&(r2<0.98||rmse/Math.max(Math.abs(dPV),1e-9)>0.03);
-var steadyPct=(modelKey==='ipdt')?0:tailSd/Math.abs(dPV)*100;
-var stepPct=Math.abs(dPV/pvRange)*100;
+var residualIssue=(dw<1.0||dw>3.0)&&(r2<0.98||rmse/Math.max(Math.abs(dPVe),1e-9)>0.03);
+var steadyPct=(modelKey==='ipdt')?0:tailSdE/Math.abs(dPVe)*100;
+var stepPct=Math.abs(dPVe/pvRange)*100;
 var spanStepOk=stepPct>=1;
-var snrRatio=Math.abs(dPV)/Math.max(preSd,Math.abs(pvRange)*1e-6);
+var snrRatio=Math.abs(dPVe)/Math.max(preSdE,Math.abs(pvRange)*1e-6);
 var snrOk=snrRatio>=4;
-var inverseResponse=detectInverseResponse(pv,stepIdx,pv0,dPV,preSd);
+var inverseResponse=detectInverseResponse(pvEval,stepIdx,pv0,dPVe,preSdE);
 var stepOk=spanStepOk&&snrOk&&!inverseResponse;
 if(!spanStepOk)notes.push(['fit_note_step_small']);
 if(!snrOk)notes.push(['fit_note_snr']);
@@ -4495,7 +4711,23 @@ score=Math.max(0,Math.round(score));
 var ciInfo=null,ciNames=null,ciParams=null;
 try{
   var bias=chosen.bias||0;
-  if(modelKey==='ipdt'){
+  if(chosen.nss){
+    // NSS: bias, drift and initial-transient coefficients are estimated jointly with the process
+    // parameters (their correlation widens the process-parameter intervals); only the process
+    // parameters are reported.
+    var cnf={drift:chosen.nss.drift,ic:chosen.nss.ic},phys,lin=[bias];
+    if(cnf.drift)lin.push(chosen.nss.dN);if(cnf.ic){lin.push(chosen.nss.c1);if(modelKey==='sopdt')lin.push(chosen.nss.c2);}
+    if(modelKey==='ipdt'){ciNames=['Ki','τ'];phys=[chosen.K,chosen.tau];}
+    else if(modelKey==='sopdt'){ciNames=['Kp','T1','T2','τ'];phys=[chosen.K,chosen.T1,chosen.T2,chosen.tau];}
+    else{ciNames=['Kp','T','τ'];phys=[chosen.K,chosen.T1,chosen.tau];}
+    var np=phys.length;ciParams=phys;
+    ciInfo=fitCI95(ts,ssRes,phys.concat(lin),function(p){
+      var T1p=modelKey==='ipdt'?0:Math.max(1e-6,p[1]),T2p=modelKey==='sopdt'?Math.max(1e-6,p[2]):0;
+      var xp=idSimulate(modelKey,ts,u,p[0],T1p,T2p,Math.max(0,p[np-1])),cl=idNssCols(modelKey,ts,T1p,T2p,cnf),out=new Array(n);
+      for(var k=0;k<n;k++){var v=pv0+xp[k]*pvRange;for(var a=0;a<cl.length;a++)v+=p[np+a]*cl[a][k];out[k]=v;}
+      return out;
+    },np);
+  }else if(modelKey==='ipdt'){
     ciNames=['Ki','τ'];ciParams=[chosen.K,chosen.tau];
     ciInfo=fitCI95(ts,ssRes,ciParams,function(p){return idPredict('ipdt',ts,u,{K:p[0],tau:Math.max(0,p[1]),bias:bias},pv0,pvRange);});
   }else if(modelKey==='sopdt'){
@@ -4509,6 +4741,7 @@ try{
 // A singular Jacobian (fitCI95 → null) is the extreme case of the same problem: parameters that the
 // data cannot separate (e.g. an SOPDT forced onto a pure ramp, where only K/T1 is determined).
 var ciTooWide=!ciInfo||(isFinite(ciInfo.max)&&ciInfo.max>100);
+if(ciTooWide&&chosen.nss)notes.push(['fit_note_nss_ci']);
 var ciReliable=!!(ciInfo&&isFinite(ciInfo.max)&&!ciTooWide&&snrOk&&!inverseResponse&&!residualIssue&&r2>=0.95&&dw>=1.0&&dw<=3.0);
 if(!ciReliable&&ciInfo&&!ciTooWide)notes.push(['fit_ci_unreliable']);
 var mcSuggest=(ciReliable&&ciInfo.max>0)?Math.max(5,Math.min(50,Math.round(ciInfo.max))):NaN;
@@ -4521,16 +4754,17 @@ var extrapolated=(modelKey!=='ipdt')&&(chosen.T1>3*obsWin);
 if(extrapolated)notes.push(['fit_note_extrap',(+chosen.T1.toPrecision(3))+' s > 3×'+(+obsWin.toPrecision(3))+' s']);
 var useAllowed=score>=65&&r2>=0.9&&stepOk&&!ciTooWide&&!extrapolated;
 // Pre-step baseline noise as %PV-span peak-to-peak (±2σ≈4σ) → Kc-realizability noise band.
-var pvNoiseSuggestPct=(pvRange>1e-9)?Math.max(0,(preSd*4/pvRange)*100):NaN;
+var pvNoiseSuggestPct=(pvRange>1e-9)?Math.max(0,(preSdE*4/pvRange)*100):NaN;
 var ipdtKi=ip?ip.K:(tailReg.slope/pvRange)/(dOP/opRange),ipdtTau=ip?Math.max(0.01,ip.tau):Math.max(0.01,ipTau0);
-var fit={Kp:fo?fo.K:Kss,T:fo?fo.T1:T0,tau:fo?fo.tau:tau0,dOP:dOP,dPV:dPV,opRange:opRange,pvRange:pvRange,pv0:pv0,pvInf:pvInf,data:data,stepIdx:stepIdx,stepT:stepT,
+var fit={Kp:fo?fo.K:Kss,T:fo?fo.T1:T0,tau:fo?fo.tau:tau0,dOP:dOP,dPV:dPVe,opRange:opRange,pvRange:pvRange,pv0:pv0,pvInf:pvInfE,data:data,stepIdx:stepIdx,stepT:stepT,
      fitPv:fitPv,residuals:residuals,r2:r2,rmse:rmse,maxAbsRes:maxAbsRes,dw:dw,
      win:{preStart:w.preStart,preEnd:w.preEnd,respEnd:w.respEnd,finalStart:w.finalStart,finalEnd:w.finalEnd,exStart:w.exStart,exEnd:w.exEnd},
      score:score,steadyPct:steadyPct,stepOk:stepOk,spanStepOk:spanStepOk,snrOk:snrOk,snrRatio:snrRatio,inverseResponse:inverseResponse,ciReliable:ciReliable,ciTooWide:ciTooWide,modelKey:modelKey,notes:notes,useAllowed:useAllowed,testMode:isClosed?'closed':'open',
      ipdtKi:ipdtKi,ipdtTau:ipdtTau,linearR2:tailReg.r2,window:w,
      sopdtKp:so?so.K:NaN,sopdtT1:so?so.T1:NaN,sopdtT2:so?so.T2:NaN,sopdtTau:so?so.tau:NaN,
      ciPct:ciInfo?ciInfo.pct:null,ciNames:ciNames,mcSuggest:mcSuggest,pvNoiseSuggestPct:pvNoiseSuggestPct,
-     candidates:cand.map(function(c){return{model:c.model,K:c.fit.K,T1:c.fit.T1,T2:c.fit.T2,tau:c.fit.tau,sse:c.fit.sse,rmse:Math.sqrt(c.fit.sse/n),aicc:c.aicc,fitPv:c.fit.fitPv};}),
+     candidates:cand.map(function(c){return{model:c.model,K:c.fit.K,T1:c.fit.T1,T2:c.fit.T2,tau:c.fit.tau,sse:c.fit.sse,rmse:Math.sqrt(c.fit.sse/n),aicc:c.aicc,fitPv:c.fit.fitPv,nssKind:c.fit.nssKind||null};}),
+     nss:nssRep,nssBase:nssBase,nssMode:nssMode,nssRejected:nssRejected&&!chosen.nss,
      inputKind:hasOP?(inCol===4?'valve':'op'):'synthetic',inCol:inCol,u:Array.from(u),opBefore:opBefore,forced:!!opts.forceModel,exhaustive:ex};
 return{fit:fit};
 }
@@ -4538,7 +4772,7 @@ function fitFOPDT(sourceData,opts){
 opts=opts||{};
 var ro=fitWindowOptions();
 var core=identifyCore(sourceData,{cols:opts.cols||sourceData.cols,testMode:opts.testMode||ro.testMode,manualDOP:opts.manualDOP,manualStepT:opts.manualStepT,
-  window:CSV_WINDOW_READY?ro:null,opRange:ro.opRange,pvRange:ro.pvRange,exhaustive:opts.exhaustive,forceModel:opts.forceModel});
+  window:CSV_WINDOW_READY?ro:null,opRange:ro.opRange,pvRange:ro.pvRange,exhaustive:opts.exhaustive,forceModel:opts.forceModel,nss:ro.nss});
 if(core.needManual){
   // In-page form instead of two sequential native prompt() boxes (CSV without an OP column).
   uiModal({title:t('fit_noop_title'),fields:[{label:t('fit_err_noop'),value:10},{label:t('fit_prompt_stept'),value:core.defaultStepT}],
@@ -4722,6 +4956,15 @@ cv.addEventListener('dblclick',function(ev){ev.preventDefault();resetFitWindow()
 cv.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&TREND.drag){TREND.drag=null;drawCsvTrend();}});
 }
 
+// One line describing the fitted non-steady-state baseline (drift rate in PV units per input time
+// unit, initial transient at the window start, and its size relative to the step response).
+function nssSummaryHtml(F){
+var ns=F.nss,pu=F.pvUnit?' '+escHtml(F.pvUnit):'',per=TIME_UNIT==='min'?60:1,tu=TIME_UNIT==='min'?'/min':'/s',parts=[];
+if(ns.kind!=='ic')parts.push(t('nss_drift')+' '+fmtSig(ns.driftRate*per,3)+pu+tu);
+if(ns.kind!=='drift')parts.push(t('nss_ic')+' '+fmtSig(ns.ic,3)+pu);
+parts.push(t('nss_amp').replace('{v}',isFinite(ns.ampPct)?ns.ampPct.toFixed(0):'—'));
+return t('fit_nss_line')+': <strong>'+t('nss_k_'+ns.kind)+'</strong> · '+parts.join(' · ');
+}
 function modelParamText(c){
   if(c.model==='ipdt')return'Ki = '+(TIME_UNIT==='min'?fmt(c.K*60)+' min⁻¹':fmt(c.K)+' s⁻¹')+' · τ = '+fmtTimeIn(c.tau);
   if(c.model==='sopdt')return'Kp = '+fmt(c.K)+' · T1 = '+fmtTimeIn(c.T1)+' · T2 = '+fmtTimeIn(c.T2)+' · τ = '+fmtTimeIn(c.tau);
@@ -4741,16 +4984,17 @@ var chosen=null;for(var ci=0;ci<F.candidates.length;ci++)if(F.candidates[ci].mod
 var html='<div class="'+cls+'"><strong>'+mk.toUpperCase()+' '+t('fit_hdr')+'</strong><br>';
 html+=t('fit_dpv')+' = <strong>'+F.dPV.toFixed(2)+'</strong>, ΔOP = <strong>'+F.dOP.toFixed(2)+'</strong> ('+t('fit_input_'+F.inputKind)+')<br>';
 if(chosen)html+='<strong>'+modelParamText(chosen)+'</strong><br>';
+if(F.nss)html+=nssSummaryHtml(F)+'<br>';
 html+=t('fit_r2')+' = <strong>'+F.r2.toFixed(4)+'</strong> · '+t('fit_rmse')+' = <strong>'+F.rmse.toFixed(4)+'</strong> · '+t('fit_maxres')+' = <strong>'+F.maxAbsRes.toFixed(4)+'</strong><br>';
 html+=t('fit_dw')+' = <strong>'+F.dw.toFixed(3)+'</strong> <span class="'+dwClass+'" style="font-size:.85em">'+dwNote+'</span><br>';
 html+='<span>'+fitQuality+'</span></div>';
 // candidate comparison (model competition)
 html+='<div class="nb" style="margin-top:8px"><strong>'+t('fit_cand_title')+'</strong><div style="overflow-x:auto"><table class="kv"><thead><tr><th>'+t('fit_cand_model')+'</th><th>'+t('fit_cand_params')+'</th><th>RMSE</th><th>AICc</th><th></th></tr></thead><tbody>';
 F.candidates.forEach(function(c){
-  html+='<tr'+(c.model===mk?' class="hl"':'')+'><td>'+c.model.toUpperCase()+(c.model===mk?' ✓':'')+'</td><td>'+modelParamText(c)+'</td><td>'+c.rmse.toFixed(4)+'</td><td>'+(isFinite(c.aicc)?c.aicc.toFixed(1):'—')+'</td><td>'+
+  html+='<tr'+(c.model===mk?' class="hl"':'')+'><td>'+c.model.toUpperCase()+(c.nssKind?' + '+t('nss_k_'+c.nssKind):'')+(c.model===mk?' ✓':'')+'</td><td>'+modelParamText(c)+'</td><td>'+c.rmse.toFixed(4)+'</td><td>'+(isFinite(c.aicc)?c.aicc.toFixed(1):'—')+'</td><td>'+
     (c.model===mk?'':'<button class="btn bo btn-sm" onclick="runCSVFit({forceModel:\''+c.model+'\'})">'+t('fit_cand_use')+'</button>')+'</td></tr>';
 });
-html+='</tbody></table></div><small>'+t('fit_cand_note')+'</small></div>';
+html+='</tbody></table></div><small>'+t('fit_cand_note')+(F.nssMode&&F.nssMode!=='off'?' '+t('fit_cand_nss_note'):'')+'</small></div>';
 if(F.ciPct&&F.ciNames){
   var parts=[];for(var k=0;k<F.ciNames.length;k++)parts.push(F.ciNames[k]+' ±'+(isFinite(F.ciPct[k])?F.ciPct[k].toFixed(0)+'%':'—'));
   html+='<div class="'+(F.ciReliable?'nb':'wb')+'" style="margin-top:8px"><strong>'+t('fit_ci')+':</strong> '+parts.join(' · ')+
@@ -4776,7 +5020,7 @@ if(F.notes.length){
       var wv=nt[1];if(typeof wv!=='object')return escHtml(s+': '+wv);
       return escHtml(s+': '+fmtTimeIn(wv.from)+' – '+fmtTimeIn(wv.to)+(isFinite(wv.exStart)?' ('+t('fit_excluded')+' '+fmtTimeIn(wv.exStart)+' – '+fmtTimeIn(wv.exEnd)+')':''));
     }
-    if(k==='fit_note_decim'||k==='fit_unsteady_note'||k==='fit_note_extrap')return escHtml(s.replace('{v}',nt[1]));
+    if(k==='fit_note_decim'||k==='fit_unsteady_note'||k==='fit_note_extrap'||k==='fit_note_prestep_drift'||k==='fit_note_prestep_trend_ns')return escHtml(s.replace('{v}',nt[1]));
     return escHtml(s);
   }).join('<br>')+'</div>';
 }
@@ -4804,6 +5048,8 @@ var pvVals=d.map(function(r){return r[1]});
 var fitVals=FIT.fitPv||pvVals;
 var pvMin=Math.min(arrMin(pvVals),arrMin(fitVals));
 var pvMax=Math.max(arrMax(pvVals),arrMax(fitVals));
+var nssB=(FIT.nssBase&&FIT.nssBase.length===d.length)?FIT.nssBase:null;
+if(nssB){pvMin=Math.min(pvMin,arrMin(nssB));pvMax=Math.max(pvMax,arrMax(nssB));}
 var pvR=pvMax-pvMin||1;pvMin-=pvR*0.05;pvMax+=pvR*0.05;
 var resVals=FIT.residuals||[0];
 var resAbs=arrMax(resVals.map(function(v){return Math.abs(v)}))||1;
@@ -4856,6 +5102,13 @@ for(var i=0;i<d.length;i++){
   if(i===0)c.moveTo(x,y);else c.lineTo(x,y);
 }
 c.stroke();c.setLineDash([]);
+// fitted non-steady-state baseline (bias + drift + initial transient): what the PV would have done
+// without the step
+if(nssB){
+  c.strokeStyle='rgba(96,125,139,0.95)';c.lineWidth=1.3;c.setLineDash([2,3]);c.beginPath();
+  for(var ni=0;ni<d.length;ni++){var xn=xS(d[ni][0]),yn=yS(nssB[ni]);if(ni===0)c.moveTo(xn,yn);else c.lineTo(xn,yn);}
+  c.stroke();c.setLineDash([]);
+}
 // model input (OP / valve position, or the synthetic step) on its own right-hand axis — the
 // measured-input model is driven by exactly this trace
 if(FIT.u&&FIT.u.length===d.length){
@@ -4884,6 +5137,7 @@ c.fillStyle='#1565c0';c.fillText(t('fit_measured'),ml+10,topY+14);
 c.fillStyle='#ef6c00';c.fillText(t('fit_curve'),ml+10,topY+28);
 c.fillStyle='#6a1b9a';c.fillText(t('fit_resid'),ml+10,resY+14);
 if(FIT.u){c.fillStyle='rgba(121,85,72,0.9)';c.fillText(t('fit_input_axis'),ml+10,topY+42);}
+if(nssB){c.fillStyle='rgba(96,125,139,0.95)';c.fillText(t('fit_nss_base'),ml+10,topY+56);}
 }
 function applyMcSuggest(){
 // Data-driven MC span from fit CI (applied whenever a fit result is used)
@@ -7483,9 +7737,14 @@ function nmMinimize(f,x0,opts){
   return simplex[0].x;
 }
 
-/* ===== FIT PARAMETER 95% CI (linearized: Cov = σ²(JᵀJ)⁻¹, numerical Jacobian) ===== */
-function fitCI95(ts_,ssRes,params,predictFn){
-  var m=ts_.length,k=params.length;
+/* ===== FIT PARAMETER 95% CI (linearized: Cov = σ²(JᵀJ)⁻¹, numerical Jacobian) =====
+ nReport (optional): only the first nReport parameters are reported — the rest (bias, NSS drift and
+ initial-transient coefficients) are nuisance parameters estimated jointly, so their correlation with
+ the process parameters widens the reported intervals as it should, but their own ±% (relative to
+ values near zero) is meaningless. inflate (optional) multiplies the half-widths, e.g. by
+ √((1+ρ)/(1−ρ)) for AR(1)-correlated residuals. */
+function fitCI95(ts_,ssRes,params,predictFn,nReport,inflate){
+  var m=ts_.length,k=params.length,kr=Math.min(k,nReport||k),inf=(isFinite(inflate)&&inflate>0)?inflate:1;
   if(m<=k+2||!isFinite(ssRes))return null;
   var base=predictFn(params);
   var J=new Array(m);
@@ -7505,7 +7764,7 @@ function fitCI95(ts_,ssRes,params,predictFn){
     }
   }
   var maxDiag=0;for(var md=0;md<k;md++)if(Math.abs(A[md][md])>maxDiag)maxDiag=Math.abs(A[md][md]);
-  // Gauss-Jordan inverse (k ≤ 4)
+  // Gauss-Jordan inverse
   for(var col=0;col<k;col++){
     var piv=col;
     for(var r0=col+1;r0<k;r0++)if(Math.abs(A[r0][col])>Math.abs(A[piv][col]))piv=r0;
@@ -7520,15 +7779,15 @@ function fitCI95(ts_,ssRes,params,predictFn){
     }
   }
   var sigma2=ssRes/(m-k);
-  var pct=[],maxPct=0;
-  for(var j=0;j<k;j++){
+  var pct=[],half=[],maxPct=0;
+  for(var j=0;j<kr;j++){
     var v=inv[j][j]*sigma2;
-    var ci=v>0?1.96*Math.sqrt(v):NaN;
+    var ci=v>0?1.96*Math.sqrt(v)*inf:NaN;
     var p=(isFinite(ci)&&Math.abs(params[j])>1e-12)?ci/Math.abs(params[j])*100:NaN;
-    pct.push(p);
+    pct.push(p);half.push(ci);
     if(isFinite(p)&&p>maxPct)maxPct=p;
   }
-  return{pct:pct,max:maxPct};
+  return{pct:pct,max:maxPct,half:half};
 }
 
 /* ===== "精确拟合" (exhaustive least-squares re-fit) ===== */
