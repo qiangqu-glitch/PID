@@ -109,6 +109,8 @@ details[open] summary{margin-bottom:6px}
 .chk{display:flex!important;gap:6px;align-items:flex-start;font-weight:600;cursor:pointer}
 input[type=checkbox],input[type=radio]{width:auto;margin-top:3px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
+.sim-more{margin:0 0 10px;border:1px solid var(--brd);border-radius:6px;padding:6px 10px}
+.sim-more summary{cursor:pointer;font-weight:600;font-size:.92em}
 .modal[hidden]{display:none}
 .modal-box{background:var(--card);color:var(--txt);border-radius:var(--r);max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:16px 18px;box-shadow:0 8px 32px rgba(0,0,0,.3)}
 .modal-box h3{color:var(--pri);font-size:1.02em;margin-bottom:8px}
@@ -506,6 +508,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <button class="test-btn active" id="T_tsp" onclick="setTest('sp')">SP 阶跃</button>
 <button class="test-btn" id="T_tld" onclick="setTest('load')">负载扰动</button>
 <button class="test-btn" id="T_tns" onclick="setTest('noise')">测量噪声</button>
+<button class="test-btn" id="T_tcombo" onclick="setTest('combo')">SP 阶跃 + 负载</button>
 </div>
 <div class="g4 sim-cfg" style="margin:8px 0 12px">
 <div class="fg"><label id="T_stepamp">SP 阶跃幅度 ΔSP (%)</label><input type="number" id="i_stepamp" value="10" step="any" min="0.001" onchange="simCfgChg()"></div>
@@ -516,6 +519,23 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="g2" style="margin:0 0 12px">
 <div class="fg"><label id="T_spbeta">SP 加权 β（0=P-on-PV 无阶跃冲击 / 1=P-on-Error 全误差）</label><input type="number" id="i_spbeta" value="1" step="0.05" min="0" max="1" onchange="simCfgChg()"></div>
 </div>
+<details class="sim-more" id="valveBox"><summary id="T_valve_title">阀门模型（仅时域仿真）</summary>
+<div class="g4 sim-cfg" style="margin:8px 0 4px">
+<div class="fg"><label id="T_vs" for="i_vs">死区+粘滞带 S (%)</label><input type="number" id="i_vs" value="0" step="any" min="0" onchange="simCfgChg()"></div>
+<div class="fg"><label id="T_vj" for="i_vj">滑跳 J (%)</label><input type="number" id="i_vj" value="0" step="any" min="0" onchange="simCfgChg()"></div>
+<div class="fg"><label id="T_vrate" for="i_vrate">行程速率限制 (%/s，0=不限)</label><input type="number" id="i_vrate" value="0" step="any" min="0" onchange="simCfgChg()"></div>
+<div class="fg"><label id="T_vchar" for="s_vchar">流量特性</label><select id="s_vchar" onchange="simCfgChg()"><option value="lin" id="T_vchar_lin">线性</option><option value="eq" id="T_vchar_eq">等百分比（R=50）</option></select></div>
+</div>
+<div class="small-note" id="T_valve_note"></div>
+</details>
+<details class="sim-more" id="euBox"><summary id="T_eu_title">工程单位显示（可选）</summary>
+<div class="g4 sim-cfg" style="margin:8px 0 4px">
+<div class="fg"><label id="T_eu_unit" for="i_eu_unit">PV 单位</label><input type="text" id="i_eu_unit" maxlength="16" onchange="simCfgChg()"></div>
+<div class="fg"><label id="T_eu_pv0" for="i_eu_pv0">PV 工作点（工程单位）</label><input type="number" id="i_eu_pv0" step="any" onchange="simCfgChg()"></div>
+<div class="fg"><label id="T_eu_span" for="i_eu_span">PV 量程（工程单位，空=用 PV 量程输入）</label><input type="number" id="i_eu_span" step="any" min="0" onchange="simCfgChg()"></div>
+</div>
+<div class="small-note" id="T_eu_note"></div>
+</details>
 <div class="g3 mc-cfg" style="margin:8px 0 12px">
 <div class="fg"><label id="T_mcen">Monte Carlo 包络</label>
 <select id="s_mc_enable" onchange="mcChg()">
@@ -532,6 +552,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 <canvas id="cv"></canvas>
 <div class="leg" id="legBox"></div>
+<div class="small-note" id="simNote"></div>
 <div class="bgrp">
 <button class="btn bs" id="T_ecsv" onclick="expCSV()">导出仿真 CSV</button>
 <button class="btn bo" id="T_emc" onclick="expMC()">导出 Monte Carlo CSV</button>
@@ -561,7 +582,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <!-- BODE PLOT -->
 <div class="card" id="bodeCard" style="display:none">
 <h2 id="T_bode_title">📈 Bode 图（开环频率响应）</h2>
-<div class="bgrp" style="margin:4px 0"><button class="btn bo" id="T_bode_toggle" onclick="toggleBodeView()">切换 Nyquist 图</button></div>
+<div class="test-btns" id="bodeViewBtns" style="margin:4px 0"><button class="test-btn active" id="T_bv_bode" onclick="setBodeView('bode')">Bode</button><button class="test-btn" id="T_bv_nyq" onclick="setBodeView('nyq')">Nyquist</button><button class="test-btn" id="T_bv_rob" onclick="setBodeView('rob')">鲁棒性图</button></div>
 <canvas id="bodeCv"></canvas>
 <div class="leg" id="bodeLeg"></div>
 </div>
@@ -1030,7 +1051,7 @@ srow_isa:'本工具公式输出 (ISA 理想型)',srow_ser:'常见于老式 DCS /
 srow_pi_isa:'PI: 与 ISA 等价',srow_pi_par:'Kp=Kc, Ki=Kc/Ti',
 k_ms:'Ms 最大灵敏度',k_gm:'GM 增益裕度',k_pm:'PM 相位裕度',k_iae:'IAE 绝对误差积分',k_os:'Overshoot 超调',k_st:'Settling 调节时间',k_dev:'Peak Dev 峰值偏差',k_rec:'Recovery 恢复时间',k_optravel:'OP 总行程',k_opreversal:'OP 反向次数',k_oprate:'OP 最大变化速率',
 kpi_inf:'∞ 稳定',
-bode_toggle_nyq:'切换 Nyquist 图',bode_toggle_bode:'切换 Bode 图',
+
 nyq_title:'Nyquist 图：L(jω) 轨迹、临界点 (−1,0) 与 Ms 圆',
 nyq_leg:'虚线圆 = 1/Ms 圆（轨迹须保持在各自方法的圆外）；灰虚线 = 单位圆',
 mc_cases:'样本数',mc_peak:'最差峰值',mc_wiae:'最差 IAE',mc_wrec:'最差恢复',mc_band:'最大包络宽度',mc_env_l:'Lambda 包络',mc_env_s:'SIMC 包络',
@@ -1397,6 +1418,34 @@ obj_load:'扰动抑制',
 obj_smooth:'阀门平稳（低噪声放大）',
 rec_fallback_simc:'Lambda 当前参数未满足鲁棒性底线（Ms≤2、GM≥2、PM≥30°），而 SIMC 满足，故推荐 SIMC；如需保留 Lambda，请按预警中的建议增大 λ。',
 comp_amigo_pi:'鲁棒·按 Ms≈1.4 设计的 PI',
+tcombo:'SP 阶跃 + 负载',
+kpinote_combo:'<strong>组合测试：</strong>t=0 时 SP 阶跃，稳定后再施加负载扰动。超调/调节时间取负载前的 SP 响应段，峰值偏差/恢复时间取负载后段；IAE 为全程累计（%·s）。',
+valve_title:'阀门模型（仅时域仿真）',
+vs:'死区+粘滞带 S (%)',
+vj:'滑跳 J (%)',
+vrate:'行程速率限制 (%/s，0=不限)',
+vchar:'流量特性',
+vchar_lin:'线性',
+vchar_eq:'等百分比（R=50）',
+valve_note:'Choudhury 等（2005）两参数粘滞模型：S = 死区+粘滞带，J = 滑跳；J=0 即纯死区/回差，J≈S 为典型粘滞。粘滞在控制输出反向后才会“卡住”：过阻尼、无噪声的阶跃响应可能直接收敛，用“测量噪声”或“负载扰动”测试可看到典型的粘滞-滑动极限环（J>0 时出现，幅值随 J 增大；自衡对象上纯死区不会形成极限环）。等百分比特性在工作点处归一为单位斜率。阀门非线性只进入时域仿真，Ms/GM/PM 仍为线性分析。',
+valve_pos:'阀位',
+eu_title:'工程单位显示（可选）',
+eu_unit:'PV 单位',
+eu_pv0:'PV 工作点（工程单位）',
+eu_span:'PV 量程（工程单位，空=用 PV 量程输入）',
+eu_note:'填写单位与工作点后，仿真曲线左轴按工程单位显示（PV = 工作点 + 偏差% × 量程/100）；计算仍以量程百分比进行。',
+sim_scan_note:'仿真按 DCS 控制周期 Ts={ts}s 离散执行 PID（零阶保持）{f}；Ms/GM/PM 按 τ_过程 + Ts/2 的纯滞后{f2}计算。',
+sim_scan_filt:'，PV 经一阶滤波 τf={tf}s',
+sim_scan_filt2:'加一阶滤波滞后',
+bv_rob:'鲁棒性图',
+rob_title:'鲁棒性图：模型失配下的稳定边界',
+rob_x:'死时间比 τ实际/τ模型',
+rob_y:'增益比 K实际/K模型',
+rob_stab:'稳定边界（边界以上失稳）',
+rob_ms2:'Ms=2 等值线（两种方法）',
+rob_mc:'Monte Carlo 工况（已收敛）',
+rob_mc_bad:'未收敛工况',
+rob_note:'控制器参数固定，按比例缩放对象增益与死时间（有 Ts/τf 时只缩放过程死时间）。“+”为设计点。Monte Carlo 工况同时扰动了时间常数，本二维图只显示其增益与死时间因子。',
 /*V120_ZH_END*/_v120:1},
 
 en:{title:'PID Tuning {ver}',lang:'中文',
@@ -1523,7 +1572,7 @@ srow_isa:'Tool baseline (ISA ideal)',srow_ser:'Common in legacy DCS / controller
 srow_pi_isa:'PI: same as ISA',srow_pi_par:'Kp=Kc, Ki=Kc/Ti',
 k_ms:'Ms Max Sensitivity',k_gm:'GM Gain Margin',k_pm:'PM Phase Margin',k_iae:'IAE Integral Abs Error',k_os:'Overshoot',k_st:'Settling Time',k_dev:'Peak Deviation',k_rec:'Recovery Time',k_optravel:'OP Total Travel',k_opreversal:'OP Reversals',k_oprate:'Max OP Rate',
 kpi_inf:'∞ stable',
-bode_toggle_nyq:'Show Nyquist',bode_toggle_bode:'Show Bode',
+
 nyq_title:'Nyquist: L(jω) locus, critical point (−1,0) and Ms circles',
 nyq_leg:'dashed circles = 1/Ms circles (each locus must stay outside its own circle); gray dashed = unit circle',
 mc_cases:'Cases',mc_peak:'Worst Peak',mc_wiae:'Worst IAE',mc_wrec:'Worst Recovery',mc_band:'Max Envelope Width',mc_env_l:'Lambda Envelope',mc_env_s:'SIMC Envelope',
@@ -1890,6 +1939,34 @@ obj_load:'Disturbance rejection',
 obj_smooth:'Smooth valve (low noise amplification)',
 rec_fallback_simc:'The current Lambda design misses the robustness floor (Ms≤2, GM≥2, PM≥30°) while SIMC meets it, so SIMC is recommended; to keep Lambda, increase λ as suggested in the warnings.',
 comp_amigo_pi:'Robust · PI designed for Ms≈1.4',
+tcombo:'SP step + load',
+kpinote_combo:'<strong>Combined test:</strong> an SP step at t=0, then a load disturbance once settled. Overshoot/settling are taken from the SP response before the load step, peak deviation/recovery after it; IAE covers the whole run (%·s).',
+valve_title:'Valve model (time-domain simulation only)',
+vs:'Deadband + stickband S (%)',
+vj:'Slip jump J (%)',
+vrate:'Stroking rate limit (%/s, 0 = none)',
+vchar:'Flow characteristic',
+vchar_lin:'Linear',
+vchar_eq:'Equal percentage (R=50)',
+valve_note:'Choudhury et al. (2005) two-parameter stiction model: S = deadband + stickband, J = slip jump; J=0 is pure deadband/backlash, J≈S is typical stick-slip. The valve only sticks after the controller output reverses: an overdamped, noise-free step response may settle cleanly — use the noise or load test to see the characteristic stick-slip limit cycle (it appears for J>0 and grows with J; pure deadband on a self-regulating process does not cycle). The equal-percentage characteristic is normalised to unit slope at the operating point. Valve nonlinearities enter the time-domain simulation only; Ms/GM/PM remain a linear analysis.',
+valve_pos:'Valve position',
+eu_title:'Engineering units (optional)',
+eu_unit:'PV unit',
+eu_pv0:'PV operating point (EU)',
+eu_span:'PV span (EU; blank = PV range input)',
+eu_note:'With a unit and an operating point, the simulation\'s left axis is shown in engineering units (PV = operating point + deviation % × span/100); the calculation itself stays in % of span.',
+sim_scan_note:'The simulation executes the PID every scan Ts={ts}s (zero-order hold){f}; Ms/GM/PM use a dead time of τ_process + Ts/2{f2}.',
+sim_scan_filt:'; the PV passes a first-order filter τf={tf}s',
+sim_scan_filt2:'plus the first-order filter lag',
+bv_rob:'Robustness map',
+rob_title:'Robustness map: stability boundary under model mismatch',
+rob_x:'Dead-time ratio τ_actual/τ_model',
+rob_y:'Gain ratio K_actual/K_model',
+rob_stab:'stability boundary (unstable above)',
+rob_ms2:'Ms=2 contour (both methods)',
+rob_mc:'Monte Carlo cases (settled)',
+rob_mc_bad:'cases not settled',
+rob_note:'The controller is fixed while the plant gain and dead time are scaled (with Ts/τf only the process dead time is scaled). “+” is the design point. Monte Carlo cases also perturb the time constant; this 2-D view shows only their gain and dead-time factors.',
 /*V120_EN_END*/_v120:1}
 };
 function t(k){var s=TX[L][k]||k;return(typeof s==='string')?s.replace(/\{ver\}/g,APP_VER).replace(/\{date\}/g,APP_DATE):s}
@@ -2086,7 +2163,7 @@ sT('T_spbeta','spbeta');sT('T_dcs_title','dcs_title');sT('T_dcs_note','dcs_note'
 sT('T_dcsprofile','dcsprofile');
 sT('T_unitmode','unitmode');sT('T_unit_sec','unit_sec');sT('T_unit_min','unit_min');sT('T_unit_rpm','unit_rpm');
 sT('T_bode_title','bode_title');sT('T_lsfit','lsfit');
-var _bt=document.getElementById('T_bode_toggle');if(_bt)_bt.textContent=t((typeof BODE_VIEW!=='undefined'&&BODE_VIEW==='nyq')?'bode_toggle_bode':'bode_toggle_nyq');
+sT('T_bv_rob','bv_rob');
 sT('T_comp_title','comp_title');sT('T_comp_note','comp_note',true);
 sT('T_relay_title','relay_title');sT('T_relay_note','relay_note',true);sT('T_relay_show','relay_show');
 sT('T_relay_obj','relay_obj');sT('T_relay_kp','relay_kp');sT('T_relay_T','relay_T');sT('T_relay_tau','relay_tau');sT('T_relay_T2','relay_T2');
@@ -2096,7 +2173,7 @@ sT('T_relay_pp','relay_pp');sT('T_relay_pu','relay_pu_field');sT('T_relay_field_
 sT('T_diag_title','diag_title');sT('T_diag_note','diag_note',true);sT('T_diag_show','diag_show');
 sT('T_diag_dt','diag_dt');sT('T_diag_run','diag_run');sT('T_diag_pv','diag_pv');sT('T_diag_op','diag_op');sT('T_diag_oplo','diag_oplo');sT('T_diag_ophi','diag_ophi');sT('T_diag_tau','diag_tau');
 sT('T_diag_phase_title','diag_phase_title');sT('T_diag_phase_note','diag_phase_note',true);
-sT('T_rec_title','rec_title');sT('T_objective','objective');sT('T_obj_bal','obj_bal');sT('T_obj_servo','obj_servo');sT('T_obj_load','obj_load');sT('T_obj_smooth','obj_smooth');sT('T_esum','summary_export');sT('T_emd','summary_md');sT('T_copyrec','copy_summary');sT('T_examplecsv','example_csv');
+sT('T_rec_title','rec_title');sT('T_tcombo','tcombo');sT('T_valve_title','valve_title');sT('T_vs','vs');sT('T_vj','vj');sT('T_vrate','vrate');sT('T_vchar','vchar');sT('T_vchar_lin','vchar_lin');sT('T_vchar_eq','vchar_eq');sT('T_valve_note','valve_note');sT('T_eu_title','eu_title');sT('T_eu_unit','eu_unit');sT('T_eu_pv0','eu_pv0');sT('T_eu_span','eu_span');sT('T_eu_note','eu_note');sT('T_objective','objective');sT('T_obj_bal','obj_bal');sT('T_obj_servo','obj_servo');sT('T_obj_load','obj_load');sT('T_obj_smooth','obj_smooth');sT('T_esum','summary_export');sT('T_emd','summary_md');sT('T_copyrec','copy_summary');sT('T_examplecsv','example_csv');
 sT('T_asfound_title','asfound_title');sT('T_asfound_run','asfound_run');sT('T_asfound_act','asfound_act');sT('T_asfound_act_auto','asfound_act_auto');sT('T_asfound_act_rev','actionreverse');sT('T_asfound_act_dir','actiondirect');buildDcsProfileOptions();updateAsFoundLabels();
 sT('T_validation_title','validation_title');sT('T_valprekc','valprekc');sT('T_valpreti','valpreti');sT('T_valpretd','valpretd');sT('T_valkc','valkc');sT('T_valti','valti');sT('T_valtd','valtd');sT('T_valstatus','valstatus');sT('T_valpending','valpending');sT('T_valpass','valpass');sT('T_valfail','valfail');sT('T_valnote','valnote');sT('T_valrollback','valrollback');
 sT('T_valbefore','valbefore');sT('T_valafter','valafter');sT('T_val_dt','val_dt');sT('T_valcompare','valcompare');
@@ -2371,7 +2448,11 @@ var hi=pf('i_ophi');if(!isFinite(hi))hi=100;
 if(hi<=lo){hi=lo+1}
 bias=Math.max(lo,Math.min(hi,bias));
 var beta=pf('i_spbeta');if(!isFinite(beta))beta=1.0;beta=Math.max(0,Math.min(1,beta));
-return{stepPct:step,opBias:bias,opLo:lo,opHi:hi,mcPct:Math.round(MC_SPAN*100),beta:beta};
+var vS=pf('i_vs');if(!isFinite(vS)||vS<0)vS=0;
+var vJ=pf('i_vj');if(!isFinite(vJ)||vJ<0)vJ=0;
+var vRate=pf('i_vrate');if(!isFinite(vRate)||vRate<0)vRate=0;
+var vChar=(document.getElementById('s_vchar')||{}).value==='eq'?'eq':'lin';
+return{stepPct:step,opBias:bias,opLo:lo,opHi:hi,mcPct:Math.round(MC_SPAN*100),beta:beta,valveS:vS,valveJ:Math.min(vJ,vS),valveRate:vRate,valveChar:vChar};
 }
 function currentStructure(){
 var e=document.getElementById('s_str');
@@ -2487,9 +2568,9 @@ if(R){showWarnings();showRes();}
 function updateKpiNote(mode){
 var box=document.getElementById('T_kpinote');
 if(box){
-  var base=t(mode==='load'?'kpinote_load':'kpinote');
+  var base=t(mode==='load'?'kpinote_load':(mode==='combo'?'kpinote_combo':'kpinote'));
   var extra='';
-  if(mode==='load'&&typeof SD!=='undefined'&&SD&&SD.l&&isFinite(SD.l.dAmpPct)){
+  if((mode==='load'||mode==='combo')&&typeof SD!=='undefined'&&SD&&SD.l&&isFinite(SD.l.dAmpPct)){
     extra='<br><small style="color:#90a4ae">'+t('note_load_amp').replace('{amp}',SD.l.dAmpPct.toFixed(1))+'</small>';
   }
   box.innerHTML=base+extra+(MC_ENABLED?('<br>'+t('kpinote_mc').replace(/\{pct\}/g,Math.round(MC_SPAN*100))):'');
@@ -2690,6 +2771,9 @@ seedObj.v=(seedObj.v*1664525+1013904223)>>>0;
 return seedObj.v/4294967295;
 }
 function scenarioPlant(r,seedObj){
+  // The scan period and PV filter are known exactly, so Monte Carlo perturbs only the process part
+  // of the dead time (NaN when the pure process dead time is unknown -> simulate() falls back).
+  function mcTauProc(r,sTau,tMin){return(isFinite(r.tauProc)&&r.tauProc>0)?Math.max(tMin,r.tauProc*sTau):NaN;}
   var span=Math.max(0,Math.min(0.8,MC_SPAN||0.20));
   function scale(){return (1-span)+2*span*mcRand(seedObj)}
   var sK=scale(),sT=scale(),sTau=scale();
@@ -2699,7 +2783,7 @@ function scenarioPlant(r,seedObj){
   if(r.obj==='fopdt'){
     var Traw=Math.max(tMin,(r.T_raw||r.T)*sT);
     var tauRaw=Math.max(tMin,(r.tau_raw||r.tau)*sTau);
-    return{Kp:r.Kp*sK,T_raw:Traw,T:Traw,tau_raw:tauRaw,tau:tauRaw};
+    return{Kp:r.Kp*sK,T_raw:Traw,T:Traw,tau_raw:tauRaw,tau:tauRaw,tauProc:mcTauProc(r,sTau,tMin),sK:sK,sTau:sTau};
   }
   if(r.obj==='sopdt'){
     var sT2=scale();
@@ -2708,11 +2792,11 @@ function scenarioPlant(r,seedObj){
     var tauS=Math.max(tMin,(r.tau_raw||r.tau)*sTau);
     // tau kept equal to tau_raw (not tau_raw+T2/2): simulate() now reads plant.tau_raw for the
     // transport delay, since T2's lag is already modeled by the explicit second stage — see P0-1.
-    return{Kp:r.Kp*sK,T_raw:T1,T2_raw:T2,T:T1+T2/2,tau_raw:tauS,tau:tauS};
+    return{Kp:r.Kp*sK,T_raw:T1,T2_raw:T2,T:T1+T2/2,tau_raw:tauS,tau:tauS,tauProc:mcTauProc(r,sTau,tMin),sK:sK,sTau:sTau};
   }
   if(r.obj==='ipdt'){
     var tauI=Math.max(tMin,(r.tau_raw||r.tau)*sTau);
-    return{Kp:r.Kp*sK,T_raw:0,T:0,tau_raw:tauI,tau:tauI};
+    return{Kp:r.Kp*sK,T_raw:0,T:0,tau_raw:tauI,tau:tauI,tauProc:mcTauProc(r,sTau,tMin),sK:sK,sTau:sTau};
   }
   return{Kp:r.Kp,T_raw:r.T_raw||r.T,T:r.T,tau_raw:r.tau_raw||r.tau,tau:r.tau};
 }
@@ -2720,20 +2804,22 @@ function buildMonteCarlo(Kc,Ti,Td,r,baseDat,seedBase){
 var nCases=MC_SAMPLES;
 var minPv=new Float64Array(baseDat.N),maxPv=new Float64Array(baseDat.N);
 for(var i=0;i<baseDat.N;i++){minPv[i]=Infinity;maxPv[i]=-Infinity}
-var worstPeak=0,worstIAE=0,worstRec=0,maxBand=0,divergeCount=0;
-var seedObj={v:seedBase>>>0};
+var worstPeak=0,worstIAE=0,worstRec=0,maxBand=0,divergeCount=0,pts=[];
+var seedObj={v:seedBase>>>0},mode=baseDat.testMode||TEST_MODE;
 for(var n=0;n<nCases;n++){
   var plant=scenarioPlant(r,seedObj);
-  var sim=simulate(Kc,Ti,Td,r,TEST_MODE,{plant:plant,grid:{dt:baseDat.dt,N:baseDat.N,horizon:baseDat.horizon,dStepT:baseDat.dStepT}});
+  var sim=simulate(Kc,Ti,Td,r,mode,{plant:plant,grid:{dt:baseDat.dt,N:baseDat.N,horizon:baseDat.horizon,dStepT:baseDat.dStepT}});
   var IAE=0,peak=-Infinity,settling=-1;
   var N=baseDat.N,dt=baseDat.dt,spFinal=sim.sp[N-1]/100;
   var lastOutServo=-1,startIdx=Math.max(0,Math.min(N-1,Math.round((sim.dStepT||0)/dt))),peakDev=0;
   var servoBand=Math.max(0.02*Math.abs(spFinal),1e-4); // ±2% of SP step amplitude
+  // 'combo': servo KPIs only before the load step (the load response is scored separately)
+  var servoEnd=(mode==='combo')?startIdx:N;
   for(var i=0;i<N;i++){
     var pvNorm=sim.pv[i]/100,spNorm=sim.sp[i]/100;
     IAE+=Math.abs(sim.sp[i]-sim.pv[i])*dt; // %·s, same unit as computeTimeMetrics()
-    if(pvNorm>peak)peak=pvNorm;
-    if(Math.abs(pvNorm-spFinal)>=servoBand)lastOutServo=i;
+    if(i<servoEnd&&pvNorm>peak)peak=pvNorm;
+    if(i<servoEnd&&Math.abs(pvNorm-spFinal)>=servoBand)lastOutServo=i;
     if(i>=startIdx){
       var dev=Math.abs(pvNorm-spFinal);
       if(dev>peakDev)peakDev=dev;
@@ -2743,7 +2829,7 @@ for(var n=0;n<nCases;n++){
     if(v>maxPv[i])maxPv[i]=v;
   }
   var overshoot;
-  if((sim.testMode||TEST_MODE)==='load'){
+  if(mode==='load'){
     var band=Math.max(peakDev*0.02,0.002),lastOutLoad=-1;
     for(var j=startIdx;j<N;j++){
       if(Math.abs(sim.pv[j]/100-spFinal)>band)lastOutLoad=j;
@@ -2752,7 +2838,7 @@ for(var n=0;n<nCases;n++){
     overshoot=peakDev*100;
   } else {
     if(lastOutServo<0)settling=0;
-    else if(lastOutServo>=N-1)settling=-1;
+    else if(lastOutServo>=servoEnd-1)settling=-1;
     else settling=(lastOutServo+1)*dt;
     overshoot=(Math.abs(spFinal)>1e-12)?Math.max(0,(peak-spFinal)/spFinal*100):0;
   }
@@ -2765,6 +2851,7 @@ for(var n=0;n<nCases;n++){
   // 2026-08-15 review.
   if(settling<0)divergeCount++;
   else if(settling>worstRec)worstRec=settling;
+  if(isFinite(plant.sK)&&isFinite(plant.sTau))pts.push([plant.sK,plant.sTau,settling>=0?1:0]);
 }
 var iMaxPv=0,iMinPv=0,iBand=0,maxPvPeak=-Infinity,minPvLow=Infinity;
 for(var i=0;i<baseDat.N;i++){
@@ -2775,7 +2862,7 @@ for(var i=0;i<baseDat.N;i++){
 }
 return{
   n:nCases,minPv:minPv,maxPv:maxPv,worstPeak:worstPeak,worstIAE:worstIAE,
-  worstRec:(divergeCount>0?Infinity:worstRec),divergeCount:divergeCount,maxBand:maxBand,mode:baseDat.testMode||TEST_MODE,
+  worstRec:(divergeCount>0?Infinity:worstRec),divergeCount:divergeCount,maxBand:maxBand,mode:mode,pts:pts,
   ext:{iMaxPv:iMaxPv,maxPv:maxPvPeak,iMinPv:iMinPv,minPv:minPvLow,iBand:iBand,maxBand:maxBand}
 };
 }
@@ -2812,6 +2899,7 @@ if(obj==='fopdt'||obj==='sopdt'){
   // Dead-time budget: sampled control adds ≈ Ts/2, a first-order PV filter adds ≈ τf (EnTech/ISA practice)
   var scanTs=pf('i_scan');if(!isFinite(scanTs)||scanTs<0)scanTs=0;
   var pvTf=pf('i_pvfilt');if(!isFinite(pvTf)||pvTf<0)pvTf=0;
+  var tauProc=tau_raw;
   tau_raw+=scanTs/2+pvTf;
   Kp=(dPV/PVR)/(dOP/OPR);
 
@@ -2858,6 +2946,7 @@ if(obj==='fopdt'||obj==='sopdt'){
   // Dead-time budget: sampled control adds ≈ Ts/2, a first-order PV filter adds ≈ τf
   var scanTs=pf('i_scan');if(!isFinite(scanTs)||scanTs<0)scanTs=0;
   var pvTf=pf('i_pvfilt');if(!isFinite(pvTf)||pvTf<0)pvTf=0;
+  var tauProc=tau;
   tau+=scanTs/2+pvTf;tau_raw=tau;
   Kp=Ki;T=0;
   var lm=document.getElementById('s_lm').value;
@@ -2899,7 +2988,7 @@ if(obj!=='avg'&&actionConfirm!=='auto'&&actionConfirm!==inferredAction){e.textCo
 
 R={obj:obj,str:str,name:name,opLabel:document.getElementById('i_op_label').value||'',Kp:Kp,T:T,tau:tau,lam:lam,sTc:sTc,
    lKc:lKc,lTi:lTi,lTd:lTd,sKc:sKc,sTi:sTi,sTd:sTd,
-   T_raw:T_raw,T2_raw:T2_raw,tau_raw:tau_raw,
+   T_raw:T_raw,T2_raw:T2_raw,tau_raw:tau_raw,tauProc:(obj!=='avg'&&isFinite(tauProc))?tauProc:NaN,
    scanTs:(isFinite(scanTs)?scanTs:0),pvTf:(isFinite(pvTf)?pvTf:0),sopdtSwapped:!!sopdtSwapped,
    usePID:usePID,dMode:dMode,dN:dN,pvNoisePct:pvNoisePct,actionConfirm:actionConfirm,simCfg:readSimConfig()};
 
@@ -3111,6 +3200,23 @@ renderRecommendation();
 }
 
 /* ===== SIMULATION (with SOPDT, D-on-PV, load disturbance, noise) ===== */
+// Choudhury, Thornhill & Shah (2005) two-parameter stiction model, evaluated on each new controller
+// output u (fraction of travel); returns the valve position. S = deadband + stickband, J = slip jump.
+// A reversal needs the input to travel S before the valve slips; restarting in the same direction
+// after a stop needs J; while moving the valve lags the input by (S−J)/2; each slip jumps by J.
+function makeStictionValve(S,J){
+var x=NaN,u1=NaN,us=NaN,dir=0,stuck=true,rev=true;
+return function(u){
+  if(!(S>0))return u;
+  if(!isFinite(x)){x=u;u1=u;us=u;return x;}
+  var d=u>u1?1:(u<u1?-1:0);
+  if(d===0){if(!stuck){stuck=true;us=u;rev=false;}return x;}
+  if(d!==dir){us=u1;stuck=true;rev=true;dir=d;}
+  if(stuck){if(Math.abs(u-us)>(rev?S:J)){stuck=false;x=u-d*(S-J)/2;}}
+  else x=u-d*(S-J)/2;
+  u1=u;return x;
+};
+}
 function simulate(Kc,Ti,Td,R_,testMode,opt){
 opt=opt||{};
 var plant=opt.plant||null,grid=opt.grid||null;
@@ -3125,6 +3231,20 @@ T2=(plant&&isFinite(plant.T2_raw))?plant.T2_raw:(R_.T2_raw||0),dMode=R_.dMode||'
 var useSOPDT=(obj==='sopdt');
 var T1=(plant&&isFinite(plant.T_raw))?plant.T_raw:(R_.T_raw||T);
 var simCfg=opt.simCfg||R_.simCfg||readSimConfig();
+// Sampled control and PV filter (v1.2.0, S3-1). When the pure process dead time is known
+// (tauProc), the PID executes once per scan period Ts with its output held in between
+// (zero-order hold) and the controller sees the PV through a real first-order filter τf, instead
+// of both being folded into the dead time as Ts/2+τf. The budgeted tau still sets the horizon and
+// step size, so time grids shared with Monte Carlo runs stay identical.
+var tauProc=(plant&&isFinite(plant.tauProc))?plant.tauProc:(!plant&&isFinite(R_.tauProc)?R_.tauProc:NaN);
+var scanTs=0,pvTf=0,tauDelay=tau;
+if(isFinite(tauProc)&&tauProc>0){scanTs=Math.max(0,R_.scanTs||0);pvTf=Math.max(0,R_.pvTf||0);tauDelay=tauProc;}
+// Valve model (S3-2): Choudhury et al. (2005) two-parameter stiction — S = deadband + stickband,
+// J = slip jump (J=0: pure deadband/backlash) — then actuator rate limit, then the inherent flow
+// characteristic (equal-percentage, R=50, normalised to unit slope at the operating point so the
+// identified Kp still holds for small moves). Time domain only; Ms/GM/PM stay linear.
+var vS=Math.max(0,simCfg.valveS||0)/100,vJ=Math.min(Math.max(0,simCfg.valveJ||0)/100,vS),vRate=Math.max(0,simCfg.valveRate||0)/100,vChar=simCfg.valveChar==='eq'?'eq':'lin';
+var valveOn=(vS>0||vRate>0||vChar==='eq'),VR=50;
 
 // 工程上最常用的小阶跃测试：默认 10% step
 // OP 使用绝对百分比显示；对象模型内部使用相对工作点的 ΔOP。
@@ -3146,12 +3266,23 @@ var horizon=grid&&isFinite(grid.horizon)?grid.horizon:Math.max(10*(R_.lam+tau),8
 var dt=grid&&isFinite(grid.dt)?grid.dt:Math.min(tau/30,(T||60)/30,horizon/3000);
 if(!grid&&useSOPDT)dt=Math.min(dt,T2/20);
 dt=Math.max(dt,0.0002);
+// Align the grid to the scan period (dt = Ts/n) so controller executions fall on grid points.
+if(!grid&&scanTs>=dt){dt=scanTs/Math.ceil(scanTs/dt-1e-9);}
 var N=grid&&isFinite(grid.N)?grid.N:Math.ceil(horizon/dt);
-if(!grid&&N>20000){dt=horizon/20000;N=20000}
-var dly=Math.max(1,Math.round(tau/dt));
+if(!grid&&N>20000){
+  var dtCap=horizon/20000;
+  dt=(scanTs>=dtCap)?scanTs/Math.max(1,Math.floor(scanTs/dtCap)):dtCap;
+  N=Math.ceil(horizon/dt);
+}
+// A scan faster than the grid cannot be resolved: keep its Ts/2 as extra dead time instead.
+if(scanTs>0&&scanTs<dt*(1-1e-9)){tauDelay+=scanTs/2;scanTs=0;}
+var nSub=scanTs>0?Math.max(1,Math.round(scanTs/dt)):1;
+var aF=pvTf>0?1-Math.exp(-dt/pvTf):1;
+var dly=Math.max(1,Math.round(tauDelay/dt));
 var buf=new Float64Array(dly+1);
-var sp=new Float64Array(N),pv=new Float64Array(N),op=new Float64Array(N);
-var integ=0,pvSt=0,pvSt2=0,bi=0,dFilt=0,prevPV=0;
+var sp=new Float64Array(N),pv=new Float64Array(N),op=new Float64Array(N),vp=valveOn?new Float64Array(N):null;
+var integ=0,pvSt=0,pvSt2=0,bi=0,dFilt=0,prevPV=0,pvF=0,opV=0,rawOP=0,vTarget=OP_BIAS,valvePos=OP_BIAS;
+var valveStick=makeStictionValve(vS,vJ);
 var satCount=0;  // OP 饱和采样计数
 
 // disturbance/noise setup
@@ -3175,7 +3306,8 @@ var awTt=(Ti>0)?((Td>0)?Math.sqrt(Ti*Td):Ti/3):1;
 
 for(var i=0;i<N;i++){
   var tN=i*dt;
-  // Load disturbance test: SP stays at 0 to show pure regulatory performance
+  // Load disturbance test: SP stays at 0 to show pure regulatory performance; 'combo' = SP step
+  // at t=0 plus the load step at dStepT
   var spV=(testMode==='load')?0:STEP_AMP;
   sp[i]=spV*100;
 
@@ -3183,34 +3315,44 @@ for(var i=0;i<N;i++){
   var dpv=buf[ri%(dly+1)];
   var pvMeas=dpv+(noiseAmp?noiseAmp*rand():0);
   pv[i]=pvMeas*100;
+  pvF=(aF>=1)?pvMeas:pvF+aF*(pvMeas-pvF);
 
-  var err=spV-pvMeas;
-  // integ IS the I-term in output units (%OP), not the raw error integral — this makes the
-  // back-calculation correction below a direct trim of the same state used to compute rawOP.
-  if(Ti>0)integ+=Kc*err/Ti*dt;
+  if(i%nSub===0){
+    var h=nSub*dt;
+    var err=spV-pvF;
+    // integ IS the I-term in output units (%OP), not the raw error integral — this makes the
+    // back-calculation correction below a direct trim of the same state used to compute rawOP.
+    if(Ti>0)integ+=Kc*err/Ti*h;
 
-  // PID output — P term uses setpoint-weighting β
-  var pTerm=Kc*(SP_BETA*spV-pvMeas);
-  var dTerm=0;
-  if(Td>0){
-    var dInput=(dMode==='pv')?-pvMeas:err;
-    var Tf=Td/dN;
-    var dRaw=(dInput-prevPV)/dt;
-    dFilt+=(dRaw-dFilt)*dt/Math.max(Tf,dt);
-    dTerm=Kc*Td*dFilt;
-    prevPV=dInput;
+    // PID output — P term uses setpoint-weighting β
+    var pTerm=Kc*(SP_BETA*spV-pvF);
+    var dTerm=0;
+    if(Td>0){
+      var dInput=(dMode==='pv')?-pvF:err;
+      var Tf=Td/dN;
+      var dRaw=(dInput-prevPV)/h;
+      dFilt+=(dRaw-dFilt)*h/Math.max(Tf,h);
+      dTerm=Kc*Td*dFilt;
+      prevPV=dInput;
+    }
+    rawOP=pTerm+integ+dTerm;
+    opV=Math.max(DOP_LO,Math.min(DOP_HI,rawOP));
+    // back-calculation: trim the I-term toward feasibility with time constant Tt when saturated
+    if(Ti>0)integ+=(opV-rawOP)*Math.min(1,h/awTt);
+    if(valveOn)vTarget=valveStick(OP_BIAS+opV);
   }
-  var rawOP=pTerm+integ+dTerm;
-
-  var opV=Math.max(DOP_LO,Math.min(DOP_HI,rawOP));
   if(opV>=DOP_HI-1e-9||opV<=DOP_LO+1e-9)satCount++;
   op[i]=(OP_BIAS+opV)*100;
 
-  // back-calculation: trim the I-term toward feasibility with time constant Tt when saturated
-  if(Ti>0)integ+=(opV-rawOP)/awTt*dt;
-
-  var opEff=opV;
-  if(testMode==='load'&&tN>=dStepT)opEff=opV+dAmp;
+  var uDev=opV;
+  if(valveOn){
+    var tgt=Math.max(0,Math.min(1,vTarget));
+    if(vRate>0){var mv=vRate*dt;valvePos+=Math.max(-mv,Math.min(mv,tgt-valvePos));}else valvePos=tgt;
+    vp[i]=valvePos*100;
+    uDev=(vChar==='eq')?(Math.pow(VR,valvePos-1)-Math.pow(VR,OP_BIAS-1))/(Math.log(VR)*Math.pow(VR,OP_BIAS-1)):valvePos-OP_BIAS;
+  }
+  var opEff=uDev;
+  if((testMode==='load'||testMode==='combo')&&tN>=dStepT)opEff=uDev+dAmp;
 
   if(obj==='fopdt'){
     pvSt+=dt*(-pvSt+Kp*opEff)/T;
@@ -3226,7 +3368,7 @@ for(var i=0;i<N;i++){
 }
 var reportDt=Math.max(dt,(R_.scanTs>0?R_.scanTs:1));
 var opm=outputTravelMetrics(resampleSeries(op,dt,reportDt),reportDt);
-return{sp:sp,pv:pv,op:op,N:N,dt:dt,horizon:horizon,
+return{sp:sp,pv:pv,op:op,valve:vp,N:N,dt:dt,horizon:horizon,scanTs:scanTs,pvTf:pvTf,
        satPct:satCount/N*100,stepAmp:STEP_AMP*100,opHi:OP_HI*100,opLo:OP_LO*100,opBias:OP_BIAS*100,
        opTravel:opm.travel,opReversals:opm.reversals,opMaxRate:opm.maxRate,testMode:testMode,dStepT:dStepT,dAmpPct:dAmp*100};
 }
@@ -3239,13 +3381,51 @@ var ss=simulate(r.sKc,r.sTi,r.sTd,r,TEST_MODE);
 var old=null;
 if(AS_FOUND&&AS_FOUND.isa&&AS_FOUND.modelSig===modelSignature(r))old=simulate(AS_FOUND.isa.kc,AS_FOUND.isa.ti,AS_FOUND.isa.td,r,TEST_MODE);
 SD={l:sl,s:ss,old:old};
-if(MC_ENABLED){
-  MC={l:buildMonteCarlo(r.lKc,r.lTi,r.lTd,r,sl,24681357),
-      s:buildMonteCarlo(r.sKc,r.sTi,r.sTd,r,ss,97531864)};
-} else {
-  MC=null;
-}
+MC=null;
+if(MC_ENABLED)startMonteCarlo(r,sl,ss);
 drawChart();
+}
+/* Monte Carlo runs in a Web Worker (S3-5) so slow loops don't block the page; the worker is built
+ from the same function sources, so results are identical to the synchronous path, which is the
+ fallback when workers are unavailable. Results of superseded requests are discarded. */
+var MC_REQ=0,MC_WORKER=null,MC_WORKER_FAILED=false;
+function mcWorkerSource(){
+var fns=[outputTravelMetrics,resampleSeries,mcRand,scenarioPlant,makeStictionValve,simulate,buildMonteCarlo].map(function(f){return f.toString();}).join('\n');
+return 'var MC_SPAN=0.2,MC_SAMPLES=100,TEST_MODE="sp";function readSimConfig(){return{};}\n'+fns+
+ '\nonmessage=function(e){var d=e.data,out={id:d.id};MC_SPAN=d.span;MC_SAMPLES=d.n;TEST_MODE=d.mode;'+
+ 'try{out.l=buildMonteCarlo(d.l[0],d.l[1],d.l[2],d.r,d.baseL,24681357);out.s=buildMonteCarlo(d.s[0],d.s[1],d.s[2],d.r,d.baseS,97531864);}catch(err){out.err=String(err);}postMessage(out);};';
+}
+function mcGridOf(dat){return{dt:dat.dt,N:dat.N,horizon:dat.horizon,dStepT:dat.dStepT,testMode:dat.testMode};}
+function mcApply(res){
+MC=res;
+drawChart();renderMcPanels();
+if(typeof BODE_VIEW!=='undefined'&&BODE_VIEW==='rob')drawBode();
+}
+function startMonteCarlo(r,sl,ss){
+var id=++MC_REQ;
+function syncRun(){
+  if(id!==MC_REQ)return;
+  mcApply({l:buildMonteCarlo(r.lKc,r.lTi,r.lTd,r,sl,24681357),s:buildMonteCarlo(r.sKc,r.sTi,r.sTd,r,ss,97531864)});
+}
+if(!MC_WORKER&&!MC_WORKER_FAILED&&typeof Worker!=='undefined'&&typeof Blob!=='undefined'&&typeof URL!=='undefined'){
+  try{
+    MC_WORKER=new Worker(URL.createObjectURL(new Blob([mcWorkerSource()],{type:'text/javascript'})));
+    MC_WORKER.onmessage=function(e){
+      var d=e.data;
+      if(d.err){MC_WORKER_FAILED=true;MC_WORKER=null;if(d.id===MC_REQ)syncRun();return;}
+      if(d.id===MC_REQ&&SD)mcApply({l:d.l,s:d.s});
+    };
+    MC_WORKER.onerror=function(ev){if(ev&&ev.preventDefault)ev.preventDefault();MC_WORKER_FAILED=true;MC_WORKER=null;syncRun();};
+  }catch(_e){MC_WORKER_FAILED=true;MC_WORKER=null;}
+}
+if(MC_WORKER){
+  var rc=JSON.parse(JSON.stringify(r,function(k,v){return(typeof v==='number'&&!isFinite(v))?null:v;}));
+  rc.tauProc=isFinite(r.tauProc)?r.tauProc:NaN;
+  MC_WORKER.postMessage({id:id,span:MC_SPAN,n:MC_SAMPLES,mode:TEST_MODE,r:rc,
+    l:[r.lKc,r.lTi,r.lTd],s:[r.sKc,r.sTi,r.sTd],baseL:mcGridOf(sl),baseS:mcGridOf(ss)});
+}else{
+  syncRun();
+}
 }
 
 function setTest(m){
@@ -3253,7 +3433,7 @@ TEST_MODE=m;
 updateKpiNote(m);
 var btns=document.querySelectorAll('#testBtns .test-btn');
 btns.forEach(function(b){b.classList.remove('active')});
-var id={'sp':'T_tsp','load':'T_tld','noise':'T_tns'}[m];
+var id={'sp':'T_tsp','load':'T_tld','noise':'T_tns','combo':'T_tcombo'}[m];
 document.getElementById(id).classList.add('active');
 if(R&&R.obj!=='avg'){runSim();computeMetrics();showWarnings();renderRecommendation();}
 }
@@ -3303,21 +3483,36 @@ if(Td>0){
 }
 return[Kc*re,Kc*im];
 }
+// Loop model for the frequency-domain metrics, matching what simulate() runs: when the pure
+// process dead time is known, delay = τ_proc + Ts/2 (zero-order hold of the sampled PID) and the
+// PV filter is a real first-order lag in the loop; otherwise the budgeted dead time is used.
+function loopFreqModel(r){
+var budget=r.obj==='sopdt'?(r.tau_raw||r.tau):r.tau;
+if(isFinite(r.tauProc)&&r.tauProc>0&&((r.scanTs||0)>0||(r.pvTf||0)>0))return{tau:r.tauProc+(r.scanTs||0)/2,tf:r.pvTf||0};
+return{tau:budget,tf:0};
+}
+// Multiply a loop value (re, im) by the PV-filter lag 1/(1+jωτf).
+function applyFilterLag(re,im,w,tf){
+if(!(tf>0))return[re,im];
+var fr=1/(1+w*w*tf*tf),fi=-w*tf*fr;
+return[re*fr-im*fi,re*fi+im*fr];
+}
 function computeMs_GM_PM(Kc,Ti,Td,r){
+var fm=loopFreqModel(r);
 // Cache check: if same parameters, return cached values
-var cacheKey=Kc.toFixed(8)+','+Ti.toFixed(8)+','+Td.toFixed(8)+','+r.obj+','+r.Kp.toFixed(8)+','+r.T.toFixed(8)+','+r.tau.toFixed(8)+(r.T2_raw?','+r.T2_raw.toFixed(8):'')+',dN='+(r.dN||10);
+var cacheKey=Kc.toFixed(8)+','+Ti.toFixed(8)+','+Td.toFixed(8)+','+r.obj+','+r.Kp.toFixed(8)+','+r.T.toFixed(8)+','+r.tau.toFixed(8)+(r.T2_raw?','+r.T2_raw.toFixed(8):'')+',dN='+(r.dN||10)+',fm='+fm.tau.toFixed(8)+'/'+fm.tf.toFixed(8);
 if(ROBUSTNESS_CACHE_FOR===cacheKey&&MS_CACHED!==null){
   return{Ms:MS_CACHED,GM:GM_CACHED,PM:PM_CACHED};
 }
 var dN=r.dN||10;
 var _Tp=r.obj==='sopdt'?(r.T_raw||r.T||1):(r.T||1);
 var _T2=r.T2_raw||0;
-// For SOPDT, use original dead time (tau_raw); r.tau contains half-rule augmented tau_eff
-var _tau=r.obj==='sopdt'?(r.tau_raw||r.tau):r.tau;
+// For SOPDT the true dead time is used (never the half-rule tau_eff); see loopFreqModel().
+var _tau=fm.tau;
 function evalL(w){
   var G=processFreqResp(r.obj,r.Kp,_Tp,_tau,w,_T2);
   var C=controllerFreqResp(Kc,Ti,Td,dN,w);
-  var Lre=C[0]*G[0]-C[1]*G[1],Lim=C[0]*G[1]+C[1]*G[0];
+  var L0=applyFilterLag(C[0]*G[0]-C[1]*G[1],C[0]*G[1]+C[1]*G[0],w,fm.tf),Lre=L0[0],Lim=L0[1];
   return{re:Lre,im:Lim,mag:Math.sqrt(Lre*Lre+Lim*Lim),ph:Math.atan2(Lim,Lre)};
 }
 function bisectGC(wlo,whi){ // refine |L|=1 crossover
@@ -4793,6 +4988,14 @@ function calcOverride(){
 }
 
 /* ===== CHART ===== */
+// Engineering-unit display for the simulation chart: PV = operating point + deviation% × span/100.
+// Null (percent display) unless a unit and an operating point are given.
+function euMap(){
+var u=((document.getElementById('i_eu_unit')||{}).value||'').trim(),pv0=pf('i_eu_pv0'),span=pf('i_eu_span');
+if(!(span>0)&&R&&(R.obj==='fopdt'||R.obj==='sopdt'))span=pf('i_pvr');
+if(!u||!isFinite(pv0)||!(span>0))return null;
+return{unit:u,pv0:pv0,span:span,val:function(pct){return pv0+pct*span/100;}};
+}
 function drawChart(){
 var cv=document.getElementById('cv');
 document.getElementById('chtCard').style.display='';
@@ -4873,12 +5076,13 @@ c.fillText(t('tl'),ml+pw/2,H-8);
 c.textAlign='right';
 var yt=niceStep(pvMax-pvMin,5);
 var yStart=Math.ceil(pvMin/yt)*yt;
+var eu=euMap(),euDec=eu?Math.max(0,Math.min(4,2-Math.floor(Math.log10(Math.max(1e-9,yt*eu.span/100))))):1;
 for(var v=yStart;v<=pvMax;v+=yt){
   var y=yP(v);if(y<mt-2||y>mt+ph+2)continue;
-  c.fillText(v.toFixed(1),ml-6,y+4);
+  c.fillText(eu?eu.val(v).toFixed(euDec):v.toFixed(1),ml-6,y+4);
 }
 c.save();c.translate(13,mt+ph/2);c.rotate(-Math.PI/2);c.textAlign='center';
-c.fillStyle='#1565c0';c.font='bold 11px -apple-system,sans-serif';c.fillText(t('pvp'),0,0);c.restore();
+c.fillStyle='#1565c0';c.font='bold 11px -apple-system,sans-serif';c.fillText(eu?('PV ('+eu.unit+')'):t('pvp'),0,0);c.restore();
 
 c.textAlign='left';c.fillStyle='#c62828';c.font='11px -apple-system,sans-serif';
 var ot=niceStep(opMax-opMin,5);
@@ -4892,7 +5096,7 @@ c.fillText(t('opp'),0,0);c.restore();
 
 // 标题 + SP 幅度
 c.fillStyle=ct.title;c.textAlign='center';c.font='bold 13px -apple-system,sans-serif';
-var titleTxt=t('ctit')+' (ΔSP='+stepAmp.toFixed(0)+'%)'+(R.name?' — '+R.name:'');
+var titleTxt=t('ctit')+' (ΔSP='+fmtSig(stepAmp,3)+'%'+(eu?' = '+fmtSig(stepAmp*eu.span/100,3)+' '+eu.unit:'')+')'+(R.name?' — '+R.name:'');
 c.fillText(titleTxt,ml+pw/2,mt-12);
 
 c.save();c.beginPath();c.rect(ml,mt,pw,ph);c.clip();
@@ -4957,6 +5161,7 @@ if(dold){
   drawLine(dold.pv,dold.N,dold.dt,yP,'#6a1b9a',[12,4],2.2);
   drawLine(dold.op,dold.N,dold.dt,yO,'#8d6e63',[2,4],1.5);
 }
+if(dl.valve)drawLine(dl.valve,dl.N,dl.dt,yO,'#78909c',null,1.2);
 
 c.restore();
 
@@ -4992,6 +5197,12 @@ aL('#2e7d32',t('pv')+' '+t('sbl'),[4,3]);       // SIMC PV 绿虚线
 aL('#c62828',t('op')+' '+t('lbl'),[5,2]);       // Lambda OP 红点划
 aL('#ef6c00',t('op')+' '+t('sbl'),[3,3]);       // SIMC OP 橙点
 if(dold){aL('#6a1b9a',t('asfound_result')+' PV',[6,2]);aL('#8d6e63',t('asfound_result')+' OP',[2,3]);}
+if(dl.valve)aL('#78909c','Lambda '+t('valve_pos'),null);
+var sn=document.getElementById('simNote');
+if(sn){
+  var tsEff=dl.scanTs||0,tfEff=dl.pvTf||0;
+  sn.innerHTML=(tsEff>0||tfEff>0)?t('sim_scan_note').replace('{ts}',fmtSig(tsEff,3)).replace('{f}',tfEff>0?t('sim_scan_filt').replace('{tf}',fmtSig(tfEff,3)):'').replace('{f2}',tfEff>0?t('sim_scan_filt2'):''):'';
+}
 
 // OP 饱和警告 → 追加到 warnBox
 if(R&&(dl.satPct>5||ds.satPct>5)){
@@ -5628,7 +5839,9 @@ var e={
     dmode:document.getElementById('s_dmode').value,
     dfilt:pf('i_dfilt'),
     stepamp:pf('i_stepamp'),opbias:pf('i_opbias'),oplo:pf('i_oplo'),ophi:pf('i_ophi'),
-    spbeta:pf('i_spbeta'),objective:currentObjective(),dcsprof:(document.getElementById('s_dcs_profile')||{}).value||'isa',
+    spbeta:pf('i_spbeta'),objective:currentObjective(),
+    vs:pf('i_vs'),vj:pf('i_vj'),vrate:pf('i_vrate'),vchar:(document.getElementById('s_vchar')||{}).value||'lin',
+    euunit:(document.getElementById('i_eu_unit')||{}).value||'',eupv0:pf('i_eu_pv0'),euspan:pf('i_eu_span'),dcsprof:(document.getElementById('s_dcs_profile')||{}).value||'isa',
     mc_enable:document.getElementById('s_mc_enable').value,
     mc_n:document.getElementById('s_mc_n').value,
     mc_pct:pf('i_mc_pct'),
@@ -5800,6 +6013,11 @@ if(e.raw){
   if(isFinite(e.raw.pvfilt))document.getElementById('i_pvfilt').value=e.raw.pvfilt;
   if(isFinite(e.raw.pvnoise))document.getElementById('i_pvnoise').value=e.raw.pvnoise;
   if(e.raw.action)document.getElementById('s_action_confirm').value=e.raw.action;
+  ['vs','vj','vrate'].forEach(function(k){var el=document.getElementById('i_'+k);if(el)el.value=isFinite(e.raw[k])?e.raw[k]:0;});
+  if(e.raw.vchar==='eq'||e.raw.vchar==='lin')document.getElementById('s_vchar').value=e.raw.vchar;
+  document.getElementById('i_eu_unit').value=typeof e.raw.euunit==='string'?e.raw.euunit:'';
+  document.getElementById('i_eu_pv0').value=isFinite(e.raw.eupv0)?e.raw.eupv0:'';
+  document.getElementById('i_eu_span').value=isFinite(e.raw.euspan)?e.raw.euspan:'';
   if(e.raw.objective&&/^(balanced|servo|load|smooth)$/.test(e.raw.objective))document.getElementById('s_objective').value=e.raw.objective;
   if(e.raw.dcsprof){var dpS=document.getElementById('s_dcs_profile');if(dpS&&dcsProfile(e.raw.dcsprof).id===e.raw.dcsprof){dpS.value=e.raw.dcsprof;DCS_SIM_PREV=null;updateAsFoundLabels();}}
   if(e.raw.oplabel!==undefined)document.getElementById('i_op_label').value=e.raw.oplabel||'';
@@ -5857,7 +6075,9 @@ function encodeState(){
     dm:document.getElementById('s_dmode').value,
     df:pf('i_dfilt'),
     sa:pf('i_stepamp'),ob:pf('i_opbias'),ol:pf('i_oplo'),oh:pf('i_ophi'),
-    b:pf('i_spbeta'),obj2:currentObjective(),dcs:(document.getElementById('s_dcs_profile')||{}).value||'isa',
+    b:pf('i_spbeta'),obj2:currentObjective(),
+    vs:pf('i_vs'),vj:pf('i_vj'),vr:pf('i_vrate'),vc:(document.getElementById('s_vchar')||{}).value||'lin',
+    eu:(document.getElementById('i_eu_unit')||{}).value||'',e0:pf('i_eu_pv0'),es:pf('i_eu_span'),dcs:(document.getElementById('s_dcs_profile')||{}).value||'isa',
     vpk:pf('i_val_pre_kc'),vpt:pf('i_val_pre_ti'),vpd:pf('i_val_pre_td'),
     vk:pf('i_val_kc'),vt:pf('i_val_ti'),vd:pf('i_val_td'),vs:document.getElementById('s_val_status').value,
     vrb:document.getElementById('i_val_rollback').value,vn:document.getElementById('i_val_note').value,
@@ -5899,6 +6119,9 @@ function decodeState(){
     if(isFinite(s.ol))sv('i_oplo',s.ol);
     if(isFinite(s.oh))sv('i_ophi',s.oh);
     if(isFinite(s.b))sv('i_spbeta',s.b);
+    if(isFinite(s.vs))sv('i_vs',s.vs);if(isFinite(s.vj))sv('i_vj',s.vj);if(isFinite(s.vr))sv('i_vrate',s.vr);
+    if(s.vc==='eq'||s.vc==='lin')sv('s_vchar',s.vc);
+    if(typeof s.eu==='string')sv('i_eu_unit',s.eu.slice(0,16));if(isFinite(s.e0))sv('i_eu_pv0',s.e0);if(isFinite(s.es))sv('i_eu_span',s.es);
     if(typeof s.obj2==='string'&&/^(balanced|servo|load|smooth)$/.test(s.obj2))sv('s_objective',s.obj2);
     if(typeof s.dcs==='string'&&dcsProfile(s.dcs).id===s.dcs){sv('s_dcs_profile',s.dcs);DCS_SIM_PREV=null;updateAsFoundLabels();}
     sv('i_val_pre_kc',s.vpk);sv('i_val_pre_ti',s.vpt);sv('i_val_pre_td',s.vpd);
@@ -6252,11 +6475,15 @@ function updateNoiseFilter(){
 /* ===== BODE DATA ===== */
 function computeBodeData(Kc,Ti,Td,r){
   var dN=r.dN||10;
-  var times=[r.T,r.T_raw,r.T2_raw,r.tau,r.tau_raw,Ti,Td,r.lam,r.sTc].filter(function(v){return isFinite(v)&&v>0});
-  if(!times.length)times=[1];
-  var wMin=Math.max(1e-9,1e-4/Math.max.apply(null,times));
-  var wMax=Math.min(1e9,1e4/Math.max(1e-9,Math.min.apply(null,times)));
-  if(wMax<=wMin*10){wMin=1e-6;wMax=1e6;}
+  // Plot range centred on the loop's crossover region: two decades below the slowest and one and
+  // a half above the dead time's corner (1/τ), instead of 1e-4/Tmax..1e4/Tmin (up to 9 decades,
+  // which squeezed the crossover into a few pixels — P2-4, 2026-09-25 review).
+  var slow=[r.T,r.T_raw,Ti,r.lam].filter(function(v){return isFinite(v)&&v>0});
+  var fast=[r.tau,r.tau_raw,r.T2_raw].filter(function(v){return isFinite(v)&&v>0});
+  if(!slow.length)slow=[1];if(!fast.length)fast=slow;
+  var wMin=Math.max(1e-9,1e-2/Math.max.apply(null,slow));
+  var wMax=Math.min(1e9,30/Math.min.apply(null,fast));
+  if(wMax<=wMin*10){wMin=wMax/1e3;}
   var N=500,wList=[],mag=new Float64Array(N),phase=new Float64Array(N);
   var logMin=Math.log10(wMin),logMax=Math.log10(wMax);
   var gm_w=-1,pm_w=-1,GM=Infinity,PM=Infinity;
@@ -6264,10 +6491,10 @@ function computeBodeData(Kc,Ti,Td,r){
   for(var i=0;i<N;i++){
     var w=Math.pow(10,logMin+(logMax-logMin)*i/(N-1));
     wList.push(w);
-    var _tauB=r.obj==='sopdt'?(r.tau_raw||r.tau):r.tau; // SOPDT: use original tau, not half-rule tau_eff
-    var G=processFreqResp(r.obj,r.Kp,r.obj==='sopdt'?(r.T_raw||r.T||1):(r.T||1),_tauB,w,r.T2_raw||0);
+    var fmB=loopFreqModel(r); // same loop model as computeMs_GM_PM (SOPDT: true tau, never tau_eff)
+    var G=processFreqResp(r.obj,r.Kp,r.obj==='sopdt'?(r.T_raw||r.T||1):(r.T||1),fmB.tau,w,r.T2_raw||0);
     var C=controllerFreqResp(Kc,Ti,Td,dN,w);
-    var Lre=C[0]*G[0]-C[1]*G[1],Lim=C[0]*G[1]+C[1]*G[0];
+    var LB=applyFilterLag(C[0]*G[0]-C[1]*G[1],C[0]*G[1]+C[1]*G[0],w,fmB.tf),Lre=LB[0],Lim=LB[1];
     var Lmag=Math.sqrt(Lre*Lre+Lim*Lim);
     var wrapPh=Math.atan2(Lim,Lre),unwrapPh=wrapPh;
     if(prevWrap!==null){
@@ -6298,11 +6525,76 @@ function computeBodeData(Kc,Ti,Td,r){
 
 /* ===== DRAW BODE ===== */
 var BODE_VIEW='bode';
-function toggleBodeView(){
-  BODE_VIEW=(BODE_VIEW==='bode')?'nyq':'bode';
-  var bt=document.getElementById('T_bode_toggle');
-  if(bt)bt.textContent=t(BODE_VIEW==='nyq'?'bode_toggle_bode':'bode_toggle_nyq');
+function setBodeView(v){
+  BODE_VIEW=(v==='nyq'||v==='rob')?v:'bode';
+  ['bode','nyq','rob'].forEach(function(k){var b=document.getElementById('T_bv_'+k);if(b)b.classList.toggle('active',k===BODE_VIEW);});
   drawBode();
+}
+function toggleBodeView(){setBodeView(BODE_VIEW==='bode'?'nyq':(BODE_VIEW==='nyq'?'rob':'bode'));}
+/* Robustness map (S3-3): the controller is fixed and the plant's gain and dead time are scaled by
+ k and d. For each d the stability boundary is k = GM(d) (the loop's gain margin with the scaled
+ delay) and the Ms=2 contour is found by bisection on k. The Monte Carlo cases are overlaid by
+ their (gain, dead-time) factors — their time-constant factor is not shown in this 2-D view. */
+function robustScaledModel(r,d){
+  var q=Object.assign({},r);
+  if(isFinite(r.tauProc)&&r.tauProc>0){q.tauProc=r.tauProc*d;}
+  else{q.tau=r.tau*d;q.tau_raw=(r.tau_raw||r.tau)*d;q.tauProc=NaN;}
+  return q;
+}
+function robustBoundary(Kc,Ti,Td,r,dList){
+  return dList.map(function(d){
+    var q=robustScaledModel(r,d),gm=computeMs_GM_PM(Kc,Ti,Td,q).GM;
+    var lo=0,hi=isFinite(gm)?gm:20;
+    for(var it=0;it<22;it++){var mid=(lo+hi)/2,qm=Object.assign({},q,{Kp:q.Kp*mid});var ms=computeMs_GM_PM(Kc,Ti,Td,qm).Ms;if(ms>2)hi=mid;else lo=mid;}
+    return{d:d,gm:gm,k2:lo};
+  });
+}
+function drawRobustMap(){
+  var card=document.getElementById('bodeCard');
+  if(!R||R.obj==='avg'||!card){if(card)card.style.display='none';return;}
+  card.style.display='';
+  var cv=document.getElementById('bodeCv');
+  var W=cv.clientWidth||(cv.parentElement?cv.parentElement.clientWidth:800)||800,H=340;
+  cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';
+  var c=cv.getContext('2d');c.scale(2,2);
+  var ct=chartTheme();c.fillStyle=ct.bg;c.fillRect(0,0,W,H);
+  var ml=54,mr=16,mt=26,mb=40,pw=W-ml-mr,ph=H-mt-mb,lo=Math.log10(0.3),hi=Math.log10(3.5);
+  var xS=function(d){return ml+(Math.log10(d)-lo)/(hi-lo)*pw;},yS=function(k){return mt+ph-(Math.log10(k)-lo)/(hi-lo)*ph;};
+  var dList=[];for(var i=0;i<=28;i++)dList.push(Math.pow(10,lo+(hi-lo)*i/28));
+  var bl=robustBoundary(R.lKc,R.lTi,R.lTd,R,dList),bs=robustBoundary(R.sKc,R.sTi,R.sTd,R,dList);
+  ROBUSTNESS_CACHE_FOR=null;
+  // unstable region (above the Lambda boundary) shaded
+  c.save();c.beginPath();c.rect(ml,mt,pw,ph);c.clip();
+  c.fillStyle='rgba(198,40,40,0.08)';c.beginPath();c.moveTo(xS(dList[0]),mt);
+  bl.forEach(function(p){c.lineTo(xS(p.d),yS(Math.min(isFinite(p.gm)?p.gm:40,40)));});
+  c.lineTo(xS(dList[dList.length-1]),mt);c.closePath();c.fill();
+  // grid
+  c.strokeStyle=ct.grid;c.lineWidth=0.5;
+  [0.3,0.5,1,2,3].forEach(function(v){c.beginPath();c.moveTo(xS(v),mt);c.lineTo(xS(v),mt+ph);c.stroke();c.beginPath();c.moveTo(ml,yS(v));c.lineTo(ml+pw,yS(v));c.stroke();});
+  function curve(pts,key,col,dash,lw){c.strokeStyle=col;c.lineWidth=lw;c.setLineDash(dash||[]);c.beginPath();var st=false;pts.forEach(function(p){var k=p[key];if(!isFinite(k)||k<=0){st=false;return;}var x=xS(p.d),y=yS(Math.min(k,40));if(!st){c.moveTo(x,y);st=true;}else c.lineTo(x,y);});c.stroke();c.setLineDash([]);}
+  curve(bl,'gm','#1565c0',null,2.2);curve(bs,'gm','#2e7d32',[7,4],2.2);
+  curve(bl,'k2','#1565c0',[2,3],1.4);curve(bs,'k2','#2e7d32',[2,3],1.4);
+  // Monte Carlo cloud
+  function cloud(m,col){if(!m||!m.pts)return;m.pts.forEach(function(p){var x=xS(p[1]),y=yS(p[0]);c.beginPath();c.arc(x,y,2.2,0,2*Math.PI);if(p[2]){c.fillStyle=col;c.fill();}else{c.strokeStyle='#c62828';c.lineWidth=1.2;c.stroke();}});}
+  if(MC){cloud(MC.l,'rgba(21,101,192,0.55)');cloud(MC.s,'rgba(46,125,50,0.55)');}
+  // design point
+  c.strokeStyle=ct.title;c.lineWidth=2;c.beginPath();c.moveTo(xS(1)-6,yS(1));c.lineTo(xS(1)+6,yS(1));c.moveTo(xS(1),yS(1)-6);c.lineTo(xS(1),yS(1)+6);c.stroke();
+  c.restore();
+  // axes and labels
+  c.strokeStyle=ct.axis;c.lineWidth=1.2;c.beginPath();c.moveTo(ml,mt);c.lineTo(ml,mt+ph);c.lineTo(ml+pw,mt+ph);c.stroke();
+  c.fillStyle=ct.text;c.font='10px sans-serif';c.textAlign='center';
+  [0.3,0.5,1,2,3].forEach(function(v){c.fillText(String(v),xS(v),mt+ph+14);});
+  c.textAlign='right';[0.3,0.5,1,2,3].forEach(function(v){c.fillText(String(v),ml-4,yS(v)+4);});
+  c.textAlign='center';c.fillText(t('rob_x'),ml+pw/2,H-6);
+  c.save();c.translate(12,mt+ph/2);c.rotate(-Math.PI/2);c.fillText(t('rob_y'),0,0);c.restore();
+  c.fillStyle=ct.title;c.font='bold 11px sans-serif';c.textAlign='left';c.fillText(t('rob_title'),ml+4,mt-8);
+  var lb=document.getElementById('bodeLeg');lb.innerHTML='';
+  function aLB(col,tx,dsh){var sp=document.createElement('span');sp.className='legi';var l=document.createElement('span');l.className='legl';
+    l.style.background=dsh?('repeating-linear-gradient(90deg,'+col+' 0,'+col+' '+dsh[0]+'px,transparent '+dsh[0]+'px,transparent '+(dsh[0]+dsh[1])+'px)'):col;
+    var tx2=document.createElement('span');tx2.textContent=tx;sp.appendChild(l);sp.appendChild(tx2);lb.appendChild(sp);}
+  aLB('#1565c0',t('lbl')+' · '+t('rob_stab'));aLB('#2e7d32',t('sbl')+' · '+t('rob_stab'),[7,4]);
+  aLB('#78909c',t('rob_ms2'),[2,3]);aLB('rgba(21,101,192,0.55)',t('rob_mc'));aLB('#c62828',t('rob_mc_bad'));
+  var note=document.createElement('div');note.className='small-note';note.textContent=t('rob_note');lb.appendChild(note);
 }
 function drawNyquist(){
   var card=document.getElementById('bodeCard');
@@ -6371,6 +6663,7 @@ function drawBode(){
   var card=document.getElementById('bodeCard');
   if(!BODE_L||!BODE_S||!card){if(card)card.style.display='none';return;}
   if(BODE_VIEW==='nyq'){drawNyquist();return;}
+  if(BODE_VIEW==='rob'){drawRobustMap();return;}
   card.style.display='';
   var cv=document.getElementById('bodeCv');
   var W=cv.clientWidth||(cv.parentElement?cv.parentElement.clientWidth:800)||800;
@@ -6417,15 +6710,15 @@ function drawBode(){
   c.textAlign='center';
   for(var d=Math.ceil(logWMin);d<=logWMax;d++){
     var xg=xS(Math.pow(10,d));if(xg<ml||xg>ml+pw)continue;
-    var lab=Math.pow(10,d);c.fillText(lab>=1?lab.toFixed(0):(lab.toFixed(2)),xg,botY+botH+14);
+    // 10^d with d<0 used to print as "0.00" for d<=-3 (P2-4, 2026-09-25 review)
+    var lab=Math.pow(10,d);c.fillText(d>=0?lab.toFixed(0):(d>=-3?lab.toFixed(-d):'1e'+d),xg,botY+botH+14);
   }
   c.fillText('ω (rad/s)',ml+pw/2,H-4);
   c.save();c.translate(13,topY+topH/2);c.rotate(-Math.PI/2);c.textAlign='center';
   c.font='bold 10px sans-serif';c.fillText('dB',0,0);c.restore();
   c.save();c.translate(13,botY+botH/2);c.rotate(-Math.PI/2);c.textAlign='center';
   c.font='bold 10px sans-serif';c.fillText('deg',0,0);c.restore();
-  c.fillStyle=ct.title;c.textAlign='left';c.font='bold 11px sans-serif';
-  c.fillText(t('bode_title'),ml+4,topY+13);
+  // (no in-canvas title: the card heading already names the plot and the text overlapped the curves)
   c.save();c.beginPath();c.rect(ml,topY,pw,topH+gap+botH+8);c.clip();
   function drawBodeCurve(fd,magCol,phCol,dash){
     var mag=fd.mag,ph=fd.phase;
@@ -6450,14 +6743,15 @@ function drawBode(){
   drawBodeCurve(fdL,'#1565c0','#1565c0');
   drawBodeCurve(fdS,'#2e7d32','#2e7d32',[6,4]);
   // GM/PM markers
-  function bodeMarkers(fd,col){
+  function bodeMarkers(fd,col,row){
+    row=row||0; // stagger the two methods' labels so they never print on top of each other
     if(fd.gm_w>0){
       var xg=xS(fd.gm_w);if(xg>=ml&&xg<=ml+pw){
         c.strokeStyle=col;c.lineWidth=1.2;c.setLineDash([2,3]);
         c.beginPath();c.moveTo(xg,topY);c.lineTo(xg,topY+topH);c.stroke();c.setLineDash([]);
         c.fillStyle=col;c.font='9px sans-serif';c.textAlign='center';
         var gmDb=isFinite(fd.GM)?(20*Math.log10(fd.GM)).toFixed(1)+'dB':('∞');
-        c.fillText('GM '+gmDb,xg,topY+11);
+        c.fillText('GM '+gmDb,xg,topY+11+row*11);
       }
     }
     if(fd.pm_w>0){
@@ -6465,11 +6759,11 @@ function drawBode(){
         c.strokeStyle=col;c.lineWidth=1.2;c.setLineDash([2,3]);
         c.beginPath();c.moveTo(xg,botY);c.lineTo(xg,botY+botH);c.stroke();c.setLineDash([]);
         c.fillStyle=col;c.font='9px sans-serif';c.textAlign='center';
-        c.fillText('PM '+fd.PM.toFixed(1)+'°',xg,botY+botH-4);
+        c.fillText('PM '+fd.PM.toFixed(1)+'°',xg,botY+botH-4-row*11);
       }
     }
   }
-  bodeMarkers(fdL,'#1565c0');bodeMarkers(fdS,'#2e7d32');
+  bodeMarkers(fdL,'#1565c0',0);bodeMarkers(fdS,'#2e7d32',1);
   c.restore();
   var lb=document.getElementById('bodeLeg');lb.innerHTML='';
   function aLB(col,tx,dsh){

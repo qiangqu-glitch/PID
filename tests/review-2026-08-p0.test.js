@@ -37,6 +37,7 @@ function extractFunction(name) {
     extractFunction('resampleSeries'),
     extractFunction('arrMin'),
     extractFunction('arrMax'),
+    extractFunction('makeStictionValve'),
     extractFunction('simulate'),
     extractFunction('computeTimeMetrics'),
     extractFunction('computeTuningCore'),

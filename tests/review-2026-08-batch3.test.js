@@ -55,6 +55,7 @@ function extractArray(varName) {
     extractFunction('resampleSeries'),
     extractFunction('arrMin'),
     extractFunction('arrMax'),
+    extractFunction('makeStictionValve'),
     extractFunction('simulate'),
   ].join('\n');
   const helpers = new Function('readSimConfig', `${helperSource}; return {simulate};`)(

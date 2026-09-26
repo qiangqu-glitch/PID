@@ -94,6 +94,8 @@ function extractFunction(name) {
   const helperSource = [
     extractFunction('processFreqResp'),
     extractFunction('controllerFreqResp'),
+    extractFunction('loopFreqModel'),
+    extractFunction('applyFilterLag'),
     extractFunction('computeMs_GM_PM'),
     extractFunction('computeTuningCore'),
     extractFunction('suggestRobustDesignParam'),
