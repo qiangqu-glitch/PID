@@ -411,7 +411,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg"><label id="T_csvvalve" for="s_csv_valve">阀位反馈列（可选）</label><select id="s_csv_valve" onchange="drawCsvTrend()"></select></div>
 </div>
 <div class="g3">
-<div class="fg"><label id="T_csvtest" for="s_csv_test">测试类型</label><select id="s_csv_test" onchange="csvTestModeChanged()"><option value="open" id="T_csvtestopen">开环 OP 阶跃</option><option value="closed" id="T_csvtestclosed">闭环 SP 阶跃</option></select></div>
+<div class="fg"><label id="T_csvtest" for="s_csv_test">测试类型</label><select id="s_csv_test" onchange="csvTestModeChanged()"><option value="open" id="T_csvtestopen">开环 OP 阶跃</option><option value="closed" id="T_csvtestclosed">闭环 SP 阶跃</option><option value="routine" id="T_csvtestroutine">常规运行数据（闭环，无专门测试）</option></select></div>
 <div class="fg"><label id="T_csvmodefilter" for="s_csv_modefilter">模式筛选</label><select id="s_csv_modefilter"><option value="all" id="T_csvmodeall">不筛选</option><option value="manual" id="T_csvmodeman">仅手动</option><option value="auto" id="T_csvmodeauto">仅自动/串级</option></select></div>
 <div class="fg"><label id="T_csvnss" for="s_csv_nss">非稳态基线（NSS）</label><select id="s_csv_nss" onchange="if(CSV_RAW)runCSVFit()"><option value="auto" id="T_csvnss_auto">自动（显著性检验）</option><option value="off" id="T_csvnss_off">关闭（假设阶跃前稳态）</option><option value="drift" id="T_csvnss_drift">强制：线性漂移</option><option value="ic" id="T_csvnss_ic">强制：初始瞬态</option><option value="both" id="T_csvnss_both">强制：漂移 + 初始瞬态</option></select></div>
 </div>
@@ -461,6 +461,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <option value="deadtime" id="T_ex_deadtime">大滞后对象</option>
 <option value="noisy" id="T_ex_noisy">带噪声数据</option>
 <option value="drift" id="T_ex_drift">温度：漂移 + 未稳定起点（NSS）</option>
+<option value="routine" id="T_ex_routine">常规运行数据：闭环 PI、4 次 SP 变化 + 慢扰动</option>
 </select>
 <button class="btn bo" id="T_examplecsv" onclick="loadExampleCSV()">加载示例 CSV</button>
 </div>
@@ -1594,6 +1595,27 @@ fit_note_nss:'已同时拟合非稳态基线：漂移与初始瞬态作为扰动
 fit_note_prestep_drift:'阶跃前 PV 有明显趋势（按该斜率在整个记录上约为阶跃响应的 {v}%），而当前按稳态基线辨识：建议把“非稳态基线”设为“自动”，或把窗口起点移近阶跃。',
 fit_note_prestep_trend_ns:'阶跃前 PV 有趋势（外推约为阶跃响应的 {v}%），但经残差自相关修正的似然比检验不足以确认为漂移或初始瞬态（可能是低频噪声），已按稳态基线处理；若确知存在漂移，可在“非稳态基线”中强制选择。',
 fit_note_nss_ci:'非稳态基线与阶跃响应在该记录中无法充分区分（参数置信区间过宽）：请延长阶跃前的稳定段或延长记录，使漂移/瞬态与阶跃响应在时间上分开。',
+csvtestroutine:'常规运行数据（闭环，无专门测试）',fit_routine_need:'常规运行数据辨识需要同时映射 SP 列和 OP 列（阀位反馈列可选）。',
+rt_err_noexc:'所选时段内 SP 基本没有变化（变化范围 {range}% 量程，PV 高频噪声 σ≈{noise}%）：闭环中 OP 与 PV 的关系主要由控制器本身决定，直接辨识会趋向控制器的逆（−1/C）而不是过程模型。请框选包含设定值变化的时段，或做一次小幅 SP 阶跃/PRBS 测试，或改用手动 OP 阶跃（开环）。',
+rt_hdr:'辨识结果（常规运行数据：两阶段法 SP→OP 投影 + 预白化输出误差拟合）：',rt_dop_line:'SP 驱动的 OP 峰峰值 = {pp}（写入主计算器作为“等效 ΔOP”，只用于传递增益 Kp）',
+rt_cand_note:'常规运行数据：阶段 2 残差为扰动响应（R² 不代表模型好坏），比较用预白化残差的 AICc；稳态 OP 偏移显著（|z|>3）时排除积分模型，不显著（|z|<2）且一阶 T 超过闭环记忆长度时判为积分模型。',
+rt_exc_title:'外部激励（SP 变化）',rt_exc:'SP 变化 {n} 次，范围 {range}% 量程；SP 解释的 OP 方差（去趋势）{r2}%；SP 驱动的 OP 峰峰值 {pp}',rt_snr:'SP 驱动的 PV 变化 / 扰动响应（RMS 比）= {v}',
+rt_selfreg_yes:'各次 SP 变化后稳态 OP 偏移显著（|z| = {z}）：自衡对象',rt_selfreg_no:'各次 SP 变化后稳态 OP 基本回到原值（|z| = {z}）：积分对象特征',rt_selfreg_na:'稳态 OP 偏移的显著性（|z| = {z}）不足以区分自衡/积分，按 AICc 选择',
+rt_wander:'平静时段 OP 在一个闭环稳定时间（{L}）内的自然漂移 σ = {v}：它决定 Kp 的置信区间',
+rt_moves_title:'逐次 SP 变化的闭环稳态',rt_mv_t:'时刻',rt_mv_du:'稳态 ΔOP',rt_mv_peak:'OP 峰值偏移',rt_mv_k:'稳态增益 ΔSP/ΔOP',rt_mv_settled:'已稳定',
+rt_moves_note:'积分作用使 PV 在每次 SP 变化后回到 SP：自衡对象的稳态 OP 偏移 = ΔSP/Kp，积分对象 ≈ 0。每次变化给出一个与模型无关的增益估计，其离散度受扰动负荷变化影响。',
+rt_val_title:'闭环模型验证（以实测 OP 驱动模型的残差与 SP 的互相关，Bartlett 99% 置信带）',rt_xc_pos:'模型充分性（SP 领先残差）：{o}/{n} 个滞后超出置信带，最大 {m}× 带宽',rt_xc_neg:'SP 独立性（残差领先 SP）：{o}/{n} 个滞后超出置信带，最大 {m}× 带宽',
+rt_v_ok:'通过',rt_v_warn:'可疑',rt_v_fail:'不通过',
+rt_direct:'对照：直接法（以实测 OP 做输出误差拟合）Kp = {kd}，两阶段 Kp = {k2}（相差 {p}%）。闭环中扰动驱动的 OP 与噪声相关，直接法偏向控制器的逆；差异越大，反馈造成的偏差越严重。',
+rt_exc_lbl:'外部激励',rt_exc_bad:'不足',fit_final_seg:'末端稳态段',fit_input_rt:'OP（SP 驱动部分）',fit_sp_legend:'-- SP',
+rt_note_one:'记录中只有 1 次 SP 变化：稳态增益只由一次响应决定，无法交叉检验；建议至少 2–3 次不同方向的变化。',
+rt_note_weak:'SP 只解释 OP 方差的 {v}%：OP 主要由扰动驱动，参数方差大；延长记录或增加 SP 变化可改善。',
+rt_note_negxc:'SP 与此前的 PV 偏差相关：SP 不是独立激励（操作员跟随 PV 调整 SP，或本回路为串级副回路、SP 由主控制器计算）。此时两阶段法同样有偏；串级副回路请使用主回路手动、副回路 SP 由操作员改动时的数据。',
+rt_note_posxc:'以实测 OP 驱动模型时，残差仍与此前的 SP 变化相关：模型没有完全解释 SP 驱动的响应（结构或参数不足），请复核候选模型或框选更干净的时段。',
+rt_note_direct_bias:'直接法与两阶段法的增益相差 {v}%：闭环反馈使直接法明显有偏，已采用两阶段估计。',
+rt_note_ci_wide:'参数置信区间过宽（>±60%）：扰动相对 SP 激励过大或 SP 变化过少，结果仅供参考，已禁止一键应用。',
+rt_note_moves_disagree:'各次 SP 变化给出的稳态增益差异大于平静时段 OP 漂移所能解释的范围（可能是非线性或工况变化）：Kp 置信区间按各次差异放宽；可按工况分段辨识，再用多工况鲁棒整定。',
+ex_routine:'常规运行数据：闭环 PI、4 次 SP 变化 + 慢扰动',
 fit_cand_nss_note:'NSS 规则：漂移/初始瞬态项仅在经残差自相关修正的似然比检验（0.1% 显著性）通过、且对 PV 的影响 ≥ 阶跃响应 3% 时保留，参数计入 AICc；自动检验需要至少 8 个阶跃前样本。',
 time_unit:'时间输入单位',
 tu_s:'秒 (s)',
@@ -2166,6 +2188,27 @@ fit_note_nss:'A non-steady-state baseline was fitted jointly: drift and initial 
 fit_note_prestep_drift:'The PV trends before the step (that slope over the record ≈ {v}% of the step response) while a steady baseline is assumed: set the non-steady-state baseline to Auto, or move the window start closer to the step.',
 fit_note_prestep_trend_ns:'The PV trends before the step (≈ {v}% of the step response when extrapolated), but a likelihood-ratio test corrected for residual autocorrelation does not confirm a drift or initial transient (it may be low-frequency noise), so a steady baseline was kept; force a baseline in the NSS selector if a drift is known to exist.',
 fit_note_nss_ci:'The non-steady-state baseline cannot be separated from the step response in this record (parameter confidence intervals too wide): extend the steady segment before the step or the record, so that the drift/transient and the step response separate in time.',
+csvtestroutine:'Routine operating data (closed loop, no test)',fit_routine_need:'Routine-data identification needs both the SP and the OP column mapped (valve feedback optional).',
+rt_err_noexc:'The SP barely moves in the selected period (range {range}% of span, high-frequency PV noise σ≈{noise}%): in closed loop the OP–PV relationship is then set by the controller itself, and direct identification tends to the inverse controller (−1/C), not the process. Select a period that contains setpoint changes, run a small SP step/PRBS test, or use a manual (open-loop) OP step.',
+rt_hdr:'identification result (routine data: two-stage SP→OP projection + prewhitened output-error fit):',rt_dop_line:'SP-driven OP peak-to-peak = {pp} (written to the calculator as an "equivalent ΔOP"; it only carries the gain Kp)',
+rt_cand_note:'Routine data: the stage-2 residual is the disturbance response (R² does not measure model quality); candidates are compared by the AICc of the prewhitened residual; significant steady OP shifts (|z|>3) rule out IPDT, while insignificant shifts (|z|<2) with an FOPDT T longer than the closed-loop memory select IPDT.',
+rt_exc_title:'External excitation (SP changes)',rt_exc:'{n} SP changes, range {range}% of span; SP explains {r2}% of the detrended OP variance; SP-driven OP peak-to-peak {pp}',rt_snr:'SP-driven PV change / disturbance response (RMS ratio) = {v}',
+rt_selfreg_yes:'Significant steady OP shift after the SP changes (|z| = {z}): self-regulating process',rt_selfreg_no:'The steady OP returns to its level after the SP changes (|z| = {z}): integrating behaviour',rt_selfreg_na:'The steady OP shift (|z| = {z}) does not separate self-regulating from integrating; AICc decides',
+rt_wander:'OP wander over one closed-loop settling time ({L}) in quiet stretches σ = {v}: this sets the Kp confidence interval',
+rt_moves_title:'Closed-loop steady states per SP change',rt_mv_t:'Time',rt_mv_du:'Steady ΔOP',rt_mv_peak:'OP peak excursion',rt_mv_k:'Steady gain ΔSP/ΔOP',rt_mv_settled:'Settled',
+rt_moves_note:'Integral action returns the PV to SP after each change: the steady OP shift equals ΔSP/Kp for a self-regulating process and ≈ 0 for an integrating one. Each change gives a model-free gain estimate; their spread reflects load changes during the record.',
+rt_val_title:'Closed-loop model validation (residual of the model driven by the measured OP, cross-correlated with the SP; Bartlett 99% band)',rt_xc_pos:'Model adequacy (SP leads residual): {o}/{n} lags outside the band, max {m}× band',rt_xc_neg:'SP independence (residual leads SP): {o}/{n} lags outside the band, max {m}× band',
+rt_v_ok:'pass',rt_v_warn:'doubtful',rt_v_fail:'fail',
+rt_direct:'Comparison: the direct method (output error on the measured OP) gives Kp = {kd} vs two-stage Kp = {k2} ({p}% apart). In closed loop the disturbance-driven OP is correlated with the noise, so the direct method is biased towards the inverse controller; the larger the gap, the stronger the feedback bias.',
+rt_exc_lbl:'External excitation',rt_exc_bad:'insufficient',fit_final_seg:'final steady segment',fit_input_rt:'OP (SP-driven part)',fit_sp_legend:'-- SP',
+rt_note_one:'Only one SP change in the record: the steady-state gain rests on a single response and cannot be cross-checked; aim for at least 2–3 changes in both directions.',
+rt_note_weak:'The SP explains only {v}% of the OP variance: the OP is mainly disturbance-driven and the parameter variance is high; a longer record or more SP changes help.',
+rt_note_negxc:'The SP correlates with earlier PV deviations: it is not an independent excitation (the operator adjusts the SP following the PV, or this is a cascade inner loop whose SP comes from the master). The two-stage method is then biased too; for a cascade inner loop use data with the master in manual and the inner SP moved by the operator.',
+rt_note_posxc:'Driven by the measured OP, the model residual still correlates with earlier SP changes: the model does not fully explain the SP-driven response (structure or parameters); review the candidates or select a cleaner period.',
+rt_note_direct_bias:'The direct and two-stage gains differ by {v}%: feedback biases the direct method strongly; the two-stage estimate is used.',
+rt_note_ci_wide:'Parameter confidence intervals are too wide (>±60%): disturbances are large relative to the SP excitation, or there are too few SP changes; the result is for reference only and one-click use is blocked.',
+rt_note_moves_disagree:'The steady gains of the individual SP changes differ more than the quiet-period OP wander can explain (possibly non-linearity or operating-point dependence): the Kp confidence interval is widened to that spread; consider identifying per operating point and using multi-operating-point robust tuning.',
+ex_routine:'Routine data: closed-loop PI, 4 SP changes + slow disturbance',
 fit_cand_nss_note:'NSS rule: a drift/initial-transient term is kept only if a likelihood-ratio test corrected for residual autocorrelation passes at the 0.1% level and the term moves the PV by at least 3% of the step response; its parameters count in AICc; the automatic test needs at least 8 pre-step samples.',
 time_unit:'Time input unit',
 tu_s:'Seconds (s)',
@@ -2327,13 +2370,13 @@ sT('T_stepamp','stepamp');sT('T_opbias','opbias');sT('T_oplo','oplo');sT('T_ophi
 sT('T_ident','ident');sT('T_identnote','identnote',true);sT('T_dropTxt','dropTxt',true);
 sT('T_identres','identres');sT('T_usefit','usefit');
 sT('T_csvcfg','csvcfg');sT('T_csvtime','csvtime');sT('T_csvpv','csvpv');sT('T_csvop','csvop');
-sT('T_csvsp','csvsp');sT('T_csvmode','csvmode');sT('T_csvvalve','csvvalve');sT('T_csvtest','csvtest');sT('T_csvtestopen','csvtestopen');sT('T_csvtestclosed','csvtestclosed');sT('T_csvmodefilter','csvmodefilter');sT('T_csvnss','csvnss');['auto','off','drift','ic','both'].forEach(function(k){sT('T_csvnss_'+k,'csvnss_'+k);});sT('T_csvmodeall','csvmodeall');sT('T_csvmodeman','csvmodeman');sT('T_csvmodeauto','csvmodeauto');
+sT('T_csvsp','csvsp');sT('T_csvmode','csvmode');sT('T_csvvalve','csvvalve');sT('T_csvtest','csvtest');sT('T_csvtestopen','csvtestopen');sT('T_csvtestclosed','csvtestclosed');sT('T_csvtestroutine','csvtestroutine');sT('T_csvmodefilter','csvmodefilter');sT('T_csvnss','csvnss');['auto','off','drift','ic','both'].forEach(function(k){sT('T_csvnss_'+k,'csvnss_'+k);});sT('T_csvmodeall','csvmodeall');sT('T_csvmodeman','csvmodeman');sT('T_csvmodeauto','csvmodeauto');
 sT('T_csvpvunit','csvpvunit');sT('T_csvpvr','csvpvr');sT('T_csvopunit','csvopunit');sT('T_csvopr','csvopr');
 sT('T_csvtimeunit','csvtimeunit');sT('T_csvtu_s','csvtu_s');sT('T_csvtu_min','csvtu_min');sT('T_csvtu_h','csvtu_h');sT('T_csvtu_ms','csvtu_ms');sT('T_csvpvfilt','csvpvfilt');
 if(CSV_RAW)mappedCSVData();
 sT('T_fitwindow','fitwindow');sT('T_fitprestart','fitprestart');sT('T_fitpreend','fitpreend');sT('T_fitrespend','fitrespend');
 sT('T_fitfinalstart','fitfinalstart');sT('T_fitfinalend','fitfinalend');sT('T_fitexstart','fitexstart');sT('T_fitexend','fitexend');sT('T_fitrun','fitrun');
-sT('T_ex_flow','ex_flow');sT('T_ex_temp','ex_temp');sT('T_ex_level','ex_level');sT('T_ex_deadtime','ex_deadtime');sT('T_ex_noisy','ex_noisy');sT('T_ex_drift','ex_drift');
+sT('T_ex_flow','ex_flow');sT('T_ex_temp','ex_temp');sT('T_ex_level','ex_level');sT('T_ex_deadtime','ex_deadtime');sT('T_ex_noisy','ex_noisy');sT('T_ex_drift','ex_drift');sT('T_ex_routine','ex_routine');
 sT('T_mcen','mcen');sT('T_mcon','mcon');sT('T_mcoff','mcoff');sT('T_mcn','mcn');sT('T_mcspan','mcspan');sT('T_emc','emc');
 sT('T_tsp','tsp');sT('T_tld','tld');sT('T_tns','tns');
 sT('T_kpi','kpi');sT('T_kpinote','kpinote',true);sT('T_kpilam','kpilam');sT('T_kpisimc','kpisimc');
@@ -4179,13 +4222,15 @@ return{preStart:pf('i_fit_pre_start'),preEnd:pf('i_fit_pre_end'),respEnd:pf('i_f
   columns:{time:document.getElementById('s_csv_time').selectedOptions[0].textContent,pv:document.getElementById('s_csv_pv').selectedOptions[0].textContent,op:document.getElementById('s_csv_op').selectedOptions[0].textContent,sp:document.getElementById('s_csv_sp').selectedOptions[0].textContent,mode:document.getElementById('s_csv_mode').selectedOptions[0].textContent,valve:document.getElementById('s_csv_valve').selectedOptions[0].textContent}};
 }
 function csvTestModeChanged(){
-if(document.getElementById('s_csv_test').value==='closed'&&parseInt(document.getElementById('s_csv_mode').value,10)>=0)document.getElementById('s_csv_modefilter').value='auto';
+var tmC=document.getElementById('s_csv_test').value;
+if((tmC==='closed'||tmC==='routine')&&parseInt(document.getElementById('s_csv_mode').value,10)>=0)document.getElementById('s_csv_modefilter').value='auto';
 CSV_WINDOW_READY=false;
 }
 // reuse: {dOP, stepT} for data without an OP column; {exhaustive:true} = wider multi-start search;
 // {forceModel:'fopdt'|'ipdt'|'sopdt'} = report that candidate as the selected model.
 function runCSVFit(reuse){
-if(document.getElementById('s_csv_test').value==='closed'&&(parseInt(document.getElementById('s_csv_sp').value,10)<0||parseInt(document.getElementById('s_csv_op').value,10)<0)){uiAlert(t('fit_closed_need'));return}
+var tmodeR=document.getElementById('s_csv_test').value;
+if((tmodeR==='closed'||tmodeR==='routine')&&(parseInt(document.getElementById('s_csv_sp').value,10)<0||parseInt(document.getElementById('s_csv_op').value,10)<0)){uiAlert(t(tmodeR==='routine'?'fit_routine_need':'fit_closed_need'));return}
 if(document.getElementById('s_csv_modefilter').value!=='all'&&parseInt(document.getElementById('s_csv_mode').value,10)<0){uiAlert(t('fit_mode_need'));return}
 var mappingKey=csvMappingKey();
 if(mappingKey!==CSV_MAPPING_KEY){CSV_WINDOW_READY=false;CSV_MAPPING_KEY=mappingKey;}
@@ -4201,9 +4246,32 @@ if(reuse){
 }
 fitFOPDT(data,opts);
 }
+// Routine-operation example (pure; also used by the tests): the Heat Exchanger Outlet Temp template
+// process (Kp 0.6, T 120 s, τ 20 s) under a velocity-form PI (Lambda λ = 2τ: Kc 3.33, Ti 120 s,
+// scan 2 s) for 3 h of normal operation — four operator SP changes, a slow AR(1) load disturbance
+// at the process input (time constant 1000 s, σ 1.5 % OP) plus a +2 % load ramp, 0.05 % PV noise.
+function routineExampleCSV(){
+var sd=20260926;function rn(){sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff-0.5;}
+function gs(){var a=0;for(var q=0;q<12;q++)a+=rn();return a;}
+var dt=2,Kp=0.6,a=Math.exp(-dt/120),x=0,u=45,sp=60,ePrev=NaN,d=0,phi=Math.exp(-dt/1000),inn=1.5*Math.sqrt(1-phi*phi),buf=[],k;
+for(k=0;k<10;k++)buf.push(0);
+var Kc=3.33,Ti=120,moves={900:4,2100:-3,3300:5,4500:-4},rows=['time,pv,op,sp'];
+for(k=0;k<=5400;k++){
+  if(moves[k])sp+=moves[k];
+  d=phi*d+inn*gs();
+  var pv=60+x+0.05*gs(),e=sp-pv;if(!isFinite(ePrev))ePrev=e;
+  u+=Kc*(e-ePrev)+Kc*dt/Ti*e;ePrev=e;u=Math.max(0,Math.min(100,u));
+  rows.push((k*dt)+','+pv.toFixed(3)+','+u.toFixed(3)+','+sp.toFixed(2));
+  buf.push(u-45+d+2*k/5400);x=a*x+(1-a)*Kp*buf.shift();
+}
+return rows.join('\n');
+}
 function loadExampleCSV(){
 var rows=['time,pv,op'];
 var kind=(document.getElementById('s_example')||{}).value||'flow';
+var tsel=document.getElementById('s_csv_test');
+if(kind==='routine'){if(tsel)tsel.value='routine';parseCSV(routineExampleCSV());return;}
+if(tsel)tsel.value='open'; // the other examples are open-loop OP steps
 // flow/noisy/temp Kp,T,tau are matched to the Liquid Flow and Heat Exchanger Outlet Temp
 // TEMPLATES entries (dOP:10,dPV:8,T:15,tau:1 and dOP:10,dPV:6,T:120,tau:20) so a user who loads
 // this example, runs CSV identification, and compares against the matching template sees
@@ -4257,14 +4325,19 @@ parseCSV(rows.join('\n'));
 function idSimulate(model,t,u,K,T1,T2,tau){
   var n=t.length,x=new Float64Array(n),x1=0,x2=0,j=0,a=t[0];
   T1=Math.max(T1||0,1e-9);T2=Math.max(T2||0,1e-9);tau=Math.max(tau||0,0);
+  // two-entry caches of e^{−h/T}: with uniform sampling and a fractional delay the segment lengths
+  // alternate between two values, so almost every exp() is a cache hit (identical values)
+  var hA=NaN,eA=0,hB=NaN,eB=0,hC=NaN,eC=0,hD=NaN,eD=0;
+  function ex1(h){if(h===hA)return eA;if(h===hB)return eB;hB=hA;eB=eA;hA=h;eA=Math.exp(-h/T1);return eA;}
+  function ex2(h){if(h===hC)return eC;if(h===hD)return eD;hD=hC;eD=eC;hC=h;eC=Math.exp(-h/T2);return eC;}
   function adv(h,U){
     if(!(h>0))return;
     var KU=K*U;
     if(model==='ipdt'){x1+=KU*h;return;}
-    var e1=Math.exp(-h/T1);
+    var e1=ex1(h);
     if(model==='sopdt'){
       // exact response of K/((T1 s+1)(T2 s+1)) to a constant input over h
-      var y1=x1-KU,y2=x2-KU,e2=Math.exp(-h/T2);
+      var y1=x1-KU,y2=x2-KU,e2=ex2(h);
       x2=KU+y2*e2+(Math.abs(T1-T2)>1e-9*T1?y1*T1/(T1-T2)*(e1-e2):y1*(h/T1)*e1);
       x1=KU+y1*e1;
       return;
@@ -4331,7 +4404,10 @@ function idLinLS(cols,y,w){
 // constant bias — and, with o.nss = {drift, ic}, the NSS baseline terms of idNssCols() — enter
 // linearly and are solved in closed form inside the cost (separable least squares, Golub &
 // Pereyra 1973), so the simplex only moves the dynamic parameters. o.w = optional sample weights
-// (0 = sample ignored).
+// (0 = sample ignored). o.ar = [φ1..φp]: AR noise model of the residual — the cost becomes the
+// prewhitened residual e_k − Σφ_j·e_{k−j} (generalised least squares; the separable columns are
+// filtered the same way), which is what makes routine closed-loop data with slow, coloured
+// disturbances usable (Ljung 1999, §7.4 and §13.4).
 function idFitModel(model,t,u,pv,pv0,pvRange,seeds,o){
   o=o||{};
   var n=t.length,useBias=o.bias!==false,best=null,maxIter=o.maxIter||600,w=o.w||null;
@@ -4339,12 +4415,38 @@ function idFitModel(model,t,u,pv,pv0,pvRange,seeds,o){
   var tauScale=Math.max(o.tauScale||1,1e-6),sst=0,pm=0,sw=0,i;
   for(i=0;i<n;i++){var wi=w?w[i]:1;pm+=wi*pv[i];sw+=wi;}pm/=Math.max(sw,1e-300);
   for(i=0;i<n;i++)sst+=(w?w[i]:1)*(pv[i]-pm)*(pv[i]-pm);
-  var tol=Math.max(1e-14,1e-12*sst),yRes=new Float64Array(n);
+  var tol=Math.max(1e-14,(isFinite(o.tolRel)?o.tolRel:1e-12)*sst),yRes=new Float64Array(n);
+  var ar=(o.ar&&o.ar.length)?o.ar:null,pA=ar?ar.length:0,wf=null,ones=null;
+  function arF(v){var out=new Float64Array(n);for(var k=pA;k<n;k++){var s2=v[k];for(var j=0;j<pA;j++)s2-=ar[j]*v[k-1-j];out[k]=s2;}return out;}
+  if(ar){
+    wf=new Float64Array(n);ones=new Float64Array(n);for(i=0;i<n;i++)ones[i]=1;
+    for(i=pA;i<n;i++){var okf=1;if(w)for(var jj=0;jj<=pA;jj++)if(!w[i-jj]){okf=0;break;}wf[i]=okf;}
+  }
+  // Columns that do not depend on the dynamic parameters (bias, drift) are built — and prewhitened —
+  // once; only the initial-transient columns change with T1/T2.
+  var fixedCols=null,fixedF=null,icN=nss&&nss.ic?(model==='sopdt'?2:1):0;
+  if(nss||(ar&&useBias)){
+    fixedCols=nss?idNssCols(model,t,1,1,{drift:nss.drift}):[ones];
+    if(ar)fixedF=fixedCols.map(arF);
+  }
+  function colsFor(p){
+    if(!icN)return{c:fixedCols,f:fixedF};
+    var all=idNssCols(model,t,p.T1,p.T2,nss),ic=all.slice(all.length-icN);
+    return{c:fixedCols.concat(ic),f:ar?fixedF.concat(ic.map(arF)):null};
+  }
   function evalP(p){
     var x=idSimulate(model,t,u,p.K,p.T1,p.T2,p.tau),s=0,m=0,k,r;
+    if(ar){
+      for(k=0;k<n;k++)yRes[k]=pv[k]-pv0-x[k]*pvRange;
+      var fy=arF(yRes);
+      if(!useBias){for(k=0;k<n;k++)if(wf[k])s+=fy[k]*fy[k];return{x:x,sse:isFinite(s)?s:1e300,bias:0};}
+      var cf2=colsFor(p),colsA=cf2.c,lsA=idLinLS(cf2.f,fy,wf);if(!lsA||!isFinite(lsA.sse))return{x:x,sse:1e300,ls:null};
+      var baseA=new Float64Array(n);for(k=0;k<n;k++){var bv=0;for(var a=0;a<colsA.length;a++)bv+=lsA.coef[a]*colsA[a][k];baseA[k]=bv;}
+      return{x:x,sse:lsA.sse,ls:{coef:lsA.coef,base:baseA,sse:lsA.sse}};
+    }
     if(nss){
       for(k=0;k<n;k++)yRes[k]=pv[k]-pv0-x[k]*pvRange;
-      var ls=idLinLS(idNssCols(model,t,p.T1,p.T2,nss),yRes,w);
+      var ls=idLinLS(colsFor(p).c,yRes,w);
       return ls&&isFinite(ls.sse)?{x:x,sse:ls.sse,ls:ls}:{x:x,sse:1e300,ls:null};
     }
     if(useBias){for(k=0;k<n;k++){if(w&&!w[k])continue;m+=(w?w[k]:1)*(pv[k]-pv0-x[k]*pvRange);}m/=Math.max(sw,1e-300);}
@@ -4367,7 +4469,8 @@ function idFitModel(model,t,u,pv,pv0,pvRange,seeds,o){
   if(!best)return null;
   if(model==='sopdt'&&best.T2>best.T1){var sw2=best.T1;best.T1=best.T2;best.T2=sw2;}
   var fin=evalP(best),x=fin.x;
-  best.fitPv=new Array(n);best.nss=null;best.nssComp=null;
+  best.fitPv=new Array(n);best.nss=null;best.nssComp=null;best.ar=ar;
+  if(ar&&!nss&&fin.ls){fin={x:x,bias:fin.ls.coef[0]};}
   if(nss&&fin.ls){
     var cf=fin.ls.coef,c=0,span=Math.max(t[n-1]-t[0],1e-12);
     best.bias=cf[c++];
@@ -4768,10 +4871,391 @@ var fit={Kp:fo?fo.K:Kss,T:fo?fo.T1:T0,tau:fo?fo.tau:tau0,dOP:dOP,dPV:dPVe,opRang
      inputKind:hasOP?(inCol===4?'valve':'op'):'synthetic',inCol:inCol,u:Array.from(u),opBefore:opBefore,forced:!!opts.forceModel,exhaustive:ex};
 return{fit:fit};
 }
+// ===== prototype: routine closed-loop identification (two-stage) =====
+// Uniform-grid resampling. Inputs (OP/valve, SP) use forward blocks [tg, tg+h): the block mean is then
+// exactly the value held over the grid step, as the zero-order-hold simulator assumes; the PV uses
+// centred blocks [tg−h/2, tg+h/2) (its value at tg). Mixing the two would shift the input by h/2
+// and bias the dead time by −h/2. An empty PV block carries the last value with weight 0; the
+// excluded interval gets weight 0.
+function rtResample(data,from,to,h,inCol,exS,exE){
+  var N=Math.floor((to-from)/h+1e-9)+1,tg=new Float64Array(N),y=new Float64Array(N),u=new Float64Array(N),r=new Float64Array(N),w=new Float64Array(N);
+  var n=data.length,jy=0,ju=0,lastY=data[0][1],lastU=data[0][inCol],lastR=data[0][3],excl=isFinite(exS)&&isFinite(exE)&&exE>exS;
+  for(var g=0;g<N;g++){
+    var tc=from+g*h,sy=0,cy=0,su=0,sr=0,cu=0;
+    while(jy<n&&data[jy][0]<tc-h/2)jy++;
+    for(var k=jy;k<n&&data[k][0]<tc+h/2;k++){sy+=data[k][1];cy++;}
+    while(ju<n&&data[ju][0]<tc)ju++;
+    for(k=ju;k<n&&data[k][0]<tc+h;k++){su+=data[k][inCol];sr+=data[k][3];cu++;}
+    tg[g]=tc;
+    if(cy){lastY=sy/cy;y[g]=lastY;w[g]=1;}else{y[g]=lastY;w[g]=0;}
+    if(cu){lastU=su/cu;lastR=sr/cu;}
+    u[g]=lastU;r[g]=lastR;
+    if(excl&&tc>=exS&&tc<=exE)w[g]=0;
+  }
+  return{t:tg,y:y,u:u,r:r,w:w,N:N};
+}
+// In-place Cholesky of a symmetric positive-definite matrix (array of rows); false if not PD.
+function rtChol(A){
+  var p=A.length,i,j,k;
+  for(j=0;j<p;j++){
+    var s=A[j][j];for(k=0;k<j;k++)s-=A[j][k]*A[j][k];
+    if(!(s>0))return false;
+    var d=Math.sqrt(s);A[j][j]=d;
+    for(i=j+1;i<p;i++){var v=A[i][j];for(k=0;k<j;k++)v-=A[i][k]*A[j][k];A[i][j]=v/d;}
+  }
+  return true;
+}
+function rtCholSolve(L,b){
+  var p=L.length,x=b.slice(),i,k;
+  for(i=0;i<p;i++){var s=x[i];for(k=0;k<i;k++)s-=L[i][k]*x[k];x[i]=s/L[i][i];}
+  for(i=p-1;i>=0;i--){var s2=x[i];for(k=i+1;k<p;k++)s2-=L[k][i]*x[k];x[i]=s2/L[i][i];}
+  return x;
+}
+// AR(p) model of a residual series (Levinson–Durbin on the biased autocorrelation, order by AIC).
+function rtArFit(e,w,pMax){
+  var n=e.length,m=0,c=0,k;for(k=0;k<n;k++)if(!w||w[k]){m+=e[k];c++;}
+  if(c<20)return null;m/=c;
+  var z=new Float64Array(n);for(k=0;k<n;k++)z[k]=(!w||w[k])?e[k]-m:0;
+  var acf=[];for(var L=0;L<=pMax;L++){var s=0;for(k=L;k<n;k++)s+=z[k]*z[k-L];acf.push(s/c);}
+  var best=null;
+  for(var p=1;p<=pMax;p++){var ld=levinsonDurbin(acf,p);if(!ld)break;var aic=c*Math.log(Math.max(ld.sigma2,1e-300))+2*p;if(!best||aic<best.aic)best={aic:aic,phi:ld.phi};}
+  return best?best.phi:null;
+}
+// Stage 1: SP→OP step-response model u[g] = c0 + c1·s[g] + Σ_{i<nb} S_i·Δr[g−i] + S_nb·(r[g−nb]−r[0]),
+// S smoothed by a second-difference penalty λ‖D S‖² with λ chosen by generalised cross-validation
+// (Golub, Heath & Wahba 1979). Two passes: ordinary, then prewhitened with an AR model of the first
+// residual (the disturbance-driven OP is strongly coloured; GCV assumes white errors). Rows are
+// sparse because Δr is non-zero only at SP moves.
+function rtStage1(r,u,w,nb){
+  var N=r.length,p=nb+3,g,a,b;
+  var rmin=Infinity,rmax=-Infinity;for(g=0;g<N;g++){rmin=Math.min(rmin,r[g]);rmax=Math.max(rmax,r[g]);}
+  var thr=Math.max(1e-12,1e-3*(rmax-rmin)),dr=new Float64Array(N),mv=[];
+  for(g=1;g<N;g++){var d=r[g]-r[g-1];if(Math.abs(d)>thr){dr[g]=d;mv.push(g);}}
+  function lowerBound(x){var lo=0,hi=mv.length;while(lo<hi){var md=(lo+hi)>>1;if(mv[md]<x)lo=md+1;else hi=md;}return lo;}
+  function addRow(g,sc,cols,vals,firFrom){
+    if(firFrom<=0){cols.push(0);vals.push(sc);cols.push(1);vals.push(sc*g/Math.max(N-1,1));}
+    for(var m=lowerBound(g-nb+1);m<mv.length&&mv[m]<=g;m++){cols.push(2+g-mv[m]);vals.push(sc*dr[mv[m]]);}
+    if(g>=nb){cols.push(2+nb);vals.push(sc*(r[g-nb]-r[0]));}
+  }
+  var P=[];for(a=0;a<p;a++)P.push(new Array(p).fill(0));
+  for(var i=0;i+2<=nb;i++){var idx=[2+i,3+i,4+i],cf=[1,-2,1];for(a=0;a<3;a++)for(b=0;b<3;b++)P[idx[a]][idx[b]]+=cf[a]*cf[b];}
+  function solve(ar){
+    var pA=ar?ar.length:0,G=[],bv=new Array(p).fill(0),neff=0,cols=[],vals=[];for(a=0;a<p;a++)G.push(new Array(p).fill(0));
+    var rowsC=[],rowsV=[],rowsY=[];
+    for(g=pA;g<N;g++){
+      var ok=true;for(var j=0;j<=pA;j++)if(!w[g-j]){ok=false;break;}
+      if(!ok)continue;
+      cols=[];vals=[];addRow(g,1,cols,vals,0);var yf=u[g];
+      for(j=0;j<pA;j++){addRow(g-1-j,-ar[j],cols,vals,0);yf-=ar[j]*u[g-1-j];}
+      rowsC.push(cols);rowsV.push(vals);rowsY.push(yf);neff++;
+      for(a=0;a<cols.length;a++){bv[cols[a]]+=vals[a]*yf;for(b=0;b<cols.length;b++)G[cols[a]][cols[b]]+=vals[a]*vals[b];}
+    }
+    var sc=0;for(a=2;a<p;a++)sc+=G[a][a];sc=Math.max(sc/(p-2),1e-300);
+    var best=null;
+    [1e-6,1e-5,1e-4,1e-3,1e-2,1e-1,1,10].forEach(function(lf){
+      var A=[];for(a=0;a<p;a++){A.push(new Array(p));for(b=0;b<p;b++)A[a][b]=G[a][b]+lf*sc*P[a][b];A[a][a]+=1e-10*(G[a][a]+sc);}
+      if(!rtChol(A))return;
+      var th=rtCholSolve(A,bv),rss=0;
+      for(var q=0;q<rowsC.length;q++){var f=0,cq=rowsC[q],vq=rowsV[q];for(a=0;a<cq.length;a++)f+=vq[a]*th[cq[a]];rss+=(rowsY[q]-f)*(rowsY[q]-f);}
+      var tr=0;for(b=0;b<p;b++){var col=new Array(p);for(a=0;a<p;a++)col[a]=G[a][b];tr+=rtCholSolve(A,col)[b];}
+      var gcv=neff*rss/Math.pow(Math.max(neff-tr,1),2);
+      if(!best||gcv<best.gcv)best={gcv:gcv,th:th,rss:rss,tr:tr,lf:lf};
+    });
+    return best;
+  }
+  var s1=solve(null);if(!s1)return null;
+  function resid(th){var e=new Float64Array(N);for(g=0;g<N;g++){var cols=[],vals=[];addRow(g,1,cols,vals,0);var f=0;for(a=0;a<cols.length;a++)f+=vals[a]*th[cols[a]];e[g]=u[g]-f;}return e;}
+  var ar=rtArFit(resid(s1.th),w,6),s2=ar?solve(ar):null,fin=s2||s1;
+  var uh=new Float64Array(N),e=resid(fin.th),rssU=0;
+  for(g=0;g<N;g++){var cols=[],vals=[];addRow(g,1,cols,vals,0);var f2=0;for(a=0;a<cols.length;a++)if(cols[a]>=2)f2+=vals[a]*fin.th[cols[a]];uh[g]=f2;if(w[g])rssU+=e[g]*e[g];}
+  var c0=[],c1=[];for(g=0;g<N;g++){c0.push(1);c1.push(g/Math.max(N-1,1));}
+  var nuis=idLinLS([c0,c1],u,w);
+  var r2sp=nuis&&nuis.sse>0?Math.max(0,1-rssU/nuis.sse):0;
+  return{uh:uh,S:fin.th.slice(2),r2sp:r2sp,moves:mv,dr:dr,lf:fin.lf,dof:fin.tr,thr:thr,ar:ar};
+}
+// Normalised cross-correlation of two (differenced) series at lags −M..M with the Bartlett (1946)
+// 99 % band for two independent autocorrelated series: Var R(k) ≈ (1/N)·Σ_j ρ_a(j)ρ_b(j).
+function rtXcorr(a,b,M){
+  var N=a.length,i,k,ma=0,mb=0;for(i=0;i<N;i++){ma+=a[i];mb+=b[i];}ma/=N;mb/=N;
+  var A=new Float64Array(N),B=new Float64Array(N),sa=0,sb=0;for(i=0;i<N;i++){A[i]=a[i]-ma;B[i]=b[i]-mb;sa+=A[i]*A[i];sb+=B[i]*B[i];}
+  if(!(sa>0&&sb>0))return null;
+  function ac(X,sx,j){var s=0;for(var q=j;q<N;q++)s+=X[q]*X[q-j];return s/sx;}
+  var P=1;for(k=1;k<=M;k++)P+=2*ac(A,sa,k)*ac(B,sb,k);
+  var band=2.576*Math.sqrt(Math.max(P,0.2)/N),R=[],den=Math.sqrt(sa*sb);
+  for(k=-M;k<=M;k++){var s=0;for(i=Math.max(0,-k);i<N&&i+k<N;i++)if(i+k>=0)s+=B[i]*A[i+k];R.push({k:k,v:s/den});}
+  var pos=R.filter(function(x){return x.k>=0}),neg=R.filter(function(x){return x.k<0});
+  function stat(L){var out=0,mx=0;L.forEach(function(x){var q=Math.abs(x.v)/band;if(q>1)out++;if(q>mx)mx=q;});return{frac:out/Math.max(L.length,1),max:mx,out:out,n:L.length};}
+  return{band:band,R:R,pos:stat(pos),neg:stat(neg)};
+}
+function rtVerdict(s){return(s.frac<=0.05&&s.max<=1.5)?'ok':((s.frac<=0.2&&s.max<=2.5)?'warn':'fail');}
+/* ===== ROUTINE OPERATING DATA: CLOSED-LOOP IDENTIFICATION (v1.3.0) =====
+ Loop in AUTO, no dedicated test, SP moves as the only external excitation. Direct output-error
+ identification from the measured OP is biased in closed loop (the disturbance-driven part of the
+ OP is correlated with the noise; with no excitation the estimate tends to −1/C, the inverse of the
+ controller — Forssell & Ljung 1999). The two-stage method (Van den Hof & Schrama 1993) first
+ projects the OP onto the SP (stage 1: regularised step-response model, GCV-chosen smoothing,
+ prewhitened), then fits the process model by output error from that SP-driven OP only (stage 2:
+ prewhitened / generalised least squares with an AR noise model). The steady-state gain is checked
+ per SP move against the load wander measured over quiet stretches of the record, which sets an
+ honest gain confidence interval; the model is validated by the cross-correlation of its residual
+ (driven by the measured OP) with the SP at positive and negative lags (Ljung 1999 §16.6, Bartlett
+ band). Pure function, no DOM: o = {cols, window, opRange, pvRange, exhaustive, forceModel, nss}. */
+function identifyRoutine(sourceData,o){
+o=o||{};
+var cols=o.cols||sourceData.cols||{};
+if(!cols.op||!cols.sp)return{err:'fit_routine_need'};
+var notes=[],i,g;
+var minT=sourceData[0][0],maxT=sourceData[sourceData.length-1][0],wIn=o.window||{};
+var from=isFinite(wIn.preStart)?Math.max(minT,wIn.preStart):minT,to=isFinite(wIn.respEnd)?Math.min(maxT,wIn.respEnd):maxT;
+if(!(to>from)){from=minT;to=maxT;}
+var excl=isFinite(wIn.exStart)&&isFinite(wIn.exEnd)&&wIn.exEnd>wIn.exStart;
+var data=sourceData.filter(function(r){return r[0]>=from&&r[0]<=to;});
+if(data.length<50)return{err:'fit_err_pts'};
+var opRange=Math.max(o.opRange||100,1e-9),pvRange=Math.max(o.pvRange||100,1e-9);
+var inCol=cols.valve?4:2;if(inCol===4)notes.push(['fit_note_valve_input']);
+var dts=[];for(i=1;i<data.length;i++)if(data[i][0]>data[i-1][0])dts.push(data[i][0]-data[i-1][0]);
+var dtMed=median(dts)||1,span=to-from;
+notes.push(['fit_selected_window',{from:from,to:to,exStart:excl?wIn.exStart:NaN,exEnd:excl?wIn.exEnd:NaN}]);
+// --- excitation: SP moves on the raw record
+var spMin=Infinity,spMax=-Infinity;for(i=0;i<data.length;i++){spMin=Math.min(spMin,data[i][3]);spMax=Math.max(spMax,data[i][3]);}
+var spRangePct=(spMax-spMin)/pvRange*100;
+// high-frequency PV noise (MAD of first differences / √2)
+var dpv=[];for(i=1;i<data.length;i++)dpv.push(data[i][1]-data[i-1][1]);
+var mdp=median(dpv),sigHf=1.4826*median(dpv.map(function(v){return Math.abs(v-mdp)}))/Math.SQRT2;
+if(!(spMax-spMin>Math.max(4*sigHf,1e-3*pvRange)))return{err:'rt_err_noexc',detail:{spRangePct:spRangePct,noisePct:sigHf/pvRange*100}};
+// --- time scale: PV response to the largest SP move (63 % point) → FIR memory and grid step
+var bigI=-1,bigD=0;for(i=1;i<data.length;i++){var dd=data[i][3]-data[i-1][3];if(Math.abs(dd)>Math.abs(bigD)){bigD=dd;bigI=i;}}
+var t63=NaN;
+if(bigI>0){
+  var sp0=data[bigI-1][3],tgt=sp0+0.632*bigD,k;
+  for(k=bigI;k<data.length;k++){
+    if(k>bigI&&Math.abs(data[k][3]-data[k-1][3])>Math.abs(bigD)*0.05)break; // next move
+    var a0=Math.max(bigI,k-2),s0=0;for(var q=a0;q<=k;q++)s0+=data[q][1];s0/=(k-a0+1);
+    if(bigD>0?s0>=tgt:s0<=tgt){t63=data[k][0]-data[bigI][0];break;}
+  }
+}
+var Lmem=isFinite(t63)&&t63>0?Math.max(8*t63,30*dtMed):span/5;
+Lmem=Math.min(Lmem,span/3);
+var h=Math.max(dtMed,Lmem/120,span/3000);h=dtMed*Math.max(1,Math.round(h/dtMed)); // whole samples per block
+var nb=Math.max(8,Math.min(150,Math.round(Lmem/h)));
+if(h>dtMed*1.5)notes.push(['fit_note_decim',String(Math.round(h/dtMed))]);
+var rs=rtResample(data,from,to,h,inCol,excl?wIn.exStart:NaN,excl?wIn.exEnd:NaN),N=rs.N,tg=rs.t,w=rs.w;
+if(N<60)return{err:'fit_err_pts'};
+var opBefore=rs.u[0],uMeas=new Float64Array(N),rr=new Float64Array(N);
+for(g=0;g<N;g++){uMeas[g]=(rs.u[g]-opBefore)/opRange;rr[g]=rs.r[g];}
+// --- stage 1: SP → OP projection
+var s1=rtStage1(rr,uMeas,w,nb);
+if(!s1)return{err:'fit_err_fit'};
+var uh=s1.uh,uhMin=Infinity,uhMax=-Infinity;for(g=0;g<N;g++){uhMin=Math.min(uhMin,uh[g]);uhMax=Math.max(uhMax,uh[g]);}
+var uhPP=(uhMax-uhMin)*opRange; // SP-driven OP excursion, OP units
+var nMoves=0,lastMv=-1e9;s1.moves.forEach(function(m){if(m-lastMv>3)nMoves++;lastMv=m;});
+// --- stage 2: output-error fit of PV on the SP-driven OP (FOPDT / IPDT / SOPDT + NSS baseline)
+var y=rs.y,n0=Math.max(10,Math.round(N/20)),pv0=0,c=0;for(g=0;g<n0;g++)if(w[g]){pv0+=y[g];c++;}pv0=c?pv0/c:y[0];
+// --- per-move closed-loop steady states. Integral action returns PV to SP after each move, so the OP
+// shift then equals ΔSP/K for a self-regulating process and ≈ 0 for an integrating one. All windows
+// are one closed-loop settling time Ls ≈ 3·t63 long: OP before the move (after the previous move has
+// settled), then a gap of Ls, then the steady tail.
+var ev=[],gi,k2;
+for(gi=0;gi<s1.moves.length;gi++){var mg=s1.moves[gi];if(ev.length&&mg-ev[ev.length-1].g1<=3)ev[ev.length-1].g1=mg;else ev.push({g0:mg,g1:mg});}
+var Ls=Math.max(10,Math.round((isFinite(t63)?3*t63:Lmem/3)/h)),perMove=[];
+for(gi=0;gi<ev.length;gi++){
+  var e0=ev[gi],gEnd=gi+1<ev.length?ev[gi+1].g0:N,gPrevSettled=gi>0?ev[gi-1].g1+Ls:0;
+  var preA=Math.max(gPrevSettled,e0.g0-Ls),tailA=e0.g1+Ls,tailB=Math.min(gEnd,tailA+Ls);
+  if(e0.g0-preA<3||tailB-tailA<3)continue;
+  var uP=0,nP=0,uT=0,yT=0,rT=0,nT=0,pk=0;
+  for(k2=preA;k2<e0.g0;k2++)if(w[k2]){uP+=uMeas[k2];nP++;}
+  for(k2=tailA;k2<tailB;k2++)if(w[k2]){uT+=uMeas[k2];yT+=y[k2];rT+=rr[k2];nT++;}
+  if(nP<3||nT<3)continue;uP/=nP;uT/=nT;yT/=nT;rT/=nT;
+  var area=0;for(k2=e0.g0;k2<tailB;k2++){pk=Math.max(pk,Math.abs(uMeas[k2]-uP));area+=(uMeas[k2]-uP)*h;}
+  var dSP=rr[e0.g1]-rr[Math.max(0,e0.g0-1)],dU=uT-uP;
+  perMove.push({t:tg[e0.g0],dSP:dSP,dU:dU*opRange,peak:pk*opRange,settled:Math.abs(yT-rT)<0.2*Math.abs(dSP),K:(Math.abs(dU)>1e-12)?(dSP/pvRange)/dU:NaN,ratio:pk>0?Math.abs(dU)/pk:0,area:area,lpre:e0.g0-preA,ltail:tailB-tailA});
+}
+var settledMv=perMove.filter(function(m){return m.settled;});
+// How far does the OP wander by itself (load disturbances) over the same geometry? Slide it over quiet
+// stretches (no SP move inside, none within one settling time before): the RMS of those OP shifts,
+// σ_d, contaminates every per-move steady OP shift. For dU_i = dSP_i/K + n_i the estimate of 1/K is
+// Σ dSP·dU / Σ dSP² with standard error σ_d/√Σ dSP² (spans normalised).
+var sigD=NaN,nQuiet=0,acc=0,stride=Math.max(1,Math.round(Ls/2)),mvp=0;
+for(var q=2*Ls;q+2*Ls<=N;q+=stride){
+  while(mvp<s1.moves.length&&s1.moves[mvp]<q-2*Ls)mvp++;
+  if(mvp<s1.moves.length&&s1.moves[mvp]<q+2*Ls)continue;
+  var a3=0,na=0,b3=0,nb3=0;for(k2=q-Ls;k2<q;k2++)if(w[k2]){a3+=uMeas[k2];na++;}for(k2=q+Ls;k2<q+2*Ls;k2++)if(w[k2]){b3+=uMeas[k2];nb3++;}
+  if(na<3||nb3<3)continue;var dq=b3/nb3-a3/na;acc+=dq*dq;nQuiet++;
+}
+if(nQuiet>=4)sigD=Math.sqrt(acc/nQuiet);
+// Integrating analogue: the OP area (relative to the pre-move level) needed to move the PV by ΔSP is
+// ΔSP/Ki; the same area statistic over quiet stretches measures its contamination by the load wander.
+var sigA=NaN,nQa=0,accA=0;mvp=0;
+for(q=2*Ls;q+2*Ls<=N;q+=stride){
+  while(mvp<s1.moves.length&&s1.moves[mvp]<q-2*Ls)mvp++;
+  if(mvp<s1.moves.length&&s1.moves[mvp]<q+2*Ls)continue;
+  var a4=0,n4=0,ar4=0;for(k2=q-Ls;k2<q;k2++)if(w[k2]){a4+=uMeas[k2];n4++;}if(n4<3)continue;a4/=n4;
+  for(k2=q;k2<q+2*Ls;k2++)ar4+=(uMeas[k2]-a4)*h;accA+=ar4*ar4;nQa++;
+}
+if(nQa>=4)sigA=Math.sqrt(accA/nQa);
+var sDA=0,sDD2=0;perMove.forEach(function(m){if(!isFinite(m.area))return;var ds=m.dSP/pvRange;sDD2+=ds*ds;sDA+=ds*m.area;});
+var invKi=sDD2>0?sDA/sDD2:NaN,seInvKi=(sDD2>0&&isFinite(sigA))?sigA/Math.sqrt(sDD2):NaN;
+var sDD=0,sDU=0;settledMv.forEach(function(m){var ds=m.dSP/pvRange;sDD+=ds*ds;sDU+=ds*(m.dU/opRange);});
+var invK=sDD>0?sDU/sDD:NaN,seInvK=(sDD>0&&isFinite(sigD))?sigD/Math.sqrt(sDD):NaN;
+// self-regulation: the steady OP shifts are significantly non-zero (|z| > 3); integrating: |z| < 2
+var zInvK=isFinite(seInvK)&&seInvK>0?invK/seInvK:NaN,selfReg=null;
+if(isFinite(zInvK)){if(Math.abs(zInvK)>3)selfReg=true;else if(Math.abs(zInvK)<2)selfReg=false;}
+var ratios=settledMv.map(function(m){return m.ratio;}),medRatio=ratios.length?median(ratios):NaN;
+var kMv=settledMv.map(function(m){return m.K;}).filter(isFinite),kMvCI=NaN,kMvMean=NaN;
+if(kMv.length>=3&&selfReg){
+  var km=kMv.reduce(function(a,b){return a+b},0)/kMv.length,ksd=Math.sqrt(kMv.reduce(function(a,b){return a+(b-km)*(b-km)},0)/(kMv.length-1));
+  var tq=[0,0,12.71,4.30,3.18,2.78,2.57,2.45,2.36,2.31,2.26][Math.min(10,kMv.length)]||2.0;
+  kMvMean=km;kMvCI=tq*ksd/Math.sqrt(kMv.length)/Math.max(Math.abs(km),1e-12)*100;
+}
+// ARX(1,1,d) seeds on the SP-driven input
+var dMax=Math.max(1,Math.min(nb,Math.floor(N/10))),arx=null;
+for(var d=0;d<=dMax;d++){
+  var Gm=[[0,0,0],[0,0,0],[0,0,0]],hv=[0,0,0];
+  for(g=d+2;g<N;g++){if(!w[g]||!w[g-1])continue;var ph=[y[g-1],uh[g-1-d],1];for(var a1=0;a1<3;a1++){hv[a1]+=ph[a1]*y[g];for(var b1=0;b1<3;b1++)Gm[a1][b1]+=ph[a1]*ph[b1];}}
+  for(var a2=0;a2<3;a2++)Gm[a2][a2]*=1+1e-10;
+  var cf=idSolveLin(Gm,hv);if(!cf)continue;
+  var rss=0;for(g=d+2;g<N;g++){if(!w[g]||!w[g-1])continue;var e=y[g]-cf[0]*y[g-1]-cf[1]*uh[g-1-d]-cf[2];rss+=e*e;}
+  if(!arx||rss<arx.rss)arx={d:d,a:cf[0],b:cf[1],rss:rss};
+}
+var K0=NaN,T0=NaN,tau0=0,Ki0=NaN;
+if(arx){
+  tau0=arx.d*h;
+  if(arx.a>0.02&&arx.a<0.998){T0=-h/Math.log(arx.a);K0=arx.b/((1-arx.a)*pvRange);}
+  Ki0=arx.b/(h*pvRange);
+}
+if(!isFinite(T0)||T0<=0)T0=Math.max(Lmem/4,2*h);
+if(!isFinite(K0)||K0===0)K0=(isFinite(Ki0)&&Ki0!==0)?Ki0*T0:1;
+if(!isFinite(Ki0)||Ki0===0)Ki0=K0/T0;
+var tauScale=Math.max(tau0,h,0.01*span),ex=!!o.exhaustive,mi=ex?1200:600;
+var nssMode=(['off','drift','ic','both'].indexOf(o.nss)>=0)?o.nss:'drift'; // auto → bias + drift (slow disturbances are the norm)
+var nssFl=nssMode==='off'?null:{drift:nssMode!=='ic',ic:nssMode!=='drift'};
+var seedsF=[{K:K0,T1:T0,tau:tau0},{K:K0,T1:T0*3,tau:tau0},{K:K0,T1:T0/3,tau:tau0},{K:K0,T1:T0,tau:tau0*0.5+h},{K:K0,T1:T0,tau:tau0*1.5+h}];
+var seedsI=[{K:Ki0,tau:tau0},{K:Ki0*2,tau:tau0},{K:Ki0*0.5,tau:tau0*0.5+h}];
+// pass A: output error (white-noise cost), FOPDT and IPDT only — it supplies the residual for the
+// noise model and the seeds of pass B
+var optA={tauScale:tauScale,maxIter:Math.round(mi/2),w:w,nss:nssFl,tolRel:1e-8};
+var foA=idFitModel('fopdt',tg,uh,y,pv0,pvRange,seedsF.slice(0,ex?5:3),optA);
+var ipA=idFitModel('ipdt',tg,uh,y,pv0,pvRange,seedsI.slice(0,ex?3:2),optA);
+var bestA=[foA,ipA].filter(Boolean).sort(function(p1,p2){return p1.sse-p2.sse})[0];
+if(!bestA)return{err:'fit_err_fit'};
+var resA=new Float64Array(N);for(g=0;g<N;g++)resA[g]=y[g]-bestA.fitPv[g];
+var arN=rtArFit(resA,w,6);
+// pass B: generalised least squares with that AR noise model (prewhitened output error)
+var optB={tauScale:tauScale,maxIter:mi,w:w,nss:nssFl,ar:arN,tolRel:1e-9};
+function sd(f){return f?[{K:f.K,T1:f.T1,T2:f.T2,tau:f.tau}]:[];}
+var fo=idFitModel('fopdt',tg,uh,y,pv0,pvRange,sd(foA).concat(seedsF.slice(0,1)),optB);
+var ip=idFitModel('ipdt',tg,uh,y,pv0,pvRange,sd(ipA).concat(seedsI.slice(0,1)),optB);
+var so=fo?idFitModel('sopdt',tg,uh,y,pv0,pvRange,[{K:fo.K,T1:fo.T1*0.7,T2:fo.T1*0.3,tau:fo.tau*0.6},{K:fo.K,T1:fo.T1,T2:fo.T1*0.15,tau:fo.tau}],optB):null;
+var nW=0;for(g=0;g<N;g++)if(w[g])nW++;
+function dkOf(m){return nssFl?((nssFl.drift?1:0)+(nssFl.ic&&m!=='ipdt'?(m==='sopdt'?2:1):0)):0;}
+function aicOf(f,k,m){return f?aiccScore(nW,f.sse,k+1+dkOf(m)):Infinity;}
+var aF=aicOf(fo,3,'fopdt'),aI=aicOf(ip,2,'ipdt'),aS=aicOf(so,4,'sopdt');
+var modelKey='fopdt';
+// IPDT: not worse on AICc (it has one parameter fewer), or an FOPDT lag that never settles in the
+// record, or an FOPDT lag longer than the closed-loop memory while the settled moves show no steady
+// OP shift. Self-regulation proven by the OP shifts (|z| > 3) rules IPDT out.
+if(ip&&selfReg!==true&&(aI<=aF||(fo&&fo.T1>3*span)||(fo&&selfReg===false&&fo.T1>Lmem)))modelKey='ipdt';
+else if(so&&aS<aF-6&&so.T2>=Math.max(2*h,0.1*so.T1))modelKey='sopdt';
+if(o.forceModel&&(o.forceModel==='fopdt'&&fo||o.forceModel==='ipdt'&&ip||o.forceModel==='sopdt'&&so))modelKey=o.forceModel;
+var chosen=modelKey==='ipdt'?ip:(modelKey==='sopdt'?so:fo);
+if(!chosen)return{err:'fit_err_fit'};
+// --- residuals of the stage-2 fit (the disturbance response S·v)
+var fitPv=chosen.fitPv,residuals=new Array(N),ssRes=0,ssTot=0,ym=0,maxAbsRes=0,dwNum=0,prev=NaN,rho1n=0,rho1d=0;
+for(g=0;g<N;g++)if(w[g])ym+=y[g];ym/=Math.max(nW,1);
+for(g=0;g<N;g++){var rv=y[g]-fitPv[g];residuals[g]=rv;if(!w[g])continue;ssRes+=rv*rv;ssTot+=(y[g]-ym)*(y[g]-ym);if(Math.abs(rv)>maxAbsRes)maxAbsRes=Math.abs(rv);if(isFinite(prev)){dwNum+=(rv-prev)*(rv-prev);rho1n+=rv*prev;}rho1d+=rv*rv;prev=rv;}
+var r2=ssTot>1e-12?1-ssRes/ssTot:1,rmse=Math.sqrt(ssRes/Math.max(nW,1)),dw=ssRes>1e-12?dwNum/ssRes:2;
+var rho=rho1d>0?Math.max(0,Math.min(0.95,rho1n/rho1d)):0;
+// SP-driven PV amplitude vs the disturbance response
+var xs=idSimulate(modelKey,tg,uh,chosen.K,chosen.T1,chosen.T2,chosen.tau),xsd=0,xm=0;for(g=0;g<N;g++)xm+=xs[g];xm/=N;for(g=0;g<N;g++)xsd+=(xs[g]-xm)*(xs[g]-xm);
+var snrRatio=Math.sqrt(xsd/N)*pvRange/Math.max(rmse,1e-12);
+// --- 95 % CI (GLS): Jacobian of the prewhitened prediction, bias/NSS terms free
+var ciInfo=null,ciNames=null,pA=arN?arN.length:0;
+function arFilt(v){var out=[];for(var k=pA;k<N;k++){var ok=true;for(var j=0;j<=pA;j++)if(!w[k-j]){ok=false;break;}if(!ok)continue;var s2=v[k];for(j=0;j<pA;j++)s2-=arN[j]*v[k-1-j];out.push(s2);}return out;}
+var fres=arFilt(Array.from(residuals)),fss=0,fr0=0;for(g=0;g<fres.length;g++){fss+=fres[g]*fres[g];if(g){fr0+=fres[g]*fres[g-1];}}
+var rhoF=fss>0?Math.max(0,Math.min(0.95,fr0/fss)):0;
+try{
+  var lin=[chosen.bias];if(chosen.nss){if(chosen.nss.drift)lin.push(chosen.nss.dN);if(chosen.nss.ic){lin.push(chosen.nss.c1);if(modelKey==='sopdt')lin.push(chosen.nss.c2);}}
+  var cnf=chosen.nss?{drift:chosen.nss.drift,ic:chosen.nss.ic}:null,phys;
+  if(modelKey==='ipdt'){ciNames=['Ki','τ'];phys=[chosen.K,chosen.tau];}
+  else if(modelKey==='sopdt'){ciNames=['Kp','T1','T2','τ'];phys=[chosen.K,chosen.T1,chosen.T2,chosen.tau];}
+  else{ciNames=['Kp','T','τ'];phys=[chosen.K,chosen.T1,chosen.tau];}
+  var np=phys.length;
+  ciInfo=fitCI95(fres,fss,phys.concat(lin),function(pp){
+    var T1p=modelKey==='ipdt'?0:Math.max(1e-6,pp[1]),T2p=modelKey==='sopdt'?Math.max(1e-6,pp[2]):0;
+    var xp=idSimulate(modelKey,tg,uh,pp[0],T1p,T2p,Math.max(0,pp[np-1])),cl=cnf?idNssCols(modelKey,tg,T1p,T2p,cnf):[null],out=new Float64Array(N);
+    for(var k=0;k<N;k++){var v=pv0+xp[k]*pvRange+pp[np];for(var a=1;a<cl.length;a++)v+=pp[np+a]*cl[a][k];out[k]=v;}
+    return arFilt(out);
+  },np,Math.sqrt((1+rhoF)/(1-rhoF)));
+}catch(_e){ciInfo=null;}
+// Combine with the data-driven gain uncertainty (K and T are strongly correlated in closed-loop data:
+// the initial slope K/T is pinned by the transients, the steady-state gain only by the OP shifts).
+var kQuietCI=(isFinite(seInvK)&&modelKey!=='ipdt'&&chosen.K)?1.96*seInvK*Math.abs(chosen.K)*100:NaN;
+if(ciInfo&&modelKey!=='ipdt'){
+  // primary: the quiet-period load wander; the spread across moves only when it is larger than that
+  // wander can explain (ratio > 2.6 ≈ the 5 % tail for 3–4 moves), i.e. the moves disagree for another
+  // reason (non-linearity, operating-point dependence)
+  var kx=isFinite(kQuietCI)?kQuietCI:(isFinite(kMvCI)?kMvCI:(settledMv.length?30:50));
+  if(isFinite(kQuietCI)&&isFinite(kMvCI)&&kMvCI>2.6*kQuietCI){kx=kMvCI;notes.push(['rt_note_moves_disagree']);}
+  ciInfo.pct[0]=Math.max(ciInfo.pct[0]||0,kx);ciInfo.pct[1]=Math.max(ciInfo.pct[1]||0,kx);
+  ciInfo.max=Math.max.apply(null,ciInfo.pct.filter(isFinite));
+}
+var kiQuietCI=(modelKey==='ipdt'&&isFinite(seInvKi)&&chosen.K)?1.96*seInvKi*Math.abs(chosen.K)*100:NaN;
+if(ciInfo&&modelKey==='ipdt'){ciInfo.pct[0]=Math.max(ciInfo.pct[0]||0,isFinite(kiQuietCI)?kiQuietCI:30);}
+// dead time cannot be resolved better than half a grid step (resampling + historian/scan asynchrony)
+if(ciInfo){var ti=ciInfo.pct.length-1;ciInfo.pct[ti]=Math.max(ciInfo.pct[ti]||0,0.5*h/Math.max(chosen.tau,1e-9)*100);ciInfo.max=Math.max.apply(null,ciInfo.pct.filter(isFinite));}
+var ciTooWide=!ciInfo||(isFinite(ciInfo.max)&&ciInfo.max>60);
+// --- validation 1: residual of the model driven by the MEASURED OP vs the SP (Ljung 1999 §16.6)
+var xm2=idSimulate(modelKey,tg,uMeas,chosen.K,chosen.T1,chosen.T2,chosen.tau),eps=new Float64Array(N);
+for(g=0;g<N;g++)eps[g]=y[g]-pv0-xm2[g]*pvRange;
+var c0=[],c1=[];for(g=0;g<N;g++){c0.push(1);c1.push(g/(N-1));}
+var dtr=idLinLS([c0,c1],eps,w);if(dtr)for(g=0;g<N;g++)eps[g]-=dtr.base[g];
+var de=[],dR=[];for(g=1;g<N;g++){if(!w[g]||!w[g-1])continue;de.push(eps[g]-eps[g-1]);dR.push(rr[g]-rr[g-1]);}
+var M=Math.max(5,Math.min(nb,60,Math.floor(de.length/10)));
+var xc=rtXcorr(de,dR,M);
+var xcPos=xc?rtVerdict(xc.pos):'ok',xcNeg=xc?rtVerdict(xc.neg):'ok';
+// --- validation 2: the direct method (OE on the measured OP) for comparison
+var dir=idFitModel(modelKey,tg,uMeas,y,pv0,pvRange,[{K:chosen.K,T1:chosen.T1,T2:chosen.T2,tau:chosen.tau}],{tauScale:tauScale,maxIter:Math.round(mi/2),w:w,nss:nssFl,tolRel:1e-8});
+var dirDiff=dir?Math.abs(dir.K-chosen.K)/Math.max(Math.abs(chosen.K),1e-12)*100:NaN;
+// --- gates and score
+var excitationOk=nMoves>=1&&s1.r2sp>=0.05&&uhPP>=0.005*opRange;
+if(nMoves<2)notes.push(['rt_note_one']);
+if(s1.r2sp<0.3)notes.push(['rt_note_weak',(s1.r2sp*100).toFixed(0)]);
+if(xcNeg!=='ok')notes.push(['rt_note_negxc']);
+if(xcPos!=='ok')notes.push(['rt_note_posxc']);
+if(isFinite(dirDiff)&&dirDiff>30)notes.push(['rt_note_direct_bias',dirDiff.toFixed(0)]);
+if(ciTooWide)notes.push(['rt_note_ci_wide']);
+var score=100;
+if(s1.r2sp<0.1)score-=30;else if(s1.r2sp<0.3)score-=15;
+if(nMoves<2)score-=10;
+if(xcPos==='fail')score-=35;else if(xcPos==='warn')score-=15;
+if(xcNeg==='fail')score-=25;else if(xcNeg==='warn')score-=10;
+if(snrRatio<0.3)score-=30;else if(snrRatio<1)score-=15;
+score=Math.max(0,Math.round(score));
+var extrapolated=(modelKey!=='ipdt')&&(chosen.T1>3*span);
+var useAllowed=excitationOk&&score>=65&&!ciTooWide&&!extrapolated&&xcPos!=='fail';
+var dOP=Math.max(uhPP,1e-9);
+var rows=[];for(g=0;g<N;g++)rows.push([tg[g],y[g],opBefore+uMeas[g]*opRange,rr[g],NaN]);
+var fit={Kp:fo?fo.K:K0,T:fo?fo.T1:T0,tau:fo?fo.tau:tau0,dOP:dOP,dPV:chosen.K*(dOP/opRange)*pvRange,opRange:opRange,pvRange:pvRange,pv0:pv0,pvInf:NaN,data:rows,
+  stepIdx:s1.moves.length?s1.moves[0]:0,stepT:s1.moves.length?tg[s1.moves[0]]:NaN,fitPv:fitPv,residuals:residuals,r2:r2,rmse:rmse,maxAbsRes:maxAbsRes,dw:dw,
+  win:{preStart:from,preEnd:NaN,respEnd:to,finalStart:NaN,finalEnd:NaN,exStart:excl?wIn.exStart:NaN,exEnd:excl?wIn.exEnd:NaN},window:{preStart:from,respEnd:to,finalStart:NaN,finalEnd:NaN},
+  score:score,steadyPct:0,stepOk:excitationOk,spanStepOk:true,snrOk:snrRatio>=1,snrRatio:snrRatio,inverseResponse:false,ciReliable:!ciTooWide&&xcPos==='ok',ciTooWide:ciTooWide,modelKey:modelKey,notes:notes,useAllowed:useAllowed,testMode:'routine',
+  ipdtKi:ip?ip.K:Ki0,ipdtTau:ip?Math.max(0.01,ip.tau):Math.max(0.01,tau0),linearR2:NaN,
+  sopdtKp:so?so.K:NaN,sopdtT1:so?so.T1:NaN,sopdtT2:so?so.T2:NaN,sopdtTau:so?so.tau:NaN,
+  ciPct:ciInfo?ciInfo.pct:null,ciNames:ciNames,mcSuggest:(!ciTooWide&&ciInfo&&ciInfo.max>0)?Math.max(5,Math.min(50,Math.round(ciInfo.max))):NaN,pvNoiseSuggestPct:sigHf*4/pvRange*100,
+  candidates:[['fopdt',fo,aF],['ipdt',ip,aI],['sopdt',so,aS]].filter(function(c){return c[1]}).map(function(c){return{model:c[0],K:c[1].K,T1:c[1].T1,T2:c[1].T2,tau:c[1].tau,sse:c[1].sse,rmse:Math.sqrt(c[1].sse/Math.max(nW,1)),aicc:c[2],fitPv:c[1].fitPv,nssKind:c[1].nss?(c[1].nss.drift&&c[1].nss.ic?'both':(c[1].nss.drift?'drift':'ic')):null};}),
+  inputKind:inCol===4?'valve':'op',inCol:inCol,u:Array.from(uh),opBefore:opBefore,forced:!!o.forceModel,exhaustive:ex,
+  nss:null,nssBase:null,nssMode:nssMode,
+  routine:{kiQuietCI:kiQuietCI,invKi:invKi,Ls:Ls,sigD:sigD,nQuiet:nQuiet,invK:invK,zInvK:zInvK,kQuietCI:kQuietCI,aF:aF,aI:aI,aS:aS,perMove:perMove,selfReg:selfReg,medRatio:medRatio,kMvCI:kMvCI,kMvMean:kMvMean,ar:arN,arS1:s1.ar,rhoF:rhoF,nMoves:nMoves,spRangePct:spRangePct,r2sp:s1.r2sp,uhPP:uhPP,h:h,nb:nb,lmem:Lmem,t63:t63,snr:snrRatio,rho:rho,xc:xc?{band:xc.band,pos:xc.pos,neg:xc.neg,R:xc.R}:null,xcPos:xcPos,xcNeg:xcNeg,
+    dirK:dir?dir.K:NaN,dirT:dir?dir.T1:NaN,dirTau:dir?dir.tau:NaN,dirDiff:dirDiff,excitationOk:excitationOk}};
+return{fit:fit};
+}
 function fitFOPDT(sourceData,opts){
 opts=opts||{};
 var ro=fitWindowOptions();
-var core=identifyCore(sourceData,{cols:opts.cols||sourceData.cols,testMode:opts.testMode||ro.testMode,manualDOP:opts.manualDOP,manualStepT:opts.manualStepT,
+var tmode=opts.testMode||ro.testMode;
+var core=(tmode==='routine')
+  ?identifyRoutine(sourceData,{cols:opts.cols||sourceData.cols,window:CSV_WINDOW_READY?ro:null,opRange:ro.opRange,pvRange:ro.pvRange,exhaustive:opts.exhaustive,forceModel:opts.forceModel,nss:ro.nss})
+  :identifyCore(sourceData,{cols:opts.cols||sourceData.cols,testMode:tmode,manualDOP:opts.manualDOP,manualStepT:opts.manualStepT,
   window:CSV_WINDOW_READY?ro:null,opRange:ro.opRange,pvRange:ro.pvRange,exhaustive:opts.exhaustive,forceModel:opts.forceModel,nss:ro.nss});
 if(core.needManual){
   // In-page form instead of two sequential native prompt() boxes (CSV without an OP column).
@@ -4779,8 +5263,15 @@ if(core.needManual){
     onOk:function(v){var d=parseFloat(v[0]),st=parseFloat(v[1]);if(!isFinite(d)||d===0||!isFinite(st)){uiAlert(t('fit_err_fit'));return;}runCSVFit({dOP:d,stepT:st});}});
   return;
 }
-if(core.err){uiAlert(t(core.err));return;}
-if(!CSV_WINDOW_READY)setFitWindowDefaults(sourceData,core.fit.stepT);
+if(core.err){
+  var em=t(core.err);
+  if(core.detail&&core.err==='rt_err_noexc')em=em.replace('{range}',core.detail.spRangePct.toFixed(3)).replace('{noise}',core.detail.noisePct.toFixed(3));
+  uiAlert(em);return;
+}
+if(!CSV_WINDOW_READY){
+  if(tmode==='routine'){setTimeField('i_fit_pre_start',sourceData[0][0]);setTimeField('i_fit_resp_end',sourceData[sourceData.length-1][0]);CSV_WINDOW_READY=true;}
+  else setFitWindowDefaults(sourceData,core.fit.stepT);
+}
 FIT=core.fit;FIT.columns=ro.columns;FIT.pvUnit=ro.pvUnit;FIT.opUnit=ro.opUnit;
 fillAutoWindowFields(FIT.win);
 renderFitResult();
@@ -4956,6 +5447,29 @@ cv.addEventListener('dblclick',function(ev){ev.preventDefault();resetFitWindow()
 cv.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&TREND.drag){TREND.drag=null;drawCsvTrend();}});
 }
 
+// Routine-data identification: excitation, per-move closed-loop steady states and validation.
+function routineSummaryHtml(F){
+var RT=F.routine,pu=F.pvUnit?' '+escHtml(F.pvUnit):'',ou=F.opUnit?' '+escHtml(F.opUnit):'',h='';
+h+='<div class="'+(RT.excitationOk?(RT.r2sp>=0.3?'nb':'wb'):'eb')+'" style="margin-top:8px"><strong>'+t('rt_exc_title')+'</strong><br>'+
+  t('rt_exc').replace('{n}',RT.nMoves).replace('{range}',RT.spRangePct.toFixed(2)).replace('{r2}',(RT.r2sp*100).toFixed(0)).replace('{pp}',fmtSig(RT.uhPP,3)+ou)+'<br>'+
+  t('rt_snr').replace('{v}',RT.snr.toFixed(2))+
+  (isFinite(RT.zInvK)?'<br>'+t(RT.selfReg===true?'rt_selfreg_yes':(RT.selfReg===false?'rt_selfreg_no':'rt_selfreg_na')).replace('{z}',Math.abs(RT.zInvK).toFixed(1)):'')+
+  (isFinite(RT.sigD)?'<br>'+t('rt_wander').replace('{v}',fmtSig(RT.sigD*F.opRange,3)+ou).replace('{L}',fmtTimeIn(RT.Ls*RT.h)):'')+'</div>';
+if(RT.perMove&&RT.perMove.length){
+  h+='<div class="nb" style="margin-top:8px"><strong>'+t('rt_moves_title')+'</strong><div style="overflow-x:auto"><table class="kv"><thead><tr><th>'+t('rt_mv_t')+'</th><th>ΔSP</th><th>'+t('rt_mv_du')+'</th><th>'+t('rt_mv_peak')+'</th><th>'+(F.modelKey==='ipdt'?'—':t('rt_mv_k'))+'</th><th>'+t('rt_mv_settled')+'</th></tr></thead><tbody>';
+  RT.perMove.forEach(function(m){h+='<tr><td>'+fmtTimeIn(m.t)+'</td><td>'+fmtSig(m.dSP,3)+pu+'</td><td>'+fmtSig(m.dU,3)+ou+'</td><td>'+fmtSig(m.peak,3)+ou+'</td><td>'+(F.modelKey!=='ipdt'&&isFinite(m.K)?fmt(m.K):'—')+'</td><td>'+(m.settled?'✓':'—')+'</td></tr>';});
+  h+='</tbody></table></div><small>'+t('rt_moves_note')+'</small></div>';
+}
+var xc=RT.xc,bad=(RT.xcPos==='fail'||RT.xcNeg==='fail'),warn=(RT.xcPos==='warn'||RT.xcNeg==='warn');
+h+='<div class="'+(bad?'eb':(warn?'wb':'sb'))+'" style="margin-top:8px"><strong>'+t('rt_val_title')+'</strong><br>';
+if(xc){
+  h+=t('rt_xc_pos').replace('{o}',xc.pos.out).replace('{n}',xc.pos.n).replace('{m}',xc.pos.max.toFixed(2))+' — <strong>'+t('rt_v_'+RT.xcPos)+'</strong><br>'+
+     t('rt_xc_neg').replace('{o}',xc.neg.out).replace('{n}',xc.neg.n).replace('{m}',xc.neg.max.toFixed(2))+' — <strong>'+t('rt_v_'+RT.xcNeg)+'</strong><br>';
+}
+var ck=null;for(var i=0;i<F.candidates.length;i++)if(F.candidates[i].model===F.modelKey)ck=F.candidates[i];
+if(isFinite(RT.dirK)&&ck)h+=t('rt_direct').replace('{kd}',fmt(RT.dirK)).replace('{k2}',fmt(ck.K)).replace('{p}',isFinite(RT.dirDiff)?RT.dirDiff.toFixed(0):'—');
+return h+'</div>';
+}
 // One line describing the fitted non-steady-state baseline (drift rate in PV units per input time
 // unit, initial transient at the window start, and its size relative to the step response).
 function nssSummaryHtml(F){
@@ -4981,8 +5495,10 @@ var residualIssue=(F.dw<1.0||F.dw>3.0)&&(F.r2<0.98||F.rmse/Math.max(Math.abs(F.d
 if(!residualIssue&&(F.dw<1.0||F.dw>3.0)){dwClass='wb';dwNote=t('fit_dw_minor');}
 var fitQuality=(F.r2>=0.98)?t('fit_q_good'):((F.r2>=0.95)?t('fit_q_ok'):t('fit_q_bad'));
 var chosen=null;for(var ci=0;ci<F.candidates.length;ci++)if(F.candidates[ci].model===mk)chosen=F.candidates[ci];
-var html='<div class="'+cls+'"><strong>'+mk.toUpperCase()+' '+t('fit_hdr')+'</strong><br>';
-html+=t('fit_dpv')+' = <strong>'+F.dPV.toFixed(2)+'</strong>, ΔOP = <strong>'+F.dOP.toFixed(2)+'</strong> ('+t('fit_input_'+F.inputKind)+')<br>';
+var isRt=F.testMode==='routine';
+var html='<div class="'+cls+'"><strong>'+mk.toUpperCase()+' '+t(isRt?'rt_hdr':'fit_hdr')+'</strong><br>';
+if(isRt)html+=t('rt_dop_line').replace('{pp}','<strong>'+fmtSig(F.dOP,3)+(F.opUnit?' '+escHtml(F.opUnit):'')+'</strong>')+' · '+t('fit_input_'+F.inputKind)+'<br>';
+else html+=t('fit_dpv')+' = <strong>'+F.dPV.toFixed(2)+'</strong>, ΔOP = <strong>'+F.dOP.toFixed(2)+'</strong> ('+t('fit_input_'+F.inputKind)+')<br>';
 if(chosen)html+='<strong>'+modelParamText(chosen)+'</strong><br>';
 if(F.nss)html+=nssSummaryHtml(F)+'<br>';
 html+=t('fit_r2')+' = <strong>'+F.r2.toFixed(4)+'</strong> · '+t('fit_rmse')+' = <strong>'+F.rmse.toFixed(4)+'</strong> · '+t('fit_maxres')+' = <strong>'+F.maxAbsRes.toFixed(4)+'</strong><br>';
@@ -4994,7 +5510,8 @@ F.candidates.forEach(function(c){
   html+='<tr'+(c.model===mk?' class="hl"':'')+'><td>'+c.model.toUpperCase()+(c.nssKind?' + '+t('nss_k_'+c.nssKind):'')+(c.model===mk?' ✓':'')+'</td><td>'+modelParamText(c)+'</td><td>'+c.rmse.toFixed(4)+'</td><td>'+(isFinite(c.aicc)?c.aicc.toFixed(1):'—')+'</td><td>'+
     (c.model===mk?'':'<button class="btn bo btn-sm" onclick="runCSVFit({forceModel:\''+c.model+'\'})">'+t('fit_cand_use')+'</button>')+'</td></tr>';
 });
-html+='</tbody></table></div><small>'+t('fit_cand_note')+(F.nssMode&&F.nssMode!=='off'?' '+t('fit_cand_nss_note'):'')+'</small></div>';
+html+='</tbody></table></div><small>'+(isRt?t('rt_cand_note'):t('fit_cand_note')+(F.nssMode&&F.nssMode!=='off'?' '+t('fit_cand_nss_note'):''))+'</small></div>';
+if(isRt&&F.routine)html+=routineSummaryHtml(F);
 if(F.ciPct&&F.ciNames){
   var parts=[];for(var k=0;k<F.ciNames.length;k++)parts.push(F.ciNames[k]+' ±'+(isFinite(F.ciPct[k])?F.ciPct[k].toFixed(0)+'%':'—'));
   html+='<div class="'+(F.ciReliable?'nb':'wb')+'" style="margin-top:8px"><strong>'+t('fit_ci')+':</strong> '+parts.join(' · ')+
@@ -5005,12 +5522,12 @@ if(F.ciPct&&F.ciNames){
 html+='<div class="nb" style="margin-top:8px"><strong>'+t('fit_used')+':</strong><br>'+
   t('fit_columns')+': '+escHtml(F.columns.time)+' / '+escHtml(F.columns.pv)+' / '+escHtml(F.columns.op)+'<br>'+
   t('fit_ranges')+': PV '+F.pvRange+' '+escHtml(F.pvUnit)+'; OP '+F.opRange+' '+escHtml(F.opUnit)+'<br>'+
-  t('fit_selected_window')+': '+F.window.preStart+' - '+F.window.respEnd+'; final '+F.window.finalStart+' - '+F.window.finalEnd+'</div>';
+  t('fit_selected_window')+': '+fmtTimeIn(F.window.preStart)+' – '+fmtTimeIn(F.window.respEnd)+(isFinite(F.window.finalStart)?'; '+t('fit_final_seg')+' '+fmtTimeIn(F.window.finalStart)+' – '+fmtTimeIn(F.window.finalEnd):'')+'</div>';
 var scoreClass=F.score>=85?'sb':(F.score>=65?'wb':'eb');
 var gateText=F.useAllowed?(F.score>=85?t('fit_gate_ok'):t('fit_gate_review')):t('fit_gate_block');
 html+='<div class="'+scoreClass+'" style="margin-top:8px"><strong>'+t('fit_score')+': '+F.score+'/100</strong><br>'+
-  (mk==='ipdt'?t('fit_linearity')+' = '+(F.linearR2*100).toFixed(0)+'/100; ':t('fit_steady')+' = '+(100-Math.min(100,F.steadyPct)).toFixed(0)+'/100; ')+
-  t('fit_stepok')+' = '+(F.stepOk?'OK':('PV '+Math.abs(F.dPV/F.pvRange*100).toFixed(2)+'%; SNR '+F.snrRatio.toFixed(1)))+'<br>'+
+  (isRt?'':(mk==='ipdt'?t('fit_linearity')+' = '+(F.linearR2*100).toFixed(0)+'/100; ':t('fit_steady')+' = '+(100-Math.min(100,F.steadyPct)).toFixed(0)+'/100; '))+
+  (isRt?t('rt_exc_lbl')+' = '+(F.stepOk?'OK':t('rt_exc_bad')):t('fit_stepok')+' = '+(F.stepOk?'OK':('PV '+Math.abs(F.dPV/F.pvRange*100).toFixed(2)+'%; SNR '+F.snrRatio.toFixed(1))))+'<br>'+
   gateText+'<br>'+t('fit_model_rec')+': '+t('fit_model_'+mk)+
   '<br><button class="btn bp btn-sm" style="margin-top:4px" onclick="applyRecommendedFitModel()">'+t('fit_apply_model')+'</button></div>';
 if(F.notes.length){
@@ -5020,7 +5537,7 @@ if(F.notes.length){
       var wv=nt[1];if(typeof wv!=='object')return escHtml(s+': '+wv);
       return escHtml(s+': '+fmtTimeIn(wv.from)+' – '+fmtTimeIn(wv.to)+(isFinite(wv.exStart)?' ('+t('fit_excluded')+' '+fmtTimeIn(wv.exStart)+' – '+fmtTimeIn(wv.exEnd)+')':''));
     }
-    if(k==='fit_note_decim'||k==='fit_unsteady_note'||k==='fit_note_extrap'||k==='fit_note_prestep_drift'||k==='fit_note_prestep_trend_ns')return escHtml(s.replace('{v}',nt[1]));
+    if(k==='fit_note_decim'||k==='fit_unsteady_note'||k==='fit_note_extrap'||k==='fit_note_prestep_drift'||k==='fit_note_prestep_trend_ns'||k==='rt_note_weak'||k==='rt_note_direct_bias')return escHtml(s.replace('{v}',nt[1]));
     return escHtml(s);
   }).join('<br>')+'</div>';
 }
@@ -5050,6 +5567,8 @@ var pvMin=Math.min(arrMin(pvVals),arrMin(fitVals));
 var pvMax=Math.max(arrMax(pvVals),arrMax(fitVals));
 var nssB=(FIT.nssBase&&FIT.nssBase.length===d.length)?FIT.nssBase:null;
 if(nssB){pvMin=Math.min(pvMin,arrMin(nssB));pvMax=Math.max(pvMax,arrMax(nssB));}
+var isRtF=FIT.testMode==='routine',spVals=isRtF?d.map(function(r){return r[3]}).filter(isFinite):[];
+if(spVals.length){pvMin=Math.min(pvMin,arrMin(spVals));pvMax=Math.max(pvMax,arrMax(spVals));}
 var pvR=pvMax-pvMin||1;pvMin-=pvR*0.05;pvMax+=pvR*0.05;
 var resVals=FIT.residuals||[0];
 var resAbs=arrMax(resVals.map(function(v){return Math.abs(v)}))||1;
@@ -5102,6 +5621,12 @@ for(var i=0;i<d.length;i++){
   if(i===0)c.moveTo(x,y);else c.lineTo(x,y);
 }
 c.stroke();c.setLineDash([]);
+// routine data: the SP (the excitation the model was identified from)
+if(spVals.length){
+  c.strokeStyle=ct.axis;c.lineWidth=1.1;c.setLineDash([6,4]);c.beginPath();
+  for(var si=0;si<d.length;si++){var xsp=xS(d[si][0]),ysp=yS(d[si][3]);if(si===0)c.moveTo(xsp,ysp);else c.lineTo(xsp,ysp);}
+  c.stroke();c.setLineDash([]);
+}
 // fitted non-steady-state baseline (bias + drift + initial transient): what the PV would have done
 // without the step
 if(nssB){
@@ -5120,7 +5645,7 @@ if(FIT.u&&FIT.u.length===d.length){
   c.stroke();
   c.fillStyle='rgba(121,85,72,0.9)';c.font='10px sans-serif';c.textAlign='left';
   c.fillText(oMax.toFixed(1),ml+pw+4,topY+8);c.fillText(oMin.toFixed(1),ml+pw+4,topY+topH);
-  c.save();c.translate(W-8,topY+topH/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillText(t('fit_input_axis'),0,0);c.restore();
+  c.save();c.translate(W-8,topY+topH/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillText(t(isRtF?'fit_input_rt':'fit_input_axis'),0,0);c.restore();
 }
 
 // residual plot
@@ -5136,7 +5661,8 @@ c.font='11px sans-serif';c.textAlign='left';
 c.fillStyle='#1565c0';c.fillText(t('fit_measured'),ml+10,topY+14);
 c.fillStyle='#ef6c00';c.fillText(t('fit_curve'),ml+10,topY+28);
 c.fillStyle='#6a1b9a';c.fillText(t('fit_resid'),ml+10,resY+14);
-if(FIT.u){c.fillStyle='rgba(121,85,72,0.9)';c.fillText(t('fit_input_axis'),ml+10,topY+42);}
+if(FIT.u){c.fillStyle='rgba(121,85,72,0.9)';c.fillText(t(isRtF?'fit_input_rt':'fit_input_axis'),ml+10,topY+42);}
+if(spVals.length){c.fillStyle=ct.axis;c.fillText(t('fit_sp_legend'),ml+150,topY+14);}
 if(nssB){c.fillStyle='rgba(96,125,139,0.95)';c.fillText(t('fit_nss_base'),ml+10,topY+56);}
 }
 function applyMcSuggest(){
