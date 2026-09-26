@@ -43,6 +43,9 @@ const helperSource = [
   extractFunction('detectInverseResponse'),
   extractFunction('aiccScore'),
   extractFunction('parseCSVRows'),
+  extractFunction('idSimulate'),
+  extractFunction('idPredict'),
+  extractFunction('idFitModel'),
   extractFunction('simulateMeasuredInputFOPDT'),
   extractFunction('fitMeasuredInputFOPDT'),
   extractFunction('nmMinimize'),
@@ -147,7 +150,11 @@ assert.match(html, /PM=180\+gcUnwrap\*180\/Math\.PI;/, 'PM must use unwrapped cr
 assert.match(html, /pcFrac=\(-Math\.PI-prevUnwrap\)\//, 'GM phase crossover must use unwrapped interpolation');
 assert.match(html, /var stepPct=Math\.abs\(dPV\/pvRange\)\*100;/, 'CSV step gate must use PV span percent');
 assert.match(html, /var snrOk=snrRatio>=4;/, 'CSV step gate must enforce signal-to-noise');
-assert.match(html, /var modelKey=\(opts\.forceIPDT\|\|rawTau<0\)\?'ipdt':'fopdt';/, 'IPDT auto-classification must stay conservative');
+// v1.2.0: IPDT is chosen by model competition, but conservatively — only with integrating evidence
+// (record still ramping at its end) AND a better AICc or a never-settling FOPDT lag. The old
+// `rawTau<0` rule never fired for a real ramp (see P0-2, 2026-09-25 review); behaviour is pinned in
+// tests/review-2026-09-25-identification.test.js.
+assert.match(html, /if\(ip&&stillRamping&&\(aI<=aF-2\|\|\(fo&&fo\.T1>3\*obsWin\)\)\)modelKey='ipdt';/, 'IPDT auto-classification must stay conservative');
 assert.match(html, /parseCSVLine/, 'CSV parser must use tokenizer helpers');
 assert.match(html, /badActorScoreEntry/, 'Bad Actor scoring helper must exist');
 assert.match(html, /roundTripLossSec/, 'DCS precision guard helper must exist');
@@ -155,7 +162,7 @@ assert.match(html, /valrollback/, 'Field validation rollback record must exist')
 assert.match(html, /var selected=selectedTuning\(\);\s*var Kc=selected\.kc/, 'DCS conversion must use selected tuning');
 assert.doesNotMatch(html, /var Kc=R\.lKc,Ti=R\.lTi,Td=R\.lTd/, 'DCS conversion must not be fixed to Lambda');
 assert.doesNotMatch(html, /changelog card as the release-version source of truth/i, 'About must not reference hidden changelog');
-assert.match(html, /var APP_VER='v1\.1\.9',APP_DATE='2026-08-30'/, 'release version must stay synchronized');
+assert.match(html, /var APP_VER='v1\.2\.0',APP_DATE='2026-09-26'/, 'release version must stay synchronized');
 assert.doesNotMatch(html, /id="T_chlog_title"|id="chlogBox"/, 'page changelog must remain hidden');
 
 console.log('formula regression tests passed');
