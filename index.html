@@ -23,6 +23,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC
 .wrap{width:100%;margin:0;padding:12px;box-sizing:border-box}
 header{background:linear-gradient(135deg,#0d47a1,#1976d2);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-radius:var(--r);margin-bottom:12px}
 header h1{font-size:1.25em;font-weight:700;letter-spacing:0.3px}
+.hdr-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .lbtn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);color:#fff;padding:6px 14px;border-radius:5px;cursor:pointer;font-size:.88em;transition:.2s}
 .lbtn:hover{background:rgba(255,255,255,.35)}
 .sbox{background:#fffde7;border:1px solid #fbc02d;border-radius:var(--r);padding:8px 12px;margin:10px 0;font-size:.88em}
@@ -45,7 +46,8 @@ input:disabled,input:read-only{background:#eceff1;color:#546e7a}
 .bo{background:#455a64;color:#fff}.bo:hover{background:#263238}
 .bgrp{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 table{width:100%;border-collapse:collapse;font-size:.90em}
-th,td{padding:8px 8px;border:1px solid #e0e0e0;text-align:center}
+th,td{padding:6px 8px;border:1px solid #e0e0e0;text-align:left}
+td{font-variant-numeric:tabular-nums}
 th{background:var(--pri);color:#fff;font-weight:600}
 tr:nth-child(even){background:#f5f5f5}
 .hl{background:#e8f5e9;font-weight:700;color:var(--suc)}
@@ -71,7 +73,7 @@ button,input,select,textarea{max-width:100%}
 footer{text-align:center;padding:12px;font-size:.78em;color:#90a4ae}
 .hist-item{padding:6px 10px;background:#f5f5f5;border-radius:6px;margin:3px 0;font-size:.83em;cursor:pointer;transition:.2s;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .hist-item:hover{background:#e3f2fd}
-.hist-del{color:var(--err);cursor:pointer;padding:0 4px;font-weight:700}
+.hist-del{color:var(--err);cursor:pointer;padding:0 6px;font-weight:700;background:none;border:0;font-size:1em}
 details{margin:6px 0}
 summary{cursor:pointer;padding:6px 10px;background:#eceff1;border-radius:6px;font-weight:600;color:var(--pri);user-select:none;font-size:.93em}
 summary:hover{background:#cfd8dc}
@@ -157,16 +159,52 @@ table.kv td:first-child{white-space:nowrap}
 body.embed header,body.embed #T_hist,body.embed #T_doc,body.embed #T_sym{display:none!important}
 body.embed .wrap{padding:6px}
 body.embed .card{box-shadow:none;border:1px solid var(--brd)}
-/* ===== Print ===== */
+/* ===== Workflow steps, summary bar, report ===== */
+.stepnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.step-tab{padding:7px 14px;border:1.5px solid var(--brd);background:var(--card);border-radius:18px;cursor:pointer;font-size:.9em;font-weight:600;color:#546e7a}
+.step-tab.step-aux{margin-left:auto}.step-tab.step-aux~.step-aux{margin-left:0}
+.step-tab[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+.step-tab:focus-visible,.file-drop:focus-visible,.hist-load:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.step-hidden{display:none!important}
+.sumbar{position:sticky;top:0;z-index:30;background:var(--card);border:1px solid var(--brd);border-radius:8px;padding:6px 12px;margin:0 0 10px;font-size:.86em;display:flex;flex-wrap:wrap;gap:4px 18px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.sumbar[hidden],.step-hint[hidden]{display:none}
+.sumbar b{color:var(--pri)}
+.step-hint{background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:.9em}
+.bn{background:var(--card);color:var(--txt);border:1.5px solid var(--brd)}.bn:hover{border-color:var(--acc);color:var(--acc)}
+.bd{background:var(--card);color:var(--err);border:1.5px solid var(--err)}.bd:hover{background:var(--err);color:#fff}
+.hist-load{flex:1;cursor:pointer}
+.report{margin-top:12px}
+.report:empty{display:none}
+.report .rep-hdr{border-bottom:2px solid var(--pri);padding-bottom:6px;margin-bottom:8px}
+.report .rep-hdr h3{margin:0 0 4px;font-size:1.15em;color:var(--pri)}
+.report .rep-meta{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 12px;font-size:.88em}
+.report h4{font-size:1em;color:var(--pri);margin:12px 0 4px;border-left:3px solid var(--acc);padding-left:6px}
+.report table{width:100%;border-collapse:collapse;font-size:.88em;margin:2px 0}
+.report th,.report td{border:1px solid var(--brd);padding:4px 6px;text-align:left;vertical-align:top}
+.report .rep-figs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.report .rep-figs img{width:100%;border:1px solid var(--brd)}
+.report .rep-sign{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.report .rep-sign div{border-top:1px solid #555;padding-top:4px;font-size:.85em;min-height:42px}
+.report .rep-foot{font-size:.78em;color:#78909c;margin-top:10px}
+[data-theme="dark"] .step-tab{background:#2d2d2d;color:#b0bec5;border-color:#424242}
+[data-theme="dark"] .step-tab[aria-selected="true"]{background:var(--acc);color:#fff;border-color:var(--acc)}
+[data-theme="dark"] .step-hint{background:#3e3420;border-color:#6d5c2e}
+@media(max-width:720px){.step-tab{padding:6px 10px;font-size:.84em}.step-tab.step-aux{margin-left:0}.report .rep-meta,.report .rep-figs,.report .rep-sign{grid-template-columns:1fr 1fr}}
+/* ===== Print: the one-page report only (built automatically before printing) ===== */
 .print-hdr{display:none}
 @media print{
+  @page{size:A4;margin:12mm}
+  html,body{background:#fff!important;color:#000}
   .wrap{width:100%;padding:0}
-  header,.lbtn,.bgrp,#T_tmpl,#T_ident,#testBtns,.g4.sim-cfg,.g3.mc-cfg,#T_casc,#T_ff,#T_hist,#T_doc,footer,#T_sym,#bodeLeg,.tab-hd,#fitCv{display:none!important}
-  .card{box-shadow:none!important;border:1px solid #ddd;page-break-inside:avoid;margin-bottom:10px}
-  #warnCard,#recCard,#resCard,#compCard,#dcsCard,#kpiCard,#chtCard{display:block!important}
-  #recCard .bgrp,#dcsCard .g2{display:none!important}
-  .print-hdr{display:block;text-align:center;padding:6px 0 10px;border-bottom:2px solid #1565c0;margin-bottom:12px;font-size:1.0em;font-weight:700}
-  .print-hdr small{display:block;font-size:.72em;font-weight:400;color:#546e7a;margin-top:3px}
+  .wrap>*{display:none!important}
+  .wrap>#reportCard{display:block!important;box-shadow:none!important;border:0!important;padding:0!important;margin:0!important;background:#fff!important}
+  #reportCard>*{display:none!important}
+  #reportCard>#reportView{display:block!important;margin:0}
+  .report{font-size:9.5pt;color:#000}
+  .report th,.report td{border-color:#999}
+  .report th{background:#eceff1!important;color:#000!important}
+  footer,.print-hdr,.sumbar,.stepnav,.step-hint{display:none!important}
+  .report h4,.report .rep-figs,.report .rep-sign,.report table{page-break-inside:avoid}
 }
 </style>
 </head>
@@ -176,19 +214,32 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 
 <header>
 <h1 id="T_title">PID 参数整定 v1.2.0</h1>
+<div class="hdr-actions" role="toolbar">
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
-<button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">🌙</button>
-<button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">🔗</button>
-<button class="lbtn" id="printBtn" onclick="window.print()" title="Print/PDF">🖨️</button>
+<button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">深色</button>
+<button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">分享</button>
+<button class="lbtn" id="printBtn" onclick="printReport()" title="Print/PDF">打印报告</button>
+</div>
 
 </header>
+<nav class="stepnav" id="stepNav" role="tablist" aria-label="Workflow">
+<button type="button" role="tab" class="step-tab" id="T_step1" data-step="1" onclick="setStep('1')">① 数据与模型</button>
+<button type="button" role="tab" class="step-tab" id="T_step2" data-step="2" onclick="setStep('2')">② 整定</button>
+<button type="button" role="tab" class="step-tab" id="T_step3" data-step="3" onclick="setStep('3')">③ 验证</button>
+<button type="button" role="tab" class="step-tab" id="T_step4" data-step="4" onclick="setStep('4')">④ 下装</button>
+<button type="button" role="tab" class="step-tab" id="T_step5" data-step="5" onclick="setStep('5')">⑤ 报告与回路库</button>
+<button type="button" role="tab" class="step-tab step-aux" id="T_steptools" data-step="tools" onclick="setStep('tools')">工具箱</button>
+<button type="button" role="tab" class="step-tab step-aux" id="T_stepall" data-step="all" onclick="setStep('all')">全部</button>
+</nav>
+<div class="sumbar" id="sumBar" hidden></div>
+<div class="step-hint" id="stepHint" hidden></div>
 <div class="print-hdr" id="printHdr"></div>
 
 <div class="sbox" id="T_sym"></div>
 
 <!-- PROCESS LOOP TEMPLATES -->
-<div class="card">
-<h2 id="T_tmpl">🔧 典型过程回路模板（一键加载）</h2>
+<div class="card" id="tmplCard" data-step="1">
+<h2 id="T_tmpl">典型过程回路模板（一键加载）</h2>
 <div class="nb" id="T_tmplNote"></div>
 <details>
 <summary id="T_tmplShow">展开 / 收起 13 条典型回路</summary>
@@ -209,7 +260,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- INPUTS -->
-<div class="card">
+<div class="card" id="inpCard" data-step="1 2">
 <h2 id="T_inp">过程参数输入</h2>
 
 <div class="g4">
@@ -228,25 +279,25 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </select></div>
 <div class="fg" id="fg_name"><label id="T_cname">当前回路名称（可选）</label>
 <input type="text" id="i_name" placeholder="例如：换热器出口温度"></div>
-<div class="fg"><label id="T_oplabel">工况标签（可选）</label><input type="text" id="i_op_label" placeholder="例如：高负荷 / 加热"></div>
+<div class="fg"><label id="T_oplabel" for="i_op_label">工况标签（可选）</label><input type="text" id="i_op_label" placeholder="例如：高负荷 / 加热"></div>
 </div>
 
 <!-- FOPDT / IPDT inputs -->
 <div id="blk_fopdt">
 <h3 id="T_ghg">过程增益计算 Kp</h3>
 <div class="g4">
-<div class="fg"><label id="T_dop">ΔOP（输出变化）</label><input type="number" id="i_dop" value="10" step="any"></div>
-<div class="fg"><label id="T_opr">OP 量程</label><input type="number" id="i_opr" value="100" step="any"></div>
-<div class="fg"><label id="T_dpv">ΔPV（过程变化）</label><input type="number" id="i_dpv" value="5" step="any"></div>
-<div class="fg"><label id="T_pvr">PV 量程</label><input type="number" id="i_pvr" value="100" step="any"></div>
+<div class="fg"><label id="T_dop" for="i_dop">ΔOP（输出变化）</label><input type="number" id="i_dop" value="10" step="any"></div>
+<div class="fg"><label id="T_opr" for="i_opr">OP 量程</label><input type="number" id="i_opr" value="100" step="any"></div>
+<div class="fg"><label id="T_dpv" for="i_dpv">ΔPV（过程变化）</label><input type="number" id="i_dpv" value="5" step="any"></div>
+<div class="fg"><label id="T_pvr" for="i_pvr">PV 量程</label><input type="number" id="i_pvr" value="100" step="any"></div>
 </div>
 <div class="g2">
-<div class="fg"><label id="T_tc">过程时间常数 T (秒)</label><input type="number" id="i_T" value="60" step="any" min="0.001" onchange="lmChg()"></div>
-<div class="fg"><label id="T_tau">纯滞后 τ (秒)</label><input type="number" id="i_tau" value="10" step="any" min="0.001" onchange="lmChg()"></div>
+<div class="fg"><label id="T_tc" for="i_T">过程时间常数 T (秒)</label><input type="number" id="i_T" value="60" step="any" min="0.001" onchange="lmChg()"></div>
+<div class="fg"><label id="T_tau" for="i_tau">纯滞后 τ (秒)</label><input type="number" id="i_tau" value="10" step="any" min="0.001" onchange="lmChg()"></div>
 </div>
 <div class="g2" id="blk_sopdt2" style="display:none">
-<div class="fg"><label id="T_tc2">第二时间常数 T2 (秒)</label><input type="number" id="i_T2" value="20" step="any" min="0.001"></div>
-<div class="fg"><label id="T_sopdtnote">SOPDT 简化方式（随下方 PID 开关变化）</label><input type="text" id="i_sopdtnote_val" value="T_eff = T1 + T2/2, τ_eff = τ + T2/2" readonly></div>
+<div class="fg"><label id="T_tc2" for="i_T2">第二时间常数 T2 (秒)</label><input type="number" id="i_T2" value="20" step="any" min="0.001"></div>
+<div class="fg"><label id="T_sopdtnote" for="i_sopdtnote_val">SOPDT 简化方式（随下方 PID 开关变化）</label><input type="text" id="i_sopdtnote_val" value="T_eff = T1 + T2/2, τ_eff = τ + T2/2" readonly></div>
 </div>
 <div class="g3">
 <div class="fg"><label id="T_dmode">微分实现方式</label>
@@ -260,7 +311,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <option value="no" id="T_pid_no">否（纯 PI，大多数工业回路推荐）</option>
 <option value="yes" id="T_pid_yes">是（适用温度等慢回路）</option>
 </select></div>
-<div class="fg"><label id="T_dfilt">微分滤波 N（典型 8–10）</label><input type="number" id="i_dfilt" value="10" step="1" min="2" onchange="updateNoiseFilter()"></div>
+<div class="fg"><label id="T_dfilt" for="i_dfilt">微分滤波 N（典型 8–10）</label><input type="number" id="i_dfilt" value="10" step="1" min="2" onchange="updateNoiseFilter()"></div>
 </div>
 <div id="noiseFiltNote" class="nb" style="display:none;font-size:.85em;margin:4px 0 8px"></div>
 </div>
@@ -270,8 +321,8 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <h3 id="T_ipdthg">IPDT 直接输入积分速率 Ki</h3>
 <div class="nb" id="T_ipdtnote"></div>
 <div class="g3">
-<div class="fg"><label id="T_ki">积分速率 Ki（%PV/秒 / %OP）</label><input type="number" id="i_ki" value="0.01" step="any"></div>
-<div class="fg"><label id="T_iptau">纯滞后 τ (秒)</label><input type="number" id="i_iptau" value="5" step="any" min="0.001" onchange="lmChg()"></div>
+<div class="fg"><label id="T_ki" for="i_ki">积分速率 Ki（%PV/秒 / %OP）</label><input type="number" id="i_ki" value="0.01" step="any"></div>
+<div class="fg"><label id="T_iptau" for="i_iptau">纯滞后 τ (秒)</label><input type="number" id="i_iptau" value="5" step="any" min="0.001" onchange="lmChg()"></div>
 <div class="fg"><label id="T_kinote">或通过阶跃测试反算</label>
 <button class="btn bo" id="T_kibtn" onclick="kiFromStep()">从 ΔPV/ΔOP/Δt 计算</button>
 </div>
@@ -283,9 +334,9 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <h3 id="T_avghg">平均液位整定参数</h3>
 <div class="nb" id="T_avgnote"></div>
 <div class="g3">
-<div class="fg"><label id="T_avgki">积分速率 Ki (%PV/秒 / %OP)</label><input type="number" id="i_avgki" value="0.005" step="any"></div>
-<div class="fg"><label id="T_avgdpv">允许 PV 最大偏差 (%)</label><input type="number" id="i_avgdpv" value="20" step="any"></div>
-<div class="fg"><label id="T_avgdop">允许 OP 最大变化 (%)</label><input type="number" id="i_avgdop" value="50" step="any"></div>
+<div class="fg"><label id="T_avgki" for="i_avgki">积分速率 Ki (%PV/秒 / %OP)</label><input type="number" id="i_avgki" value="0.005" step="any"></div>
+<div class="fg"><label id="T_avgdpv" for="i_avgdpv">允许 PV 最大偏差 (%)</label><input type="number" id="i_avgdpv" value="20" step="any"></div>
+<div class="fg"><label id="T_avgdop" for="i_avgdop">允许 OP 最大变化 (%)</label><input type="number" id="i_avgdop" value="50" step="any"></div>
 </div>
 </div>
 
@@ -310,7 +361,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <option value="3T" id="T_m7">λ = 3T（自平衡回路，最稳健）</option>
 <option value="custom" id="T_m3">自定义</option>
 </select></div>
-<div class="fg"><label id="T_lv">Lambda λ (秒)</label><input type="number" id="i_lam" value="30" step="any" min="0.001"></div>
+<div class="fg"><label id="T_lv" for="i_lam">Lambda λ (秒)</label><input type="number" id="i_lam" value="30" step="any" min="0.001"></div>
 <div class="fg" id="blk_stc_mode"><label id="T_stc_mode" for="s_stc_mode">SIMC τc 设定</label>
 <select id="s_stc_mode" onchange="stcChg()">
 <option value="auto" id="T_stc_auto">τc = τ（Skogestad 推荐）</option>
@@ -320,10 +371,10 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg" id="blk_stc"><label id="T_stc" for="i_stc">SIMC τc (秒)</label><input type="number" id="i_stc" value="10" step="any" min="0.001" readonly></div>
 <div class="fg"><label id="T_targetms" for="i_target_ms">目标 Ms 直接设计（可选）</label><input type="number" id="i_target_ms" value="" step="any" min="1.01" placeholder="1.8">
 <button class="btn bo" style="margin-top:4px" onclick="solveTargetMs()" id="T_targetms_btn">求解 λ/τc</button><div id="targetMsNote" class="small-note"></div></div>
-<div class="fg"><label id="T_scan">DCS 控制周期 Ts (秒，0=忽略)</label><input type="number" id="i_scan" value="1" step="any" min="0"></div>
-<div class="fg"><label id="T_pvfilt">PV 滤波时间常数 τf (秒，0=无)</label><input type="number" id="i_pvfilt" value="0" step="any" min="0"></div>
-<div class="fg"><label id="T_pvnoise">PV 测量噪声带（%量程，峰峰值，0/空=不检查）</label><input type="number" id="i_pvnoise" value="" step="any" min="0"></div>
-<div class="fg"><label id="T_actionconfirm">现场控制方向确认</label><select id="s_action_confirm"><option value="auto" id="T_actionauto">自动推断</option><option value="reverse" id="T_actionreverse">反作用</option><option value="direct" id="T_actiondirect">正作用</option></select></div>
+<div class="fg"><label id="T_scan" for="i_scan">DCS 控制周期 Ts (秒，0=忽略)</label><input type="number" id="i_scan" value="1" step="any" min="0"></div>
+<div class="fg"><label id="T_pvfilt" for="i_pvfilt">PV 滤波时间常数 τf (秒，0=无)</label><input type="number" id="i_pvfilt" value="0" step="any" min="0"></div>
+<div class="fg"><label id="T_pvnoise" for="i_pvnoise">PV 测量噪声带（%量程，峰峰值，0/空=不检查）</label><input type="number" id="i_pvnoise" value="" step="any" min="0"></div>
+<div class="fg"><label id="T_actionconfirm" for="s_action_confirm">现场控制方向确认</label><select id="s_action_confirm"><option value="auto" id="T_actionauto">自动推断</option><option value="reverse" id="T_actionreverse">反作用</option><option value="direct" id="T_actiondirect">正作用</option></select></div>
 </div>
 </div>
 
@@ -335,33 +386,33 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- CSV IDENTIFICATION -->
-<div class="card">
-<h2 id="T_ident">🔬 CSV 阶跃测试辨识（自动拟合 FOPDT/IPDT）</h2>
+<div class="card" id="identCard" data-step="1">
+<h2 id="T_ident">CSV 阶跃测试辨识（自动拟合 FOPDT/IPDT）</h2>
 <div class="nb" id="T_identnote"></div>
-<div class="file-drop" id="dropZone">
+<div class="file-drop" id="dropZone" role="button" tabindex="0" aria-controls="csvFile">
 <input type="file" id="csvFile" accept=".csv,.txt" style="display:none" onchange="handleCSV(event)">
-<span id="T_dropTxt">📂 点击选择阶跃测试 CSV 文件（或拖拽到此处）<br><small style="color:#90a4ae">格式：两列（时间,PV）或三列（时间,PV,OP）；首行可为标题</small></span>
+<span id="T_dropTxt">点击选择阶跃测试 CSV 文件（或拖拽到此处）<br><small style="color:#90a4ae">格式：两列（时间,PV）或三列（时间,PV,OP）；首行可为标题</small></span>
 </div>
 <div id="csvConfig" class="sub-card" style="display:none">
 <h4 id="T_csvcfg">CSV 字段与量程确认</h4>
 <div class="g3">
-<div class="fg"><label id="T_csvtime">时间列</label><select id="s_csv_time"></select></div>
-<div class="fg"><label id="T_csvpv">PV 列</label><select id="s_csv_pv"></select></div>
-<div class="fg"><label id="T_csvop">OP / 阀位列（可选）</label><select id="s_csv_op"></select></div>
-<div class="fg"><label id="T_csvsp">SP 列（闭环测试可选）</label><select id="s_csv_sp"></select></div>
-<div class="fg"><label id="T_csvmode">控制模式列（可选）</label><select id="s_csv_mode"></select></div>
-<div class="fg"><label id="T_csvvalve">阀位反馈列（可选）</label><select id="s_csv_valve"></select></div>
+<div class="fg"><label id="T_csvtime" for="s_csv_time">时间列</label><select id="s_csv_time"></select></div>
+<div class="fg"><label id="T_csvpv" for="s_csv_pv">PV 列</label><select id="s_csv_pv"></select></div>
+<div class="fg"><label id="T_csvop" for="s_csv_op">OP / 阀位列（可选）</label><select id="s_csv_op"></select></div>
+<div class="fg"><label id="T_csvsp" for="s_csv_sp">SP 列（闭环测试可选）</label><select id="s_csv_sp"></select></div>
+<div class="fg"><label id="T_csvmode" for="s_csv_mode">控制模式列（可选）</label><select id="s_csv_mode"></select></div>
+<div class="fg"><label id="T_csvvalve" for="s_csv_valve">阀位反馈列（可选）</label><select id="s_csv_valve"></select></div>
 </div>
 <div class="g2">
-<div class="fg"><label id="T_csvtest">测试类型</label><select id="s_csv_test" onchange="csvTestModeChanged()"><option value="open" id="T_csvtestopen">开环 OP 阶跃</option><option value="closed" id="T_csvtestclosed">闭环 SP 阶跃</option></select></div>
-<div class="fg"><label id="T_csvmodefilter">模式筛选</label><select id="s_csv_modefilter"><option value="all" id="T_csvmodeall">不筛选</option><option value="manual" id="T_csvmodeman">仅手动</option><option value="auto" id="T_csvmodeauto">仅自动/串级</option></select></div>
+<div class="fg"><label id="T_csvtest" for="s_csv_test">测试类型</label><select id="s_csv_test" onchange="csvTestModeChanged()"><option value="open" id="T_csvtestopen">开环 OP 阶跃</option><option value="closed" id="T_csvtestclosed">闭环 SP 阶跃</option></select></div>
+<div class="fg"><label id="T_csvmodefilter" for="s_csv_modefilter">模式筛选</label><select id="s_csv_modefilter"><option value="all" id="T_csvmodeall">不筛选</option><option value="manual" id="T_csvmodeman">仅手动</option><option value="auto" id="T_csvmodeauto">仅自动/串级</option></select></div>
 </div>
 <div class="g4">
-<div class="fg"><label id="T_csvpvunit">PV 单位</label><input id="i_csv_pvunit" type="text" value="%"></div>
-<div class="fg"><label id="T_csvpvr">PV 量程</label><input id="i_csv_pvr" type="number" value="100" step="any" min="0.000001"></div>
-<div class="fg"><label id="T_csvopunit">OP 单位</label><input id="i_csv_opunit" type="text" value="%"></div>
-<div class="fg"><label id="T_csvopr">OP 量程</label><input id="i_csv_opr" type="number" value="100" step="any" min="0.000001"></div>
-<div class="fg"><label id="T_csvtimeunit">时间列单位（纯数字时间戳）</label><select id="s_csv_timeunit" onchange="csvTestModeChanged();runCSVFit()">
+<div class="fg"><label id="T_csvpvunit" for="i_csv_pvunit">PV 单位</label><input id="i_csv_pvunit" type="text" value="%"></div>
+<div class="fg"><label id="T_csvpvr" for="i_csv_pvr">PV 量程</label><input id="i_csv_pvr" type="number" value="100" step="any" min="0.000001"></div>
+<div class="fg"><label id="T_csvopunit" for="i_csv_opunit">OP 单位</label><input id="i_csv_opunit" type="text" value="%"></div>
+<div class="fg"><label id="T_csvopr" for="i_csv_opr">OP 量程</label><input id="i_csv_opr" type="number" value="100" step="any" min="0.000001"></div>
+<div class="fg"><label id="T_csvtimeunit" for="s_csv_timeunit">时间列单位（纯数字时间戳）</label><select id="s_csv_timeunit" onchange="csvTestModeChanged();runCSVFit()">
 <option value="1" id="T_csvtu_s">秒 (s)</option>
 <option value="60" id="T_csvtu_min">分钟 (min)</option>
 <option value="3600" id="T_csvtu_h">小时 (h)</option>
@@ -371,15 +422,15 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 <h4 id="T_fitwindow">辨识窗口（时间）</h4>
 <div class="g4">
-<div class="fg"><label id="T_fitprestart">阶跃前起点</label><input id="i_fit_pre_start" type="number" step="any"></div>
-<div class="fg"><label id="T_fitpreend">阶跃前终点</label><input id="i_fit_pre_end" type="number" step="any"></div>
-<div class="fg"><label id="T_fitrespend">响应终点</label><input id="i_fit_resp_end" type="number" step="any"></div>
-<div class="fg"><label id="T_fitfinalstart">末端稳态起点</label><input id="i_fit_final_start" type="number" step="any"></div>
+<div class="fg"><label id="T_fitprestart" for="i_fit_pre_start">阶跃前起点</label><input id="i_fit_pre_start" type="number" step="any"></div>
+<div class="fg"><label id="T_fitpreend" for="i_fit_pre_end">阶跃前终点</label><input id="i_fit_pre_end" type="number" step="any"></div>
+<div class="fg"><label id="T_fitrespend" for="i_fit_resp_end">响应终点</label><input id="i_fit_resp_end" type="number" step="any"></div>
+<div class="fg"><label id="T_fitfinalstart" for="i_fit_final_start">末端稳态起点</label><input id="i_fit_final_start" type="number" step="any"></div>
 </div>
 <div class="g3">
-<div class="fg"><label id="T_fitfinalend">末端稳态终点</label><input id="i_fit_final_end" type="number" step="any"></div>
-<div class="fg"><label id="T_fitexstart">排除区间起点（可空）</label><input id="i_fit_ex_start" type="number" step="any"></div>
-<div class="fg"><label id="T_fitexend">排除区间终点（可空）</label><input id="i_fit_ex_end" type="number" step="any"></div>
+<div class="fg"><label id="T_fitfinalend" for="i_fit_final_end">末端稳态终点</label><input id="i_fit_final_end" type="number" step="any"></div>
+<div class="fg"><label id="T_fitexstart" for="i_fit_ex_start">排除区间起点（可空）</label><input id="i_fit_ex_start" type="number" step="any"></div>
+<div class="fg"><label id="T_fitexend" for="i_fit_ex_end">排除区间终点（可空）</label><input id="i_fit_ex_end" type="number" step="any"></div>
 </div>
 <div class="bgrp"><button class="btn bp" id="T_fitrun" onclick="runCSVFit()">按确认设置辨识</button></div>
 </div>
@@ -405,13 +456,13 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- ENGINEERING WARNINGS -->
-<div id="warnCard" class="card" style="display:none">
-<h2 id="T_warn">⚠️ 工程提示与预警</h2>
+<div id="warnCard" class="card" data-step="2" style="display:none">
+<h2 id="T_warn">工程提示与预警</h2>
 <div id="warnBox"></div>
 </div>
 
 <!-- FIELD RECOMMENDATION -->
-<div id="recCard" class="card" style="display:none">
+<div id="recCard" class="card" data-step="4" style="display:none">
 <h2 id="T_rec_title">工程建议与现场摘要</h2>
 <div class="g3"><div class="fg"><label id="T_objective" for="s_objective">整定目标（决定推荐方法）</label><select id="s_objective" onchange="objectiveChg()"><option value="balanced" id="T_obj_bal">均衡（SP 跟踪 + 扰动抑制）</option><option value="servo" id="T_obj_servo">SP 跟踪</option><option value="load" id="T_obj_load">扰动抑制</option><option value="smooth" id="T_obj_smooth">阀门平稳（低噪声放大）</option></select></div></div>
 <div id="recBox"></div>
@@ -431,33 +482,33 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="sub-card">
 <h4 id="T_validation_title">现场验证记录</h4>
 <div class="g4">
-<div class="fg"><label id="T_valprekc">原 Kc/P</label><input id="i_val_pre_kc" type="number" step="any"></div>
-<div class="fg"><label id="T_valpreti">原 Ti/I</label><input id="i_val_pre_ti" type="number" step="any"></div>
-<div class="fg"><label id="T_valpretd">原 Td/D</label><input id="i_val_pre_td" type="number" step="any"></div>
-<div class="fg"><label id="T_valkc">实际应用 Kc/P</label><input id="i_val_kc" type="number" step="any"></div>
-<div class="fg"><label id="T_valti">实际应用 Ti/I</label><input id="i_val_ti" type="number" step="any"></div>
-<div class="fg"><label id="T_valtd">实际应用 Td/D</label><input id="i_val_td" type="number" step="any"></div>
-<div class="fg"><label id="T_valstatus">小阶跃验证结果</label><select id="s_val_status"><option value="pending" id="T_valpending">待验证</option><option value="pass" id="T_valpass">通过</option><option value="fail" id="T_valfail">未通过 / 需复核</option></select></div>
-<div class="fg"><label id="T_valrollback">回退触发条件 / 观察</label><input id="i_val_rollback" type="text"></div>
+<div class="fg"><label id="T_valprekc" for="i_val_pre_kc">原 Kc/P</label><input id="i_val_pre_kc" type="number" step="any"></div>
+<div class="fg"><label id="T_valpreti" for="i_val_pre_ti">原 Ti/I</label><input id="i_val_pre_ti" type="number" step="any"></div>
+<div class="fg"><label id="T_valpretd" for="i_val_pre_td">原 Td/D</label><input id="i_val_pre_td" type="number" step="any"></div>
+<div class="fg"><label id="T_valkc" for="i_val_kc">实际应用 Kc/P</label><input id="i_val_kc" type="number" step="any"></div>
+<div class="fg"><label id="T_valti" for="i_val_ti">实际应用 Ti/I</label><input id="i_val_ti" type="number" step="any"></div>
+<div class="fg"><label id="T_valtd" for="i_val_td">实际应用 Td/D</label><input id="i_val_td" type="number" step="any"></div>
+<div class="fg"><label id="T_valstatus" for="s_val_status">小阶跃验证结果</label><select id="s_val_status"><option value="pending" id="T_valpending">待验证</option><option value="pass" id="T_valpass">通过</option><option value="fail" id="T_valfail">未通过 / 需复核</option></select></div>
+<div class="fg"><label id="T_valrollback" for="i_val_rollback">回退触发条件 / 观察</label><input id="i_val_rollback" type="text"></div>
 </div>
-<div class="fg"><label id="T_valnote">验证说明 / 风险备注</label><input id="i_val_note" type="text"></div>
-<div class="fg"><label id="T_val_dt">采样间隔 dt（秒，前后数据共用）</label><input id="i_val_dt" type="number" value="1" step="any" min="0.001"></div>
+<div class="fg"><label id="T_valnote" for="i_val_note">验证说明 / 风险备注</label><input id="i_val_note" type="text"></div>
+<div class="fg"><label id="T_val_dt" for="i_val_dt">采样间隔 dt（秒，前后数据共用）</label><input id="i_val_dt" type="number" value="1" step="any" min="0.001"></div>
 <div class="g2" style="margin-top:8px">
-<div class="fg"><label id="T_valbefore">整定前数据（每行 PV,OP）</label><textarea id="i_val_before" rows="4" style="width:100%;padding:8px;border:1px solid var(--brd);border-radius:6px;background:var(--card);color:var(--txt)"></textarea></div>
-<div class="fg"><label id="T_valafter">整定后数据（每行 PV,OP）</label><textarea id="i_val_after" rows="4" style="width:100%;padding:8px;border:1px solid var(--brd);border-radius:6px;background:var(--card);color:var(--txt)"></textarea></div>
+<div class="fg"><label id="T_valbefore" for="i_val_before">整定前数据（每行 PV,OP）</label><textarea id="i_val_before" rows="4" style="width:100%;padding:8px;border:1px solid var(--brd);border-radius:6px;background:var(--card);color:var(--txt)"></textarea></div>
+<div class="fg"><label id="T_valafter" for="i_val_after">整定后数据（每行 PV,OP）</label><textarea id="i_val_after" rows="4" style="width:100%;padding:8px;border:1px solid var(--brd);border-radius:6px;background:var(--card);color:var(--txt)"></textarea></div>
 </div>
 <div class="bgrp"><button class="btn bo" id="T_valcompare" onclick="compareValidationEvidence()">计算前后效果</button></div>
 <div id="validationCompare"></div>
 </div>
 <div class="bgrp">
-<button class="btn bv" id="T_esum" onclick="expSummary()">导出现场摘要 TXT</button>
-<button class="btn bv" id="T_emd" onclick="expSummaryMd()">导出现场摘要 MD</button>
+<button class="btn bn" id="T_esum" onclick="expSummary()">导出现场摘要 TXT</button>
+<button class="btn bn" id="T_emd" onclick="expSummaryMd()">导出现场摘要 MD</button>
 <button class="btn bo" id="T_copyrec" onclick="copySummary()">复制现场摘要</button>
 </div>
 </div>
 
 <!-- RESULTS -->
-<div class="card" id="resCard" style="display:none">
+<div class="card" id="resCard" data-step="2" style="display:none">
 <h2 id="T_res">整定结果</h2>
 <div id="resNote" class="nb" style="display:none"></div>
 <div style="overflow-x:auto"><table id="resTab">
@@ -474,8 +525,8 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- TUNING RULES COMPARISON -->
-<div class="card" id="compCard" style="display:none">
-<h2 id="T_comp_title">📐 整定规则对比矩阵</h2>
+<div class="card" id="compCard" data-step="2" style="display:none">
+<h2 id="T_comp_title">整定规则对比矩阵</h2>
 <div class="nb" id="T_comp_note"></div>
 <div style="overflow-x:auto"><table id="compTbl">
 <thead><tr id="compHead"></tr></thead>
@@ -484,16 +535,16 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- DCS VENDOR TABLE -->
-<div class="card" id="dcsCard" style="display:none">
-<h2 id="T_dcs_title">🖥️ DCS 参数换算</h2>
+<div class="card" id="dcsCard" data-step="4" style="display:none">
+<h2 id="T_dcs_title">DCS 参数换算</h2>
 <div class="nb" id="T_dcs_note"></div>
 <div class="g2">
-<div class="fg"><label id="T_unitmode">工程单位显示</label><select id="s_unit_mode" onchange="if(R){showRes();renderRecommendation();showDCSTable();}">
+<div class="fg"><label id="T_unitmode" for="s_unit_mode">工程单位显示</label><select id="s_unit_mode" onchange="if(R){showRes();renderRecommendation();showDCSTable();}">
 <option value="sec" id="T_unit_sec">秒</option>
 <option value="min" id="T_unit_min">分钟</option>
 <option value="rpm" id="T_unit_rpm">重复/分钟</option>
 </select></div>
-<div class="fg"><label id="T_dcsprofile">控制器算法配置</label><select id="s_dcs_profile" onchange="dcsProfileChg()"><option value="isa">ISA Kc / Ti / Td</option></select></div>
+<div class="fg"><label id="T_dcsprofile" for="s_dcs_profile">控制器算法配置</label><select id="s_dcs_profile" onchange="dcsProfileChg()"><option value="isa">ISA Kc / Ti / Td</option></select></div>
 </div>
 <div style="overflow-x:auto"><table id="dcsTbl">
 <thead><tr id="dcsHead"></tr></thead>
@@ -502,7 +553,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- CHART -->
-<div class="card" id="chtCard" style="display:none">
+<div class="card" id="chtCard" data-step="3" style="display:none">
 <h2 id="T_cht">闭环仿真曲线</h2>
 <div class="test-btns" id="testBtns">
 <button class="test-btn active" id="T_tsp" onclick="setTest('sp')">SP 阶跃</button>
@@ -511,13 +562,13 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <button class="test-btn" id="T_tcombo" onclick="setTest('combo')">SP 阶跃 + 负载</button>
 </div>
 <div class="g4 sim-cfg" style="margin:8px 0 12px">
-<div class="fg"><label id="T_stepamp">SP 阶跃幅度 ΔSP (%)</label><input type="number" id="i_stepamp" value="10" step="any" min="0.001" onchange="simCfgChg()"></div>
-<div class="fg"><label id="T_opbias">OP 工作点 (%)</label><input type="number" id="i_opbias" value="50" step="any" onchange="simCfgChg()"></div>
-<div class="fg"><label id="T_oplo">OP 下限 (%)</label><input type="number" id="i_oplo" value="0" step="any" onchange="simCfgChg()"></div>
-<div class="fg"><label id="T_ophi">OP 上限 (%)</label><input type="number" id="i_ophi" value="100" step="any" onchange="simCfgChg()"></div>
+<div class="fg"><label id="T_stepamp" for="i_stepamp">SP 阶跃幅度 ΔSP (%)</label><input type="number" id="i_stepamp" value="10" step="any" min="0.001" onchange="simCfgChg()"></div>
+<div class="fg"><label id="T_opbias" for="i_opbias">OP 工作点 (%)</label><input type="number" id="i_opbias" value="50" step="any" onchange="simCfgChg()"></div>
+<div class="fg"><label id="T_oplo" for="i_oplo">OP 下限 (%)</label><input type="number" id="i_oplo" value="0" step="any" onchange="simCfgChg()"></div>
+<div class="fg"><label id="T_ophi" for="i_ophi">OP 上限 (%)</label><input type="number" id="i_ophi" value="100" step="any" onchange="simCfgChg()"></div>
 </div>
 <div class="g2" style="margin:0 0 12px">
-<div class="fg"><label id="T_spbeta">SP 加权 β（0=P-on-PV 无阶跃冲击 / 1=P-on-Error 全误差）</label><input type="number" id="i_spbeta" value="1" step="0.05" min="0" max="1" onchange="simCfgChg()"></div>
+<div class="fg"><label id="T_spbeta" for="i_spbeta">SP 加权 β（0=P-on-PV 无阶跃冲击 / 1=P-on-Error 全误差）</label><input type="number" id="i_spbeta" value="1" step="0.05" min="0" max="1" onchange="simCfgChg()"></div>
 </div>
 <details class="sim-more" id="valveBox"><summary id="T_valve_title">阀门模型（仅时域仿真）</summary>
 <div class="g4 sim-cfg" style="margin:8px 0 4px">
@@ -548,22 +599,22 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <option value="100" selected>100</option>
 <option value="200">200</option>
 </select></div>
-<div class="fg"><label id="T_mcspan">K/T/τ 扰动范围 (±%)</label><input type="number" id="i_mc_pct" value="20" step="1" min="0" max="80" onchange="mcChg()"></div>
+<div class="fg"><label id="T_mcspan" for="i_mc_pct">K/T/τ 扰动范围 (±%)</label><input type="number" id="i_mc_pct" value="20" step="1" min="0" max="80" onchange="mcChg()"></div>
 </div>
 <canvas id="cv"></canvas>
 <div class="leg" id="legBox"></div>
 <div class="small-note" id="simNote"></div>
 <div class="bgrp">
-<button class="btn bs" id="T_ecsv" onclick="expCSV()">导出仿真 CSV</button>
-<button class="btn bo" id="T_emc" onclick="expMC()">导出 Monte Carlo CSV</button>
-<button class="btn bw" id="T_epng" onclick="expPNG()">导出图片 PNG</button>
-<button class="btn bv" id="T_epar" onclick="expPar()">导出参数 CSV</button>
+<button class="btn bn" id="T_ecsv" onclick="expCSV()">导出仿真 CSV</button>
+<button class="btn bn" id="T_emc" onclick="expMC()">导出 Monte Carlo CSV</button>
+<button class="btn bn" id="T_epng" onclick="expPNG()">导出图片 PNG</button>
+<button class="btn bn" id="T_epar" onclick="expPar()">导出参数 CSV</button>
 </div>
 </div>
 
 <!-- ROBUSTNESS METRICS -->
-<div class="card" id="kpiCard" style="display:none">
-<h2 id="T_kpi">📊 鲁棒性与性能指标</h2>
+<div class="card" id="kpiCard" data-step="3" style="display:none">
+<h2 id="T_kpi">鲁棒性与性能指标</h2>
 <div class="nb" id="T_kpinote"></div>
 <h3 id="T_kpilam">Lambda 法</h3>
 <div class="kpi" id="kpiL"></div>
@@ -580,16 +631,16 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- BODE PLOT -->
-<div class="card" id="bodeCard" style="display:none">
-<h2 id="T_bode_title">📈 Bode 图（开环频率响应）</h2>
+<div class="card" id="bodeCard" data-step="3" style="display:none">
+<h2 id="T_bode_title">Bode 图（开环频率响应）</h2>
 <div class="test-btns" id="bodeViewBtns" style="margin:4px 0"><button class="test-btn active" id="T_bv_bode" onclick="setBodeView('bode')">Bode</button><button class="test-btn" id="T_bv_nyq" onclick="setBodeView('nyq')">Nyquist</button><button class="test-btn" id="T_bv_rob" onclick="setBodeView('rob')">鲁棒性图</button></div>
 <canvas id="bodeCv"></canvas>
 <div class="leg" id="bodeLeg"></div>
 </div>
 
 <!-- RELAY AUTO-TUNING -->
-<div class="card" id="T_relay">
-<h2 id="T_relay_title">⚡ 继电反馈自整定（Åström-Hägglund）</h2>
+<div class="card" id="T_relay" data-step="1">
+<h2 id="T_relay_title">继电反馈自整定（Åström-Hägglund）</h2>
 <div class="nb" id="T_relay_note"></div>
 <details id="relayDetails" ontoggle="relayDetailToggle()">
 <summary id="T_relay_show">展开继电测试向导</summary>
@@ -603,22 +654,22 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="g3">
 <div class="fg"><label id="T_relay_obj">对象模型</label>
 <select id="s_relay_obj"><option value="fopdt">FOPDT</option><option value="sopdt">SOPDT</option><option value="ipdt">IPDT</option></select></div>
-<div class="fg"><label id="T_relay_kp">过程增益 Kp（IPDT 时为 Ki）</label><input id="i_relay_kp" type="number" value="1" step="any"></div>
-<div class="fg"><label id="T_relay_T">时间常数 T (s)（IPDT 忽略）</label><input id="i_relay_T" type="number" value="60" step="any" min="0.1"></div>
-<div class="fg"><label id="T_relay_tau">纯滞后 τ (s)</label><input id="i_relay_tau" type="number" value="10" step="any" min="0"></div>
-<div class="fg"><label id="T_relay_T2">第二时间常数 T2 (s)（仅 SOPDT）</label><input id="i_relay_T2" type="number" value="20" step="any" min="0.1"></div>
+<div class="fg"><label id="T_relay_kp" for="i_relay_kp">过程增益 Kp（IPDT 时为 Ki）</label><input id="i_relay_kp" type="number" value="1" step="any"></div>
+<div class="fg"><label id="T_relay_T" for="i_relay_T">时间常数 T (s)（IPDT 忽略）</label><input id="i_relay_T" type="number" value="60" step="any" min="0.1"></div>
+<div class="fg"><label id="T_relay_tau" for="i_relay_tau">纯滞后 τ (s)</label><input id="i_relay_tau" type="number" value="10" step="any" min="0"></div>
+<div class="fg"><label id="T_relay_T2" for="i_relay_T2">第二时间常数 T2 (s)（仅 SOPDT）</label><input id="i_relay_T2" type="number" value="20" step="any" min="0.1"></div>
 </div>
 </div>
 <div id="blk_relay_field" style="display:none">
 <div class="g2">
-<div class="fg"><label id="T_relay_pp">实测 PV 振荡峰峰值（%量程）</label><input id="i_relay_pp" type="number" value="4" step="any" min="0.001"></div>
-<div class="fg"><label id="T_relay_pu">实测振荡周期 Pu (s)</label><input id="i_relay_pu" type="number" value="20" step="any" min="0.001"></div>
+<div class="fg"><label id="T_relay_pp" for="i_relay_pp">实测 PV 振荡峰峰值（%量程）</label><input id="i_relay_pp" type="number" value="4" step="any" min="0.001"></div>
+<div class="fg"><label id="T_relay_pu" for="i_relay_pu">实测振荡周期 Pu (s)</label><input id="i_relay_pu" type="number" value="20" step="any" min="0.001"></div>
 </div>
 <div class="nb" id="T_relay_field_note">现场做法：手动或经继电切换阀位 ±d%，待 PV 出现稳定等幅振荡后，从趋势图读取峰峰值与相邻波峰间隔（周期）。</div>
 </div>
 <div class="g2">
-<div class="fg"><label id="T_relay_d">继电幅值 d（±%OP，半幅值；总行程=2d）</label><input id="i_relay_d" type="number" value="10" step="1" min="1" max="50"></div>
-<div class="fg"><label id="T_relay_h">磁滞 h (%PV，0=理想继电)</label><input id="i_relay_h" type="number" value="0" step="0.1" min="0" max="5"></div>
+<div class="fg"><label id="T_relay_d" for="i_relay_d">继电幅值 d（±%OP，半幅值；总行程=2d）</label><input id="i_relay_d" type="number" value="10" step="1" min="1" max="50"></div>
+<div class="fg"><label id="T_relay_h" for="i_relay_h">磁滞 h (%PV，0=理想继电)</label><input id="i_relay_h" type="number" value="0" step="0.1" min="0" max="5"></div>
 </div>
 <div class="bgrp"><button class="btn bp" id="T_relay_run" onclick="runRelayTest()">▶ 运行继电测试</button></div>
 <div id="relayResult" style="display:none">
@@ -636,14 +687,14 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- TREND DIAGNOSTICS -->
-<div class="card" id="T_diag">
-<h2 id="T_diag_title">🔍 在线趋势诊断</h2>
+<div class="card" id="T_diag" data-step="tools">
+<h2 id="T_diag_title">在线趋势诊断</h2>
 <div class="nb" id="T_diag_note"></div>
 <details>
 <summary id="T_diag_show">展开趋势诊断向导</summary>
 <div style="margin-top:10px">
 <div class="g2" style="margin-bottom:10px">
-<div class="fg"><label id="T_diag_dt">采样间隔 (s)</label><input id="i_diag_dt" type="number" value="1" step="any" min="0.001"></div>
+<div class="fg"><label id="T_diag_dt" for="i_diag_dt">采样间隔 (s)</label><input id="i_diag_dt" type="number" value="1" step="any" min="0.001"></div>
 <div class="fg" style="align-self:end"><button class="btn bp" id="T_diag_run" onclick="diagnoseTrend()" style="width:100%">▶ 诊断</button></div>
 </div>
 <div class="fg">
@@ -655,10 +706,10 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <textarea id="i_diag_op" rows="3" style="width:100%;padding:8px;border:1px solid var(--brd);border-radius:6px;font-size:.88em;font-family:monospace;background:var(--card);color:var(--txt);resize:vertical"></textarea>
 </div>
 <div class="g2">
-<div class="fg"><label id="T_diag_oplo">OP / 阀位下限</label><input id="i_diag_oplo" type="number" value="0" step="any"></div>
-<div class="fg"><label id="T_diag_ophi">OP / 阀位上限</label><input id="i_diag_ophi" type="number" value="100" step="any"></div>
+<div class="fg"><label id="T_diag_oplo" for="i_diag_oplo">OP / 阀位下限</label><input id="i_diag_oplo" type="number" value="0" step="any"></div>
+<div class="fg"><label id="T_diag_ophi" for="i_diag_ophi">OP / 阀位上限</label><input id="i_diag_ophi" type="number" value="100" step="any"></div>
 </div>
-<div class="fg"><label id="T_diag_tau">回路死时间 τ (s，可选，用于 CPM/Harris 性能指数)</label><input id="i_diag_tau" type="number" value="" step="any" min="0"></div>
+<div class="fg"><label id="T_diag_tau" for="i_diag_tau">回路死时间 τ (s，可选，用于 CPM/Harris 性能指数)</label><input id="i_diag_tau" type="number" value="" step="any" min="0"></div>
 <div id="diagResult" style="display:none;margin-top:10px">
 <canvas id="diagCv" style="height:150px"></canvas>
 <div class="kpi" id="diagKpi" style="margin:10px 0"></div>
@@ -674,29 +725,29 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- CASCADE WIZARD -->
-<div class="card">
-<h2 id="T_casc">🔗 串级整定向导（2 层）</h2>
+<div class="card" id="cascCard" data-step="tools">
+<h2 id="T_casc">串级整定向导（2 层）</h2>
 <div class="nb" id="T_cascnote"></div>
 <details>
 <summary id="T_cascshow">展开串级向导</summary>
 <div style="margin-top:10px">
 <div class="sub-card">
-<h4 id="T_cinner">🟢 内环（Slave / Secondary）</h4>
+<h4 id="T_cinner">内环（Slave / Secondary）</h4>
 <div class="g4">
-<div class="fg"><label id="T_ci_Kp">过程增益 Kp_i</label><input type="number" id="ci_Kp" value="0.5" step="any"></div>
-<div class="fg"><label id="T_ci_T">时间常数 T_i (秒)</label><input type="number" id="ci_T" value="20" step="any"></div>
-<div class="fg"><label id="T_ci_tau">纯滞后 τ_i (秒)</label><input type="number" id="ci_tau" value="2" step="any"></div>
+<div class="fg"><label id="T_ci_Kp" for="ci_Kp">过程增益 Kp_i</label><input type="number" id="ci_Kp" value="0.5" step="any"></div>
+<div class="fg"><label id="T_ci_T" for="ci_T">时间常数 T_i (秒)</label><input type="number" id="ci_T" value="20" step="any"></div>
+<div class="fg"><label id="T_ci_tau" for="ci_tau">纯滞后 τ_i (秒)</label><input type="number" id="ci_tau" value="2" step="any"></div>
 <div class="fg"><label id="T_ci_meth">整定方法</label>
 <select id="ci_meth"><option value="simc">SIMC τc=τ (fast)</option><option value="lambda">Lambda λ=3τ (robust)</option></select>
 </div>
 </div>
 </div>
 <div class="sub-card">
-<h4 id="T_couter">🔵 外环（Master / Primary）</h4>
+<h4 id="T_couter">外环（Master / Primary）</h4>
 <div class="g4">
-<div class="fg"><label id="T_co_Kp">过程增益 Kp_o</label><input type="number" id="co_Kp" value="1.0" step="any"></div>
-<div class="fg"><label id="T_co_T">时间常数 T_o (秒)</label><input type="number" id="co_T" value="200" step="any"></div>
-<div class="fg"><label id="T_co_tau">外环额外滞后 τ_o_extra (秒)</label><input type="number" id="co_tau" value="5" step="any"></div>
+<div class="fg"><label id="T_co_Kp" for="co_Kp">过程增益 Kp_o</label><input type="number" id="co_Kp" value="1.0" step="any"></div>
+<div class="fg"><label id="T_co_T" for="co_T">时间常数 T_o (秒)</label><input type="number" id="co_T" value="200" step="any"></div>
+<div class="fg"><label id="T_co_tau" for="co_tau">外环额外滞后 τ_o_extra (秒)</label><input type="number" id="co_tau" value="5" step="any"></div>
 <div class="fg"><label id="T_co_meth">整定方法</label>
 <select id="co_meth"><option value="lambda">Lambda λ=3τ (robust)</option><option value="simc">SIMC τc=3τ (fast)</option></select>
 </div>
@@ -711,8 +762,8 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- FEEDFORWARD -->
-<div class="card">
-<h2 id="T_ff">➕ 前馈补偿分析</h2>
+<div class="card" id="ffCard" data-step="tools">
+<h2 id="T_ff">前馈补偿分析</h2>
 <div class="nb" id="T_ffnote"></div>
 <details>
 <summary id="T_ffshow">展开前馈分析</summary>
@@ -720,17 +771,17 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="sub-card">
 <h4 id="T_ffmain">主控通道（Process）参数</h4>
 <div class="g3">
-<div class="fg"><label id="T_ffm_Kp">主通道增益 Kp</label><input type="number" id="ff_Kp" value="1.0" step="any"></div>
-<div class="fg"><label id="T_ffm_T">主通道时间常数 Tp (秒)</label><input type="number" id="ff_Tp" value="60" step="any"></div>
-<div class="fg"><label id="T_ffm_tau">主通道滞后 τp (秒)</label><input type="number" id="ff_taup" value="10" step="any"></div>
+<div class="fg"><label id="T_ffm_Kp" for="ff_Kp">主通道增益 Kp</label><input type="number" id="ff_Kp" value="1.0" step="any"></div>
+<div class="fg"><label id="T_ffm_T" for="ff_Tp">主通道时间常数 Tp (秒)</label><input type="number" id="ff_Tp" value="60" step="any"></div>
+<div class="fg"><label id="T_ffm_tau" for="ff_taup">主通道滞后 τp (秒)</label><input type="number" id="ff_taup" value="10" step="any"></div>
 </div>
 </div>
 <div class="sub-card">
 <h4 id="T_ffdist">扰动通道（Disturbance）参数</h4>
 <div class="g3">
-<div class="fg"><label id="T_ffd_Kd">扰动增益 Kd</label><input type="number" id="ff_Kd" value="0.8" step="any"></div>
-<div class="fg"><label id="T_ffd_T">扰动时间常数 Td_proc (秒)</label><input type="number" id="ff_Td" value="30" step="any"></div>
-<div class="fg"><label id="T_ffd_tau">扰动滞后 τd (秒)</label><input type="number" id="ff_taud" value="5" step="any"></div>
+<div class="fg"><label id="T_ffd_Kd" for="ff_Kd">扰动增益 Kd</label><input type="number" id="ff_Kd" value="0.8" step="any"></div>
+<div class="fg"><label id="T_ffd_T" for="ff_Td">扰动时间常数 Td_proc (秒)</label><input type="number" id="ff_Td" value="30" step="any"></div>
+<div class="fg"><label id="T_ffd_tau" for="ff_taud">扰动滞后 τd (秒)</label><input type="number" id="ff_taud" value="5" step="any"></div>
 </div>
 </div>
 <div class="bgrp">
@@ -742,28 +793,28 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- SMITH PREDICTOR -->
-<div class="card">
-<h2 id="T_smith">🎯 Smith Predictor 设计与仿真</h2>
+<div class="card" id="smithCard" data-step="tools">
+<h2 id="T_smith">Smith Predictor 设计与仿真</h2>
 <div class="nb" id="T_smithnote"></div>
 <details>
 <summary id="T_smithshow">展开 Smith Predictor 向导</summary>
 <div style="margin-top:10px">
 <div class="sub-card">
-<h4 id="T_smithmodel">📐 内模参数（工程师认为的过程模型）</h4>
+<h4 id="T_smithmodel">内模参数（工程师认为的过程模型）</h4>
 <div class="g4">
-<div class="fg"><label id="T_smith_kp">过程增益 Kp</label><input type="number" id="i_smith_kp" value="1.0" step="any"></div>
-<div class="fg"><label id="T_smith_T">时间常数 T (秒)</label><input type="number" id="i_smith_T" value="60" step="any" min="0.1"></div>
-<div class="fg"><label id="T_smith_tau">纯滞后 τ (秒)</label><input type="number" id="i_smith_tau" value="80" step="any" min="0"></div>
-<div class="fg"><label id="T_smith_lamp">主控 λ' (秒，默认 T/2)</label><input type="number" id="i_smith_lamp" value="" step="any" min="0.001"></div>
+<div class="fg"><label id="T_smith_kp" for="i_smith_kp">过程增益 Kp</label><input type="number" id="i_smith_kp" value="1.0" step="any"></div>
+<div class="fg"><label id="T_smith_T" for="i_smith_T">时间常数 T (秒)</label><input type="number" id="i_smith_T" value="60" step="any" min="0.1"></div>
+<div class="fg"><label id="T_smith_tau" for="i_smith_tau">纯滞后 τ (秒)</label><input type="number" id="i_smith_tau" value="80" step="any" min="0"></div>
+<div class="fg"><label id="T_smith_lamp" for="i_smith_lamp">主控 λ' (秒，默认 T/2)</label><input type="number" id="i_smith_lamp" value="" step="any" min="0.001"></div>
 </div>
 <div class="bgrp"><button class="btn bo" id="T_smithimport" onclick="importSmithFromR()">↓ 从当前计算结果导入</button></div>
 </div>
 <div class="sub-card">
-<h4 id="T_smithmismatch">⚠️ 模型失配（模拟真实过程与内模的偏差）</h4>
+<h4 id="T_smithmismatch">模型失配（模拟真实过程与内模的偏差）</h4>
 <div class="g3">
-<div class="fg"><label id="T_smith_ekp">Kp 误差 (%)</label><input type="number" id="i_smith_ekp" value="0" step="1"></div>
-<div class="fg"><label id="T_smith_et">T 误差 (%)</label><input type="number" id="i_smith_et" value="0" step="1"></div>
-<div class="fg"><label id="T_smith_etau">τ 误差 (%)</label><input type="number" id="i_smith_etau" value="0" step="1"></div>
+<div class="fg"><label id="T_smith_ekp" for="i_smith_ekp">Kp 误差 (%)</label><input type="number" id="i_smith_ekp" value="0" step="1"></div>
+<div class="fg"><label id="T_smith_et" for="i_smith_et">T 误差 (%)</label><input type="number" id="i_smith_et" value="0" step="1"></div>
+<div class="fg"><label id="T_smith_etau" for="i_smith_etau">τ 误差 (%)</label><input type="number" id="i_smith_etau" value="0" step="1"></div>
 </div>
 </div>
 <div class="bgrp">
@@ -775,18 +826,18 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- SPECIAL CONTROL STRUCTURES -->
-<div class="card">
-<h2 id="T_spec">🔀 特殊控制结构向导（比值 / 分程 / 超驰）</h2>
+<div class="card" id="specCard" data-step="tools">
+<h2 id="T_spec">特殊控制结构向导（比值 / 分程 / 超驰）</h2>
 <div class="nb" id="T_specnote"></div>
 
 <details>
 <summary id="T_ratioshow">展开比值控制（Ratio Control）</summary>
 <div style="margin-top:10px">
 <div class="g4">
-<div class="fg"><label id="T_ratio_r">目标比值 R = 受控/从动</label><input type="number" id="i_ratio_r" value="0.5" step="any"></div>
-<div class="fg"><label id="T_ratio_wild">从动流量量程</label><input type="number" id="i_ratio_wild" value="100" step="any" min="0.001"></div>
-<div class="fg"><label id="T_ratio_ctrl">受控流量量程</label><input type="number" id="i_ratio_ctrl" value="100" step="any" min="0.001"></div>
-<div class="fg"><label id="T_ratio_pv">示例：从动测量值 (%)</label><input type="number" id="i_ratio_pv" value="60" step="any"></div>
+<div class="fg"><label id="T_ratio_r" for="i_ratio_r">目标比值 R = 受控/从动</label><input type="number" id="i_ratio_r" value="0.5" step="any"></div>
+<div class="fg"><label id="T_ratio_wild" for="i_ratio_wild">从动流量量程</label><input type="number" id="i_ratio_wild" value="100" step="any" min="0.001"></div>
+<div class="fg"><label id="T_ratio_ctrl" for="i_ratio_ctrl">受控流量量程</label><input type="number" id="i_ratio_ctrl" value="100" step="any" min="0.001"></div>
+<div class="fg"><label id="T_ratio_pv" for="i_ratio_pv">示例：从动测量值 (%)</label><input type="number" id="i_ratio_pv" value="60" step="any"></div>
 </div>
 <div class="bgrp"><button class="btn bp" id="T_ratiocalc" onclick="calcRatio()">计算比值继电器参数</button></div>
 <div id="ratioResult"></div>
@@ -797,15 +848,15 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <summary id="T_splitshow">展开分程控制（Split-Range Control）</summary>
 <div style="margin-top:10px">
 <div class="g3">
-<div class="fg"><label id="T_split_bp">OP 分割点 (%)</label><input type="number" id="i_split_bp" value="50" step="any" min="1" max="99"></div>
+<div class="fg"><label id="T_split_bp" for="i_split_bp">OP 分割点 (%)</label><input type="number" id="i_split_bp" value="50" step="any" min="1" max="99"></div>
 <div class="fg"><label id="T_split_a">阀 A 作用于 OP 区间</label>
 <select id="s_split_a"><option value="lo" id="T_split_a1">0 → 分割点</option><option value="hi" id="T_split_a2">分割点 → 100</option></select></div>
 <div class="fg"><label id="T_split_arev">阀 A 是否反向（OP 增大→阀关小）</label>
 <select id="s_split_arev"><option value="no" id="T_arev_no">否（正向）</option><option value="yes" id="T_arev_yes">是（反向）</option></select></div>
 <div class="fg"><label id="T_split_brev">阀 B 是否反向（OP 增大→阀关小）</label>
 <select id="s_split_brev"><option value="no" id="T_brev_no">否（正向）</option><option value="yes" id="T_brev_yes">是（反向）</option></select></div>
-<div class="fg"><label id="T_split_kpa">阀 A 过程增益 Kp_A（可选，用于增益不连续检查）</label><input type="number" id="i_split_kpa" step="any"></div>
-<div class="fg"><label id="T_split_kpb">阀 B 过程增益 Kp_B（可选）</label><input type="number" id="i_split_kpb" step="any"></div>
+<div class="fg"><label id="T_split_kpa" for="i_split_kpa">阀 A 过程增益 Kp_A（可选，用于增益不连续检查）</label><input type="number" id="i_split_kpa" step="any"></div>
+<div class="fg"><label id="T_split_kpb" for="i_split_kpb">阀 B 过程增益 Kp_B（可选）</label><input type="number" id="i_split_kpb" step="any"></div>
 </div>
 <div class="bgrp"><button class="btn bp" id="T_splitcalc" onclick="calcSplitRange()">生成分程特性表</button></div>
 <div id="splitResult"></div>
@@ -828,16 +879,37 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- HISTORY -->
-<div class="card">
-<h2 id="T_hist">📋 计算历史（最近 10 条，本地存储）</h2>
+<!-- ONE-PAGE TUNING REPORT -->
+<div class="card" id="reportCard" data-step="5">
+<h2 id="T_rep_title">整定报告</h2>
+<div class="nb" id="T_rep_note"></div>
+<div class="g4">
+<div class="fg"><label id="T_rep_plant" for="i_rep_plant">装置 / 单元</label><input type="text" id="i_rep_plant" maxlength="60"></div>
+<div class="fg"><label id="T_rep_tag" for="i_rep_tag">回路位号</label><input type="text" id="i_rep_tag" maxlength="40"></div>
+<div class="fg"><label id="T_rep_eng" for="i_rep_eng">整定工程师</label><input type="text" id="i_rep_eng" maxlength="40"></div>
+<div class="fg"><label id="T_rep_date" for="i_rep_date">日期</label><input type="date" id="i_rep_date"></div>
+</div>
+<div class="bgrp">
+<button class="btn bp" id="T_rep_build" onclick="buildReport()">生成报告预览</button>
+<button class="btn bn" id="T_rep_print" onclick="printReport()">打印 / 保存为 PDF</button>
+</div>
+<div id="reportView" class="report"></div>
+</div>
+
+<div class="card" id="histCard" data-step="5">
+<h2 id="T_hist">回路库与计算历史</h2>
+<div class="g2"><div class="fg"><label id="T_hist_filter" for="i_hist_filter">按回路名称 / 工况筛选</label><input type="search" id="i_hist_filter" oninput="renderHist()"></div><div class="fg small-note" id="histStore"></div></div>
 <div id="histBox"><p style="color:#90a4ae;font-size:.88em" id="T_histempty">暂无历史记录</p></div>
 <div class="bgrp">
-<button class="btn bo" id="T_histclr" onclick="clearHist()">清空历史</button>
+<button class="btn bn" id="T_proj_export" onclick="exportProject()">导出项目 JSON</button>
+<button class="btn bn" id="T_proj_import" onclick="document.getElementById('projFile').click()">导入项目 JSON</button>
+<input type="file" id="projFile" accept=".json,application/json" hidden onchange="importProjectFile(this.files[0]);this.value=''">
+<button class="btn bd" id="T_histclr" onclick="clearHist()">清空回路库</button>
 </div>
 </div>
 
 <!-- BAD ACTOR RANKING -->
-<div class="card" id="badActorCard">
+<div class="card" id="badActorCard" data-step="5">
 <h2 id="T_badactor_title">Bad Actor Ranking / 回路优先级</h2>
 <div class="nb" id="T_badactor_note"></div>
 <div id="badActorBox"></div>
@@ -847,7 +919,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- MULTI-MODEL OPERATING-POINT REVIEW -->
-<div class="card" id="multiModelCard">
+<div class="card" id="multiModelCard" data-step="5">
 <h2 id="T_multimodel_title">多工况模型比较</h2>
 <div class="nb" id="T_multimodel_note"></div>
 <div id="multiModelBox"></div>
@@ -855,13 +927,13 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- DOCUMENTATION -->
-<div class="card">
-<h2 id="T_doc">📖 工程说明与公式</h2>
+<div class="card" id="docCard" data-step="tools">
+<h2 id="T_doc">工程说明与公式</h2>
 <div class="doc" id="docBox"></div>
 </div>
 
 <!-- ABOUT -->
-<div class="card">
+<div class="card" id="aboutCard" data-step="tools">
 <h2 id="T_about_title">关于 / About</h2>
 <div class="doc" id="aboutBox"></div>
 </div>
@@ -929,7 +1001,7 @@ var L=detectLanguage(navigator);
 var TX={
 zh:{title:'PID 参数整定 {ver}',lang:'English',
 sym:'<strong>符号约定：</strong> T = 过程时间常数(s) · τ (tau) = 纯滞后(s) · λ (lambda) = 闭环时间常数(s) · Kp = 过程增益 · Ki = 积分速率',
-tmpl:'🔧 典型过程回路模板（一键加载）',
+tmpl:'典型过程回路模板（一键加载）',
 tmplNote:'<strong>使用说明：</strong>选择你要整定的回路，点击"加载"即可自动填入典型参数并计算。这些是工业经验值，现场必须用实际阶跃测试数据修正。模板中的 τ 为纯过程死时间：计算时会另计 DCS 控制周期 Ts/2 与 PV 滤波 τf（对流量等快回路影响显著）。',
 tmplShow:'展开 / 收起 13 条典型回路',
 tcat:'装置',tloop:'回路',ttype:'对象',ttau:'τ/T',tmeth:'推荐方法',tact:'操作',tload:'加载',
@@ -955,12 +1027,12 @@ pvnoise:'PV 测量噪声带（%量程，峰峰值，0/空=不检查）',
 w_scan_note:'ℹ <strong>死时间预算：</strong>已计入控制周期与 PV 滤波补偿，整定用死时间 τ = τ_过程 + Ts/2 + τf = <strong>{v} s</strong>（EnTech/ISA 惯例；快速回路尤其重要）。',
 stepamp:'SP 阶跃幅度 ΔSP (%)',opbias:'OP 工作点 (%)',oplo:'OP 下限 (%)',ophi:'OP 上限 (%)',
 calc:'计 算',save:'保存到历史',
-warn:'⚠️ 工程提示与预警',
+warn:'工程提示与预警',
 res:'整定结果',rp:'参数',
 strconv:'PID 结构转换（当前选择：',strp:'结构',strkc:'Kc / PB (%)',strnote:'备注',
 cht:'闭环仿真曲线',ecsv:'导出仿真 CSV',epng:'导出图片 PNG',epar:'导出参数 CSV',
-hist:'📋 计算历史（最近 10 条，本地存储）',histempty:'暂无历史记录',histclr:'清空历史',
-doc:'📖 工程说明与公式',foot:'PID 参数整定 {ver}（更新于 {date}）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
+hist:'回路库与计算历史',histempty:'暂无历史记录',histclr:'清空回路库',
+doc:'工程说明与公式',foot:'PID 参数整定 {ver}（更新于 {date}）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 about_title:'关于 / About',
 about_body:'<p><strong>PID 参数整定 {ver}</strong> 是一个纯前端、无服务器的工程计算工具，用于 FOPDT/SOPDT/IPDT/平均液位对象的 PID 整定、CSV 阶跃辨识、闭环仿真（反算式抗积分饱和）、鲁棒性检查（Ms/GM/PM/Bode/Nyquist）、DCS 参数换算、继电自整定（虚拟仿真或<strong>现场实测</strong>两种模式）、在线趋势诊断（含 PV–OP 相图、模型 Pu 周期对照与 CPM/Harris 性能指数）和现场摘要导出。</p><p>本工具只提供工程参考，不替代现场 MOC、HAZOP、SIS/联锁审查、操作规程或控制系统厂商验证。下装前必须核对控制方向、单位、阀门余量、抗积分饱和、PV 滤波、测量噪声下的 Kc 可实现性和回退参数，并用小阶跃验证。</p><p>数据处理在浏览器本地完成；历史记录保存在本机 localStorage。版本号以页面标题、关于页面和页脚为准。</p>',
 chlog_title:'🗓 版本与更新记录',
@@ -1016,7 +1088,7 @@ sopdtnote_pid_val:'Td′=T2，死时间用 τ_raw（标准 SIMC 串联形，无�
 dmode:'微分实现方式',dpv1:'D on PV（推荐，无 SP 踢出）',derr:'D on Error（SP 变化时有踢出）',doff:'禁用微分（纯 PI）',
 usepid:'启用 PID（Td > 0）',pid_no:'否（纯 PI，大多数工业回路推荐）',pid_yes:'是（适用温度等慢回路）',
 dfilt:'微分滤波 N（典型 8–10）',
-ident:'🔬 CSV 阶跃测试辨识（自动拟合 FOPDT/IPDT）',
+ident:'CSV 阶跃测试辨识（自动拟合 FOPDT/IPDT）',
 identnote:'<strong>使用说明：</strong>支持开环 OP 阶跃和闭环 SP 阶跃。映射时间、PV、OP，并可选 SP、控制模式和阀位反馈；闭环辨识使用实测 OP 驱动模型。时间可为相对秒或 historian 日期时间。建议阶跃前有稳定数据，阶跃后观测至少 5T，且响应大于 4 倍噪声。',
 dropTxt:'点击选择阶跃测试 CSV 文件（或拖拽到此处）<br><small style="color:#90a4ae">支持时间/PV/OP/SP/Mode/Valve Position 字段；首行可为标题</small>',
 identres:'辨识结果',usefit:'使用辨识结果',
@@ -1026,21 +1098,21 @@ fit_note_time:'时间轴包含重复、倒序或明显长缺口，已清理重�
 fitwindow:'辨识窗口（时间）',fitprestart:'阶跃前起点',fitpreend:'阶跃前终点',fitrespend:'响应终点',fitfinalstart:'末端稳态起点',fitfinalend:'末端稳态终点',fitexstart:'排除区间起点（可空）',fitexend:'排除区间终点（可空）',fitrun:'按确认设置辨识',
 mcen:'Monte Carlo 包络',mcon:'开启（推荐）',mcoff:'关闭',mcn:'Monte Carlo 样本数',mcspan:'K/T/τ 扰动范围 (±%)',emc:'导出 Monte Carlo CSV',
 tsp:'SP 阶跃',tld:'负载扰动',tns:'测量噪声',
-kpi:'📊 鲁棒性与性能指标',
+kpi:'鲁棒性与性能指标',
 kpinote:'<strong>指标说明：</strong>Ms = 最大灵敏度（&lt;1.4 保守 / 1.4–2.0 可接受 / &gt;2.0 过于激进）。注：FOPDT 的 Lambda-PI（Ti=T）控制器零点与对象极点对消，开环 L(s)=e<sup>−τs</sup>/((λ+τ)s)，Ms/GM/PM 只取决于 λ/τ、与 τ/T 无关：λ=τ/2τ/3τ 时 Ms=1.59/1.35/1.25，GM=(π/2)(1+λ/τ)，PM=90°−57.3°·τ/(λ+τ)；积分对象与 SOPDT 没有这种对消，以实际计算值为准。GM = 增益裕度（推荐 &gt;2）；PM = 相位裕度（推荐 &gt;30°）；IAE = 绝对误差积分（单位 %·s，越小越好）；Overshoot = 超调；Settling = 调节时间（进入并保持在 ±2%×ΔSP 带内）。',
 kpinote_load:'<strong>指标说明（负载扰动）：</strong>Ms / GM / PM 仍反映鲁棒性；IAE = 扰动后绝对误差积分；Peak Dev = 扰动后的最大偏差；Recovery = PV 回到并保持在峰值偏差 ±2% 带内所需时间。',
 note_load_amp:'负载扰动：{amp}% OP 阶跃',
 kpinote_mc:'<strong>Monte Carlo 包络：</strong>对 FOPDT 按配置对 K/T/τ 分别做 ±{pct}% 独立扰动；对 SOPDT 对 K/T1/T2/τ 分别扰动；对积分对象则对 Ki/τ 做 ±{pct}% 扰动。图上的阴影带表示扰动样本下的 PV 包络，用于快速判断模型失配下的最坏偏差与恢复能力。',
 kpilam:'Lambda 法',kpisimc:'SIMC 法',
 mclab:'Lambda Monte Carlo 包络',mcsim:'SIMC Monte Carlo 包络',
-casc:'🔗 串级整定向导（2 层）',
+casc:'串级整定向导（2 层）',
 cascnote:'<strong>使用说明：</strong>先填入内外环各自的 FOPDT 参数。工具先整定内环，把内环闭环响应时间 (λ+τ)_inner 计入外环的等效滞后，再整定外环；并按 T_o / (λ+τ)_inner ≥ 3 校验时间尺度分离（比较外环对象自身的时间常数与内环闭环响应，结论不随外环整定方法变化）。',
 cascshow:'展开串级向导',
-cinner:'🟢 内环（Slave / Secondary）',couter:'🔵 外环（Master / Primary）',
+cinner:'内环（Slave / Secondary）',couter:'外环（Master / Primary）',
 ci_Kp:'过程增益 Kp_i',ci_T:'时间常数 T_i (秒)',ci_tau:'纯滞后 τ_i (秒)',ci_meth:'整定方法',
 co_Kp:'外环过程增益 Kp_o = Δ外环PV / Δ内环SP',co_T:'时间常数 T_o (秒)',co_tau:'外环额外滞后 τ_o_extra (秒)',co_meth:'整定方法',
 cascalc:'计算串级参数',
-ff:'➕ 前馈补偿分析',
+ff:'前馈补偿分析',
 ffnote:'<strong>使用说明：</strong>前馈基于扰动通道与主控通道的传递函数。工具给出静态前馈增益 K_ff 与动态前馈 (Lead-Lag) 补偿器，并根据 τd vs τp 判断可行性。',
 ffshow:'展开前馈分析',
 ffmain:'主控通道（Process）参数',ffdist:'扰动通道（Disturbance）参数',
@@ -1058,33 +1130,33 @@ mc_cases:'样本数',mc_peak:'最差峰值',mc_wiae:'最差 IAE',mc_wrec:'最差
 mc_diverge:'未收敛工况',
 mc_ext_page:'极值发生时间点',mc_ext_metric:'指标',mc_ext_time:'时间(s)',mc_ext_value:'数值',mc_ext_maxpv:'PV 包络上沿最大值',mc_ext_minpv:'PV 包络下沿最小值',mc_ext_band:'包络宽度最大值',
 mc_disabled:'Monte Carlo 已关闭',mc_noexp:'当前未开启 Monte Carlo，无法导出。',mc_file:'MonteCarlo_Envelope',
-hist_del:'删除',hist_untitled:'未命名',hist_clr_confirm:'确定清空所有历史？',
+hist_del:'删除',hist_untitled:'未命名回路',hist_clr_confirm:'确定清空所有历史？',
 prompt_dop:'输入 ΔOP (%)',prompt_opr:'输入 OP 量程',prompt_dpv:'输入观测时间内 ΔPV (%)',prompt_pvr:'输入 PV 量程',prompt_dt:'观测时间段 Δt (秒)',
 pleasecalc:'请先计算',
 fit_hdr:'辨识结果（连续时间最小二乘，精确零阶保持输入）：',fit_dpv:'ΔPV',fit_measured:'● 实测数据',fit_curve:'-- FOPDT 拟合',fit_resid:'Residual 残差',fit_r2:'R²',fit_rmse:'RMSE',fit_maxres:'最大残差',fit_q_good:'拟合质量优秀，可作为整定基础。',fit_q_ok:'拟合质量一般，建议复核阶跃数据与稳态区间。',fit_q_bad:'拟合质量偏弱，建议重新做阶跃测试或改用更稳健的拟合方法。',fit_dw:'Durbin-Watson 统计量',fit_dw_ok:'残差无自相关，拟合合格。',fit_dw_warn:'残差轻微自相关，建议复核稳态与阶跃区间。',fit_dw_bad:'残差强自相关（可能为 SOPDT 对象或噪声过大），建议改用 SOPDT 模型或重新做阶跃测试。',
 fit_dw_minor:'残差存在自相关，但误差幅度较小，暂不据此改变模型推荐。',
 fit_err_pts:'数据点不足（需 ≥ 10）',fit_err_pv:'PV 变化太小',fit_err_noop:'CSV 未含 OP 列，请输入带符号的 ΔOP (%)：',fit_prompt_stept:'CSV 未含 OP 列，请输入阶跃发生时间 (秒)：',fit_err_fit:'无法拟合（PV 可能未达到稳态）',
-casc_err:'请填入所有参数（均为正数）',casc_res:'📊 整定结果',casc_layer:'层',casc_inner:'🟢 内环',casc_outer:'🔵 外环',casc_meth:'方法',
-casc_ts:'⏱ 时间尺度分离校验：',casc_sep_ok:'✅ ≥ 3，时间尺度充分分离，串级结构合理。',casc_sep_bad:'❌ &lt; 3，内外环时间尺度太接近，可能出现耦合振荡。建议：① 加快内环（减小内环 λ）；② 放慢外环（增大外环 λ）；③ 重新评估是否需要串级。',
-casc_tips:'💡 工程实施提示：',casc_tips_txt:'1. 先整定内环（手动→观察→切自动验证）；2. 内环稳定后再切外环自动；3. 内环 SP 由外环控制器输出提供（跟踪模式）；4. 下装到 DCS 时确认 SP 跟踪与无扰切换；5. 外环 Kp_o/T_o/τ_o_extra 须在内环切自动后阶跃内环 SP 测得——阶跃内环 OP/阀位会把内环自身增益复合进 Kp_o，使外环整定偏差一个内环增益因子。',
+casc_err:'请填入所有参数（均为正数）',casc_res:'整定结果',casc_layer:'层',casc_inner:'内环',casc_outer:'外环',casc_meth:'方法',
+casc_ts:'时间尺度分离校验：',casc_sep_ok:'✅ ≥ 3，时间尺度充分分离，串级结构合理。',casc_sep_bad:'❌ &lt; 3，内外环时间尺度太接近，可能出现耦合振荡。建议：① 加快内环（减小内环 λ）；② 放慢外环（增大外环 λ）；③ 重新评估是否需要串级。',
+casc_tips:'工程实施提示：',casc_tips_txt:'1. 先整定内环（手动→观察→切自动验证）；2. 内环稳定后再切外环自动；3. 内环 SP 由外环控制器输出提供（跟踪模式）；4. 下装到 DCS 时确认 SP 跟踪与无扰切换；5. 外环 Kp_o/T_o/τ_o_extra 须在内环切自动后阶跃内环 SP 测得——阶跃内环 OP/阀位会把内环自身增益复合进 Kp_o，使外环整定偏差一个内环增益因子。',
 casc_sim_title:'串级闭环仿真（外环 SP 阶跃 10%）',
 casc_sim_note:'蓝=外环 PV，灰虚线=外环 SP，橙=内环 SP（外环输出），绿=内环 PV。仿真含两环死时间与抗积分饱和。若外环明显振铃，增大外环 λ 或核查时间尺度分离比。',
 casc_sim_unstable:'⚠️ 仿真发散：当前参数组合下串级闭环不稳定。请增大外环 λ、复核内外环模型参数与分离比。',
-ff_err:'请填入所有参数',ff_box:'📊 前馈补偿器',ff_static:'静态前馈增益',ff_dyn:'动态前馈 (Lead-Lag)',ff_lead:'Lead time',ff_lag:'Lag time',ff_extra:'额外滞后',
+ff_err:'请填入所有参数',ff_box:'前馈补偿器',ff_static:'静态前馈增益',ff_dyn:'动态前馈 (Lead-Lag)',ff_lead:'Lead time',ff_lag:'Lag time',ff_extra:'额外滞后',
 ff_td_small:'<strong>⚠️ Td 过小：</strong>Td={v}s &lt; 0.01s，lead-lag 滤波器截止频率过高，可能不稳定。建议 Td ≥ 0.01s。',
 ff_tp_small:'<strong>⚠️ Tp 过小：</strong>Tp={v}s &lt; 0.01s，动态补偿能力受限。',
 ff_feas:'🔍 可行性评估：',ff_feas_ok:'✅ 完全补偿可行（τd &gt; τp）。扰动在主通道感受到之前先被测到，前馈可完全对消静态与动态部分。',
 ff_feas_par:'⚠️ 部分补偿（τd ≈ τp）。可实现静态前馈和部分动态补偿，但对完整消除扰动影响有限。',
 ff_feas_no:'❌ 前馈无法超前（τd &lt; τp）。扰动比主通道快，Lead-Lag 无法完整补偿需要负延迟。建议：① 仅使用静态前馈；② 考虑 MPC 或 Smith Predictor；③ 检查是否有更早的扰动测量点（前置测量）。',
-ff_impl:'💡 工程实施提示：',ff_impl_txt:'1. 前馈 + 反馈 (PID) 并联：总 OP = PID 输出 + FF 输出；2. 先禁用 FF 做 PID 整定，再开启 FF 验证扰动抑制改善；3. FF 参数现场需按实际扰动阶跃测试微调（±30%）；4. 非线性工况建议使用增益调度（Gain Scheduling）或多段 Lead-Lag。',
+ff_impl:'工程实施提示：',ff_impl_txt:'1. 前馈 + 反馈 (PID) 并联：总 OP = PID 输出 + FF 输出；2. 先禁用 FF 做 PID 整定，再开启 FF 验证扰动抑制改善；3. FF 参数现场需按实际扰动阶跃测试微调（±30%）；4. 非线性工况建议使用增益调度（Gain Scheduling）或多段 Lead-Lag。',
 ff_leadlag_ratio:'⚠️ 超前/滞后比 Tlead/Tlag = {ratio}（&gt;10）：Lead-Lag 环节对高频信号呈放大作用，比值过大会显著放大扰动测量通道上的噪声并冲击阀门。建议：① 对扰动测量信号先做低通滤波；② 核实 Tp/Td 是否被极端小的时间常数拉高比值；③ 现场投用前先观察阀位实际抖动，必要时限制比值 ≤10。',
-smith:'🎯 Smith Predictor 设计与仿真',
+smith:'Smith Predictor 设计与仿真',
 smithnote:'适用 τ/T &gt; 1（纯滞后主导）的回路：主控制器按"内模无滞后"设计（更激进），滞后由内模预估器在反馈通道中补偿。前提是模型较准确——本向导可模拟模型失配对性能的影响。',
 smithshow:'展开 Smith Predictor 向导',
-smithmodel:'📐 内模参数（工程师认为的过程模型）',
+smithmodel:'内模参数（工程师认为的过程模型）',
 smithmismatch:'⚠️ 模型失配（模拟真实过程与内模的偏差）',
 smith_kp:'过程增益 Kp',smith_T:'时间常数 T (秒)',smith_tau:'纯滞后 τ (秒)',smith_lamp:'主控 λ\' (秒，默认 T/2)',
-smithimport:'↓ 从当前计算结果导入',
+smithimport:'从当前计算结果导入',
 smith_ekp:'Kp 误差 (%)',smith_et:'T 误差 (%)',smith_etau:'τ 误差 (%)',
 smithcalc:'▶ 运行仿真',
 smith_import_err:'请先在上方"过程参数输入"区完成一次 FOPDT 或 SOPDT 计算，再导入。',
@@ -1094,7 +1166,7 @@ smith_unstable:'⚠️ 仿真发散：当前模型失配下 Smith Predictor 闭�
 smith_mismatch_warn:'⚠️ 模型总失配（|ΔKp|+|ΔT|+|Δτ| ≥ 30%）已进入 Smith Predictor 的已知敏感区间：预估器补偿会明显失准，实际性能可能显著劣于仿真中的"理想模型"预期。现场应用前务必用真实阶跃测试核实模型精度。',
 smith_sim_note:'蓝色实线 = Smith Predictor（本设计），红色虚线 = 传统 PI（Lambda λ=3τ，直接反馈延迟 PV）在同一（可能失配的）实际过程上的响应，灰色虚线 = SP。模型完全准确时 Smith Predictor 通常明显更快；失配增大时优势缩小甚至反转。',
 smith_leg_sp:'Smith Predictor',smith_leg_pi:'传统 PI',
-spec:'🔀 特殊控制结构向导（比值 / 分程 / 超驰）',
+spec:'特殊控制结构向导（比值 / 分程 / 超驰）',
 specnote:'这三类结构的关键在于配置与实施细节，而非数值优化——向导给出标准换算公式与现场调试清单。',
 ratioshow:'展开比值控制（Ratio Control）',
 ratio_r:'目标比值 R = 受控/从动',ratio_wild:'从动流量量程',ratio_ctrl:'受控流量量程',ratio_pv:'示例：从动测量值 (%)',
@@ -1103,7 +1175,7 @@ ratio_err:'请检查比值 R（≠0）与两个量程（&gt;0）输入。',
 ratio_res:'比值继电器换算',
 ratio_example:'示例',
 ratio_wild_ctrl:'量程_从动/量程_受控',
-ratio_tips:'💡 工程实施提示：',
+ratio_tips:'工程实施提示：',
 ratio_tips_txt:'1. 静态比值：SP2=K·PV1+Bias，Bias 可用于配比微调（Trim）；2. 动态比值（从动流量突变时）：在 PV1 支路加 Lead-Lag 补偿两流量响应速度差异，原理同前馈；3. 两路通常都是快速流量回路，用 SIMC τc=τ 或 Lambda λ=τ 整定；4. 现场核实两个流量变送器量程与本计算一致，否则比值会系统性偏差。',
 splitshow:'展开分程控制（Split-Range Control）',
 split_bp:'OP 分割点 (%)',split_a:'阀 A 作用于 OP 区间',split_arev:'阀 A 是否反向（OP 增大→阀关小）',split_brev:'阀 B 是否反向（OP 增大→阀关小）',
@@ -1116,7 +1188,7 @@ split_res:'分程特性表（OP → 阀位）',
 split_valveA:'阀 A 位置',split_valveB:'阀 B 位置',
 split_deadband:'⚠️ 分割点附近建议留 2–5% 重叠死区或确认两阀在分割点均处于全关，避免两阀同时半开导致执行冲突或介质串流。',
 split_gain_jump:'⚠️ 两阀过程增益比 |Kp_A/Kp_B| = {ratio}（&gt;2）：回路增益在分割点两侧差异明显，是分程回路现场振荡/迟钝的常见原因（同一套 PID 参数在增益大的一侧偏激进、增益小的一侧偏迟钝）。建议：① 调整分割点使 Kp_A×行程A ≈ Kp_B×行程B；② 用阀门特性化（如等百分比/快开阀组合）线性化整体增益；③ 若差异过大，拆分为两个独立控制器 + 中间信号手动/自动交接，而非单一 PID 覆盖全程。',
-split_tips:'💡 工程实施提示：',
+split_tips:'工程实施提示：',
 split_tips_txt:'1. 默认（两阀均不反向）为顺序式分程：阀 A 在 0→分割点区间 0%→100%，阀 B 在分割点→100 区间 0%→100%，分割点处 A=100%/B=0% 交接，不会同时半开；2. 经典冷/热分程（如反应器夹套）常见"一正一反"：例如冷阀在低 OP 段反向（0→分割点内 100%→0%），热阀在高 OP 段正向（分割点→100 内 0%→100%），可分别切换上方两个反向选项复现；3. 两阀 Cv 通常不同 → 控制器在两侧看到的过程增益不同，必要时按较保守一侧整定或考虑阀门特性补偿；4. 现场逐段手动测试两阀行程与分割点动作是否符合本表；5. 与"增益调度"是相关但不同的问题——本工具不做自动增益调度，仅提供分段特性。',
 ovshow:'展开超驰控制（Override / Selector Control）',
 ov_type:'选择器类型',ov_which:'正常工况下应由哪路主导',
@@ -1130,7 +1202,7 @@ ov_which_normal:'正常工况：正常回路的输出被选中主导 OP；约束
 ov_which_constraint:'约束触发工况：约束回路输出被选中主导 OP，此时正常回路的积分器必须停止推进（否则退出约束时会有很大冲击），这正是右侧"抗积分饱和"要点的核心。',
 ov_aw_title:'🔴 关键：未被选中控制器的抗积分饱和',
 ov_aw_txt:'未被选中的控制器必须持续跟踪选择器的实际输出（而非继续按自己的误差积分），常用做法：把选择器输出反馈进未选中控制器的积分器作为跟踪信号（tracking / external-reset），使其输出与选择器输出保持一致，一旦被选中即可无扰动接管。若不做此项，退出约束状态时几乎必然出现明显超调或反向冲击。',
-ov_tips:'💡 工程实施提示：',
+ov_tips:'工程实施提示：',
 ov_tips_txt:'1. 约束回路通常比正常回路整定得更保守（λ 加大 30–50%），避免抢控过于频繁或与正常回路振荡打架；2. 超驰控制不能替代独立的安全仪表系统（SIS）/联锁，两者需分层配置；3. 现场测试：手动逼近约束值，确认接管平滑、退出时无明显冲击，并检查报警与操作员提示是否到位。',
 w_fopdt_pid:'<strong>⚠️ FOPDT + PID 启用提示：</strong>Lambda 列已按 Rivera et al.(1986) IMC-PID 给出参数（Kc=(2T+τ)/(Kp(2λ+τ))，Ti=T+τ/2，Td=Tτ/(2T+τ)）；SIMC 无 FOPDT 标准 Td，保持 PI。微分仅在 τ/T 较大且 PV 噪声小时有实际收益；一般 FOPDT 回路建议 PI（关闭本选项）。若需 PID 请优先确认对象是否应为 SOPDT。',
 w_op_sat:'<strong>🟠 OP 饱和提示：</strong>当前仿真中控制输出曾触碰上下限（{pct}% 的时间），意味着回路在此激励下无法追踪。实际运行建议：① 减小 SP 阶跃幅度；② 检查阀门可用余量；③ 考虑增大 λ。',
@@ -1141,8 +1213,8 @@ strconv_base:'ISA 标准型 (理想)',strconv_ser:'串联型',strconv_par:'并�
 strconv_basis:'下表按推荐方法 <strong>{method}</strong> 的 ISA 参数换算（并非固定使用 Lambda 列）。',
 // === 新增功能 ===
 
-share:'🔗 分享',share_copied:'链接已复制到剪贴板！',share_url:'分享链接（复制后发送给同事）',
-print_pdf:'🖨️ 打印/PDF',theme_dark:'🌙',theme_light:'☀️',
+share:'分享',share_copied:'链接已复制到剪贴板！',share_url:'分享链接（复制后发送给同事）',
+print_pdf:'打印报告',theme_dark:'深色',theme_light:'浅色',
 dcs_title:'DCS 参数换算',dcsprofile:'控制器算法配置',dcs_assumption:'当前表仅适用于所选控制块和单位假设；下装前必须与项目组态及厂商手册逐项核对。',
 dcs_note:'<strong>下装指南：</strong>表格始终使用当前最终推荐方法。请选择现场实际控制块配置，并核对结构、时间单位、微分位置、滤波和控制方向。',
 dcs_struct_note:'⚠️ 页面“控制器结构”为 {str}，而所选控制块采用 {form} 形式；本表第二行已按该块的原生形式换算，数值可能与主结果表/下装卡片不同。下装时以与现场块形式一致的一行为准。',
@@ -1151,16 +1223,16 @@ spbeta:'SP 加权 β（0=P-on-PV / 1=P-on-Error）',
 bode_title:'Bode 图（开环频率响应）',bode_mag:'幅度(dB)',bode_phase:'相位(°)',
 nf_td:'建议 PV 滤波器 τf = Td/N =',nf_notd:'无微分，建议 PV 滤波 τf = 0.1·τ =',nf_hint_td:'（在 DCS 中对 PV 信号添加一阶滤波，时间常数填此值）',nf_hint_notd:'（若现场有高频噪声，建议在 DCS 的 PV 测量端开启一阶滤波）',
 nf_notd_extra:'无微分；在已填的 PV 滤波（i_pvfilt）基础上，建议再增加约',nf_hint_notd_extra:'（新增滤波会计入死时间预算 τ，调整后需重算）',nf_notd_sufficient:'无微分；已填的 PV 滤波 τf = {v}s 已达建议量级（0.1·τ），无需额外增加。',
-smith_impl:'🔧 Smith 预测器实施方案',
+smith_impl:'Smith 预测器实施方案',
 smith_struct:'Smith 预测器由两部分组成：<strong>① 内模</strong> G_m(s) = Kp/(Ts+1)（无滞后模型）；<strong>② 补偿器</strong>，在误差路径上引入"预测 PV = PV - e<sup>-τs</sup>·G_m(s)·OP + G_m(s)·OP"，消除纯滞后对反馈的影响。控制器本质上在控制没有滞后的"内模输出"，而非实际滞后 PV。',
 smith_dcs:'<strong>DCS 实施方法：</strong>Emerson DeltaV → 用 Lead-Lag（LL）与 Dead Time（DT）功能块串联搭建内模；Yokogawa CENTUM → 使用 DLAY-C（死时间补偿）块，其输出经 PID 块的输入补偿（VN，补偿增益 CK=−1）进入偏差；Siemens S7-1500 / PCS 7 → 没有原生 Smith 预估器块，需用滞后块与死时间（延迟）块自行搭建（注意：FB58 TCONT_CP 是温度控制器，不是 Smith 块）；其他平台 → 用标准一阶滞后 + 纯滞后块搭建内模并接入 PID 的反馈通道。上线前务必核对厂商手册。',
 lsfit:'精确拟合（扩大多起点搜索）',lsfit_hdr:'FOPDT 最小二乘优化结果：',lsfit_comp:'扩大搜索前 R²=',lsfit_vs:'，扩大搜索后 R²=',lsfit_used:'（已更新为最小二乘结果，点击"使用辨识结果"即可使用）',
-comp_title:'📐 整定方法对比',
+comp_title:'整定方法对比',
 comp_note:'下表对比常见整定方法在相同过程模型下的计算结果。<strong>Lambda / SIMC</strong> 为本工具推荐方法（工业验证、鲁棒性好）；其余经典方法仅供参考。ZN/Cohen-Coon 对大时滞回路偏激进，慎用。',
 comp_rule:'方法',comp_type:'类型',comp_strnote:'特点',
 comp_zn:'激进·振荡风险↑',comp_cc:'中等·大时滞偏差',comp_amigo:'鲁棒·按 Ms≈1.4 设计的 PID',comp_tl:'较 ZN 更稳健·经典继电/连续振荡法',
 comp_lam:'⭐ 推荐·鲁棒',comp_simc:'⭐ 推荐·高效',
-relay_title:'⚡ 继电反馈自整定（Åström-Hägglund）',
+relay_title:'继电反馈自整定（Åström-Hägglund）',
 relay_note:'两种模式：① 虚拟仿真——对输入的过程模型施加继电反馈仿真，自动检测极限增益 Ku 和极限周期 Pu，仅供教学/快速估算，不连接真实现场；② 现场实测——直接输入实测振荡峰峰值与周期，无需预先知道过程模型，可用于真实继电测试数据。两种模式均输出 Tyreus-Luyben 和 ZN 参数。',
 relay_show:'展开继电测试向导',relay_obj:'对象模型',relay_kp:'过程增益 Kp（IPDT 时为 Ki）',relay_T:'时间常数 T (s)（IPDT 忽略）',relay_tau:'纯滞后 τ (s)',relay_T2:'第二时间常数 T2 (s)（仅 SOPDT）',
 relay_d:'继电幅值 d（±%OP，半幅值；总行程=2d）',relay_h:'磁滞 h (%PV，0=理想)',relay_run:'▶ 运行继电测试',
@@ -1171,9 +1243,9 @@ relay_eps_err:'⚠ 振荡半幅值 a 小于等于磁滞半宽 ε=h/2，物理上
 relay_mode:'测试来源',relay_mode_sim:'虚拟仿真（需已知 Kp/T/τ 模型）',relay_mode_field:'现场实测（直接输入实测振幅/周期，无需预先知道模型）',
 relay_pp:'实测 PV 振荡峰峰值（%量程）',relay_pu_field:'实测振荡周期 Pu (s)',
 relay_field_note:'现场做法：手动或经继电切换阀位 ±d%，待 PV 出现稳定等幅振荡后，从趋势图读取峰峰值与相邻波峰间隔（周期）。',
-relay_feedback:'↩ 回填 Tyreus-Luyben 整定 → 原参数对比',relay_fb_none:'请先运行继电测试得到结果。',relay_fb_needcalc:'已回填至"原参数与推荐参数对比"，请先在上方运行一次主整定计算，再点击"运行对比"查看结果。',
+relay_feedback:'回填 Tyreus-Luyben 整定 → 原参数对比',relay_fb_none:'请先运行继电测试得到结果。',relay_fb_needcalc:'已回填至"原参数与推荐参数对比"，请先在上方运行一次主整定计算，再点击"运行对比"查看结果。',
 relay_sketch_label:'⚠ 示意图（按输入的峰峰值/周期绘制，非仿真曲线）',
-diag_title:'🔍 在线趋势诊断',
+diag_title:'在线趋势诊断',
 diag_note:'粘贴 DCS 实时趋势导出的 PV 数据（≥20 点），工具自动检测振荡、估计周期，并初步分类：<strong>非线性振荡特征 / 整定过激 / 外部扰动 / 稳定</strong>。仅凭 PV 不能确认阀门粘滞，需结合 OP/阀位趋势复核。',
 diag_show:'展开趋势诊断向导',diag_dt:'采样间隔 (s)',diag_run:'▶ 诊断',
 diag_pv:'粘贴 PV 数据（每行或逗号分隔，≥20 个采样值）',
@@ -1196,7 +1268,7 @@ diag_k_harris:'Harris 指数 η',
 diag_k_pu:'模型 Pu（过程本身极限周期）',
 diag_pu_close:'<strong>ℹ 周期对照：</strong>实测振荡周期 {period}s 与主计算器模型估算的过程极限周期 Pu≈{pu}s 接近（比值 {ratio}），更支持"整定偏激进/临界稳定"的判断；stiction 极限环周期通常与 Pu 无关。',
 diag_pu_far:'<strong>ℹ 周期对照：</strong>实测振荡周期 {period}s 与主计算器模型估算的过程极限周期 Pu≈{pu}s 相差较大（比值 {ratio}），更支持外部扰动或阀门粘滞而非单纯整定问题；仅供参考，需结合上方诊断结论判断。',
-diag_cpm_title:'📊 CPM 控制性能评估（Harris 最小方差指数）：',
+diag_cpm_title:'CPM 控制性能评估（Harris 最小方差指数）：',
 diag_cpm_good:'η ≥ 0.8：回路已接近最小方差性能，重新整定收益有限；若仍不满意，问题更可能在阀门/执行机构或工艺本身，而非 PID 参数。',
 diag_cpm_ok:'0.4 ≤ η &lt; 0.8：存在一定改进空间，可尝试重新整定；同时检查扰动来源与滤波设置。',
 diag_cpm_poor:'η &lt; 0.4：远低于最小方差基准，重新整定潜力大——建议结合本工具的 CSV 辨识与整定功能重新设计参数。',
@@ -1446,11 +1518,61 @@ rob_ms2:'Ms=2 等值线（两种方法）',
 rob_mc:'Monte Carlo 工况（已收敛）',
 rob_mc_bad:'未收敛工况',
 rob_note:'控制器参数固定，按比例缩放对象增益与死时间（有 Ts/τf 时只缩放过程死时间）。“+”为设计点。Monte Carlo 工况同时扰动了时间常数，本二维图只显示其增益与死时间因子。',
+step1:'① 数据与模型',
+step2:'② 整定',
+step3:'③ 验证',
+step4:'④ 下装',
+step5:'⑤ 报告与回路库',
+steptools:'工具箱',
+stepall:'全部',
+step_hint_nocalc:'尚未计算：请先在“① 数据与模型”中输入或辨识过程模型，然后点击“计算”。',
+step_goto1:'前往 ①',
+step_hint_avg:'平均液位整定不做闭环仿真与鲁棒性分析，本步骤无内容。',
+sum_rec:'推荐',
+sum_asfound:'原参数',
+rep_title:'整定报告',
+rep_note:'一页式整定报告：模型、推荐参数（工具基准与所选 DCS 控制块单位）、原参数对比、鲁棒性与风险、图表与签字栏。点击“打印 / 保存为 PDF”只打印报告本身；浏览器菜单打印同样只输出报告。',
+rep_plant:'装置 / 单元',
+rep_tag:'回路位号',
+rep_eng:'整定工程师',
+rep_date:'日期',
+rep_build:'生成报告预览',
+rep_print:'打印 / 保存为 PDF',
+rep_need_calc:'请先完成计算，再生成报告。',
+rep_h:'PID 回路整定报告',
+rep_s_model:'过程模型',
+rep_s_tuning:'推荐整定参数',
+rep_s_asfound:'原参数与推荐参数对比',
+rep_s_robust:'鲁棒性与 Monte Carlo',
+rep_s_figs:'图表',
+rep_budget:'死时间预算',
+rep_fit:'阶跃辨识',
+rep_fit_score:'质量评分',
+rep_param:'参数',
+rep_aw:'抗积分饱和跟踪时间',
+rep_mc:'Monte Carlo（{n} 例，±{p}%）',
+rep_risk:'风险项',
+rep_value:'数值',
+rep_action:'措施',
+rep_fig_fit:'阶跃辨识拟合',
+rep_fig_sim:'闭环仿真',
+rep_prepared:'编制 / 日期',
+rep_reviewed:'审核 / 日期',
+rep_approved:'批准 / 日期',
+rep_disclaimer:'仅供工程参考；下装前须核对作用方向、单位与控制块组态，并以小阶跃现场验证。',
+hist_filter:'按回路名称 / 工况筛选',
+hist_store_idb:'共 {n} 条，保存在本浏览器的 IndexedDB 中（不会上传）；换电脑或清除浏览器数据前请导出项目 JSON。',
+hist_store_ls:'共 {n} 条，保存在本浏览器的 localStorage 中（IndexedDB 不可用时的备用存储，最多 200 条）。',
+proj_export:'导出项目 JSON',
+proj_import:'导入项目 JSON',
+proj_bad:'无法识别该文件：请选择由本工具导出的项目 JSON。',
+proj_imported:'已导入 {n} 条新记录（文件含 {m} 条有效记录）。',
+proj_load_current:'是否同时载入文件中的当前回路设置？',
 /*V120_ZH_END*/_v120:1},
 
 en:{title:'PID Tuning {ver}',lang:'中文',
 sym:'<strong>Symbols:</strong> T = time constant(s) · τ (tau) = dead time(s) · λ (lambda) = closed-loop time const(s) · Kp = process gain · Ki = integrator rate',
-tmpl:'🔧 Typical Process Loop Templates (One-Click Load)',
+tmpl:'Typical Process Loop Templates (One-Click Load)',
 tmplNote:'<strong>Usage:</strong> Select the loop you want to tune and click "Load" to auto-fill typical parameters and calculate. These are industry experience values; field must verify with actual step test data. Template τ is the pure process dead time: the DCS scan period Ts/2 and PV filter τf are added on top at calculation time (significant for fast loops such as flow).',
 tmplShow:'Expand / Collapse 13 typical loops',
 tcat:'Unit',tloop:'Loop',ttype:'Type',ttau:'τ/T',tmeth:'Method',tact:'Action',tload:'Load',
@@ -1476,12 +1598,12 @@ pvnoise:'PV measurement noise band (% of span, peak-to-peak; 0/blank = skip chec
 w_scan_note:'ℹ <strong>Dead-time budget:</strong> scan-period and PV-filter compensation included; tuning dead time τ = τ_process + Ts/2 + τf = <strong>{v} s</strong> (EnTech/ISA practice; critical for fast loops).',
 stepamp:'SP Step Size ΔSP (%)',opbias:'OP Working Point (%)',oplo:'OP Lower Limit (%)',ophi:'OP Upper Limit (%)',
 calc:'Calculate',save:'Save to History',
-warn:'⚠️ Engineering Alerts',
+warn:'Engineering Alerts',
 res:'Tuning Results',rp:'Parameter',
 strconv:'PID Structure Conversion (Current: ',strp:'Structure',strkc:'Kc / PB (%)',strnote:'Note',
 cht:'Closed-Loop Simulation',ecsv:'Export Sim CSV',epng:'Export PNG',epar:'Export Params CSV',
-hist:'📋 Calculation History (last 10, local storage)',histempty:'No history',histclr:'Clear History',
-doc:'📖 Documentation & Formulas',foot:'PID Tuning {ver} (updated {date}) — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
+hist:'Loop library and history',histempty:'No history',histclr:'Clear library',
+doc:'Documentation & Formulas',foot:'PID Tuning {ver} (updated {date}) — For reference only | ICP Filing approved, License No.: 沪ICP备2026016042号 <a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener" style="color:inherit">http://beian.miit.gov.cn/</a> | © 2026',
 about_title:'About',
 about_body:'<p><strong>PID Tuning {ver}</strong> is a pure front-end, serverless engineering calculator for PID tuning of FOPDT/SOPDT/IPDT/averaging-level processes, CSV step-test identification, closed-loop simulation (back-calculation anti-windup), robustness checks (Ms/GM/PM/Bode/Nyquist), DCS parameter conversion, relay auto-tuning (virtual-simulation or <strong>field-measured</strong> mode), online trend diagnostics (including a PV-OP phase plot, measured-vs-model ultimate-period comparison, and the CPM/Harris performance index), and field-summary export.</p><p>This tool is for engineering reference only. It does not replace field MOC, HAZOP, SIS/interlock review, operating procedures, or control-system vendor validation. Before downloading parameters, verify action direction, units, valve headroom, anti-windup, PV filtering, Kc realizability under measurement noise, and rollback values, and validate with a small step.</p><p>Data processing runs locally in the browser; history is stored in localStorage on this machine. Use the page title, About section, and footer as the release-version source of truth.</p>',
 chlog_title:'🗓 Version & Changelog',
@@ -1537,7 +1659,7 @@ sopdtnote_pid_val:'Td\'=T2, dead time uses tau_raw (standard SIMC series form, n
 dmode:'Derivative Mode',dpv1:'D on PV (recommended, no SP kick)',derr:'D on Error (SP kick)',doff:'Disable D (pure PI)',
 usepid:'Enable PID (Td > 0)',pid_no:'No (pure PI, recommended for most)',pid_yes:'Yes (for slow loops e.g. temp)',
 dfilt:'D Filter N (typical 8–10)',
-ident:'🔬 CSV Step Test Identification (Auto-fit FOPDT/IPDT)',
+ident:'CSV Step Test Identification (Auto-fit FOPDT/IPDT)',
 identnote:'<strong>Usage:</strong> Supports open-loop OP steps and closed-loop SP steps. Map time, PV, and OP, with optional SP, controller mode, and valve feedback. Closed-loop identification drives the model with measured OP. Time may be elapsed seconds or historian date-time. Keep stable pre-step data, observe at least 5T, and use a response larger than four times the noise.',
 dropTxt:'Select a step-test CSV file (or drag it here)<br><small style="color:#90a4ae">Supports Time/PV/OP/SP/Mode/Valve Position fields; header row optional</small>',
 identres:'Identification Result',usefit:'Use Fit Results',
@@ -1547,21 +1669,21 @@ fit_note_time:'The time axis contains duplicate, reversed, or long-gap samples. 
 fitwindow:'Identification Windows (Time)',fitprestart:'Pre-step Start',fitpreend:'Pre-step End',fitrespend:'Response End',fitfinalstart:'Final Segment Start',fitfinalend:'Final Segment End',fitexstart:'Exclude Start (Optional)',fitexend:'Exclude End (Optional)',fitrun:'Identify with Confirmed Settings',
 mcen:'Monte Carlo Envelope',mcon:'On (Recommended)',mcoff:'Off',mcn:'Monte Carlo Samples',mcspan:'K/T/τ Perturbation Range (±%)',emc:'Export Monte Carlo CSV',
 tsp:'SP Step',tld:'Load Disturbance',tns:'Measurement Noise',
-kpi:'📊 Robustness & Performance Metrics',
+kpi:'Robustness & Performance Metrics',
 kpinote:'<strong>Metrics:</strong> Ms = maximum sensitivity (&lt;1.4 conservative / 1.4–2.0 acceptable / &gt;2.0 aggressive). Note: for FOPDT Lambda-PI (Ti=T) the controller zero cancels the process pole, so L(s)=e<sup>−τs</sup>/((λ+τ)s) and Ms/GM/PM depend only on λ/τ, not on τ/T: λ=τ/2τ/3τ gives Ms=1.59/1.35/1.25, GM=(π/2)(1+λ/τ), PM=90°−57.3°·τ/(λ+τ); integrating and SOPDT objects have no such cancellation — read the computed values. GM = gain margin (&gt;2 recommended); PM = phase margin (&gt;30° recommended); IAE = integral of absolute error (%·s, lower is better); Overshoot; Settling = time to enter and stay within ±2%×ΔSP.',
 kpinote_load:'<strong>Metrics (load disturbance):</strong> Ms / GM / PM still reflect robustness; IAE is post-disturbance absolute error integral; Peak Dev is the maximum excursion after the disturbance; Recovery is the time required for PV to re-enter and stay within a ±2% band of peak deviation.',
 note_load_amp:'Load disturbance: {amp}% OP step',
 kpinote_mc:'<strong>Monte Carlo envelope:</strong> For FOPDT the tool applies independent ±{pct}% perturbations on K/T/tau; for SOPDT it perturbs K/T1/T2/tau separately; for integrating objects it perturbs Ki/tau by ±{pct}%. The shaded band shows the PV envelope from perturbed samples, giving an engineering view of worst mismatch and recovery robustness.',
 kpilam:'Lambda Method',kpisimc:'SIMC Method',
 mclab:'Lambda Monte Carlo Envelope',mcsim:'SIMC Monte Carlo Envelope',
-casc:'🔗 Cascade Tuning Wizard (2-Layer)',
+casc:'Cascade Tuning Wizard (2-Layer)',
 cascnote:'<strong>Usage:</strong> Enter each loop\'s FOPDT model. The tool tunes the inner loop first, folds the inner closed-loop response time (λ+τ)_inner into the outer loop\'s effective dead time, then tunes the outer loop, and checks time-scale separation as T_o / (λ+τ)_inner ≥ 3 (the outer process\'s own time constant against the inner closed-loop response — the verdict does not depend on the outer tuning method).',
 cascshow:'Expand Cascade Wizard',
-cinner:'🟢 Inner Loop (Slave / Secondary)',couter:'🔵 Outer Loop (Master / Primary)',
+cinner:'Inner Loop (Slave / Secondary)',couter:'Outer Loop (Master / Primary)',
 ci_Kp:'Process Gain Kp_i',ci_T:'Time Constant T_i (sec)',ci_tau:'Dead Time τ_i (sec)',ci_meth:'Tuning Method',
 co_Kp:'Outer Process Gain Kp_o = ΔOuter PV / ΔInner SP',co_T:'Time Constant T_o (sec)',co_tau:'Outer Extra Dead Time τ_o_extra (sec)',co_meth:'Tuning Method',
 cascalc:'Calculate Cascade',
-ff:'➕ Feedforward Compensation Analysis',
+ff:'Feedforward Compensation Analysis',
 ffnote:'<strong>Usage:</strong> FF based on disturbance and process channel transfer functions. Tool gives static FF gain K_ff and dynamic FF (Lead-Lag) compensator, assesses feasibility based on τd vs τp.',
 ffshow:'Expand Feedforward',
 ffmain:'Process Channel Parameters',ffdist:'Disturbance Channel Parameters',
@@ -1579,33 +1701,33 @@ mc_cases:'Cases',mc_peak:'Worst Peak',mc_wiae:'Worst IAE',mc_wrec:'Worst Recover
 mc_diverge:'Non-Converging Cases',
 mc_ext_page:'Extrema Timepoints',mc_ext_metric:'Metric',mc_ext_time:'Time(s)',mc_ext_value:'Value',mc_ext_maxpv:'Max upper PV envelope',mc_ext_minpv:'Min lower PV envelope',mc_ext_band:'Max envelope width',
 mc_disabled:'Monte Carlo disabled',mc_noexp:'Monte Carlo is currently disabled, nothing to export.',mc_file:'MonteCarlo_Envelope',
-hist_del:'Delete',hist_untitled:'Untitled',hist_clr_confirm:'Clear all history?',
+hist_del:'Delete',hist_untitled:'Untitled loop',hist_clr_confirm:'Clear all history?',
 prompt_dop:'Enter ΔOP (%)',prompt_opr:'Enter OP span',prompt_dpv:'Enter ΔPV (%) during observation',prompt_pvr:'Enter PV span',prompt_dt:'Observation time Δt (sec)',
 pleasecalc:'Please calculate first',
 fit_hdr:'identification result (continuous-time least squares, exact zero-order-hold input):',fit_dpv:'ΔPV',fit_measured:'● Measured',fit_curve:'-- FOPDT Fit',fit_resid:'Residual',fit_r2:'R²',fit_rmse:'RMSE',fit_maxres:'Max Residual',fit_q_good:'Fit quality is excellent and suitable as a tuning basis.',fit_q_ok:'Fit quality is usable but the step window and steady-state sections should be reviewed.',fit_q_bad:'Fit quality is weak; re-run the step test or use a more robust identification method.',fit_dw:'Durbin-Watson',fit_dw_ok:'No residual autocorrelation; fit passes.',fit_dw_warn:'Slight residual autocorrelation; review step window and steady-state.',fit_dw_bad:'Strong autocorrelation (possible SOPDT plant or excessive noise); consider SOPDT model or re-run step test.',
 fit_dw_minor:'Residual autocorrelation exists, but its magnitude is small and does not change the model recommendation.',
 fit_err_pts:'Not enough data points (need ≥ 10)',fit_err_pv:'PV change too small',fit_err_noop:'CSV has no OP column, enter signed ΔOP (%):',fit_prompt_stept:'CSV has no OP column, enter step time (sec):',fit_err_fit:'Fit failed (PV may not have reached steady state)',
-casc_err:'Please fill all parameters (positive values)',casc_res:'📊 Results',casc_layer:'Layer',casc_inner:'🟢 Inner',casc_outer:'🔵 Outer',casc_meth:'Method',
-casc_ts:'⏱ Time-Scale Separation Check:',casc_sep_ok:'✅ ≥ 3, adequate separation, cascade structure is valid.',casc_sep_bad:'❌ &lt; 3, inner/outer loops too close in time scale, risk of coupling oscillation. Suggestions: ① Speed up inner loop (decrease λ_inner); ② Slow outer loop (increase λ_outer); ③ Reconsider whether cascade is needed.',
-casc_tips:'💡 Engineering Implementation Tips:',casc_tips_txt:'1. Tune inner first (manual → observe → auto verify); 2. After inner stable, then switch outer to auto; 3. Inner SP driven by outer PID output (tracking mode); 4. In DCS: verify SP tracking and bumpless transfer; 5. Measure outer Kp_o/T_o/τ_o_extra by stepping the inner SP with the inner loop in auto — stepping the inner OP/valve instead folds the inner loop’s own gain into Kp_o, biasing the outer tuning by that factor.',
+casc_err:'Please fill all parameters (positive values)',casc_res:'Results',casc_layer:'Layer',casc_inner:'Inner',casc_outer:'Outer',casc_meth:'Method',
+casc_ts:'Time-Scale Separation Check:',casc_sep_ok:'✅ ≥ 3, adequate separation, cascade structure is valid.',casc_sep_bad:'❌ &lt; 3, inner/outer loops too close in time scale, risk of coupling oscillation. Suggestions: ① Speed up inner loop (decrease λ_inner); ② Slow outer loop (increase λ_outer); ③ Reconsider whether cascade is needed.',
+casc_tips:'Engineering Implementation Tips:',casc_tips_txt:'1. Tune inner first (manual → observe → auto verify); 2. After inner stable, then switch outer to auto; 3. Inner SP driven by outer PID output (tracking mode); 4. In DCS: verify SP tracking and bumpless transfer; 5. Measure outer Kp_o/T_o/τ_o_extra by stepping the inner SP with the inner loop in auto — stepping the inner OP/valve instead folds the inner loop’s own gain into Kp_o, biasing the outer tuning by that factor.',
 casc_sim_title:'Cascade Closed-Loop Simulation (10% outer SP step)',
 casc_sim_note:'Blue = outer PV, gray dashed = outer SP, orange = inner SP (outer output), green = inner PV. Simulation includes both dead times and anti-windup. If the outer loop rings, increase the outer λ or re-check the time-scale separation.',
 casc_sim_unstable:'⚠️ Simulation diverged: the cascade closed loop is unstable with these parameters. Increase the outer λ and re-check both models and the separation ratio.',
-ff_err:'Please fill all parameters',ff_box:'📊 Feedforward Compensator',ff_static:'Static FF Gain',ff_dyn:'Dynamic FF (Lead-Lag)',ff_lead:'Lead time',ff_lag:'Lag time',ff_extra:'Extra delay',
+ff_err:'Please fill all parameters',ff_box:'Feedforward Compensator',ff_static:'Static FF Gain',ff_dyn:'Dynamic FF (Lead-Lag)',ff_lead:'Lead time',ff_lag:'Lag time',ff_extra:'Extra delay',
 ff_td_small:'<strong>⚠️ Td too small:</strong> Td={v}s &lt; 0.01s. Lead-lag cutoff may be too high and unstable. Recommend Td ≥ 0.01s.',
 ff_tp_small:'<strong>⚠️ Tp too small:</strong> Tp={v}s &lt; 0.01s. Dynamic compensation capability is limited.',
 ff_feas:'🔍 Feasibility Assessment:',ff_feas_ok:'✅ Full compensation feasible (τd &gt; τp). Disturbance is detected before the process channel sees it; FF can cancel both static and dynamic parts.',
 ff_feas_par:'⚠️ Partial compensation (τd ≈ τp). Static FF and partial dynamic compensation achievable; full cancellation limited.',
 ff_feas_no:'❌ FF cannot lead (τd &lt; τp). Disturbance faster than process channel; Lead-Lag cannot provide the required negative delay. Suggestions: ① Use static FF only; ② Consider MPC or Smith Predictor; ③ Seek an earlier disturbance measurement point (upstream sensing).',
-ff_impl:'💡 Implementation Tips:',ff_impl_txt:'1. FF + FB (PID) in parallel: Total OP = PID output + FF output; 2. First tune PID with FF disabled, then enable FF to verify disturbance-rejection improvement; 3. Field-tune FF parameters by actual disturbance step test (±30%); 4. For nonlinear processes, use Gain Scheduling or multi-segment Lead-Lag.',
+ff_impl:'Implementation Tips:',ff_impl_txt:'1. FF + FB (PID) in parallel: Total OP = PID output + FF output; 2. First tune PID with FF disabled, then enable FF to verify disturbance-rejection improvement; 3. Field-tune FF parameters by actual disturbance step test (±30%); 4. For nonlinear processes, use Gain Scheduling or multi-segment Lead-Lag.',
 ff_leadlag_ratio:'⚠️ Lead/Lag ratio Tlead/Tlag = {ratio} (&gt;10): the lead-lag element amplifies high-frequency content — too large a ratio will significantly amplify noise on the disturbance measurement channel and hammer the valve. Recommend: ① Low-pass filter the disturbance signal first; ② Verify Tp/Td aren’t being pushed apart by an unrealistically small time constant; ③ Watch actual valve movement before commissioning, and cap the ratio at ≤10 if needed.',
-smith:'🎯 Smith Predictor Design & Simulation',
+smith:'Smith Predictor Design & Simulation',
 smithnote:'For loops with τ/T &gt; 1 (dead-time dominant): the master controller is designed as if the model had no delay (more aggressive), with the delay compensated by an internal-model predictor in the feedback path. This relies on model accuracy — this wizard simulates how model mismatch degrades performance.',
 smithshow:'Open Smith Predictor Wizard',
-smithmodel:'📐 Internal Model Parameters (the engineer\'s belief about the process)',
+smithmodel:'Internal Model Parameters (the engineer\'s belief about the process)',
 smithmismatch:'⚠️ Model Mismatch (simulates the gap between the real process and the internal model)',
 smith_kp:'Process Gain Kp',smith_T:'Time Constant T (sec)',smith_tau:'Dead Time τ (sec)',smith_lamp:'Master λ\' (sec, default T/2)',
-smithimport:'↓ Import from Current Result',
+smithimport:'Import from Current Result',
 smith_ekp:'Kp Error (%)',smith_et:'T Error (%)',smith_etau:'τ Error (%)',
 smithcalc:'▶ Run Simulation',
 smith_import_err:'Run an FOPDT or SOPDT calculation in the Process Parameters section above first, then import.',
@@ -1615,7 +1737,7 @@ smith_unstable:'⚠️ Simulation diverged: the Smith Predictor closed loop is u
 smith_mismatch_warn:'⚠️ Total model mismatch (|ΔKp|+|ΔT|+|Δτ| ≥ 30%) is in the Smith Predictor\'s known sensitive range: predictor compensation becomes materially inaccurate, and real performance can be notably worse than the "ideal model" expectation in this simulation. Verify model accuracy with a real step test before field deployment.',
 smith_sim_note:'Solid blue = Smith Predictor (this design); dashed red = conventional PI (Lambda λ=3τ, feeding back the raw delayed PV) on the same (possibly mismatched) actual process; dashed gray = SP. With an accurate model the Smith Predictor is usually markedly faster; as mismatch grows the advantage shrinks or reverses.',
 smith_leg_sp:'Smith Predictor',smith_leg_pi:'Conventional PI',
-spec:'🔀 Special Control Structures Wizard (Ratio / Split-Range / Override)',
+spec:'Special Control Structures Wizard (Ratio / Split-Range / Override)',
 specnote:'These three structures are mainly about configuration and commissioning detail rather than numerical optimization — the wizard gives the standard sizing formula plus the field checklist that actually matters.',
 ratioshow:'Open Ratio Control Wizard',
 ratio_r:'Target Ratio R = Controlled/Wild',ratio_wild:'Wild Flow Span',ratio_ctrl:'Controlled Flow Span',ratio_pv:'Example: Wild Measurement (%)',
@@ -1624,7 +1746,7 @@ ratio_err:'Check ratio R (≠0) and both spans (&gt;0).',
 ratio_res:'Ratio Relay Conversion',
 ratio_example:'Example',
 ratio_wild_ctrl:'Span_wild/Span_controlled',
-ratio_tips:'💡 Implementation Tips:',
+ratio_tips:'Implementation Tips:',
 ratio_tips_txt:'1. Static ratio: SP2=K·PV1+Bias; Bias enables trim adjustment; 2. Dynamic ratio (wild flow changes suddenly): add Lead-Lag on the PV1 branch to compensate the two flows\' differing response speeds — same principle as feedforward; 3. Both loops are usually fast flow loops — tune with SIMC τc=τ or Lambda λ=τ; 4. Verify in the field that both flow transmitter spans match this calculation, otherwise the ratio will be systematically off.',
 splitshow:'Open Split-Range Control Wizard',
 split_bp:'OP Split Point (%)',split_a:'Valve A Acts Over OP Range',split_arev:'Valve A Reversed (OP up → valve closes)',split_brev:'Valve B Reversed (OP up → valve closes)',
@@ -1637,7 +1759,7 @@ split_res:'Split-Range Characteristic Table (OP → Valve Position)',
 split_valveA:'Valve A Position',split_valveB:'Valve B Position',
 split_deadband:'⚠️ Leave a 2–5% overlap deadband near the split point, or confirm both valves are fully closed at the split point — otherwise both valves can crack open simultaneously, causing conflicting action or media crossflow.',
 split_gain_jump:'⚠️ Valve gain ratio |Kp_A/Kp_B| = {ratio} (&gt;2): loop gain differs noticeably across the split point — a common cause of field oscillation on one side and sluggishness on the other under a single set of PID parameters. Recommend: ① Adjust the split point so Kp_A×rangeA ≈ Kp_B×rangeB; ② Characterize valve trim (e.g. equal-percentage/quick-opening combination) to linearize the overall gain; ③ If the gap is too large, split into two independent controllers with a manual/auto handoff instead of one PID covering the whole range.',
-split_tips:'💡 Implementation Tips:',
+split_tips:'Implementation Tips:',
 split_tips_txt:'1. Default (neither valve reversed) is sequential split-range: Valve A ramps 0%→100% over 0→split point, Valve B ramps 0%→100% over split point→100, handing off cleanly at A=100%/B=0% with no simultaneous cracking; 2. Classic heating/cooling split-range (e.g. a reactor jacket) is often "one reversed, one direct": e.g. the cooling valve reversed on the low-OP segment (100%→0% over 0→split point) and the heating valve direct on the high-OP segment (0%→100% over split point→100) — toggle the two reversal options above to reproduce this; 3. The two valves usually have different Cv → the controller sees different process gain on each side; tune for the more conservative side or consider valve characterization if needed; 4. Field-test each valve\'s travel and the split-point handoff against this table; 5. Related to but distinct from Gain Scheduling — this tool does not auto-schedule gain, only provides the split characteristic.',
 ovshow:'Open Override / Selector Control Wizard',
 ov_type:'Selector Type',ov_which:'Which Loop Should Dominate Normally',
@@ -1651,7 +1773,7 @@ ov_which_normal:'Normal operation: the normal loop\'s output dominates OP; the c
 ov_which_constraint:'Constraint-triggered operation: the constraint loop\'s output dominates OP; the normal loop\'s integrator must stop advancing (otherwise a large kick occurs when the constraint clears) — this is exactly the anti-windup point on the right.',
 ov_aw_title:'🔴 Critical: Anti-Windup for the Non-Selected Controller',
 ov_aw_txt:'The non-selected controller must continuously track the selector\'s actual output (not keep integrating its own error). Common approach: feed the selector output back into the non-selected controller\'s integrator as a tracking/external-reset signal, so its output matches the selector output and it can take over bumplessly once selected. Without this, exiting the constraint state will almost always produce a significant overshoot or kick.',
-ov_tips:'💡 Implementation Tips:',
+ov_tips:'Implementation Tips:',
 ov_tips_txt:'1. Tune the constraint loop more conservatively than the normal loop (increase λ by 30–50%) to avoid fighting for control too aggressively or oscillating against the normal loop; 2. Override control does not replace an independent Safety Instrumented System (SIS)/interlock — layer them separately; 3. Field test: manually approach the constraint value, confirm a smooth handoff with no significant kick on exit, and verify alarms and operator prompts are in place.',
 w_fopdt_pid:'<strong>⚠️ FOPDT + PID Notice:</strong> Lambda column uses Rivera et al.(1986) IMC-PID (Kc=(2T+τ)/(Kp(2λ+τ)), Ti=T+τ/2, Td=Tτ/(2T+τ)); SIMC has no standard FOPDT Td and stays PI. Derivative pays off only for τ-dominant loops with low PV noise; for typical FOPDT loops prefer PI (disable this option). If you need PID, first check whether the process is actually SOPDT.',
 w_op_sat:'<strong>🟠 OP Saturation Notice:</strong> During simulation the controller output hit the valve limits for about {pct}% of the time, meaning the loop cannot track this setpoint step with available actuator range. Recommendations: ① Reduce SP step size; ② Check valve headroom; ③ Consider increasing λ.',
@@ -1662,8 +1784,8 @@ strconv_base:'ISA Standard (Ideal)',strconv_ser:'Series',strconv_par:'Parallel',
 strconv_basis:'The table below converts the ISA parameters of the <strong>recommended method ({method})</strong> — not always the Lambda column.',
 // === New features ===
 
-share:'🔗 Share',share_copied:'Link copied to clipboard!',share_url:'Share link (copy and send)',
-print_pdf:'🖨️ Print/PDF',theme_dark:'🌙',theme_light:'☀️',
+share:'Share',share_copied:'Link copied to clipboard!',share_url:'Share link (copy and send)',
+print_pdf:'Print report',theme_dark:'Dark',theme_light:'Light',
 dcs_title:'DCS Parameter Conversion',dcsprofile:'Controller Algorithm Profile',dcs_assumption:'This table applies only to the selected block and unit assumptions. Verify every value against the configured project block and vendor manual before download.',
 dcs_note:'<strong>Download Guide:</strong> The table always uses the final recommended method. Select the actual field block profile and verify structure, time units, derivative placement, filtering, and controller action.',
 dcs_struct_note:'⚠️ The page\'s controller structure is {str}, while the selected block uses the {form} form; the second row is converted to the block\'s native form, so its values can differ from the main results table and the download card. Download the row that matches the field block.',
@@ -1672,16 +1794,16 @@ spbeta:'SP Weight β (0=P-on-PV / 1=P-on-Error)',
 bode_title:'Bode Plot (Open-Loop Frequency Response)',bode_mag:'Magnitude(dB)',bode_phase:'Phase(°)',
 nf_td:'Recommended PV filter τf = Td/N =',nf_notd:'No derivative — PV filter τf = 0.1·τ =',nf_hint_td:' (add first-order PV filter in DCS with this time constant)',nf_hint_notd:' (if high-freq noise exists, enable PV filter at the measurement input)',
 nf_notd_extra:'No derivative; on top of the PV filter already entered (i_pvfilt), recommend adding roughly',nf_hint_notd_extra:' (new filtering counts toward the dead-time budget τ — recalculate after adjusting)',nf_notd_sufficient:'No derivative; the entered PV filter τf = {v}s already meets the suggested magnitude (0.1·τ) — no further increase needed.',
-smith_impl:'🔧 Smith Predictor Implementation',
+smith_impl:'Smith Predictor Implementation',
 smith_struct:'A Smith Predictor consists of: <strong>① Inner model</strong> G_m(s) = Kp/(Ts+1) (delay-free); <strong>② Compensator</strong> that modifies the feedback error as "predicted PV = PV - e<sup>-τs</sup>·G_m(s)·OP + G_m(s)·OP", eliminating the effect of dead time on feedback. The controller effectively controls the delay-free inner model output.',
 smith_dcs:'<strong>DCS implementation:</strong> Emerson DeltaV → build the internal model from Lead-Lag (LL) and Dead Time (DT) blocks in series; Yokogawa CENTUM → use the DLAY-C (dead-time compensation) block, whose output enters the PID error through the PID block\'s input compensation (VN, compensation gain CK=−1); Siemens S7-1500 / PCS 7 → there is no native Smith-predictor block — build it from lag and dead-time (delay) blocks (note: FB58 TCONT_CP is a temperature controller, not a Smith block); other platforms → build the internal model from standard first-order-lag + dead-time blocks feeding the PID feedback path. Verify against the vendor manual before commissioning.',
 lsfit:'Exhaustive fit (wider multi-start search)',lsfit_hdr:'FOPDT Least-Squares Result:',lsfit_comp:'R² before the wider search = ',lsfit_vs:'; after = ',lsfit_used:' (results updated — click "Use Fit" to apply)',
-comp_title:'📐 Tuning Methods Comparison',
+comp_title:'Tuning Methods Comparison',
 comp_note:'The table below compares common tuning methods for the same process model. <strong>Lambda / SIMC</strong> are the recommended methods (industrially validated, robust); other classic methods are shown for reference only. ZN / Cohen-Coon can be aggressive on high-deadtime loops — use with caution.',
 comp_rule:'Method',comp_type:'Type',comp_strnote:'Characteristics',
 comp_zn:'Aggressive · oscillation risk↑',comp_cc:'Moderate · high-deadtime bias',comp_amigo:'Robust · PID designed for Ms≈1.4',comp_tl:'More robust than ZN · classic relay/continuous-cycling method',
 comp_lam:'⭐ Recommended · robust',comp_simc:'⭐ Recommended · efficient',
-relay_title:'⚡ Relay Feedback Auto-Tuning (Åström-Hägglund)',
+relay_title:'Relay Feedback Auto-Tuning (Åström-Hägglund)',
 relay_note:'Two modes: ① Virtual simulation — applies relay feedback to the input process model, auto-detects ultimate gain Ku and ultimate period Pu; for teaching / rapid estimation only, does not connect to real plant. ② Field-measured — enter the actually observed oscillation peak-to-peak and period directly, no process model needed; usable with real relay test data. Both modes output Tyreus-Luyben and ZN parameters.',
 relay_show:'Open Relay Test Wizard',relay_obj:'Process Model',relay_kp:'Process Gain Kp (Ki for IPDT)',relay_T:'Time Constant T (s) (ignored for IPDT)',relay_tau:'Dead Time τ (s)',relay_T2:'Second Time Constant T2 (s) (SOPDT only)',
 relay_d:'Relay Amplitude d (±%OP, half-amplitude; total travel = 2d)',relay_h:'Hysteresis h (%PV, 0=ideal)',relay_run:'▶ Run Relay Test',
@@ -1692,9 +1814,9 @@ relay_eps_err:'⚠ Oscillation half-amplitude a is <= the hysteresis half-width 
 relay_mode:'Test Source',relay_mode_sim:'Virtual Simulation (requires known Kp/T/τ model)',relay_mode_field:'Field-Measured (enter observed amplitude/period directly, no model needed)',
 relay_pp:'Measured PV Oscillation Peak-to-Peak (% span)',relay_pu_field:'Measured Oscillation Period Pu (s)',
 relay_field_note:'Field procedure: manually or via relay switch the valve ±d%; once PV settles into a stable equal-amplitude oscillation, read the peak-to-peak value and the interval between adjacent peaks (period) from the trend.',
-relay_feedback:'↩ Feed Tyreus-Luyben Tuning to As-Found Comparison',relay_fb_none:'Run a relay test to get a result first.',relay_fb_needcalc:'Filled into "As-Found vs Recommended Comparison" — run the main tuning calculation above once, then click "Run Comparison" to see the result.',
+relay_feedback:'Feed Tyreus-Luyben Tuning to As-Found Comparison',relay_fb_none:'Run a relay test to get a result first.',relay_fb_needcalc:'Filled into "As-Found vs Recommended Comparison" — run the main tuning calculation above once, then click "Run Comparison" to see the result.',
 relay_sketch_label:'⚠ Illustrative sketch (drawn from the entered peak-to-peak/period, not a simulated trend)',
-diag_title:'🔍 Online Trend Diagnostics',
+diag_title:'Online Trend Diagnostics',
 diag_note:'Paste PV trend data exported from your DCS (≥20 points). The tool detects oscillation, estimates period, and classifies <strong>nonlinear oscillation signatures / aggressive tuning / external disturbance / stable</strong>. PV alone cannot confirm valve stiction; review OP/valve-position trends.',
 diag_show:'Open Trend Diagnostics',diag_dt:'Sample Interval (s)',diag_run:'▶ Diagnose',
 diag_pv:'Paste PV data (one per line or comma-separated, ≥20 samples)',
@@ -1717,7 +1839,7 @@ diag_k_harris:'Harris Index η',
 diag_k_pu:'Model Pu (process ultimate period)',
 diag_pu_close:'<strong>ℹ Period cross-check:</strong> the observed oscillation period {period}s is close to the process ultimate period Pu≈{pu}s estimated from the main calculator model (ratio {ratio}), which supports an "aggressive tuning / marginal stability" interpretation — a stiction limit cycle\'s period is usually unrelated to Pu.',
 diag_pu_far:'<strong>ℹ Period cross-check:</strong> the observed oscillation period {period}s differs substantially from the process ultimate period Pu≈{pu}s estimated from the main calculator model (ratio {ratio}), which favors an external disturbance or valve stiction over a simple tuning issue — for reference only, weigh alongside the diagnosis above.',
-diag_cpm_title:'📊 CPM Performance Assessment (Harris Minimum-Variance Index):',
+diag_cpm_title:'CPM Performance Assessment (Harris Minimum-Variance Index):',
 diag_cpm_good:'η ≥ 0.8: the loop is already near minimum-variance performance; re-tuning has limited upside. If still unsatisfactory, the issue is more likely the valve/actuator or the process itself, not the PID parameters.',
 diag_cpm_ok:'0.4 ≤ η &lt; 0.8: some room for improvement — re-tuning may help; also check disturbance sources and filter settings.',
 diag_cpm_poor:'η &lt; 0.4: well below the minimum-variance benchmark — significant re-tuning potential. Consider redesigning parameters using this tool\'s CSV identification and tuning features.',
@@ -1967,6 +2089,56 @@ rob_ms2:'Ms=2 contour (both methods)',
 rob_mc:'Monte Carlo cases (settled)',
 rob_mc_bad:'cases not settled',
 rob_note:'The controller is fixed while the plant gain and dead time are scaled (with Ts/τf only the process dead time is scaled). “+” is the design point. Monte Carlo cases also perturb the time constant; this 2-D view shows only their gain and dead-time factors.',
+step1:'① Data & model',
+step2:'② Tuning',
+step3:'③ Verification',
+step4:'④ Download',
+step5:'⑤ Report & loop library',
+steptools:'Toolbox',
+stepall:'All',
+step_hint_nocalc:'Nothing calculated yet: enter or identify the process model in “① Data & model”, then press “Calculate”.',
+step_goto1:'Go to ①',
+step_hint_avg:'Averaging-level tuning has no closed-loop simulation or robustness analysis, so this step is empty.',
+sum_rec:'Recommended',
+sum_asfound:'As-found',
+rep_title:'Tuning report',
+rep_note:'One-page tuning report: model, recommended settings (tool reference and the selected DCS block\'s units), as-found comparison, robustness and risks, figures and sign-off. “Print / save as PDF” prints only the report; printing from the browser menu does the same.',
+rep_plant:'Plant / unit',
+rep_tag:'Loop tag',
+rep_eng:'Tuning engineer',
+rep_date:'Date',
+rep_build:'Build report preview',
+rep_print:'Print / save as PDF',
+rep_need_calc:'Calculate first, then build the report.',
+rep_h:'PID Loop Tuning Report',
+rep_s_model:'Process model',
+rep_s_tuning:'Recommended tuning',
+rep_s_asfound:'As-found vs recommended',
+rep_s_robust:'Robustness and Monte Carlo',
+rep_s_figs:'Figures',
+rep_budget:'Dead-time budget',
+rep_fit:'Step-test identification',
+rep_fit_score:'quality score',
+rep_param:'Parameter',
+rep_aw:'Anti-windup tracking time',
+rep_mc:'Monte Carlo ({n} cases, ±{p}%)',
+rep_risk:'Risk',
+rep_value:'Value',
+rep_action:'Action',
+rep_fig_fit:'Step-test fit',
+rep_fig_sim:'Closed-loop simulation',
+rep_prepared:'Prepared by / date',
+rep_reviewed:'Reviewed by / date',
+rep_approved:'Approved by / date',
+rep_disclaimer:'For engineering reference only; verify action, units and block configuration before download and validate with a small field step.',
+hist_filter:'Filter by loop name / operating point',
+hist_store_idb:'{n} entries, stored in this browser\'s IndexedDB (never uploaded); export a project JSON before switching computers or clearing browser data.',
+hist_store_ls:'{n} entries, stored in this browser\'s localStorage (fallback when IndexedDB is unavailable, up to 200 entries).',
+proj_export:'Export project JSON',
+proj_import:'Import project JSON',
+proj_bad:'Unrecognised file: choose a project JSON exported by this tool.',
+proj_imported:'Imported {n} new entries ({m} valid entries in the file).',
+proj_load_current:'Also load the file\'s current loop settings?',
 /*V120_EN_END*/_v120:1}
 };
 function t(k){var s=TX[L][k]||k;return(typeof s==='string')?s.replace(/\{ver\}/g,APP_VER).replace(/\{date\}/g,APP_DATE):s}
@@ -2014,6 +2186,7 @@ function toggleLang(){
   // Re-render dynamic content that embeds translated strings
   if(R){showCompTable();showDCSTable();updateNoiseFilter();updatePrintHdr();}
   if(FIT)renderFitResult(); // re-render in the new language; no need to re-run the fit
+  renderMultiModel();renderBadActorRanking();
   if(DIAG)diagnoseTrend();
   if(BODE_L)drawBode();
 }
@@ -2181,8 +2354,8 @@ sT('T_badactor_title','badactor_title');sT('T_badactor_note','badactor_note',tru
 sT('T_multimodel_title','multimodel_title');sT('T_multimodel_note','multimodel_note');sT('T_multimodel_refresh','multimodel_refresh');
 if(CSV_RAW)buildCSVSelectors();
 var _tb=document.getElementById('themeBtn');if(_tb)_tb.textContent=t(THEME==='dark'?'theme_light':'theme_dark');
-var _sh=document.getElementById('shareBtn');if(_sh)_sh.title=t('share');
-var _pr=document.getElementById('printBtn');if(_pr)_pr.title=t('print_pdf');
+var _sh=document.getElementById('shareBtn');if(_sh){_sh.title=t('share');_sh.textContent=t('share');}
+var _pr=document.getElementById('printBtn');if(_pr){_pr.title=t('print_pdf');_pr.textContent=t('print_pdf');}
 setStructureHeader(currentStructure());
 readMcConfig();
 updateKpiNote(TEST_MODE);
@@ -2199,6 +2372,11 @@ buildTmplTable();
 buildDoc();
 // rebuild history
 renderHist();
+['1','2','3','4','5','tools','all'].forEach(function(k){sT('T_step'+k,'step'+k);});
+sT('T_rep_title','rep_title');sT('T_rep_note','rep_note');sT('T_rep_plant','rep_plant');sT('T_rep_tag','rep_tag');sT('T_rep_eng','rep_eng');sT('T_rep_date','rep_date');sT('T_rep_build','rep_build');sT('T_rep_print','rep_print');
+sT('T_hist_filter','hist_filter');sT('T_proj_export','proj_export');sT('T_proj_import','proj_import');
+updateStepHint();renderSummaryBar();
+var rv=document.getElementById('reportView');if(rv&&rv.innerHTML&&R)buildReport();
 }
 
 /* ===== TEMPLATE TABLE ===== */
@@ -2996,6 +3174,9 @@ if(obj!=='avg'){runSim();computeMetrics();}
 else{SD=null;MC=null;document.getElementById('chtCard').style.display='none';document.getElementById('kpiCard').style.display='none';document.getElementById('bodeCard').style.display='none';}
 showWarnings();
 showRes();
+renderSummaryBar();
+updateStepHint();
+if(CUR_STEP==='1')setStep('2');
 }
 
 /* ===== WARNINGS ===== */
@@ -3646,6 +3827,8 @@ function fmtSig(v,sig){
   return a>=1e6?v.toExponential(2):v.toFixed(Math.min(d,6));
 }
 function fmtSec(v){if(!isFinite(v))return'∞';var a=Math.abs(v);return v.toFixed(a>=100?0:(a>=10?1:2));}
+// Settling/recovery time: computeTimeMetrics() returns -1 when the response never settles.
+function fmtSettle(v){return(!isFinite(v)||v<0)?'∞':fmtSec(v)+' s';}
 // KPI value formatting: fixed, metric-appropriate precision (Ms/GM 2 dp, PM 1 dp, counts as
 // integers) instead of a blanket 2–4 decimals ("OP reversals 1.00", "PM 75.6752°").
 function fmtKpi(k,v){
@@ -4361,7 +4544,7 @@ document.getElementById('fitMsg').innerHTML=html;
 function drawFit(){
 if(!FIT)return;
 var cv=document.getElementById('fitCv');
-var W=cv.clientWidth||cv.parentElement.clientWidth||800;
+var W=canvasCssWidth(cv,800);
 var H=360;
 cv.width=W*2;cv.height=H*2;
 cv.style.width=W+'px';cv.style.height=H+'px';
@@ -4690,7 +4873,7 @@ function simulateCascade(iKp,iT,iTau,iKc,iTi,oKp,oT,oTauX,oKc,oTi){
 }
 function drawCascSim(s){
   var cv=document.getElementById('cascCv');if(!cv)return;
-  var W=cv.offsetWidth||600,H=220;
+  var W=canvasCssWidth(cv,600),H=220;
   cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';
   var ctx=cv.getContext('2d');ctx.scale(2,2);ctx.clearRect(0,0,W,H);
   var ml=42,mr=8,mt=14,mb=22,pw=W-ml-mr,ph=H-mt-mb;
@@ -4878,7 +5061,7 @@ function calcSmith(){
 }
 function drawSmithSim(simSP,simConv){
   var cv=document.getElementById('smithCv');if(!cv)return;
-  var W=cv.offsetWidth||600,H=220;
+  var W=canvasCssWidth(cv,600),H=220;
   cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';
   var ctx=cv.getContext('2d');ctx.scale(2,2);ctx.clearRect(0,0,W,H);
   var ml=42,mr=8,mt=14,mb=22,pw=W-ml-mr,ph=H-mt-mb;
@@ -4999,7 +5182,7 @@ return{unit:u,pv0:pv0,span:span,val:function(pct){return pv0+pct*span/100;}};
 function drawChart(){
 var cv=document.getElementById('cv');
 document.getElementById('chtCard').style.display='';
-var W=cv.clientWidth||cv.parentElement.clientWidth||800;
+var W=canvasCssWidth(cv,800);
 var H=Math.max(Math.min(Math.round(W*0.52),520),300);
 cv.width=W*2;cv.height=H*2;
 cv.style.width=W+'px';cv.style.height=H+'px';
@@ -5065,10 +5248,10 @@ c.beginPath();c.moveTo(ml+pw,mt);c.lineTo(ml+pw,mt+ph);c.stroke();
 
 c.fillStyle=ct.text;c.font='11px -apple-system,sans-serif';c.textAlign='center';
 
-var xt=niceStep(tMax,10);
+var tAx=timeAxis(tMax,10),xt=tAx.step;
 for(var v=0;v<=tMax+1e-9;v+=xt){
   var x=xS(v);if(x>ml+pw+1)break;
-  c.fillText(formatTime(v),x,mt+ph+16);
+  c.fillText(tAx.label(v),x,mt+ph+16);
   c.beginPath();c.moveTo(x,mt+ph);c.lineTo(x,mt+ph+4);c.stroke();
 }
 c.fillText(t('tl'),ml+pw/2,H-8);
@@ -5218,6 +5401,16 @@ if(R&&(dl.satPct>5||ds.satPct>5)){
 }
 }
 
+// Time-axis ticks on whole display units: minutes above 2 min, hours above 2 h (ticks every 100 s
+// used to print as "1.7 min, 3.3 min, ...").
+// Width a chart canvas should occupy: clear the fixed width left by an earlier draw (possibly made
+// while its card was hidden in another workflow step) so CSS width:100% applies, then measure.
+function canvasCssWidth(cv,fb){cv.style.width='';return cv.clientWidth||(cv.parentElement?cv.parentElement.clientWidth:0)||fb;}
+function timeAxis(tMax,ticks){
+var u=tMax>=7200?3600:(tMax>=120?60:1),name=u===3600?'h':(u===60?'min':'s');
+var st=niceStep(tMax/u,ticks)*u,dec=Math.max(0,-Math.floor(Math.log10(st/u)+1e-9));
+return{step:st,label:function(v){return(v/u).toFixed(Math.min(dec,3))+' '+name;}};
+}
 function niceStep(range,ticks){
 if(range<=0)return 1;
 var raw=range/ticks,mag=Math.pow(10,Math.floor(Math.log10(raw))),
@@ -5502,6 +5695,7 @@ if(vti&&vti.value==='')vti.value=fmt(vals.i);
 if(vtd&&vtd.value==='')vtd.value=fmt(vals.d);
 renderBadActorRanking();
 renderAsFound();
+renderSummaryBar();
 }
 // As-found settings are typed in the selected DCS block's own names and units (Gain or PB;
 // s, min, repeats/min; ideal, series or parallel form) with an unsigned gain — the way they read
@@ -5534,7 +5728,8 @@ var tm=computeTimeMetrics(dat),newTm=computeTimeMetrics(newDat);
 AS_FOUND.metrics={old:tm,newer:newTm,oldTravel:dat.opTravel,newTravel:newDat.opTravel,oldSat:dat.satPct,newSat:newDat.satPct};
 var isaTxt='Kc '+dcsNum(isa.kc)+' · Ti '+fmtTi(isa.ti)+' · Td '+(isa.td>0?fmtTd(isa.td):'0');
 box.innerHTML='<div class="nb"><strong>'+t('asfound_result')+'</strong> <span class="muted">('+isaTxt+')</span><br><table><thead><tr><th></th><th>'+t('asfound_result')+'</th><th>'+escHtml(sel.rec.method)+'</th></tr></thead><tbody>'+
-'<tr><td>'+t('asfound_iae')+'</td><td>'+fmtKpi('IAE',tm.IAE)+'</td><td>'+fmtKpi('IAE',newTm.IAE)+'</td></tr><tr><td>'+t('k_os')+'</td><td>'+fmtKpi('OS',tm.overshoot)+'%</td><td>'+fmtKpi('OS',newTm.overshoot)+'%</td></tr><tr><td>'+t('k_st')+'</td><td>'+fmtSec(tm.settling)+' s</td><td>'+fmtSec(newTm.settling)+' s</td></tr><tr><td>'+t('k_optravel')+'</td><td>'+fmtSig(dat.opTravel,3)+'%</td><td>'+fmtSig(newDat.opTravel,3)+'%</td></tr><tr><td>'+t('risk_saturation')+'</td><td>'+fmtSig(dat.satPct,3)+'%</td><td>'+fmtSig(newDat.satPct,3)+'%</td></tr></tbody></table></div>';
+'<tr><td>'+t('asfound_iae')+'</td><td>'+fmtKpi('IAE',tm.IAE)+'</td><td>'+fmtKpi('IAE',newTm.IAE)+'</td></tr><tr><td>'+t('k_os')+'</td><td>'+fmtKpi('OS',tm.overshoot)+'%</td><td>'+fmtKpi('OS',newTm.overshoot)+'%</td></tr><tr><td>'+t('k_st')+'</td><td>'+fmtSettle(tm.settling)+'</td><td>'+fmtSettle(newTm.settling)+'</td></tr><tr><td>'+t('k_optravel')+'</td><td>'+fmtSig(dat.opTravel,3)+'%</td><td>'+fmtSig(newDat.opTravel,3)+'%</td></tr><tr><td>'+t('risk_saturation')+'</td><td>'+fmtSig(dat.satPct,3)+'%</td><td>'+fmtSig(newDat.satPct,3)+'%</td></tr></tbody></table></div>';
+renderSummaryBar();
 }
 // Restore saved as-found inputs. Entries saved before v1.2.0 hold signed values in the page's
 // structure form with seconds; map them onto the equivalent generic profile and action.
@@ -5768,17 +5963,58 @@ try{
 }
 
 function dl_file(name,content,type){
-var b=new Blob(['\uFEFF'+content],{type:type+';charset=utf-8'});
+// BOM only for text/CSV (Excel needs it to detect UTF-8); JSON must not start with one
+var b=new Blob([(type==='application/json'?'':'\uFEFF')+content],{type:type+';charset=utf-8'});
 var u=URL.createObjectURL(b);var a=document.createElement('a');
 a.href=u;a.download=name;document.body.appendChild(a);a.click();
 document.body.removeChild(a);URL.revokeObjectURL(u);
 }
 
-/* ===== HISTORY (localStorage) ===== */
-var HIST_KEY='pid_tune_hist_v1';
-function readHist(){
-try{var s=localStorage.getItem(HIST_KEY);return s?JSON.parse(s):[]}
+/* ===== LOOP LIBRARY / HISTORY (S4-2) =====
+ Kept in IndexedDB (no practical size cap) behind a synchronous in-memory cache, so every caller
+ keeps using readHist()/writeHist(). Entries saved by earlier versions in localStorage are migrated
+ on first use; when IndexedDB is unavailable (some private modes) localStorage remains the store. */
+var HIST_KEY='pid_tune_hist_v1',HIST_CACHE=null,HIST_DB=null,HIST_BACKEND='ls',HIST_DIRTY=false,HIST_LS_CAP=200;
+function readHistLS(){
+try{var s=localStorage.getItem(HIST_KEY);var v=s?JSON.parse(s):[];return Array.isArray(v)?v:[];}
 catch(e){return[]}
+}
+function readHist(){
+if(HIST_CACHE===null)HIST_CACHE=readHistLS();
+return HIST_CACHE.slice();
+}
+function histPersistIDB(h,onDone){
+try{
+  var tx=HIST_DB.transaction('kv','readwrite');
+  tx.objectStore('kv').put(h,'hist');
+  tx.oncomplete=function(){if(onDone)onDone(true);};
+  tx.onerror=tx.onabort=function(){if(onDone)onDone(false);else uiAlert(t('hist_full'));};
+}catch(e){if(onDone)onDone(false);}
+}
+function histInit(){
+HIST_CACHE=readHistLS();
+try{
+  if(!window.indexedDB)return;
+  var rq=indexedDB.open('pid_tune',1);
+  rq.onupgradeneeded=function(){rq.result.createObjectStore('kv');};
+  rq.onerror=rq.onblocked=function(){HIST_DB=null;};
+  rq.onsuccess=function(){
+    var db=rq.result;
+    try{
+      var g=db.transaction('kv','readonly').objectStore('kv').get('hist');
+      g.onsuccess=function(){
+        HIST_DB=db;HIST_BACKEND='idb';
+        var stored=Array.isArray(g.result)?g.result:null;
+        // entries written while IndexedDB was still opening (HIST_DIRTY) are merged, not lost
+        HIST_CACHE=stored?(HIST_DIRTY?histMerge(HIST_CACHE,stored):stored):HIST_CACHE;
+        if(!stored||HIST_DIRTY)histPersistIDB(HIST_CACHE,function(ok){if(ok&&!stored){try{localStorage.removeItem(HIST_KEY);}catch(_e){}}});
+        HIST_DIRTY=false;
+        renderHist();renderBadActorRanking();renderMultiModel();
+      };
+      g.onerror=function(){HIST_DB=null;HIST_BACKEND='ls';};
+    }catch(e){HIST_DB=null;HIST_BACKEND='ls';}
+  };
+}catch(e){HIST_DB=null;HIST_BACKEND='ls';}
 }
 function canSaveToStorage(){
   // Check if localStorage can accept new data without exceeding quota
@@ -5795,7 +6031,10 @@ function canSaveToStorage(){
   }
 }
 function writeHist(h){
-try{localStorage.setItem(HIST_KEY,JSON.stringify(h));return true}
+HIST_CACHE=h.slice();
+if(HIST_DB&&HIST_BACKEND==='idb'){histPersistIDB(HIST_CACHE);return true;}
+HIST_DIRTY=true;
+try{localStorage.setItem(HIST_KEY,JSON.stringify(HIST_CACHE.slice(0,HIST_LS_CAP)));return true}
 catch(e){
   if(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'){
     uiAlert(t('hist_full'));
@@ -5805,8 +6044,8 @@ catch(e){
 }
 function saveHist(){
 if(!R){uiAlert(t('pleasecalc'));return}
-// Check storage capacity before attempting to save
-if(!canSaveToStorage()){
+// Check storage capacity before attempting to save (localStorage fallback only)
+if(HIST_BACKEND!=='idb'&&!canSaveToStorage()){
   uiAlert(t('storage_full'));
   return;
 }
@@ -5849,33 +6088,38 @@ var e={
   }
 };
 h.unshift(e);
-if(h.length>10)h=h.slice(0,10);
 writeHist(h);
 renderHist();
 renderMultiModel();
 renderBadActorRanking();
 }
 function renderHist(){
-var h=readHist();
+var all=readHist();
 var box=document.getElementById('histBox');
-if(h.length===0){
+var st=document.getElementById('histStore');
+if(st)st.textContent=t(HIST_BACKEND==='idb'?'hist_store_idb':'hist_store_ls').replace('{n}',all.length);
+var q=((document.getElementById('i_hist_filter')||{}).value||'').trim().toLowerCase();
+var idx=all.map(function(_e,i){return i;});
+if(q){idx=idx.filter(function(i){var e=all[i];return(String(e.name||'')+' '+String(e.opLabel||'')).toLowerCase().indexOf(q)>=0;});}
+if(all.length===0||idx.length===0){
   box.innerHTML='<p id="T_histempty" style="color:#90a4ae;font-size:.88em">'+t('histempty')+'</p>';
   renderBadActorRanking();
   return;
 }
 var html='';
-h.forEach(function(e,i){
+idx.forEach(function(i){var e=all[i];
   var sumLbls=controllerLabels(e.str||'isa');
   var sumBase=tuningByKey(e,e.recKey),sumVals=convertController(sumBase.kc,sumBase.ti,sumBase.td,e.str||'isa');
   var meta=[];
-  if(e.recMethod)meta.push(e.recMethod);
+  // method name from the stored key, so entries saved in the other language display in this one
+  if(e.recKey==='simc'||e.recKey==='lambda')meta.push(t(e.recKey==='simc'?'rec_simc':'rec_lambda'));else if(e.recMethod)meta.push(e.recMethod);
   if(typeof e.lScore==='number'&&typeof e.sScore==='number')meta.push('L/S '+e.lScore+'/'+e.sScore);
   if(typeof e.fitScore==='number')meta.push('Fit '+e.fitScore);
   html+='<div class="hist-item">'+
-    '<span onclick="loadHist('+i+')" style="flex:1"><strong>'+escHtml(e.name)+'</strong> · '+e.obj.toUpperCase()+(e.opLabel?' · '+escHtml(e.opLabel):'')+
+    '<span class="hist-load" role="button" tabindex="0" onclick="loadHist('+i+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();loadHist('+i+');}"><strong>'+escHtml(e.name)+'</strong> · '+escHtml(String(e.obj).toUpperCase())+(e.opLabel?' · '+escHtml(e.opLabel):'')+
     ' · '+sumLbls.pCode+'='+fmt(sumVals.p)+' · '+sumLbls.iCode+'='+fmt(sumVals.i)+(e.str==='par'?'':'s')+
-    (meta.length?' · '+meta.join(' · '):'')+' <small style="color:#90a4ae">('+e.ts+')</small></span>'+
-    '<span class="hist-del" onclick="delHist('+i+')" title="'+t('hist_del')+'">✕</span>'+
+    (meta.length?' · '+escHtml(meta.join(' · ')):'')+' <small style="color:#90a4ae">('+escHtml(e.ts)+')</small></span>'+
+    '<button type="button" class="hist-del" onclick="delHist('+i+')" title="'+t('hist_del')+'" aria-label="'+t('hist_del')+'">✕</button>'+
   '</div>';
 });
 box.innerHTML=html;
@@ -6061,7 +6305,8 @@ function applyTheme(){
 }
 
 /* ===== URL SHARING ===== */
-function encodeState(){
+function encodeState(){return encodeURIComponent(JSON.stringify(stateObject()));}
+function stateObject(){
   var s={
     o:document.getElementById('s_obj').value,
     n:document.getElementById('i_name').value,
@@ -6090,14 +6335,18 @@ function encodeState(){
     avgki:pf('i_avgki'),avgdpv:pf('i_avgdpv'),avgdop:pf('i_avgdop'),
     scan:pf('i_scan'),pvf:pf('i_pvfilt'),pvn:pf('i_pvnoise')
   };
-  return encodeURIComponent(JSON.stringify(s));
+  return s;
 }
 function decodeState(){
   var hash=location.hash.slice(1);
   if(!hash)return false;
+  try{return applyStateObject(JSON.parse(decodeURIComponent(hash)));}catch(e){return false;}
+}
+// Applies a state object (share link or project file) to the inputs. Every value is written with
+// .value (never as HTML), so imported text cannot inject markup.
+function applyStateObject(s){
   try{
-    var s=JSON.parse(decodeURIComponent(hash));
-    if(!s||!s.o)return false;
+    if(!s||typeof s!=='object'||['fopdt','sopdt','ipdt','avg'].indexOf(s.o)<0)return false;
     function sv(id,v){var e=document.getElementById(id);if(!e||v===undefined||v===null)return;if(typeof v==='string')e.value=v;else if(isFinite(v))e.value=v;}
     sv('s_obj',s.o);sv('i_name',s.n||'');sv('i_op_label',s.opl||'');sv('s_action_confirm',s.act||'auto');sv('s_str',s.str||'isa');
     objChg();
@@ -6142,6 +6391,185 @@ function shareURL(){
   if(navigator.clipboard){
     navigator.clipboard.writeText(url).then(function(){uiAlert(t('share_copied'));}).catch(function(){uiShowText(t('share_url'),url);});
   }else{uiShowText(t('share_url'),url);}
+}
+
+
+/* ===== WORKFLOW STEPS (S4-5) =====
+ Five-step layout: ① data/model ② tuning ③ verification ④ download ⑤ report & loop library, plus
+ the toolbox and an "all" view. Cards declare their step(s) in data-step; visibility uses a class,
+ so the cards' own display:none (no result yet) keeps working underneath. */
+var CUR_STEP='1',STEPS=['1','2','3','4','5','tools','all'];
+function cardSteps(el){return((el&&el.getAttribute('data-step'))||'').split(/\s+/).filter(Boolean);}
+function setStep(k,keepScroll){
+  if(STEPS.indexOf(k)<0)k='1';
+  CUR_STEP=k;
+  try{localStorage.setItem('pid_step',k);}catch(_e){}
+  var cards=document.querySelectorAll('.wrap > .card[data-step]');
+  for(var i=0;i<cards.length;i++){var on=(k==='all')||cardSteps(cards[i]).indexOf(k)>=0;cards[i].classList.toggle('step-hidden',!on);}
+  var tabs=document.querySelectorAll('#stepNav .step-tab');
+  for(var j=0;j<tabs.length;j++){var sel=tabs[j].getAttribute('data-step')===k;tabs[j].setAttribute('aria-selected',sel?'true':'false');tabs[j].tabIndex=sel?0:-1;}
+  updateStepHint();
+  if(k==='5'&&R)buildReport();
+  redrawVisibleCharts();
+  if(!keepScroll){var nav=document.getElementById('stepNav');if(nav&&window.scrollY>nav.offsetTop)window.scrollTo(0,nav.offsetTop);}
+}
+// Called by gotoCard(): make sure the target card's step is showing before scrolling to it.
+function showStepForCard(el){
+  var c=el&&el.closest?el.closest('.card[data-step]'):null;if(!c)return;
+  var st=cardSteps(c);
+  if(CUR_STEP!=='all'&&st.indexOf(CUR_STEP)<0)setStep(st[0],true);
+}
+function updateStepHint(){
+  var h=document.getElementById('stepHint');if(!h)return;
+  if(!R&&['2','3','4'].indexOf(CUR_STEP)>=0){
+    h.innerHTML=t('step_hint_nocalc')+' <button type="button" class="btn bn btn-sm" onclick="setStep(\'1\')">'+t('step_goto1')+'</button>';h.hidden=false;
+  }else if(R&&R.obj==='avg'&&CUR_STEP==='3'){h.textContent=t('step_hint_avg');h.hidden=false;}
+  else{h.hidden=true;h.innerHTML='';}
+}
+function redrawVisibleCharts(){
+  if(SD&&R&&R.obj!=='avg')drawChart();if(FIT)drawFit();if(BODE_L)drawBode();
+  if(typeof DIAG_PLOT_CACHE!=='undefined'&&DIAG_PLOT_CACHE){
+    drawDiagPlot(DIAG_PLOT_CACHE.vals,DIAG_PLOT_CACHE.dt,DIAG_PLOT_CACHE.opVals);
+    if(DIAG_PLOT_CACHE.hasOP)drawPhasePlot(DIAG_PLOT_CACHE.vals,DIAG_PLOT_CACHE.opVals);
+  }
+  if(typeof CASC_SIM_CACHE!=='undefined'&&CASC_SIM_CACHE)drawCascSim(CASC_SIM_CACHE);
+  if(typeof SMITH_SIM_CACHE!=='undefined'&&SMITH_SIM_CACHE)drawSmithSim(SMITH_SIM_CACHE.simSP,SMITH_SIM_CACHE.simConv);
+  if(typeof RELAY_PLOT_CACHE!=='undefined'&&RELAY_PLOT_CACHE)drawRelayPlot(RELAY_PLOT_CACHE.pvArr,RELAY_PLOT_CACHE.opArr,RELAY_PLOT_CACHE.dt,RELAY_PLOT_CACHE.sketch);
+}
+// Sticky "current vs recommended" strip shown in every step once a result exists.
+function renderSummaryBar(){
+  var b=document.getElementById('sumBar');if(!b)return;
+  if(!R){b.hidden=true;b.innerHTML='';return;}
+  var parts=['<span><b>'+escHtml(R.name||t('hist_untitled'))+'</b> · '+escHtml(R.obj.toUpperCase())+'</span>'];
+  var sel=selectedTuning();
+  if(R.obj==='avg'){
+    parts.push('<span>'+t('sum_rec')+' Kc '+dcsNum(R.lKc)+' · Ti '+fmtTi(R.lTi)+'</span>');
+  }else{
+    var pre=sel.key==='simc'?'s':'l';
+    parts.push('<span>'+t('sum_rec')+' <b>'+escHtml(sel.rec.method)+'</b>: Kc '+dcsNum(sel.kc)+' · Ti '+fmtTi(sel.ti)+(sel.td>0?' · Td '+fmtTd(sel.td):'')+'</span>');
+    if(isFinite(R[pre+'Ms']))parts.push('<span>Ms '+fmtKpi('Ms',R[pre+'Ms'])+' · GM '+fmtKpi('GM',R[pre+'GM'])+' · PM '+fmtKpi('PM',R[pre+'PM'])+'°</span>');
+    if(AS_FOUND&&AS_FOUND.metrics&&AS_FOUND.modelSig===modelSignature(R)){
+      var o=AS_FOUND.metrics.old.IAE,nw=AS_FOUND.metrics.newer.IAE;
+      parts.push('<span>'+t('sum_asfound')+' Kc '+dcsNum(AS_FOUND.isa.kc)+' · Ti '+fmtTi(AS_FOUND.isa.ti)+(o>0?' · IAE '+((nw/o-1)*100>=0?'+':'')+((nw/o-1)*100).toFixed(0)+'%':'')+'</span>');
+    }
+  }
+  b.innerHTML=parts.join('');b.hidden=false;
+}
+
+/* ===== ONE-PAGE TUNING REPORT (S4-1) ===== */
+function reportFields(){
+  function v(id){var e=document.getElementById(id);return e?String(e.value||'').trim():'';}
+  return{plant:v('i_rep_plant'),tag:v('i_rep_tag'),eng:v('i_rep_eng'),date:v('i_rep_date')};
+}
+function canvasImage(id){
+  try{var c=document.getElementById(id);if(!c||!c.width||!c.height)return'';return c.toDataURL('image/png');}catch(_e){return'';}
+}
+function buildReport(){
+  var v=document.getElementById('reportView');if(!v)return;
+  if(!R){v.innerHTML='<div class="nb">'+t('rep_need_calc')+'</div>';return;}
+  var f=reportFields();
+  if(!f.date){f.date=new Date().toISOString().slice(0,10);var de=document.getElementById('i_rep_date');if(de)de.value=f.date;}
+  var sel=selectedTuning(),prof=dcsCurrentProfile(),pre=sel.key==='simc'?'s':'l',h=[];
+  function meta(k,val){return'<div><span class="muted">'+k+'</span><br><strong>'+escHtml(val||'—')+'</strong></div>';}
+  function row(cells,th){return'<tr>'+cells.map(function(c){return th?'<th>'+c+'</th>':'<td>'+c+'</td>';}).join('')+'</tr>';}
+  h.push('<div class="rep-hdr"><h3>'+t('rep_h')+'</h3><div class="rep-meta">'+meta(t('rep_plant'),f.plant)+meta(t('rep_tag'),f.tag||R.name)+meta(t('rep_eng'),f.eng)+meta(t('rep_date'),f.date)+'</div></div>');
+  // 1. Process model
+  var m=[];
+  if(R.obj==='ipdt')m.push(row(['Ki',dcsNum(R.Kp)+' s⁻¹']),row(['τ',fmtSec(isFinite(R.tauProc)?R.tauProc:R.tau)+' s']));
+  else if(R.obj==='avg')m.push(row(['Ki',dcsNum(R.Kp)+' s⁻¹']));
+  else{
+    m.push(row(['Kp',dcsNum(R.Kp)]));
+    if(R.obj==='sopdt')m.push(row(['T1 / T2',fmtSec(R.T_raw)+' s / '+fmtSec(R.T2_raw)+' s']));else m.push(row(['T',fmtSec(R.T)+' s']));
+    m.push(row(['τ',fmtSec(isFinite(R.tauProc)?R.tauProc:R.tau_raw)+' s']));
+  }
+  if(R.obj!=='avg')m.push(row([t('rep_budget'),'Ts '+fmtSig(R.scanTs||0,3)+' s · τf '+fmtSig(R.pvTf||0,3)+' s → τ '+fmtSec(R.tau)+' s']));
+  if(FIT&&isFinite(FIT.r2))m.push(row([t('rep_fit'),'R² '+FIT.r2.toFixed(4)+(isFinite(FIT.score)?' · '+t('rep_fit_score')+' '+FIT.score:'')+(FIT.modelKey?' · '+FIT.modelKey.toUpperCase():'')]));
+  h.push('<h4>1. '+t('rep_s_model')+' ('+escHtml(R.obj.toUpperCase())+')</h4><table>'+m.join('')+'</table>');
+  // 2. Recommended settings: tool reference form and the selected DCS block's own units
+  var blk=dcsCells(prof,sel.kc,sel.ti,sel.td),dN=Math.max(R.dN||10,1);
+  var rs=[row([t('rep_param'),'ISA ('+t('dcs_isa_row')+')',escHtml(t('dcsp_'+prof.id))],true)];
+  rs.push(row([t('dcs_gain'),'Kc = '+dcsNum(sel.kc),blk.cells[0]]));
+  rs.push(row([t('dcs_reset'),'Ti = '+dcsNum(sel.ti)+' s',blk.cells[1]]));
+  rs.push(row([t('dcs_rate'),'Td = '+(sel.td>0?dcsNum(sel.td)+' s':'0'),blk.cells[2]]));
+  rs.push(row([t('dcs_filter'),sel.td>0?'N = '+dcsNum(dN):'—',dcsFilterText(prof,sel.td,dN)]));
+  rs.push(row([t('cact'),controllerAction(sel.kc),dcsActionText(sel.kc)]));
+  var awTt=(sel.ti>0)?((sel.td>0)?Math.sqrt(sel.ti*sel.td):sel.ti/3):0;
+  if(awTt>0)rs.push(row([t('rep_aw'),'Tt ≈ '+fmtSec(awTt)+' s','—']));
+  h.push('<h4>2. '+t('rep_s_tuning')+'</h4><p>'+escHtml(sel.rec.method)+' — '+escHtml(sel.rec.reason||'')+(sel.rec.objective?' ('+t('objective')+': '+t({balanced:'obj_bal',servo:'obj_servo',load:'obj_load',smooth:'obj_smooth'}[sel.rec.objective])+')':'')+'</p><table>'+rs.join('')+'</table>');
+  // 3. As-found vs proposed
+  if(AS_FOUND&&AS_FOUND.metrics&&AS_FOUND.modelSig===modelSignature(R)){
+    var am=AS_FOUND.metrics,ai=AS_FOUND.isa,ab=dcsCells(prof,ai.kc,ai.ti,ai.td);
+    var at=[row(['',t('asfound_result'),escHtml(sel.rec.method)],true)];
+    at.push(row([t('dcs_gain'),ab.cells[0],blk.cells[0]]),row([t('dcs_reset'),ab.cells[1],blk.cells[1]]),row([t('dcs_rate'),ab.cells[2],blk.cells[2]]));
+    at.push(row([t('asfound_iae'),fmtKpi('IAE',am.old.IAE),fmtKpi('IAE',am.newer.IAE)]),row([t('k_os'),fmtKpi('OS',am.old.overshoot)+'%',fmtKpi('OS',am.newer.overshoot)+'%']),row([t('k_st'),fmtSettle(am.old.settling),fmtSettle(am.newer.settling)]),row([t('k_optravel'),fmtSig(am.oldTravel,3)+'%',fmtSig(am.newTravel,3)+'%']));
+    h.push('<h4>3. '+t('rep_s_asfound')+'</h4><table>'+at.join('')+'</table>');
+  }
+  // 4. Robustness, Monte Carlo and risks
+  if(R.obj!=='avg'){
+    var rb=[row(['',t('lbl'),t('sbl')],true)];
+    rb.push(row(['Ms',fmtKpi('Ms',R.lMs),fmtKpi('Ms',R.sMs)]),row(['GM',fmtKpi('GM',R.lGM),fmtKpi('GM',R.sGM)]),row(['PM',fmtKpi('PM',R.lPM)+'°',fmtKpi('PM',R.sPM)+'°']));
+    if(MC&&MC.l&&MC.s)rb.push(row([t('rep_mc').replace('{n}',MC.l.n).replace('{p}',Math.round(MC_SPAN*100)),t('mc_wiae')+' '+fmtKpi('IAE',MC.l.worstIAE)+' · '+t('mc_diverge')+' '+(MC.l.divergeCount||0),t('mc_wiae')+' '+fmtKpi('IAE',MC.s.worstIAE)+' · '+t('mc_diverge')+' '+(MC.s.divergeCount||0)]));
+    h.push('<h4>4. '+t('rep_s_robust')+'</h4><table>'+rb.join('')+'</table>');
+  }
+  var risks=getRiskRows();
+  if(risks.length)h.push('<table>'+row([t('rep_risk'),t('rep_value'),t('rep_action')],true)+risks.map(function(r){return row([escHtml(r[0]),escHtml(r[1]),escHtml(r[3])]);}).join('')+'</table>');
+  // 5. Figures
+  var figs=[],simImg=(SD&&R.obj!=='avg')?canvasImage('cv'):'',fitImg=FIT?canvasImage('fitCv'):'';
+  if(fitImg)figs.push('<figure><img alt="" src="'+fitImg+'"><figcaption class="muted">'+t('rep_fig_fit')+'</figcaption></figure>');
+  if(simImg)figs.push('<figure><img alt="" src="'+simImg+'"><figcaption class="muted">'+t('rep_fig_sim')+'</figcaption></figure>');
+  if(figs.length)h.push('<h4>5. '+t('rep_s_figs')+'</h4><div class="rep-figs">'+figs.join('')+'</div>');
+  // 6. Sign-off
+  h.push('<div class="rep-sign"><div>'+t('rep_prepared')+'</div><div>'+t('rep_reviewed')+'</div><div>'+t('rep_approved')+'</div></div>');
+  h.push('<div class="rep-foot">'+escHtml(t('title'))+' · '+t('rep_disclaimer')+'</div>');
+  v.innerHTML=h.join('');
+}
+function ensureMcForReport(){
+  if(R&&R.obj!=='avg'&&MC_ENABLED&&!MC&&SD){MC_REQ++;MC={l:buildMonteCarlo(R.lKc,R.lTi,R.lTd,R,SD.l,24681357),s:buildMonteCarlo(R.sKc,R.sTi,R.sTd,R,SD.s,97531864)};drawChart();renderMcPanels();}
+}
+function printReport(){
+  if(R){ensureMcForReport();buildReport();}
+  window.print();
+}
+window.addEventListener('beforeprint',function(){if(R){ensureMcForReport();buildReport();}});
+
+/* ===== PROJECT FILE (S4-2) ===== */
+function exportProject(){
+  var proj={format:'pid-tuning-project',version:1,app:APP_VER,exported:new Date().toISOString(),
+    current:R?stateObject():null,report:reportFields(),history:readHist()};
+  var nm=safeFileName((reportFields().tag||(R&&R.name)||'project'));
+  dl_file('PID_Project_'+nm+'.json',JSON.stringify(proj,null,1),'application/json');
+}
+function histKey(e){return[e&&e.ts,e&&e.name,e&&e.obj,e&&isFinite(e.lKc)?(+e.lKc).toPrecision(8):''].join('|');}
+function histMerge(a,b){
+  var seen={},out=[];
+  a.concat(b).forEach(function(e){var k=histKey(e);if(!seen[k]){seen[k]=1;out.push(e);}});
+  return out;
+}
+// Imported entries are untrusted: keep only well-formed ones; names are always rendered escaped
+// and inputs are restored through .value, so no imported text is ever parsed as HTML.
+function validHistEntry(e){
+  return !!(e&&typeof e==='object'&&typeof e.name==='string'&&['fopdt','sopdt','ipdt','avg'].indexOf(e.obj)>=0&&e.raw&&typeof e.raw==='object'&&isFinite(e.lKc)&&isFinite(e.lTi));
+}
+function importProjectFile(file){
+  if(!file)return;
+  var rd=new FileReader();
+  rd.onload=function(ev){
+    var proj=null;
+    try{proj=JSON.parse(ev.target.result);}catch(_e){}
+    if(!proj||proj.format!=='pid-tuning-project'||!Array.isArray(proj.history)){uiAlert(t('proj_bad'));return;}
+    var incoming=proj.history.filter(validHistEntry),before=readHist().length;
+    var merged=histMerge(readHist(),incoming);
+    writeHist(merged);renderHist();renderBadActorRanking();renderMultiModel();
+    var added=merged.length-before;
+    if(proj.report&&typeof proj.report==='object'){
+      [['plant','i_rep_plant'],['tag','i_rep_tag'],['eng','i_rep_eng'],['date','i_rep_date']].forEach(function(p){var el=document.getElementById(p[1]);if(el&&typeof proj.report[p[0]]==='string')el.value=proj.report[p[0]].slice(0,60);});
+    }
+    var msg=t('proj_imported').replace('{n}',added).replace('{m}',incoming.length);
+    if(proj.current&&typeof proj.current==='object'){
+      uiConfirm(msg+' '+t('proj_load_current'),function(){if(applyStateObject(proj.current)){lmChg();calc();}});
+    }else uiAlert(msg);
+  };
+  rd.readAsText(file);
 }
 
 /* ===== PRINT HEADER ===== */
@@ -6554,7 +6982,7 @@ function drawRobustMap(){
   if(!R||R.obj==='avg'||!card){if(card)card.style.display='none';return;}
   card.style.display='';
   var cv=document.getElementById('bodeCv');
-  var W=cv.clientWidth||(cv.parentElement?cv.parentElement.clientWidth:800)||800,H=340;
+  var W=canvasCssWidth(cv,800),H=340;
   cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';
   var c=cv.getContext('2d');c.scale(2,2);
   var ct=chartTheme();c.fillStyle=ct.bg;c.fillRect(0,0,W,H);
@@ -6601,7 +7029,7 @@ function drawNyquist(){
   if(!BODE_L||!BODE_S||!card){if(card)card.style.display='none';return;}
   card.style.display='';
   var cv=document.getElementById('bodeCv');
-  var W=cv.clientWidth||(cv.parentElement?cv.parentElement.clientWidth:800)||800;
+  var W=canvasCssWidth(cv,800);
   var H=320;
   cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';
   var c=cv.getContext('2d');c.scale(2,2);
@@ -6666,7 +7094,7 @@ function drawBode(){
   if(BODE_VIEW==='rob'){drawRobustMap();return;}
   card.style.display='';
   var cv=document.getElementById('bodeCv');
-  var W=cv.clientWidth||(cv.parentElement?cv.parentElement.clientWidth:800)||800;
+  var W=canvasCssWidth(cv,800);
   var H=320;
   cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';
   var c=cv.getContext('2d');c.scale(2,2);
@@ -7236,7 +7664,7 @@ function runRelayTest(){
 }
 function drawRelayPlot(pvArr,opArr,dt,sketch){
   var cv=document.getElementById('relayCv');if(!cv)return;
-  var W=cv.offsetWidth||600,H=180;
+  var W=canvasCssWidth(cv,600),H=180;
   cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';
   var ctx=cv.getContext('2d');
   ctx.scale(2,2);ctx.clearRect(0,0,W,H);
@@ -7586,7 +8014,7 @@ function diagnoseTrend(){
 }
 function drawDiagPlot(vals,dt,opVals){
   var cv=document.getElementById('diagCv');if(!cv)return;
-  var W=cv.offsetWidth||600,H=150;
+  var W=canvasCssWidth(cv,600),H=150;
   cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';
   var ctx=cv.getContext('2d');ctx.scale(2,2);ctx.clearRect(0,0,W,H);
   var n=vals.length;if(!n)return;
@@ -7627,7 +8055,7 @@ function drawDiagPlot(vals,dt,opVals){
 // 2026-07-29 review.
 function drawPhasePlot(vals,opVals){
   var cv=document.getElementById('diagPhaseCv');if(!cv)return;
-  var W=cv.offsetWidth||600,H=200;
+  var W=canvasCssWidth(cv,600),H=200;
   cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';
   var ctx=cv.getContext('2d');ctx.scale(2,2);ctx.clearRect(0,0,W,H);
   var n=vals.length;if(!n||!opVals||opVals.length!==n)return;
@@ -7669,18 +8097,30 @@ window.addEventListener('load',function(){
     else if(ev.key==='Enter'&&ev.target&&ev.target.tagName==='INPUT'){var ok=document.getElementById('uiModalOk');if(ok){ok.click();ev.preventDefault();}}
   });
   applyTheme();
+  histInit();
   applyL();
   lmChg();
   objChg();
+  var st0='1';try{st0=localStorage.getItem('pid_step')||'1';}catch(_e){}
+  setStep(st0==='2'||st0==='3'||st0==='4'?'1':st0,true);
   // Decode URL state and auto-calculate if present
   if(decodeState()){
     lmChg();
     try{calc();}catch(e){}
   }
+  // Step tabs: arrow keys move between tabs (WAI-ARIA tablist pattern)
+  var nav=document.getElementById('stepNav');
+  if(nav)nav.addEventListener('keydown',function(ev){
+    if(ev.key!=='ArrowRight'&&ev.key!=='ArrowLeft'&&ev.key!=='Home'&&ev.key!=='End')return;
+    var i=STEPS.indexOf(CUR_STEP),n=STEPS.length;
+    i=ev.key==='Home'?0:(ev.key==='End'?n-1:(i+(ev.key==='ArrowRight'?1:n-1))%n);
+    setStep(STEPS[i],true);var b=nav.querySelector('[data-step="'+STEPS[i]+'"]');if(b)b.focus();ev.preventDefault();
+  });
   // CSV file drop zone
   var dz=document.getElementById('dropZone');
   if(dz){
     dz.addEventListener('click',function(){document.getElementById('csvFile').click()});
+    dz.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();document.getElementById('csvFile').click();}});
     dz.addEventListener('dragover',function(e){e.preventDefault();dz.style.background='#e3f2fd'});
     dz.addEventListener('dragleave',function(e){dz.style.background='#fafafa'});
     dz.addEventListener('drop',function(e){
@@ -7692,16 +8132,7 @@ window.addEventListener('load',function(){
     });
   }
 });
-window.addEventListener('resize',function(){
-  if(SD)drawChart();if(FIT)drawFit();if(BODE_L)drawBode();
-  if(DIAG_PLOT_CACHE){
-    drawDiagPlot(DIAG_PLOT_CACHE.vals,DIAG_PLOT_CACHE.dt,DIAG_PLOT_CACHE.opVals);
-    if(DIAG_PLOT_CACHE.hasOP)drawPhasePlot(DIAG_PLOT_CACHE.vals,DIAG_PLOT_CACHE.opVals);
-  }
-  if(CASC_SIM_CACHE)drawCascSim(CASC_SIM_CACHE);
-  if(SMITH_SIM_CACHE)drawSmithSim(SMITH_SIM_CACHE.simSP,SMITH_SIM_CACHE.simConv);
-  if(RELAY_PLOT_CACHE)drawRelayPlot(RELAY_PLOT_CACHE.pvArr,RELAY_PLOT_CACHE.opArr,RELAY_PLOT_CACHE.dt,RELAY_PLOT_CACHE.sketch);
-});
+window.addEventListener('resize',function(){redrawVisibleCharts();});
 </script>
 </body>
 </html>

@@ -43,7 +43,7 @@ function makeDocStub(values) {
   const src = extractFunction('feedbackRelayToMain');
   assert.match(src, /var tl=RELAY_RESULT\.rows\[0\];/, 'feedbackRelayToMain() must use rows[0] (Tyreus-Luyben PI)');
   assert.doesNotMatch(src, /RELAY_RESULT\.rows\[2\]/, 'feedbackRelayToMain() must not regress to feeding back ZN (rows[2])');
-  assert.match(html, /relay_feedback:'↩ 回填 Tyreus-Luyben 整定/, 'button label must match what is actually fed back');
+  assert.match(html, /relay_feedback:'(?:↩ )?回填 Tyreus-Luyben 整定/, 'button label must match what is actually fed back');
 }
 
 // ---------------------------------------------------------------------------
