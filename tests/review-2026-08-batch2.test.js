@@ -78,7 +78,9 @@ function extractFunction(name) {
   const docStub = makeDocStub({
     s_lm: '2T', s_obj: 'ipdt', i_iptau: '8', i_tau: '', i_T: '9999', i_lam: '30',
   });
-  const run = new Function('document', 'pf', `${lmChgSrc}; lmChg();`);
+  // lmChg() writes λ through setTimeField() (unit-aware writer, v1.2.1); seconds mode here.
+  const setTimeFieldSrc = extractFunction('setTimeField');
+  const run = new Function('document', 'pf', `${setTimeFieldSrc}; ${lmChgSrc}; lmChg();`);
   run(docStub, new Function('document', `${pfSrc}; return pf;`)(docStub));
   const lamAfter = parseFloat(docStub._els.i_lam.value);
   assert.equal(lamAfter, 24, `P0-6 regressed: IPDT + 2T preset must fall back to 3*tau=24, got ${lamAfter}`);
