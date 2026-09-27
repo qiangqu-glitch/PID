@@ -1,0 +1,37 @@
+# Unit/regression tests (Node, no dependencies) and the browser regression suite (Playwright +
+# Chromium, installed here only — the tool itself has no dependencies). The browser suite runs
+# against index.html and against the offline build (dist/index-offline.html).
+name: tests
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit and regression tests (includes the offline-build sync check)
+        run: npm test
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright (CI only, not saved to package.json)
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser suite (index.html)
+        run: npm run test:browser
+      - name: Browser suite (offline build)
+        run: npm run test:browser:offline
