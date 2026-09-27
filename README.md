@@ -22,13 +22,13 @@
 
 | 模块 | 内容 |
 |---|---|
-| 过程模型 | FOPDT、SOPDT、IPDT、平均液位（缓冲罐） |
-| 整定方法 | Lambda/IMC（含 IMC-PID）、SIMC、AMIGO、Tyreus–Luyben；按目标 Ms 反解 λ；按整定目标推荐 |
-| 辨识 | 以实测 OP/阀位驱动的精确零阶保持拟合，FOPDT/IPDT/SOPDT 模型竞争（AICc）与 95% 置信区间；非稳态基线（漂移、未稳定起点）；趋势图上拖选辨识窗口；**常规运行数据闭环辨识**（两阶段法，SP 为唯一激励，长记录自动按 SP 变化分段，后台线程计算） |
-| 仿真与鲁棒性 | 按 DCS 周期离散执行的 PID、PV 一阶滤波、反算抗积分饱和、阀门粘滞/速率/流量特性；Ms/GM/PM、Bode、Nyquist、增益比 × 死时间比鲁棒性图、Monte Carlo |
+| 过程模型 | FOPDT、SOPDT、IPDT、平均液位（缓冲罐，含入流阶跃下液位峰值、出流超调与变化率的解析校核） |
+| 整定方法 | Lambda/IMC（含 IMC-PID）、SIMC、iSIMC、AMIGO、Tyreus–Luyben；按目标 Ms 反解 λ，“稳健 ↔ 快速”滑块；按整定目标推荐；设定值权重 b 推荐 |
+| 辨识 | 以实测 OP/阀位驱动的精确零阶保持拟合，FOPDT/IPDT/SOPDT 模型竞争（AICc）与 95% 置信区间；非稳态基线（漂移、未稳定起点）；趋势图上拖选辨识窗口；**常规运行数据闭环辨识**（两阶段法，SP 为唯一激励，长记录自动按 SP 变化分段，后台线程计算）；阶跃测试设计助手（单阶跃、双脉冲、PRBS、积分对象单脉冲，均可直接辨识）；辨识窗口之外的模型交叉验证 |
+| 仿真与鲁棒性 | 按 DCS 周期离散执行的 PID（后向欧拉微分滤波）、PV 一阶滤波、精确离散化的对象与死时间、反算抗积分饱和、阀门粘滞/速率/流量特性；Ms/GM/PM、Bode、Nyquist、|S|/|T|、增益比 × 死时间比鲁棒性图、Monte Carlo；测量噪声引起的 OP 抖动按离散回路计算并给出 λ/N/τf 建议 |
 | 多工况 | 多个负荷工况下求一组鲁棒 PI（各工况 Ms、Mt ≤ 目标值，积分增益最大），给出增益调度表与设定值权重 b |
 | DCS | 19 种控制块记录（ISA/串联/并联形式、增益或比例带、分钟/秒/重复每分钟等单位）的双向换算 |
-| 交付 | 一页式报告、IndexedDB 回路库、项目 JSON、分享链接、中英文界面、秒/分钟时间输入 |
+| 交付 | 一页式报告、IndexedDB 回路库、项目 JSON、分享链接、中英文界面、秒/分钟时间输入；现场验证（整定前后数据可粘贴 Excel 区域或导入 CSV/xlsx） |
 
 公式、约束与出处见页面“工程说明与公式”卡片；指南页：`level-control-tuning.html`、`temperature-pid-tuning.html`、`flow-loop-tuning.html`、`cascade-control-guide.html`。
 
@@ -66,6 +66,7 @@ GitHub Actions（`.github/workflows/test.yml`）在推送和 PR 时运行全部�
 | `tests/` | Node 测试、`browser/` 浏览器测试、`fixtures/` 测试数据 |
 | `tools/build-offline.js` | 离线版构建脚本 |
 | `CLAUDE.md` | 开发交接文档（架构、约束、变更日志） |
+| `CODE_REVIEW_V1.4.0.md` | v1.4.0 复审（第一性原理、界面、对标差距、分阶段计划）与 v1.5.0 实施状态 |
 | `CODE_REVIEW_V1.1.9_FIRST_PRINCIPLES.md` | 第一性原理复审与实施记录（附录 C–F） |
 | `CODE_REVIEW_V1.1.0_EXPERT.md` | 早期专家复审 |
 | `docs/archive/` | 已过时的历史文档 |
@@ -78,6 +79,6 @@ GitHub Actions（`.github/workflows/test.yml`）在推送和 PR 时运行全部�
 
 ## English summary
 
-A single-file, dependency-free PID tuning tool for process-control engineers. Open `index.html` in a browser (or `dist/index-offline.html` on an isolated network). It identifies FOPDT/SOPDT/IPDT models from step tests and from **routine closed-loop operating data** (two-stage method, long records segmented around setpoint changes, computed in a Web Worker), imports CSV/TXT/Excel `.xlsx` files or data pasted from Excel, tunes with Lambda/IMC, SIMC, AMIGO and Tyreus–Luyben rules, verifies the loop in a sampled-data simulation with PV filter and valve model (Ms/GM/PM, Bode, Nyquist, robustness map, Monte Carlo), designs one robust PI with a set-point weight for several operating points, converts parameters to 19 DCS function-block conventions, and produces a one-page report. The interface is in Chinese and English, with time inputs in seconds or minutes.
+A single-file, dependency-free PID tuning tool for process-control engineers. Open `index.html` in a browser (or `dist/index-offline.html` on an isolated network). It identifies FOPDT/SOPDT/IPDT models from step tests and from **routine closed-loop operating data** (two-stage method, long records segmented around setpoint changes, computed in a Web Worker), imports CSV/TXT/Excel `.xlsx` files or data pasted from Excel, tunes with Lambda/IMC, SIMC, AMIGO and Tyreus–Luyben rules, verifies the loop in a sampled-data simulation with PV filter and valve model (Ms/GM/PM, Bode, Nyquist, robustness map, Monte Carlo), designs one robust PI with a set-point weight for several operating points, recommends a set-point weight for the single loop, estimates the valve chatter caused by measurement noise in the sampled loop, helps design step/doublet/PRBS tests and cross-validates identified models, converts parameters to 19 DCS function-block conventions, and produces a one-page report. The interface is in Chinese and English, with time inputs in seconds or minutes.
 
 Development: `npm test` (Node, no dependencies), `npm run build:offline` after every change to `index.html`, `npm run test:browser` (Playwright, skipped if not installed). Architecture, constraints and the change log are in `CLAUDE.md`. Results are for engineering reference; verify in the field before use.

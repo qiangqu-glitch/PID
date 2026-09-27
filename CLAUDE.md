@@ -4,11 +4,11 @@
 
 ## 项目概览
 
-单文件纯客户端 Web 应用：`index.html` (~9700 行)。无依赖、无包管理；浏览器直接打开。唯一的构建步骤是可选的离线版：`npm run build:offline` 由 `tools/build-offline.js` 生成 `dist/index-offline.html`（去统计脚本 + 禁网 CSP）及 `.sha256`，`tests/offline-build.test.js` 校验其与 index.html 同步——**每次修改 index.html 后都要重新生成**。
+单文件纯客户端 Web 应用：`index.html` (~10,700 行)。无依赖、无包管理；浏览器直接打开。唯一的构建步骤是可选的离线版：`npm run build:offline` 由 `tools/build-offline.js` 生成 `dist/index-offline.html`（去统计脚本 + 禁网 CSP）及 `.sha256`，`tests/offline-build.test.js` 校验其与 index.html 同步——**每次修改 index.html 后都要重新生成**。
 
 **工具名称：** PID 参数整定 / PID Tuning  
-**版本：** v1.4.0
-**最后更新：** 2026-09-27（v1.4.0：Excel .xlsx/粘贴导入、长记录 SP 事件分段辨识、常规运行数据辨识移入 Web Worker、增益一致性 χ² 检验、多工况鲁棒 PI 的设定值权重 b、仓库内浏览器回归测试与 GitHub Actions CI、旧文档归档与指南页修正；v1.3.0：非稳态基线（NSS）辨识、常规运行数据闭环辨识（两阶段法）、多工况鲁棒整定（多模型 MIGO）；v1.2.1 为分钟制时间输入与拖选辨识窗口；v1.2.0 为 `CODE_REVIEW_V1.1.9_FIRST_PRINCIPLES.md` 第 0–4 阶段，见下方"变更日志"）
+**版本：** v1.5.0
+**最后更新：** 2026-09-27（v1.5.0：`CODE_REVIEW_V1.4.0.md` 阶段 A–C——界面止血、离散回路噪声增益、仿真精确离散化与后向欧拉微分滤波、平均液位语义与动态校核、单回路设定值权重 b、稳健↔快速滑块、|S|/|T| 视图、测试设计助手与设计型输入辨识、模型交叉验证、iSIMC 行、现场验证数据导入；v1.4.0：Excel .xlsx/粘贴导入、长记录 SP 事件分段辨识、常规运行数据辨识移入 Web Worker、增益一致性 χ² 检验、多工况鲁棒 PI 的设定值权重 b、仓库内浏览器回归测试与 GitHub Actions CI、旧文档归档与指南页修正；v1.3.0：非稳态基线（NSS）辨识、常规运行数据闭环辨识（两阶段法）、多工况鲁棒整定（多模型 MIGO）；v1.2.1 为分钟制时间输入与拖选辨识窗口；v1.2.0 为 `CODE_REVIEW_V1.1.9_FIRST_PRINCIPLES.md` 第 0–4 阶段，见下方"变更日志"）
 **目标可用性：** 面向化工工程师的离线、单回路高频 PID 工作流达到约 85–90%；不与厂级在线监控平台的 OPC、连续自学习和全厂数据库能力等同
 
 ---
@@ -24,7 +24,7 @@
    - `TX` — 中英文 i18n 字符串（所有用户可见文本）
    - `t(key)` — i18n 查询函数；`L` 存储当前语言
    - `calc()` — 核心整定计算引擎 → 结果写入全局 `R`
-   - `simulate()` — 闭环 PID 仿真（Euler积分 + 圆形延迟缓冲）
+   - `simulate()` — 闭环 PID 仿真（v1.5.0：对象按精确零阶保持离散，与 `idSimulate()` 同式；死时间在延迟线中插值实现（精确）；微分滤波后向欧拉 `dFilt=(Tf·dFilt+Δx)/(Tf+h)`；测量噪声每个控制周期取一次样）
    - `computeMs_GM_PM()` / `loopFreqModel()` — 频域鲁棒性指标（与仿真同一回路模型）
    - `identifyCore()` — CSV 阶跃辨识引擎（纯函数，无 DOM；`fitFOPDT()` 为其 UI 包装，并按测试类型分派到 `identifyRoutine()`）；阶跃在辨识窗口内检测，空白子窗口自动确定，结果带 `fit.win`；v1.3.0 加非稳态基线 NSS（`idNssCols()` 可分离线性项：偏置/漂移/初始瞬态，自相关修正似然比检验，`fit.nss`/`fit.nssBase`）
    - 数据导入（v1.4.0）：`loadDataFile()` 按扩展名分派——`.xlsx` 由 `xlsxRead()` 读取（`zipDirectory()`/`zipText()` 读 ZIP 目录并用浏览器 `DecompressionStream('deflate-raw')` 解压，正则解析 workbook/rels/sharedStrings/styles/工作表；日期格式单元格经 `xlsxSerialOut()` 转本地 ISO 文本，时间/经过时间格式转秒；1904 日期系统；元素前缀剥离），`xlsxSheetText()` 转为制表符文本后进入 `parseCSV(text,'\t')`；多工作表选择 `s_xlsx_sheet`；粘贴：`csvPasteHandler()`（Ctrl+V）与 `openPasteDialog()`（`uiModal` 的 `editText`）；`parseTimeValue(s,delim,unitScale,dmy)` 识别千分位、中文日期、上午/下午与 AM/PM、日/月顺序（`normalizeTimeValues()` 按整列决定），`csvDetectExcelSerial()` 自动把 Excel 序列号列换算为“天”（`CSV_TU_AUTO` 只对当前文件有效），`mappedCSVData()` 报告被丢弃的重复时间戳行数
@@ -38,6 +38,8 @@
    - `buildReport()` — 一页式报告（打印时只输出报告）
    - `startMonteCarlo()` — Web Worker 跑 Monte Carlo（同源函数 toString 构建，失败回退同步）
    - `buildDoc()` — 文档渲染为 HTML 字符串
+   - v1.5.0 新增：`noiseOpGain()/opNoiseChatter()` 噪声→OP 增益（离散 PID + PV 滤波 + S，θ ∈ (0, π]，典型峰峰值 4·G_rms·带宽/√12），`suggestQuietDesignParam()/suggestQuietN()/suggestQuietTf()` 三种措施二分；`spWeightSingle()/spwCurrent()/renderSpw()/spwApply()` 单回路设定值权重；`msSliderInput()/syncMsSlider()` 稳健↔快速滑块（每帧一次 `solveTargetMs()`）；`sensData()/drawSens()` |S|/|T| 视图（`BODE_VIEW='sens'`）；`avgLevelResponse()/renderAvgCard()/drawAvg()` 平均液位解析校核；`testDesign()/renderTestDesign()/tdFillFromModel()` 测试设计助手；`validateModel()/runCrossValidation()/xvAuto()` 交叉验证；`parseEvidenceSeries()`（借用 CSV 解析器）/`valImport()/valImportFile()` 现场验证数据导入；`fmtCiPct()`；`fmt()` 改为 4 位有效数字
+   - `identifyCore()` v1.5.0：`detectSustainedStep(values,w,firstFrac)` 开环时取第一个达到最大分数 40% 的 OP 动作；**设计型输入**（第一次动作后 OP 偏离该电平 > 50%：脉冲、双脉冲、PRBS）以首次动作幅度为 dOP、网格最小二乘给增益与 T/τ 初值（`gSeed`），激励大小 `excAmp` 取模型受迫响应幅度、不要求末端稳态、不做逆响应检查，积分对象依据净液位变化或 T > 3×窗口；阶跃 CI 把 PV 偏置作为自由参数
    - 辅助函数：回路库（IndexedDB + 内存缓存，`readHist()/writeHist()` 同步接口）、项目 JSON 导入导出、串级向导、前馈分析器
 
 ---
@@ -74,6 +76,9 @@
 | `MM_EXTRA`/`MM_OFF`/`MM_LAST` | Array/Object/Object | 手工添加的工况模型（随项目 JSON/分享链接保存）、被取消勾选的模型键、最近一次多工况鲁棒整定结果（语言/单位切换时重渲染；`bw` 设定值权重，`series`/`spSeries` 图数据缓存）|
 | `XLSX_BOOK`/`CSV_TIME_NOTE`/`CSV_TU_AUTO` | Object/String/Boolean | 已打开的 Excel 工作簿（切换工作表用）、采样间隔提示后附的说明键、时间单位是否由 Excel 序列号检测自动设定（换文件时复位）|
 | `RT_REQ`/`RT_WORKER`/`RT_PENDING` | Number/Worker/Object | 常规运行数据辨识请求序号、后台线程、进行中的请求（新请求终止旧的）|
+| `SPW_CACHE` | Object | 单回路设定值权重结果缓存（按模型签名与参数；方法名与语言每次取新）|
+| `MS_SLIDE_V`/`MS_SLIDE_RAF`/`MS_SLIDING`/`MS_LAST_TARGET` | — | 滑块待求目标、帧回调、拖动中标志（拖动时不回写滑块）、松开后显示“目标/实际可达”用的目标值 |
+| `SENS_LAST`/`XV_LAST`/`TARGET_MS_NOTE`/`VAL_IMPORT_INFO`/`VAL_IMPORT_TO` | Object/String | |S|/|T| 峰值、最近一次交叉验证、目标 Ms 提示与导入提示（语言切换时重渲染）、导入目标（before/after）|
 
 ---
 
@@ -106,7 +111,8 @@
 ### Averaging Level 对象 (`obj==='avg'`)
 - **公式**（Shinskey/Bialkowski）: Kc = sign(Ki)·dOP_max/dPV_max，Ti = 4·dPV_max/(|Ki|·dOP_max)
 - **目的**: 缓冲罐液位平稳，不用于紧密控制
-- **特点**: 无仿真、无鲁棒性指标
+- **特点**: 无 PID 闭环仿真、无鲁棒性指标；v1.5.0 起有入流阶跃的解析动态校核（`avgCard`）
+- **输入语义（v1.5.0 更正）**: 公式中的 ΔOP_max 是**最大预期入流扰动 d_max**（出流最终必须等于入流变化，整定只决定变化多快），不是“允许 OP 变化”；入流阶跃 d：液位 L(t) = |Ki|·d·t·e^{−ωn t}，峰值 0.736·d/|Kc|（d = d_max 时 0.736·ΔPV_max），出流超调 13.5%，出流最大变化率 |Kc|·|Ki|·d，ωn = |Kc|·|Ki|/2；`avgCard`（步骤 2、3）显示这些值与曲线，报告有对应小节
 - **Ki 符号约定（v1.2.0 更正）**: Ki 带符号、接受负值。最常见组态是调**出口阀**（开大 → 液位降，Ki<0，控制器正作用），方向由 sign(Ki) 推出；此前拒绝 Ki<0 是把控制器方向与过程增益符号混为一谈
 
 ### CSV 辨识：非稳态基线（NSS，v1.3.0）
@@ -283,6 +289,18 @@ H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网�
 
 ---
 
+## v1.5.0 实施记录（2026-09-27，`CODE_REVIEW_V1.4.0.md` 阶段 A–C）
+
+所有数值结论均用独立实现复算（独立离散回路仿真、独立细网格对象仿真、独立液位闭环仿真）；复审文档末尾“实施状态（v1.5.0）”逐条对应。
+
+| 阶段 | 内容 | 关键点 |
+|---|---|---|
+| A | 界面止血 | `[hidden]{display:none!important}`（两张 695 px 空白图框）；模型集在 `calc()` 与进入步骤 2/5 时刷新；时间轴标题去单位；`.fm` 换行；报告动态编号；拟合图图例移到图外并显示实际模型名；Bode 两方法标签分列两侧；深色模式小字对比度 ≥ 4.5:1；`fmt()` 4 位有效数字、CI 一位小数；“回路优先级排序”按分数给措施；Ms > 2 在规则对比表中标出；控制块选择移到步骤 4 顶部；阶跃辨识 CI 的偏置为自由参数（阶跃前 10 点：Kp 覆盖 13/30 → 28/30，T 27/30，τ 26/30；100 次：92/95/89）；CI 升级 actions v5 |
+| B | 第一性原理 | 噪声→OP：独立离散回路仿真比值 0.93–1.15（PI、PID、τf 0/2/5 s、Ts 1/0.2 s；原 |Kc|·带宽低估 3–18 倍），给出 λ/τc、N、τf 建议，推荐评分同口径；仿真：开环阶跃与解析解 < 0.1%，模板 IAE 变化 ≤ 2.5%（SIMC 超调 +0.3–0.8 个百分点，一例整定时间因 ±2% 带阈值跳变）；后向欧拉微分；平均液位 d_max 语义与解析校核（与独立仿真一致到 1%，2·d_max 时 1.47·ΔPV_max） |
+| C | 易补差距 | 单回路 b（SIMC 滞后主导 b = 0.83，超调 18% → 4%）；滑块（约 25 ms/次）；|S|/|T|（峰值与 Ms 差 < 0.5%）；测试设计（内置示例 10 种方案辨识误差 < 5% 且可一键采用）；交叉验证（同一过程 R² > 0.99，增益变 40% 判未通过，无 OP 动作段判无意义）；iSIMC 两行（按作者摘要表述，另一种读法 Ms 可达 8；原文表格未能核对）；现场验证数据粘贴/导入 |
+
+测试：20 个 Node 文件（新增 `review-2026-09-27-v150.test.js` 9 组）+ 9 个浏览器 spec（新增 `09-v150.spec.js`）。
+
 ## 功能完整度与行业对标
 
 | 功能模块 | 状态 | 化工行业标准 | 我们的覆盖度 |
@@ -302,10 +320,10 @@ H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网�
 | **大滞后控制** | ✅ | Smith Predictor | ✅ ~85%（v0.7 新增设计+失配仿真） |
 | **特殊控制结构** | ✅ | 比值/分程/超驰 | ✅ ~80%（v0.7 新增；超驰为指引类，无强制数值优化） |
 
-**报告与数据管理（v1.2.0 新增维度）**: 一页式报告、IndexedDB 回路库、项目 JSON、离线版——此前约 40%，现约 85%；v1.4.0 加 Excel 导入/粘贴。**工程保障（v1.4.0）**: 19 个 Node 测试文件 + 8 个浏览器 spec（在线版与离线版），GitHub Actions 自动运行。
+**报告与数据管理（v1.2.0 新增维度）**: 一页式报告、IndexedDB 回路库、项目 JSON、离线版——此前约 40%，现约 85%；v1.4.0 加 Excel 导入/粘贴。**工程保障（v1.4.0/v1.5.0）**: 20 个 Node 测试文件 + 9 个浏览器 spec（在线版与离线版），GitHub Actions 自动运行。
 
 **总体现有**: ~96%（功能类别）；界面专业度按复审口径自约 5.7/10 提升到约 8/10（工作流组织、报告、可访问性）。以下为 v1.1.9 时的历史说明：（功能覆盖度自 v0.7 起未变；v1.1.0~v1.1.6 均为可靠性/真实性修复与诊断能力升级轮次；v1.1.7 新增 Tyreus-Luyben 行，v1.1.8 为示例/模板数值对齐；v1.1.9 是另一轮外部 AI 复审后的 4 项正确性/一致性修复 + 4 项交互与导出清理，其中"目标 Ms 直接设计"输入框是唯一的小型新增交互，其余均未新增功能类别，详见"变更日志"v1.1.9 条目）  
-**下一步**: v1.4.0 已完成 ROI 清单第 1、2、3、4、7、8、9 项。v1.4.0 复审见 `CODE_REVIEW_V1.4.0.md`：F1 噪声→OP 抖动预警只按 P 作用估算（PID 下仿真抖动为预警的 3–18 倍）、F2 平均液位输入语义（“允许 OP 最大变化”实为最大预期入流扰动，扰动为其 2 倍时液位峰值 1.47·ΔPV_max）、F3/F4 仿真离散化、F5 iSIMC、U1 多工况卡片空白图框（`canvas{display:block}` 覆盖 `hidden`）等，按阶段 A（界面止血）→ B（第一性原理）→ C（易补差距）→ D（中等功能）→ E（需资料）实施
+**下一步**: v1.5.0 已完成 `CODE_REVIEW_V1.4.0.md` 阶段 A–C。剩余：阶段 D（多工况鲁棒 PID、手动/自动段混合辨识）与阶段 E（国产 DCS 控制块核实、真实装置数据验证——需要用户提供资料）；iSIMC 原文表格数值待取得原文后核对
 
 ---
 
@@ -350,7 +368,8 @@ H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网�
 - [ ] **离线版（必须）**: 修改 index.html 后运行 `npm run build:offline`，否则 `tests/offline-build.test.js` 失败
 - [ ] **时间单位**: 新增时间类输入必须登记到 `TIME_FIELDS`（及 `TIME_LABELS`），读用 `pf()`、写用 `setTimeField()`，禁止直接 `.value=` 写秒值；显示给用户对照输入的时长用 `fmtTimeIn()`
 - [ ] **工作流**: 新卡片必须带 `data-step`（'1'–'5'/'tools'，可多个），否则只在"全部"中可见；跳转用 `gotoCard(id)`（会先切换步骤）
-- [ ] **i18n**: 若新增文本，同时添加 `TX.zh` 和 `TX.en` 键
+- [ ] **i18n**: 若新增文本，同时添加 `TX.zh` 和 `TX.en` 键；英文串内不得出现未转义的 `'`（整段脚本会语法错误，页面全部失效——v1.5.0 开发中出现过一次）；动态提示若在语言切换后仍要显示，须保存参数并在 `applyL()` 中重渲染
+- [ ] **噪声与仿真口径**: 改动 PID 离散化、PV 滤波或噪声注入时，同步 `noiseOpGain()`（预警、推荐评分与建议二分共用），并用 `tests/review-2026-09-27-v150.test.js` 中的独立离散回路仿真复核比值
 - [ ] **约束**:若涉及 λ, τ, Ti, Td，检查物理约束（λ ≥ τ, Td ≤ 0.25·Ti 等）
 - [ ] **边界**: 零除、NaN、Infinity、负数是否正确处理
 - [ ] **通知**: 若参数值无效或在边界，是否显示警告给用户
@@ -389,6 +408,7 @@ H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网�
 
 | 版本 | 日期 | 修改 |
 |-----|------|------|
+| v1.5.0 | 2026-09-27 | `CODE_REVIEW_V1.4.0.md` 阶段 A–C（详见上方“v1.5.0 实施记录”）：A 界面止血 10 项与阶跃 CI 偏置自由参数；B 离散回路噪声增益（与独立仿真比 0.93–1.15）、仿真精确离散化/精确死时间/后向欧拉微分、平均液位 d_max 语义与动态校核；C 单回路设定值权重 b、稳健↔快速滑块、|S|/|T| 视图、测试设计助手（设计型输入辨识）、模型交叉验证、iSIMC 行、现场验证数据导入。测试 19→20 个 Node 文件、8→9 个浏览器 spec |
 | v1.4.0 | 2026-09-27 | ROI 清单七项（详见上方"v1.4.0 实施记录"）：①仓库内 Playwright 浏览器回归测试 8 个 spec（`npm run test:browser`，在线版/离线版）；②Excel .xlsx 无库读取与 Ctrl+V/对话框粘贴，常见显示格式（千分位、中文日期、AM/PM、日/月顺序、Excel 序列号、重复时间戳）；③旧文档归档 `docs/archive/`、四个指南页修正、卡片深链接、README；④GitHub Actions（Node + 浏览器）；⑦常规运行数据辨识 Web Worker（逐位一致、可取消、同步回退）；⑧多工况鲁棒 PI 设定值权重 b（Msp ≤ 1.01，τ/T = 0.25 例 b = 0.56：超调 5.3%、上升比 b = 0 快 23%，b = 1 超调 10.9%）与设定值响应图；⑨长记录 SP 事件分段（24 h 记录均匀网格 0/32 可用 → 32/32，覆盖率 16/16/16、8/8、8/7/8）。附带：长记录阶跃检测 193 s → 1.1 s；增益一致性加权 χ² 检验（v1.3.0 可用率提升、覆盖率不变）；`idFitModel(o.extra)`、`rtStage1(fixTail)`、`parseCSVLine` RFC 4180 引号。测试 17→19 个文件（`review-2026-09-27-import`、`review-2026-09-27-v140`）+ `tests/fixtures/step-test.xlsx` |
 | v1.3.0 | 2026-09-26 | 复审 5.6 节三项：①**非稳态基线（NSS）**——偏置/线性漂移/初始瞬态作为可分离线性项与 Kp/T/τ 同时拟合，自动模式用残差自相关修正的似然比检验（0.1%）+ 3% 幅值门槛选择，含线性预筛；NSS 示例 Kp 0.600/T 119.6/τ 19.9（关闭 NSS 为 0.985/192.7/0），Monte Carlo：白噪声/AR(0.8)/AR(0.95) 稳态数据 0/30 误报，4% 漂移 20/20 检出；②**常规运行数据闭环辨识**——两阶段法（SP→OP 正则化投影 + 预白化输出误差/GLS），逐次 SP 稳态 OP 偏移与平静时段漂移给出诚实的 Kp 区间与自衡/积分判别，残差–SP 互相关验证（正/负滞后，Bartlett 带）与直接法对照，无 SP 激励拒绝；独立闭环仿真 Monte Carlo（4 场景×16 种子）K/T/τ 的 95% 区间覆盖 15–16/16，结构零误判，示例 0.614/125.3/20.7（真值 0.6/120/20）；③**多工况鲁棒整定**——多模型 MIGO（各工况 Ms、Mt ≤ M 下 ki 最大），给出增益调度表、ki 比值、当前推荐在各工况的 Ms、负载响应图，可载入原参数对比；单模型 Kc 与 AMIGO 一致、增益型模型集退化为最高增益工况（测试钉住）。`idFitModel` 新增 `o.ar`/`o.w`/`o.tolRel`，`idSimulate` 缓存 exp（结果逐位不变），报告写入辨识方式/NSS/CI 与鲁棒 PI；新增 `tests/review-2026-09-26-v130.test.js`（9 组），测试 16→17 个文件 |
 | v1.2.1 | 2026-09-26 | 第 5 阶段：①时间输入单位（秒/分钟）——32 个时间类字段（模型、λ/τc、Ki 速率、辨识窗口、串级/前馈/Smith/继电/诊断）在 `pf()` 处统一换算为秒，程序写入统一经 `setTimeField()`，切换单位时字段原地换算、结果不变，历史与分享链接仍存秒；Ts、τf 保持秒；鲁棒性/噪声/目标 Ms 等提示中的建议值按当前单位显示；②CSV 全段趋势图（PV/SP/OP/阀位 + 拟合模型 + 阶跃标记），拖动设定辨识窗口并自动重新辨识，Shift 拖动设排除区间，双击恢复整段，边界对齐采样点；`identifyCore()` 改为在窗口内检测阶跃、空白子窗口自动确定。浏览器验证：含两次 OP 动作的记录中只框选第二次动作得 K 0.799/T 40.0/τ 5.02（真值 0.8/40/5），框除仪表跳变后 K 0.800/T 40.0/τ 4.98、R² 0.99999；新增 `tests/review-2026-09-26-phase5.test.js`，测试 15→16 个文件 |

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://plausible.io https://static.cloudflareinsights.com; connect-src 'self' https://plausible.io https://cloudflareinsights.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>PID 参数整定 v1.4.0</title>
+<title>PID 参数整定 v1.5.0</title>
 <!-- ANALYTICS:BEGIN — page-view statistics for the public deployment only (Plausible, no cookies;
      Cloudflare Web Analytics). Loaded only when served from chemcalc.cn: file://, intranet and offline
      copies make no external requests. tools/build-offline.js strips this whole block. -->
@@ -53,6 +53,7 @@ tr:nth-child(even){background:#f5f5f5}
 .hl{background:#e8f5e9;font-weight:700;color:var(--suc)}
 canvas{width:100%;display:block;border:1px solid var(--brd);border-radius:var(--r);background:#fff}
 [hidden]{display:none!important}
+#r_ms{accent-color:#1565c0}#r_ms.ms-hot{accent-color:#ef6c00}
 button,input,select,textarea{max-width:100%}
 .leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:.86em}
 .legi{display:flex;align-items:center;gap:5px}
@@ -220,7 +221,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v1.4.0</h1>
+<h1 id="T_title">PID 参数整定 v1.5.0</h1>
 <div class="hdr-actions" role="toolbar">
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">深色</button>
@@ -1024,7 +1025,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v1.4.0（更新于 2026-09-27）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v1.5.0（更新于 2026-09-27）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
 
 <!-- Non-blocking dialog used instead of native alert()/prompt()/confirm() -->
 <div id="uiModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="uiModalTitle" hidden>
@@ -1075,7 +1076,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布更新 APP_VER / APP_DATE；详细变更仅写入仓库交接文档，不在页面展示 ===== */
-var APP_VER='v1.4.0',APP_DATE='2026-09-27';
+var APP_VER='v1.5.0',APP_DATE='2026-09-27';
 /* ===== TIME INPUT UNITS =====
  Time inputs are entered in seconds or minutes (selector in the process-input card). Registered
  fields are read through pf(), which converts to seconds ('t') or to a per-second rate ('r', Ki in
@@ -3222,7 +3223,7 @@ function renderTargetMsNote(){
 var MS_SLIDE_V=null,MS_SLIDE_RAF=0,MS_SLIDING=false,MS_LAST_TARGET=null;
 function msSliderLabel(ms,got){
   var lab=document.getElementById('msSliderVal'),el=document.getElementById('r_ms');
-  if(el)el.setAttribute('aria-valuetext','Ms '+ms.toFixed(2));
+  if(el){el.setAttribute('aria-valuetext','Ms '+ms.toFixed(2));el.classList.toggle('ms-hot',ms>1.8);} // aggressive zone
   if(lab)lab.textContent=t('msslider_val').replace('{v}',ms.toFixed(2))+(isFinite(got)&&Math.abs(got-ms)>0.005?' · '+t('msslider_got').replace('{v}',got.toFixed(2)):'');
 }
 function msSliderInput(v){
@@ -3245,7 +3246,7 @@ function syncMsSlider(){
   if(!isFinite(ms))return;
   el.value=Math.max(1.2,Math.min(2,ms));
   if(MS_LAST_TARGET!=null){msSliderLabel(MS_LAST_TARGET,ms);MS_LAST_TARGET=null;}
-  else{el.setAttribute('aria-valuetext','Ms '+ms.toFixed(2));var lab=document.getElementById('msSliderVal');if(lab)lab.textContent=t('msslider_cur').replace('{v}',ms.toFixed(2));}
+  else{el.setAttribute('aria-valuetext','Ms '+ms.toFixed(2));el.classList.toggle('ms-hot',ms>1.8);var lab=document.getElementById('msSliderVal');if(lab)lab.textContent=t('msslider_cur').replace('{v}',ms.toFixed(2));}
 }
 /* #16: SOPDT Pole Diagnostics */
 function checkSopdtPoles(r){
