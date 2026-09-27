@@ -64,24 +64,25 @@ footer{text-align:center;padding:20px;font-size:.8em;color:#90a4ae}
 
 <div class="card">
   <h2>均值液位调节公式（Shinskey/Bialkowski）</h2>
-  <p>对于线性液位过程，满足"出口流量最大波动 ΔF_out ≤ 允许值"的 PI 参数：</p>
+  <p>对于线性液位过程，入流的变化最终必须全部传给出流，整定能选择的只是<strong>传得多快</strong>。均值液位 PI 在“最大预期入流扰动 d_max 下液位不超出允许偏差”的前提下让出流变化尽量平缓：</p>
   <ul style="margin:12px 0 0 20px;line-height:2.2">
-    <li><strong>Kc = sign(Ki) · ΔOP_max / ΔPV_max</strong>（以量程百分比计）</li>
-    <li><strong>Ti = 4 · ΔPV_max / (|Ki| · ΔOP_max)</strong></li>
-    <li>其中 Ki 为液位积分增益（%PV 每单位时间 per %OP），ΔPV_max 为允许液位波动幅度（%），ΔOP_max 为允许出口流量波动幅度（%）；Ti 的时间单位与 Ki 的时间单位相同（下表按分钟；本工具默认按秒输入，可在过程输入卡片切换为分钟）</li>
+    <li><strong>Kc = sign(Ki) · d_max / ΔPV_max</strong>（以量程百分比计）</li>
+    <li><strong>Ti = 4 · ΔPV_max / (|Ki| · d_max)</strong></li>
+    <li>其中 Ki 为液位积分增益（%PV 每单位时间 per %OP），ΔPV_max 为允许液位偏差（%），d_max 为<strong>最大预期入流扰动</strong>（折算为出口阀开度 %，不是“希望的出流变化量”）；Ti 的时间单位与 Ki 的时间单位相同（下表按分钟；本工具默认按秒输入，可在过程输入卡片切换为分钟）</li>
     <li><strong>Ki 带符号：</strong>调入口阀（开大 → 液位升）Ki &gt; 0，控制器反作用；调出口阀（开大 → 液位降，最常见的均值液位组态）Ki &lt; 0，控制器正作用</li>
     <li>Ti 的来源：积分对象 Ki/s 配 PI 时闭环特征方程为 s² + Kc·Ki·s + Kc·Ki/Ti = 0，取临界阻尼（ζ = 1，即 Kc·|Ki|·Ti = 4），出流变化平稳无振荡</li>
+    <li>入流阶跃 d 的解析解（ωn = |Kc|·|Ki|/2）：液位峰值 0.736·d/|Kc|（d = d_max 时为 0.736·ΔPV_max），出现于 1/ωn；出流超调 13.5%（1 + e<sup>−2</sup>），出现于 2/ωn；出流最大变化率 |Kc|·|Ki|·d。若把 d_max 填成比实际扰动小的“希望值”，实际扰动为 k·d_max 时液位峰值为 0.736·k·ΔPV_max——k = 2 时已超出允许偏差 47%</li>
   </ul>
 
   <h3>均值液位参数示例（示意数值，Ki 应以阶跃测试实测为准）</h3>
   <table>
-    <tr><th>场景</th><th>Ki (%/min/%OP)</th><th>ΔPV_max (%)</th><th>ΔOP_max (%)</th><th>典型 Kc</th><th>典型 Ti (min)</th></tr>
+    <tr><th>场景</th><th>Ki (%/min/%OP)</th><th>ΔPV_max (%)</th><th>d_max (%)</th><th>典型 Kc</th><th>典型 Ti (min)</th></tr>
     <tr><td>小缓冲罐（V=2m³）</td><td>5.0</td><td>±20</td><td>±15</td><td>0.75</td><td>1.1</td></tr>
     <tr><td>中间储罐（V=20m³）</td><td>1.5</td><td>±25</td><td>±10</td><td>0.40</td><td>6.7</td></tr>
     <tr><td>大型缓冲罐（V=100m³）</td><td>0.3</td><td>±30</td><td>±8</td><td>0.27</td><td>50</td></tr>
   </table>
 
-  <div class="sb"><strong>本工具支持均值液位模式：</strong>在"过程对象"下拉框中选择"均值液位调节"，输入 Ki、ΔPV_max、ΔOP_max，一键计算并输出到 DCS。</div>
+  <div class="sb"><strong>本工具支持均值液位模式：</strong>在"过程对象"下拉框中选择"均值液位调节"，输入 Ki、ΔPV_max、d_max（最大预期入流扰动），一键计算并输出到 DCS；“平均液位动态校核”卡片给出液位峰值、出流超调与变化率及曲线。</div>
 </div>
 
 <div class="cta">

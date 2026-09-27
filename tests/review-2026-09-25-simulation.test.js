@@ -69,7 +69,10 @@ let n = 0;
   const a = lib.simulate(Kc, Ti, 0, r, 'noise').opTravel;
   const rf = Object.assign({}, r, { pvTf: 2, tau: 3.5, tau_raw: 3.5 });
   const b = lib.simulate(Kc, Ti, 0, rf, 'noise').opTravel;
-  assert.ok(b < a / 3, `a 2 s PV filter must cut noise-driven OP travel by >3x (got ${a} -> ${b})`);
+  // v1.5.0: the noise is sampled once per scan (the DCS reads the PV once per execution), so a 2 s
+  // filter at a 1 s scan is an AR(1) with φ = e^(−0.5): step-to-step spread × (1−φ)/√(1+φ) ≈ 0.31
+  // in expectation (the old test's > 3× relied on noise re-drawn every fine grid step)
+  assert.ok(b < a / 2, `a 2 s PV filter must cut noise-driven OP travel by >2x (got ${a} -> ${b})`);
   const fm = lib.loopFreqModel(rf);
   near(fm.tau, 1.5, 1e-12, 'frequency model delay = tau_proc + Ts/2');
   near(fm.tf, 2, 1e-12, 'frequency model keeps the filter as a lag');
@@ -97,15 +100,19 @@ let n = 0;
 // 5) Stick-slip (J>0) sustains a limit cycle under PI once the output reverses, with an amplitude that
 //    scales with J; pure deadband (J=0) on a self-regulating process does not (Choudhury et al. 2005)
 {
-  function tail(S, J) {
+  // tail window [H/2, H]; the deadband case creeps (stick, integrate, jump) for a while before it
+  // settles, so it is judged over a later window
+  function tail(S, J, H) {
+    H = H || 3000;
     const r = { obj: 'fopdt', Kp: 1, T: 60, tau: 10.5, tau_raw: 10.5, T_raw: 60, T2_raw: 0, lam: 10.5, dN: 10, dMode: 'pv', pvNoisePct: 0,
       tauProc: 10, scanTs: 1, pvTf: 0, simCfg: { stepPct: 10, opBias: 50, opLo: 0, opHi: 100, beta: 1, valveS: S, valveJ: J } };
-    const sim = lib.simulate(60 / 21, 60, 0, r, 'sp', { grid: { horizon: 3000, dt: 0.25, N: 12000, dStepT: 9999 } });
+    const N = Math.round(H / 0.25), i0 = N / 2;
+    const sim = lib.simulate(60 / 21, 60, 0, r, 'sp', { grid: { horizon: H, dt: 0.25, N, dStepT: 1e9 } });
     let mn = 1e9, mx = -1e9, cross = 0;
-    for (let i = 6000; i < sim.N; i++) { mn = Math.min(mn, sim.pv[i]); mx = Math.max(mx, sim.pv[i]); if (i > 6000 && (sim.pv[i] - 10) * (sim.pv[i - 1] - 10) < 0) cross++; }
+    for (let i = i0; i < sim.N; i++) { mn = Math.min(mn, sim.pv[i]); mx = Math.max(mx, sim.pv[i]); if (i > i0 && (sim.pv[i] - 10) * (sim.pv[i - 1] - 10) < 0) cross++; }
     return { pp: mx - mn, cross };
   }
-  const a = tail(4, 2), b = tail(2, 1), c = tail(4, 0);
+  const a = tail(4, 2), b = tail(2, 1), c = tail(4, 0, 9000);
   assert.ok(a.pp > 0.5 && a.cross >= 4, `S=4/J=2 must sustain a limit cycle (pp ${a.pp}, crossings ${a.cross})`);
   assert.ok(b.pp > 0.25 && b.pp < a.pp, `limit-cycle amplitude scales with J (${b.pp} < ${a.pp})`);
   assert.ok(c.pp < 1e-3, `pure deadband on a self-regulating PI loop settles (pp ${c.pp})`);

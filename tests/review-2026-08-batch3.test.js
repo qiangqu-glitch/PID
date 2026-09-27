@@ -91,8 +91,8 @@ function extractArray(varName) {
   );
   assert.match(
     recSrc,
-    /Math\.abs\(R\[prefix\+'Kc'\]\)\*R\.pvNoisePct/,
-    'methodScore() must use the same |Kc|*pvNoisePct estimate as the warning banner'
+    /opNoiseChatter\(R\[prefix\+'Kc'\],R\[prefix\+'Ti'\],R\[prefix\+'Td'\],R\)\.pp/,
+    'methodScore() must use the same chatter estimate (opNoiseChatter) as the warning banner'
   );
 }
 
@@ -103,23 +103,24 @@ function extractArray(varName) {
 // proportional to 1/(λ+τ) the way FOPDT/SOPDT/SIMC are).
 // ---------------------------------------------------------------------------
 {
-  const helperSource = [extractFunction('computeTuningCore'), extractFunction('suggestQuietDesignParam')].join('\n');
-  const helpers = new Function(`${helperSource}; return {suggestQuietDesignParam, computeTuningCore};`)();
+  // v1.5.0: the chatter is the discrete-loop estimate opNoiseChatter() (noise → OP through C·F·S),
+  // no longer |Kc|·band
+  const helperSource = ['computeTuningCore', 'suggestQuietDesignParam', 'noiseExecStep', 'noiseOpGain', 'opNoiseChatter', 'loopFreqModel',
+    'processFreqResp', 'controllerFreqResp', 'applyFilterLag'].map(extractFunction).join('\n');
+  const helpers = new Function(`${helperSource}; return {suggestQuietDesignParam, computeTuningCore, opNoiseChatter};`)();
+  const chat = (r, out) => helpers.opNoiseChatter(out.lKc, out.lTi, out.lTd, r).pp;
 
   // FOPDT flow-loop-like case: at lambda=tau the chatter estimate is 12.5% (>5% target).
   const r = {
     obj: 'fopdt', Kp: 0.8, T: 15, tau: 1.5, T_raw: 15, tau_raw: 1.5, T2_raw: 0, lam: 1.5, sTc: 1.5,
     usePID: false, dMode: 'pv', pvNoisePct: 2,
   };
+  assert.ok(chat(r, helpers.computeTuningCore(r)) > 5, 'the case starts above the 5 % target');
   const lamSug = helpers.suggestQuietDesignParam(r, 'l', 5);
-  const kcAtSug = helpers.computeTuningCore({ ...r, lam: lamSug }).lKc;
+  const atSug = chat(r, helpers.computeTuningCore({ ...r, lam: lamSug }));
+  assert.ok(atSug <= 5.01, `P1-9 regressed: chatter at the suggested lambda should be <=5%, got ${atSug.toFixed(2)}%`);
   assert.ok(
-    Math.abs(kcAtSug) * r.pvNoisePct <= 5.01,
-    `P1-9 regressed: chatter at the suggested lambda should be <=5%, got ${(Math.abs(kcAtSug) * r.pvNoisePct).toFixed(2)}%`
-  );
-  const kcOneBelow = helpers.computeTuningCore({ ...r, lam: lamSug * 0.9 }).lKc;
-  assert.ok(
-    Math.abs(kcOneBelow) * r.pvNoisePct > 5,
+    chat(r, helpers.computeTuningCore({ ...r, lam: lamSug * 0.9 })) > 5,
     'suggestQuietDesignParam should return close to the minimum lambda meeting the target, not an overly conservative one'
   );
 
@@ -128,8 +129,7 @@ function extractArray(varName) {
   // still converges to a value that actually satisfies the target on the real IPDT formula.
   const rI = { obj: 'ipdt', Kp: 0.003, tau: 8, T: 0, T_raw: 0, tau_raw: 8, T2_raw: 0, usePID: false, dMode: 'pv', pvNoisePct: 3 };
   const lamSugI = helpers.suggestQuietDesignParam(rI, 'l', 5);
-  const kcI = helpers.computeTuningCore({ ...rI, lam: lamSugI }).lKc;
-  assert.ok(Math.abs(kcI) * rI.pvNoisePct <= 5.01, 'IPDT bisection must also converge to a value satisfying the chatter target');
+  assert.ok(chat(rI, helpers.computeTuningCore({ ...rI, lam: lamSugI })) <= 5.01, 'IPDT bisection must also converge to a value satisfying the chatter target');
 }
 
 // ---------------------------------------------------------------------------
@@ -143,7 +143,8 @@ function extractArray(varName) {
   const templatesSrc = extractArray('TEMPLATES');
   const helperSource = extractFunction('computeTuningCore');
   const TEMPLATES = new Function(`return ${templatesSrc};`)();
-  const helpers = new Function(`${helperSource}; return {computeTuningCore};`)();
+  const noiseSrc = ['noiseExecStep', 'noiseOpGain', 'opNoiseChatter', 'loopFreqModel', 'processFreqResp', 'controllerFreqResp', 'applyFilterLag'].map(extractFunction).join('\n');
+  const helpers = new Function(`${helperSource}\n${noiseSrc}; return {computeTuningCore, opNoiseChatter};`)();
 
   const fastFlowNames = ['液体流量', '气体流量', '管道压力', '泵差压控制'];
   const scanTs = 1; // page default for i_scan
@@ -158,7 +159,7 @@ function extractArray(varName) {
     const out = helpers.computeTuningCore({
       obj: 'fopdt', Kp, T: tp.T, tau, lam, sTc: tau, T_raw: tp.T, T2_raw: 0, tau_raw: tau, usePID: false, dMode: 'pv',
     });
-    const chatter = Math.abs(out.lKc) * tp.noise;
+    const chatter = helpers.opNoiseChatter(out.lKc, out.lTi, out.lTd, { obj: 'fopdt', Kp, T: tp.T, tau, tauProc: tp.tau, scanTs, pvTf: 0, dN: 10, pvNoisePct: tp.noise }).pp;
     assert.ok(
       chatter <= 5,
       `P1-17 regressed: template "${nz}" at λ=T should not trip the noise-chatter warning (>5%), got ${chatter.toFixed(2)}%`

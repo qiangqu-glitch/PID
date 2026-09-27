@@ -334,8 +334,8 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="nb" id="T_avgnote"></div>
 <div class="g3">
 <div class="fg"><label id="T_avgki" for="i_avgki">积分速率 Ki (%PV/秒 / %OP)</label><input type="number" id="i_avgki" value="0.005" step="any"></div>
-<div class="fg"><label id="T_avgdpv" for="i_avgdpv">允许 PV 最大偏差 (%)</label><input type="number" id="i_avgdpv" value="20" step="any"></div>
-<div class="fg"><label id="T_avgdop" for="i_avgdop">允许 OP 最大变化 (%)</label><input type="number" id="i_avgdop" value="50" step="any"></div>
+<div class="fg"><label id="T_avgdpv" for="i_avgdpv">允许液位最大偏差 ΔPV_max (%)</label><input type="number" id="i_avgdpv" value="20" step="any"></div>
+<div class="fg"><label id="T_avgdop" for="i_avgdop">最大预期入流扰动 d_max（折算为 OP %）</label><input type="number" id="i_avgdop" value="50" step="any"></div>
 </div>
 </div>
 
@@ -652,6 +652,14 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="test-btns" id="bodeViewBtns" style="margin:4px 0"><button class="test-btn active" id="T_bv_bode" onclick="setBodeView('bode')">Bode</button><button class="test-btn" id="T_bv_nyq" onclick="setBodeView('nyq')">Nyquist</button><button class="test-btn" id="T_bv_rob" onclick="setBodeView('rob')">鲁棒性图</button></div>
 <canvas id="bodeCv"></canvas>
 <div class="leg" id="bodeLeg"></div>
+</div>
+
+<!-- AVERAGING LEVEL: DYNAMIC CHECK (v1.5.0) -->
+<div class="card" id="avgCard" data-step="2 3" style="display:none">
+<h2 id="T_avg_card_title">平均液位动态校核</h2>
+<div class="nb" id="T_avg_card_note"></div>
+<div id="avgBox"></div>
+<canvas id="avgCv" class="fit-plot"></canvas>
 </div>
 
 <!-- RELAY AUTO-TUNING -->
@@ -1070,8 +1078,8 @@ ipdthg:'IPDT 直接输入积分速率 Ki',
 ipdtnote:'<strong>IPDT 说明：</strong>积分对象没有时间常数，应直接用积分速率 Ki 描述。Ki = (ΔPV/PVR) / [(ΔOP/OPR)·Δt]。例：10%OP 阶跃后，PV 以 0.5%/s 速率上升，则 Ki = 0.005。',
 ki:'积分速率 Ki（%PV/秒 / %OP）',iptau:'纯滞后 τ (秒)',kinote:'或通过阶跃测试反算',kibtn:'从 ΔPV/ΔOP/Δt 计算',
 avghg:'平均液位整定参数',
-avgnote:'<strong>Averaging Level：</strong>适用于缓冲罐、塔釜、闪蒸罐等容量罐液位。目标不是严控液位，而是平稳下游流量。公式：Kc = sign(Ki)·ΔOP_max / ΔPV_max，Ti = 4·ΔPV_max / (|Ki|·ΔOP_max)',
-avgki:'积分速率 Ki (%PV/秒 / %OP)',avgdpv:'允许 PV 最大偏差 (%)',avgdop:'允许 OP 最大变化 (%)',
+avgnote:'<strong>平均液位（Averaging Level）：</strong>适用于缓冲罐、塔釜、闪蒸罐等容量罐液位，目标是平稳下游流量而非严控液位。公式：Kc = sign(Ki)·d_max/ΔPV_max，Ti = 4·ΔPV_max/(|Ki|·d_max)（临界阻尼，Kc·|Ki|·Ti = 4）。入流的变化最终必须全部传给出流，整定能选择的只是传得多快，所以 d_max 应填<strong>最大预期入流扰动</strong>（折算为出口阀开度 %），而不是希望的 OP 变化量。入流阶跃 d_max 时，液位峰值 = 0.74·ΔPV_max，出流超调 13.5%。',
+avgki:'积分速率 Ki (%PV/秒 / %OP)',avgdpv:'允许液位最大偏差 ΔPV_max (%)',avgdop:'最大预期入流扰动 d_max（折算为 OP %）',
 lmhg:'Lambda / SIMC 参数',profile:'整定档位',profile_cons:'保守',profile_norm:'正常',profile_aggr:'激进',lm:'Lambda 模式',m1:'λ = 3τ (稳健推荐)',m2:'λ = τ (最快)',m4:'λ = 2τ (平衡)',m3:'自定义',
 m5:'λ = T（自平衡回路，τ≪T 时用）',m6:'λ = 2T（自平衡回路，更稳健）',m7:'λ = 3T（自平衡回路，最稳健）',
 lv:'Lambda λ (秒)',stc:'SIMC τc (秒)',targetms:'目标 Ms 直接设计（可选）',targetms_btn:'求解 λ/τc',targetms_ph:'1.8',target_ms_invalid:'请输入 >1.0 的目标 Ms 值',
@@ -1102,9 +1110,9 @@ w_tauT_mid2:'<strong>🟠 τ/T = {v} （控制困难区）：</strong>τ/T &gt; 
 w_tauT_mid:'<strong>🟡 τ/T = {v} （中等滞后）：</strong>建议 λ ≥ 2τ，并做好抗积分饱和设置。',
 w_tauT_lo:'<strong>🟢 τ/T = {v} （容易控制）：</strong>对象属于滞后较小、时间常数主导型，PI/PID 均可良好工作。',
 w_agg:'<strong>🟠 控制激进度预警：</strong>当前 λ = {lam}s 对应 OP 峰值估算约 {peak}×ΔSP，可能导致阀门剧烈动作。建议：① 增大 λ 至 2τ 以上；② 检查阀门响应能力（大口径控制阀慎用）。',
-w_noise_chatter_mid:'<strong>🟠 测量噪声引发阀位抖动预警：</strong>PV 噪声带 {noise}%（峰峰值）在当前 Kc 下估算引起 OP 抖动约 {op}%（峰峰值，仅按 P 作用估算）。可能加剧阀门磨损、增大仪表风耗。建议：① 将 λ/τc 增大至 ≥{lamsug}s 可将抖动估算压到 5% 以内（粗估，调整后请重算）；② 核实/降低测量噪声（现场滤波、传感器/接线检修）。',
-w_noise_chatter_hi:'<strong>🔴 测量噪声引发阀位抖动警告：</strong>PV 噪声带 {noise}%（峰峰值）在当前 Kc 下估算引起 OP 抖动约 {op}%（峰峰值，仅按 P 作用估算），阀门可能持续剧烈抖动。强烈建议：① 将 λ/τc 增大至 ≥{lamsug}s 可将抖动估算压到 5% 以内（粗估，调整后请重算）；② 优先核实/降低测量噪声来源；③ 现场投用前先小幅度验证阀位实际抖动。',
-w_noise_dnote:'（已启用 D-on-PV，微分会进一步放大高频噪声，实际抖动可能更高。）',
+w_noise_chatter_mid:'<strong>🟠 测量噪声引发阀位抖动预警：</strong>PV 噪声带 {noise}%（峰峰值）在当前参数下估算引起 OP 抖动约 {op}%（典型峰峰值；按离散 PID、微分滤波、PV 滤波与扫描周期计算，最不利单一频率下 {pk}%）。可能加剧阀门磨损、增大仪表风耗。可选措施（任选其一，调整后请重算）：{opts}；另请核实/降低测量噪声（现场滤波、传感器/接线检修）。',
+w_noise_chatter_hi:'<strong>🔴 测量噪声引发阀位抖动警告：</strong>PV 噪声带 {noise}%（峰峰值）在当前参数下估算引起 OP 抖动约 {op}%（典型峰峰值；按离散 PID、微分滤波、PV 滤波与扫描周期计算，最不利单一频率下 {pk}%），阀门可能持续剧烈抖动。可选措施（任选其一，调整后请重算）：{opts}；并优先核实/降低测量噪声来源，投用前先用小阶跃验证阀位实际抖动。',
+w_noise_opt_lam:'将 λ/τc 增大至 ≥{v}',w_noise_opt_n:'将微分滤波系数 N 由 {n0} 降至 ≤{v}',w_noise_opt_tf:'将 PV 滤波 τf 增至约 {v} s（增加等效滞后，需复核鲁棒性）',w_noise_opt_sep:'；',
 w_avg:'<strong>📘 Averaging 模式说明：</strong>本模式下 Kc 较小，Ti 较大，目标是让液位缓慢漂移以平抑下游扰动，而非严控液位。如果实际工况要求严格液位控制，请切换为 IPDT 模式。',
 w_avg_ki_ex:'<strong>Ki 量级与符号：</strong>Ki = (ΔPV%/s) ÷ ΔOP%，带符号。例：出口阀开大 10%（ΔOP=+10%），液位以每分钟 3% 下降 → Ki = (−3/60) ÷ 10 = −0.005 s⁻¹；Ki 为负时工具给出<strong>正作用</strong>（液位升高 → 开大出口阀），调进口阀时 Ki 为正、反作用。典型缓冲罐 |Ki| 为 0.001–0.02 s⁻¹；若算出 |Ki| &gt;0.1 或 &lt;0.0001 请核查单位。',
 w_lam_sm:'<strong>🟠 λ &lt; τ 警告：</strong>λ 小于 τ 在理论上可行但鲁棒性差，多数工业场合不推荐。建议 λ ≥ τ。',
@@ -1390,7 +1398,7 @@ badactor_note:'基于当前回路和历史记录的风险排序。分数只用�
 badactor_refresh:'刷新排序',
 badactor_empty:'暂无可排序回路。先计算并保存至少一个回路，或保留当前计算结果。',
 badactor_current:'当前回路',
-badactor_score:'分数',badactor_loop:'回路',
+badactor_score:'分数',badactor_loop:'回路',avg_card_title:'平均液位动态校核',avg_card_note:'按临界阻尼 PI 的解析解（dL/dt = |Ki|·(d − u)）：入流阶跃 d 下，液位 L(t) = |Ki|·d·t·e^(−ωn·t)，出流变化 u(t) = d·[1 − (1 − ωn·t)·e^(−ωn·t)]，ωn = |Kc|·|Ki|/2。下表与曲线取 d = d_max；实际扰动为 k·d_max 时液位峰值与出流变化率按 k 倍放大。',avg_k_lpeak:'液位峰值（d = d_max）',avg_k_upeak:'出流变化峰值',avg_k_rate:'出流最大变化率（t = 0⁺）',avg_k_fill:'满量程充液时间 1/|Ki|',avg_k_limit:'液位峰值达到 ΔPV_max 时的扰动',avg_k_2x:'扰动为 2·d_max 时液位峰值',avg_of_dpv:'ΔPV_max',avg_at:'出现于',avg_os:'超调',avg_fill_note:'100% OP 流量变化使液位变化 100% 量程所需时间',avg_over:'超出允许偏差',avg_leg_level:'液位偏差 (%)',avg_leg_out:'出流变化 (% OP)',avg_leg_lim:'ΔPV_max',avg_leg_d:'入流扰动 d_max',avg_s_check:'平均液位动态校核',
 badactor_reason:'主要原因',
 badactor_action:'下一步',
 badactor_act:'高优先级：复核模型/数据质量，检查 OP 饱和和阀门状态，再下装更保守的参数。',badactor_act_mid:'中优先级：复核模型与数据质量，检查 OP 饱和与阀门状态。',badactor_act_low:'低优先级：下次复查时核对上述原因。',badactor_act_ok:'无需处理，按常规周期复查。',
@@ -1582,7 +1590,7 @@ steptools:'工具箱',
 stepall:'全部',
 step_hint_nocalc:'尚未计算：请先在“① 数据与模型”中输入或辨识过程模型，然后点击“计算”。',
 step_goto1:'前往 ①',
-step_hint_avg:'平均液位整定不做闭环仿真与鲁棒性分析，本步骤无内容。',
+step_hint_avg:'平均液位对象不做 PID 闭环仿真与鲁棒性分析；入流阶跃下的液位与出流校核见本步骤的“平均液位动态校核”卡片。',
 sum_rec:'推荐',
 sum_asfound:'原参数',
 rep_title:'整定报告',
@@ -1686,8 +1694,8 @@ ipdthg:'IPDT: Direct Input Ki',
 ipdtnote:'<strong>IPDT Note:</strong> Integrating objects have no time constant. Use integrator rate Ki directly: Ki = (ΔPV/PVR) / [(ΔOP/OPR)·Δt]. E.g. after 10%OP step, PV rises at 0.5%/s → Ki = 0.005.',
 ki:'Integrator Rate Ki (%PV/sec / %OP)',iptau:'Dead Time τ (sec)',kinote:'Or calculate from step test',kibtn:'Calc from ΔPV/ΔOP/Δt',
 avghg:'Averaging Level Parameters',
-avgnote:'<strong>Averaging Level:</strong> For buffer/surge tanks (column sumps, flash drums, receiver vessels). Goal is smooth outflow, not tight level control. Formula: Kc = sign(Ki)·ΔOP_max / ΔPV_max, Ti = 4·ΔPV_max / (|Ki|·ΔOP_max).',
-avgki:'Integrator Rate Ki (%PV/sec / %OP)',avgdpv:'Max Allowed ΔPV (%)',avgdop:'Max Allowed ΔOP (%)',
+avgnote:'<strong>Averaging level:</strong> for buffer/surge tanks (column sumps, flash drums, receivers); the goal is a smooth outflow, not tight level control. Formula: Kc = sign(Ki)·d_max/ΔPV_max, Ti = 4·ΔPV_max/(|Ki|·d_max) (critical damping, Kc·|Ki|·Ti = 4). Any inflow change must in the end pass to the outflow — the tuning only chooses how fast — so d_max is the <strong>largest expected inflow change</strong> (as outlet-valve %), not a desired OP move. For an inflow step d_max the level peaks at 0.74·ΔPV_max and the outflow overshoots by 13.5 %.',
+avgki:'Integrator Rate Ki (%PV/sec / %OP)',avgdpv:'Allowed level deviation ΔPV_max (%)',avgdop:'Largest expected inflow change d_max (as OP %)',
 lmhg:'Lambda / SIMC Parameters',profile:'Tuning Profile',profile_cons:'Conservative',profile_norm:'Normal',profile_aggr:'Aggressive',lm:'Lambda Mode',m1:'λ = 3τ (Robust, Recommended)',m2:'λ = τ (Fastest)',m4:'λ = 2τ (Balanced)',m3:'Custom',
 m5:'λ = T (self-regulating loop, use when τ≪T)',m6:'λ = 2T (self-regulating, more robust)',m7:'λ = 3T (self-regulating, most robust)',
 lv:'Lambda λ (sec)',stc:'SIMC τc (sec)',targetms:'Target-Ms direct design (optional)',targetms_btn:'Solve λ/τc',targetms_ph:'1.8',target_ms_invalid:'Enter a target Ms > 1.0',
@@ -1718,9 +1726,9 @@ w_tauT_mid2:'<strong>🟠 τ/T = {v} (Difficult Control Zone):</strong> τ/T &gt
 w_tauT_mid:'<strong>🟡 τ/T = {v} (Moderate Delay):</strong> Recommend λ ≥ 2τ, and ensure anti-windup is active.',
 w_tauT_lo:'<strong>🟢 τ/T = {v} (Easy to Control):</strong> Time-constant-dominant process. PI/PID works well.',
 w_agg:'<strong>🟠 Aggressiveness Alert:</strong> Current λ = {lam}s → estimated OP peak ≈ {peak}×ΔSP, may cause excessive valve action. Recommend: ① Increase λ to ≥2τ; ② Check valve response (large valves especially).',
-w_noise_chatter_mid:'<strong>🟠 Noise-driven valve chatter warning:</strong> PV noise band {noise}% (peak-to-peak) at the current Kc is estimated to drive ≈{op}% OP chatter (peak-to-peak, P-action estimate only). May accelerate valve wear and instrument air use. Recommend: ① Increase λ/τc to ≥{lamsug}s to bring the estimated chatter under 5% (rough estimate; recalculate after adjusting); ② Verify/reduce the measurement noise source (field filtering, sensor/wiring check).',
-w_noise_chatter_hi:'<strong>🔴 Noise-driven valve chatter alert:</strong> PV noise band {noise}% (peak-to-peak) at the current Kc is estimated to drive ≈{op}% OP chatter (peak-to-peak, P-action estimate only) — the valve may chatter continuously. Strongly recommend: ① Increase λ/τc to ≥{lamsug}s to bring the estimated chatter under 5% (rough estimate; recalculate after adjusting); ② Address the measurement noise source first; ③ Verify actual valve movement on a small step before full commissioning.',
-w_noise_dnote:'(D-on-PV is enabled and will amplify high-frequency noise further — actual chatter may be higher.)',
+w_noise_chatter_mid:'<strong>🟠 Noise-driven valve chatter warning:</strong> PV noise band {noise}% (peak-to-peak) at the current settings is estimated to drive ≈{op}% OP chatter (typical peak-to-peak; discrete PID, derivative filter, PV filter and scan period included; {pk}% at the worst single frequency). May accelerate valve wear and instrument air use. Options (any one; recalculate after adjusting): {opts}; also verify/reduce the measurement noise source (field filtering, sensor/wiring check).',
+w_noise_chatter_hi:'<strong>🔴 Noise-driven valve chatter alert:</strong> PV noise band {noise}% (peak-to-peak) at the current settings is estimated to drive ≈{op}% OP chatter (typical peak-to-peak; discrete PID, derivative filter, PV filter and scan period included; {pk}% at the worst single frequency) — the valve may chatter continuously. Options (any one; recalculate after adjusting): {opts}; address the measurement noise source first and verify actual valve movement on a small step before commissioning.',
+w_noise_opt_lam:'increase λ/τc to ≥{v}',w_noise_opt_n:'lower the derivative filter coefficient N from {n0} to ≤{v}',w_noise_opt_tf:'raise the PV filter τf to about {v} s (adds lag; recheck robustness)',w_noise_opt_sep:'; ',
 w_avg:'<strong>📘 Averaging Mode:</strong> Low Kc, large Ti — lets level drift slowly to smooth outflow, not for tight level control. If tight control is needed, switch to IPDT mode.',
 w_avg_ki_ex:'<strong>Ki magnitude and sign:</strong> Ki = (ΔPV%/s) ÷ ΔOP%, signed. E.g. outlet valve opened +10% (ΔOP=+10%), level falls 3% per minute → Ki = (−3/60) ÷ 10 = −0.005 s⁻¹; a negative Ki yields a <strong>direct-acting</strong> controller (level up → open the outlet valve), while an inlet-valve loop has Ki &gt; 0 and reverse action. Typical surge drums: |Ki| 0.001–0.02 s⁻¹; if |Ki| comes out &gt;0.1 or &lt;0.0001, re-check units.',
 w_lam_sm:'<strong>🟠 λ &lt; τ Warning:</strong> λ < τ is theoretically possible but lacks robustness. Not recommended for most industrial cases. Suggest λ ≥ τ.',
@@ -2006,7 +2014,7 @@ badactor_note:'Risk ranking based on the current loop and saved history. The sco
 badactor_refresh:'Refresh Ranking',
 badactor_empty:'No loops to rank. Calculate and save at least one loop, or keep the current calculation result.',
 badactor_current:'Current loop',
-badactor_score:'Score',badactor_loop:'Loop',
+badactor_score:'Score',badactor_loop:'Loop',avg_card_title:'Averaging level: dynamic check',avg_card_note:'Analytic response of the critically damped PI (dL/dt = |Ki|·(d − u)) to an inflow step d: level L(t) = |Ki|·d·t·e^(−ωn·t), outflow change u(t) = d·[1 − (1 − ωn·t)·e^(−ωn·t)], ωn = |Kc|·|Ki|/2. The table and chart use d = d_max; for a disturbance k·d_max the level peak and the outflow rate scale by k.',avg_k_lpeak:'Level peak (d = d_max)',avg_k_upeak:'Outflow change peak',avg_k_rate:'Largest outflow rate (t = 0⁺)',avg_k_fill:'Full-span fill time 1/|Ki|',avg_k_limit:'Disturbance at which the level peak reaches ΔPV_max',avg_k_2x:'Level peak for a 2·d_max disturbance',avg_of_dpv:'ΔPV_max',avg_at:'at',avg_os:'overshoot',avg_fill_note:'time for a 100 % OP flow change to move the level 100 % of span',avg_over:'exceeds the allowed deviation',avg_leg_level:'Level deviation (%)',avg_leg_out:'Outflow change (% OP)',avg_leg_lim:'ΔPV_max',avg_leg_d:'Inflow disturbance d_max',avg_s_check:'Averaging level: dynamic check',
 badactor_reason:'Main reasons',
 badactor_action:'Next action',
 badactor_act:'High priority: review model/data quality, check OP saturation and valve condition, then download more conservative tuning.',badactor_act_mid:'Medium priority: review model and data quality; check OP saturation and valve condition.',badactor_act_low:'Low priority: check the reasons listed at the next review.',badactor_act_ok:'No action needed; review on the normal schedule.',
@@ -2198,7 +2206,7 @@ steptools:'Toolbox',
 stepall:'All',
 step_hint_nocalc:'Nothing calculated yet: enter or identify the process model in “① Data & model”, then press “Calculate”.',
 step_goto1:'Go to ①',
-step_hint_avg:'Averaging-level tuning has no closed-loop simulation or robustness analysis, so this step is empty.',
+step_hint_avg:'Averaging level has no PID closed-loop simulation or robustness analysis; the level and outflow response to an inflow step is in the “Averaging level: dynamic check” card of this step.',
 sum_rec:'Recommended',
 sum_asfound:'As-found',
 rep_title:'Tuning report',
@@ -2334,7 +2342,7 @@ function toggleLang(){
   var nmEl=document.getElementById('i_name'),nm=nmEl?nmEl.value.trim():'';
   if(nm)TEMPLATES.some(function(tp){if(nm===(L==='zh'?tp.ne:tp.nz)){nmEl.value=L==='zh'?tp.nz:tp.ne;if(R&&R.name===nm)R.name=nmEl.value;return true;}return false;});
   // Re-render dynamic content that embeds translated strings
-  if(R){showCompTable();showDCSTable();updateNoiseFilter();updatePrintHdr();renderSummaryBar();}
+  if(R){showCompTable();showDCSTable();updateNoiseFilter();updatePrintHdr();renderSummaryBar();renderAvgCard();}
   if(FIT)renderFitResult(); // re-render in the new language; no need to re-run the fit
   renderMultiModel();if(MM_LAST)renderRobustDesign();renderBadActorRanking();
   if(DIAG)diagnoseTrend();
@@ -2386,6 +2394,7 @@ document.getElementById('T_avgnote').innerHTML=t('avgnote');
 document.getElementById('T_avgki').textContent=t('avgki');
 document.getElementById('T_avgdpv').textContent=t('avgdpv');
 document.getElementById('T_avgdop').textContent=t('avgdop');
+document.getElementById('T_avg_card_title').textContent=t('avg_card_title');
 document.getElementById('T_lmhg').textContent=t('lmhg');
 document.getElementById('T_profile').textContent=t('profile');
 document.getElementById('T_profile_cons').textContent=t('profile_cons');
@@ -2964,13 +2973,51 @@ var inp=document.getElementById('i_mc_pct');if(inp&&String(inp.value)!==String(p
 
 /* #14: Bumpless Transfer Calculator */
 
-// Bisect the method's own design parameter (λ for Lambda, τc for SIMC) for the smallest value
-// that brings the P-only OP-chatter estimate (|Kc|*pvNoisePct) down to targetPct. Uses
-// computeTuningCore() — the same authoritative Kc formula every column already uses — instead of
-// a hand-derived closed-form inverse, because that inverse isn't the same shape for every object
-// type (IPDT's Lambda Kc=(2λ+τ)/(Kp(λ+τ)²) isn't simply proportional to 1/(λ+τ) the way FOPDT/
-// SOPDT/SIMC are, so a formula derived from one model type would silently be wrong for another).
-// See P1-9, 2026-08-15 review.
+/* ===== Measurement noise → controller output (v1.5.0, review F1/G3) =====
+ White PV-measurement noise reaches the valve through C·F·S: the sampled PID as simulate() executes it
+ (integral by rectangles, derivative Td·s/(1+Td/N·s) by backward Euler), the PV filter executed with
+ the controller, and the sensitivity S of the same loop model as Ms. The noise is white at the
+ controller execution period h (the DCS reads the PV once per scan), so the variance gain is the
+ average of |C·F·S|² over 0 < θ = ωh < π. With a noise band B (peak-to-peak, uniformly distributed as
+ in the simulation, σ = B/√12) the typical OP peak-to-peak is 4·σ_u = 4·G_rms·B/√12; the worst single
+ frequency gives G_peak·B. A P-only estimate |Kc|·B is right for PI but misses the derivative's
+ high-frequency gain (≈ Kc·(1+Td/(Tf+h)) per sample): on the heat-exchanger template with PID it was
+ 17.8× low against the simulated chatter; this estimate is within 0.9–1.2× on the review cases. */
+function noiseExecStep(r){
+  var known=isFinite(r.tauProc)&&r.tauProc>0;
+  if(known&&r.scanTs>0)return r.scanTs;
+  return Math.max(1e-3,Math.min((r.tau||1)/30,(r.T||60)/30));
+}
+function noiseOpGain(Kc,Ti,Td,r,nPts){
+  var known=isFinite(r.tauProc)&&r.tauProc>0,h=noiseExecStep(r),dN=r.dN||10,Tf=Td>0?Td/dN:0,
+      tf=known?Math.max(0,r.pvTf||0):0,phi=tf>0?Math.exp(-h/tf):0,fm=loopFreqModel(r),
+      Tp=r.obj==='sopdt'?(r.T_raw||r.T||1):(r.T||1),T2=r.T2_raw||0,n=nPts||1200,s2=0,pk=0;
+  for(var k=0;k<n;k++){
+    var th=Math.PI*(k+0.5)/n,c=Math.cos(th),s=Math.sin(th),w=th/h;
+    // z^-1 = c - j s
+    var zr=c,zi=-s;
+    // C_d = Kc[1 + (h/Ti)/(1-z^-1) + Td(1-z^-1)/((Tf+h)-Tf z^-1)]
+    var cr=1,ci=0;
+    if(Ti>0){var dr=1-zr,di=-zi,dm=dr*dr+di*di;cr+=(h/Ti)*dr/dm;ci+=-(h/Ti)*di/dm;}
+    if(Td>0){var nr=1-zr,ni=-zi,er=(Tf+h)-Tf*zr,ei=-Tf*zi,em=er*er+ei*ei;cr+=Td*(nr*er+ni*ei)/em;ci+=Td*(ni*er-nr*ei)/em;}
+    var cm2=Kc*Kc*(cr*cr+ci*ci);
+    var fm2=tf>0?(1-phi)*(1-phi)/(1-2*phi*c+phi*phi):1;
+    // sensitivity of the (continuous) loop model used for Ms
+    var G=processFreqResp(r.obj,r.Kp,Tp,fm.tau,w,T2),C=controllerFreqResp(Kc,Ti,Td,dN,w);
+    var L=applyFilterLag(C[0]*G[0]-C[1]*G[1],C[0]*G[1]+C[1]*G[0],w,fm.tf),sr=1+L[0],si=L[1],sm2=1/(sr*sr+si*si);
+    var g2=cm2*fm2*sm2;s2+=g2;if(g2>pk)pk=g2;
+  }
+  return{rms:Math.sqrt(s2/n),peak:Math.sqrt(pk),h:h};
+}
+function opNoiseChatter(Kc,Ti,Td,r){
+  var g=noiseOpGain(Kc,Ti,Td,r),b=r.pvNoisePct||0;
+  return{pp:4*g.rms*b/Math.sqrt(12),peak:g.peak*b,rms:g.rms,h:g.h};
+}
+// Bisect the method's own design parameter (λ for Lambda, τc for SIMC) for the smallest value that
+// brings the typical OP chatter (opNoiseChatter) down to targetPct. Uses computeTuningCore() — the
+// same authoritative formulas every column already uses — instead of a hand-derived closed-form
+// inverse, because that inverse isn't the same shape for every object type (IPDT's Lambda
+// Kc=(2λ+τ)/(Kp(λ+τ)²) isn't simply proportional to 1/(λ+τ)). See P1-9, 2026-08-15 review.
 function suggestQuietDesignParam(r,prefix,targetPct){
   var isL=(prefix==='l');
   function kcAt(x){
@@ -2978,7 +3025,8 @@ function suggestQuietDesignParam(r,prefix,targetPct){
     p.lam=isL?x:r.lam;
     p.sTc=isL?(r.sTc||r.tau):x;
     var out=computeTuningCore(p);
-    return Math.abs(isL?out.lKc:out.sKc);
+    // chatter per 1 % of noise band, so the bisection below keeps its kcAt(x)*pvNoisePct form
+    return opNoiseChatter(isL?out.lKc:out.sKc,isL?out.lTi:out.sTi,isL?out.lTd:out.sTd,Object.assign({},r,{pvNoisePct:1})).pp;
   }
   // Floor the search at tau, not 0.1*tau: calc() hard-enforces lambda>=tau, so a suggestion
   // below tau would be inapplicable through the UI. With self-consistent inputs (the current
@@ -2989,6 +3037,27 @@ function suggestQuietDesignParam(r,prefix,targetPct){
   var lo=Math.max(1e-6,r.tau),hi=Math.max(lo*2,r.tau*2);
   for(var k=0;k<60;k++){if(kcAt(hi)*r.pvNoisePct<=targetPct)break;hi*=2;if(hi>1e12)break;}
   for(var it=0;it<80;it++){var mid=(lo+hi)/2;if(kcAt(mid)*r.pvNoisePct>targetPct)lo=mid;else hi=mid;}
+  return hi;
+}
+
+// Largest derivative-filter coefficient N (≤ the current one, ≥ 2) and smallest PV filter τf that
+// bring the typical chatter to targetPct with the other settings unchanged; null when not reachable
+// that way. Both add lag (τf enters the dead-time budget), so the caller asks for a recalculation.
+function suggestQuietN(r,kc,ti,td,targetPct){
+  var n0=r.dN||10;if(!(td>0))return null;
+  function pp(N){return opNoiseChatter(kc,ti,td,Object.assign({},r,{dN:N})).pp;}
+  if(pp(2)>targetPct)return null;
+  var lo=2,hi=n0;if(pp(hi)<=targetPct)return hi;
+  for(var it=0;it<40;it++){var mid=(lo+hi)/2;if(pp(mid)<=targetPct)lo=mid;else hi=mid;}
+  return lo;
+}
+function suggestQuietTf(r,kc,ti,td,targetPct){
+  if(!(isFinite(r.tauProc)&&r.tauProc>0))return null;
+  var t0=Math.max(0,r.pvTf||0),top=Math.max(t0,5*r.tauProc,1);
+  function pp(tf){return opNoiseChatter(kc,ti,td,Object.assign({},r,{pvTf:tf})).pp;}
+  if(pp(top)>targetPct)return null;
+  var lo=t0,hi=top;
+  for(var it=0;it<50;it++){var mid=(lo+hi)/2;if(pp(mid)>targetPct)lo=mid;else hi=mid;}
   return hi;
 }
 
@@ -3348,12 +3417,14 @@ R={obj:obj,str:str,name:name,opLabel:document.getElementById('i_op_label').value
    lKc:lKc,lTi:lTi,lTd:lTd,sKc:sKc,sTi:sTi,sTd:sTd,
    T_raw:T_raw,T2_raw:T2_raw,tau_raw:tau_raw,tauProc:(obj!=='avg'&&isFinite(tauProc))?tauProc:NaN,
    scanTs:(isFinite(scanTs)?scanTs:0),pvTf:(isFinite(pvTf)?pvTf:0),sopdtSwapped:!!sopdtSwapped,
-   usePID:usePID,dMode:dMode,dN:dN,pvNoisePct:pvNoisePct,actionConfirm:actionConfirm,simCfg:readSimConfig()};
+   usePID:usePID,dMode:dMode,dN:dN,pvNoisePct:pvNoisePct,actionConfirm:actionConfirm,simCfg:readSimConfig(),
+   avg:obj==='avg'?{dpv:dPVmax,dop:dOPmax}:null};
 
 if(obj!=='avg'){runSim();computeMetrics();}
 else{SD=null;MC=null;document.getElementById('chtCard').style.display='none';document.getElementById('kpiCard').style.display='none';document.getElementById('bodeCard').style.display='none';}
 showWarnings();
 showRes();
+renderAvgCard();
 renderMultiModel();
 renderSummaryBar();
 updateStepHint();
@@ -3439,20 +3510,17 @@ else if(r.obj==='avg'){
 // through; D-on-PV amplifies it further, noted but not quantified here) and warn before the
 // engineer discovers it as valve wear in the field. See P0-9, 2026-07-29 review.
 if(r.obj!=='avg'&&r.pvNoisePct>0){
-  var noiseKcAbs=Math.abs(selWarn?selWarn.kc:r.lKc);
-  var opNoisePP=noiseKcAbs*r.pvNoisePct;
-  var noiseMsg=(selWarn&&selWarn.td>0)?'w_noise_dnote':'';
-  if(opNoisePP>15||opNoisePP>5){
-    // Concrete next step instead of a bare "increase λ/τc": bisect the selected method's own
-    // design parameter for the smallest value that brings the chatter estimate under 5%. See
-    // P1-9, 2026-08-15 review.
-    var noisePrefix=(selWarn&&selWarn.key==='simc')?'s':'l';
-    var lamSug=fmtTimeIn(suggestQuietDesignParam(r,noisePrefix,5));
-    if(opNoisePP>15){
-      html+='<div class="eb">'+t('w_noise_chatter_hi').replace('{noise}',r.pvNoisePct.toFixed(1)).replace('{op}',opNoisePP.toFixed(1)).replace('{lamsug}s',lamSug)+(noiseMsg?' '+t(noiseMsg):'')+'</div>';
-    } else {
-      html+='<div class="wb">'+t('w_noise_chatter_mid').replace('{noise}',r.pvNoisePct.toFixed(1)).replace('{op}',opNoisePP.toFixed(1)).replace('{lamsug}s',lamSug)+(noiseMsg?' '+t(noiseMsg):'')+'</div>';
-    }
+  var nkc=selWarn?selWarn.kc:r.lKc,nti=selWarn?selWarn.ti:r.lTi,ntd=selWarn?selWarn.td:r.lTd;
+  var chat=opNoiseChatter(nkc,nti,ntd,r),opNoisePP=chat.pp;
+  if(opNoisePP>5){
+    // Concrete next steps instead of a bare "increase λ/τc": bisect the selected method's own
+    // design parameter, the derivative filter N and the PV filter τf for the values that bring the
+    // typical chatter under 5 % (P1-9, 2026-08-15 review; v1.5.0 noise model).
+    var noisePrefix=(selWarn&&selWarn.key==='simc')?'s':'l',opts=[];
+    opts.push(t('w_noise_opt_lam').replace('{v}',fmtTimeIn(suggestQuietDesignParam(r,noisePrefix,5))));
+    var nSug=suggestQuietN(r,nkc,nti,ntd,5);if(nSug!=null)opts.push(t('w_noise_opt_n').replace('{v}',nSug.toFixed(1)).replace('{n0}',String(r.dN||10)));
+    var tfSug=suggestQuietTf(r,nkc,nti,ntd,5);if(tfSug!=null)opts.push(t('w_noise_opt_tf').replace('{v}',fmtSig(tfSug,2)));
+    html+='<div class="'+(opNoisePP>15?'eb':'wb')+'">'+t(opNoisePP>15?'w_noise_chatter_hi':'w_noise_chatter_mid').replace('{noise}',r.pvNoisePct.toFixed(1)).replace('{op}',opNoisePP.toFixed(1)).replace('{pk}',chat.peak.toFixed(1)).replace('{opts}',opts.join(t('w_noise_opt_sep')))+'</div>';
   }
 }
 
@@ -3640,10 +3708,17 @@ if(!grid&&N>20000){
 if(scanTs>0&&scanTs<dt*(1-1e-9)){tauDelay+=scanTs/2;scanTs=0;}
 var nSub=scanTs>0?Math.max(1,Math.round(scanTs/dt)):1;
 var aF=pvTf>0?1-Math.exp(-dt/pvTf):1;
-var dly=Math.max(1,Math.round(tauDelay/dt));
-var buf=new Float64Array(dly+1);
+// Dead time (v1.5.0): the delay line holds the plant output x_k at the grid points t_k = k·dt and is
+// read at t − τ by linear interpolation, so the transport delay is exact; the old integer buffer
+// delayed by round(τ/dt) − 1 steps (about τ − dt).
+var dD=Math.max(0,tauDelay/dt),dM=Math.floor(dD+1e-9),dFr=Math.max(0,dD-dM),bufL=dM+2;
+var buf=new Float64Array(bufL);
+// Plant step over dt with the input held (zero-order hold), solved exactly: the same discretisation
+// as the identification engine's idSimulate() (the old explicit Euler step shortened T by ≈ dt/2).
+var eT=Math.exp(-dt/Math.max(T,1e-12)),eT1=Math.exp(-dt/Math.max(T1,1e-12)),eT2=Math.exp(-dt/Math.max(T2,1e-12)),
+    cS=useSOPDT?(Math.abs(T1-T2)>1e-9*T1?T1/(T1-T2)*(eT1-eT2):(dt/T1)*eT1):0;
 var sp=new Float64Array(N),pv=new Float64Array(N),op=new Float64Array(N),vp=valveOn?new Float64Array(N):null;
-var integ=0,pvSt=0,pvSt2=0,bi=0,dFilt=0,prevPV=0,pvF=0,opV=0,rawOP=0,vTarget=OP_BIAS,valvePos=OP_BIAS;
+var integ=0,pvSt=0,pvSt2=0,dFilt=0,prevPV=0,pvF=0,opV=0,rawOP=0,vTarget=OP_BIAS,valvePos=OP_BIAS,nz=0;
 var valveStick=makeStictionValve(vS,vJ);
 var satCount=0;  // OP 饱和采样计数
 
@@ -3673,9 +3748,11 @@ for(var i=0;i<N;i++){
   var spV=(testMode==='load')?0:STEP_AMP;
   sp[i]=spV*100;
 
-  var ri=bi-dly;while(ri<0)ri+=dly+1;
-  var dpv=buf[ri%(dly+1)];
-  var pvMeas=dpv+(noiseAmp?noiseAmp*rand():0);
+  var k0=i-dM,xa=k0>=0?buf[k0%bufL]:0,xb=k0>=1?buf[(k0-1)%bufL]:0;
+  var dpv=xa+(xb-xa)*dFr;
+  // measurement noise: one new sample per controller execution (the DCS reads the PV once per scan
+  // and its PV filter works on those samples), held in between
+  var pvMeas=dpv+nz;
   pv[i]=pvMeas*100;
   pvF=(aF>=1)?pvMeas:pvF+aF*(pvMeas-pvF);
 
@@ -3691,9 +3768,11 @@ for(var i=0;i<N;i++){
     var dTerm=0;
     if(Td>0){
       var dInput=(dMode==='pv')?-pvF:err;
+      // filtered derivative Td·s/(1+Tf·s), backward Euler (as DCS blocks execute it): stable and
+      // still filtering when Tf = Td/N is shorter than the scan (a unit PV difference gives
+      // Kc·Td/(Tf+h); the old forward-Euler form clipped to no filtering, Kc·Td/h)
       var Tf=Td/dN;
-      var dRaw=(dInput-prevPV)/h;
-      dFilt+=(dRaw-dFilt)*h/Math.max(Tf,h);
+      dFilt=(Tf*dFilt+(dInput-prevPV))/(Tf+h);
       dTerm=Kc*Td*dFilt;
       prevPV=dInput;
     }
@@ -3702,6 +3781,7 @@ for(var i=0;i<N;i++){
     // back-calculation: trim the I-term toward feasibility with time constant Tt when saturated
     if(Ti>0)integ+=(opV-rawOP)*Math.min(1,h/awTt);
     if(valveOn)vTarget=valveStick(OP_BIAS+opV);
+    if(noiseAmp)nz=noiseAmp*rand();
   }
   if(opV>=DOP_HI-1e-9||opV<=DOP_LO+1e-9)satCount++;
   op[i]=(OP_BIAS+opV)*100;
@@ -3716,17 +3796,18 @@ for(var i=0;i<N;i++){
   var opEff=uDev;
   if((testMode==='load'||testMode==='combo')&&tN>=dStepT)opEff=uDev+dAmp;
 
+  var ku=Kp*opEff;
   if(obj==='fopdt'){
-    pvSt+=dt*(-pvSt+Kp*opEff)/T;
+    pvSt=ku+(pvSt-ku)*eT;
   } else if(obj==='sopdt'){
-    pvSt2+=dt*(-pvSt2+Kp*opEff)/T1;
-    pvSt+=dt*(-pvSt+pvSt2)/T2;
+    var y1=pvSt2-ku;
+    pvSt=ku+(pvSt-ku)*eT2+y1*cS;
+    pvSt2=ku+y1*eT1;
   } else if(obj==='ipdt'){
-    pvSt+=dt*Kp*opEff;
+    pvSt+=dt*ku;
   }
 
-  buf[bi]=pvSt;
-  bi=(bi+1)%(dly+1);
+  buf[(i+1)%bufL]=pvSt;
 }
 var reportDt=Math.max(dt,(R_.scanTs>0?R_.scanTs:1));
 var opm=outputTravelMetrics(resampleSeries(op,dt,reportDt),reportDt);
@@ -3852,6 +3933,70 @@ function loopFreqModel(r){
 var budget=r.obj==='sopdt'?(r.tau_raw||r.tau):r.tau;
 if(isFinite(r.tauProc)&&r.tauProc>0&&((r.scanTs||0)>0||(r.pvTf||0)>0))return{tau:r.tauProc+(r.scanTs||0)/2,tf:r.pvTf||0};
 return{tau:budget,tf:0};
+}
+/* ===== Averaging level: response to an inflow step (v1.5.0, review F2/G5) =====
+ Level in % of span, inflow d and outflow change u in outlet-valve %: dL/dt = |Ki|·(d − u). The PI with
+ Kc·|Ki|·Ti = 4 is critically damped, ωn = |Kc|·|Ki|/2, and for a step d:
+   L(t) = |Ki|·d·t·e^(−ωn·t)            peak 2d/(e·|Kc|) = 0.736·d/|Kc| at t = 1/ωn
+   u(t) = d·[1 − (1 − ωn·t)·e^(−ωn·t)]  peak (1 + e^−2)·d = 1.135·d at t = 2/ωn, rate |Kc|·|Ki|·d at 0⁺
+ The outflow must follow the inflow in the end — the tuning only sets how fast — so the formula's
+ ΔOP_max is the largest expected inflow change d_max, and the level then peaks at 0.736·ΔPV_max. */
+function avgLevelResponse(Kc,Ki,Ti,d,n){
+  var kc=Math.abs(Kc),ki=Math.abs(Ki),wn=kc*ki/2;
+  var res={wn:wn,lPeak:2*d/(Math.E*kc),tL:1/wn,uPeak:(1+Math.exp(-2))*d,tU:2/wn,rate:kc*ki*d,fill:1/ki,damp:kc*ki*Ti/4};
+  if(n){
+    var tm=8/wn;res.t=[];res.L=[];res.U=[];
+    for(var i=0;i<=n;i++){var tt=tm*i/n,e=Math.exp(-wn*tt);res.t.push(tt);res.L.push(ki*d*tt*e);res.U.push(d*(1-(1-wn*tt)*e));}
+  }
+  return res;
+}
+function renderAvgCard(){
+  var card=document.getElementById('avgCard');if(!card)return;
+  if(!R||R.obj!=='avg'||!R.avg){card.style.display='none';return;}
+  card.style.display='';
+  document.getElementById('T_avg_card_note').textContent=t('avg_card_note');
+  var a=R.avg,res=avgLevelResponse(R.lKc,R.Kp,R.lTi,a.dop,0),f=function(v){return fmtSig(v,3);};
+  var rows=[
+    [t('avg_k_lpeak'),f(res.lPeak)+' % = '+f(res.lPeak/a.dpv)+'·'+t('avg_of_dpv')+' · '+t('avg_at')+' '+fmtTimeIn(res.tL)],
+    [t('avg_k_upeak'),f(res.uPeak)+' % ('+t('avg_os')+' 13.5 %) · '+t('avg_at')+' '+fmtTimeIn(res.tU)],
+    [t('avg_k_rate'),f(res.rate)+' %/s = '+f(res.rate*60)+' %/min'],
+    [t('avg_k_fill'),fmtTimeIn(res.fill)+' <span class="muted">('+t('avg_fill_note')+')</span>'],
+    [t('avg_k_limit'),'d = '+f(a.dpv/res.lPeak*a.dop)+' % = '+f(a.dpv/res.lPeak)+'·d_max'],
+    [t('avg_k_2x'),f(2*res.lPeak)+' % = '+f(2*res.lPeak/a.dpv)+'·'+t('avg_of_dpv')+(2*res.lPeak>a.dpv?' <span class="eb">'+t('avg_over')+'</span>':'')]
+  ];
+  document.getElementById('avgBox').innerHTML='<table class="kv"><tbody>'+rows.map(function(r){return'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';}).join('')+'</tbody></table>';
+  drawAvg();
+}
+function drawAvg(){
+  var cv=document.getElementById('avgCv');if(!cv||!R||R.obj!=='avg'||!R.avg||!cv.offsetParent)return;
+  var a=R.avg,res=avgLevelResponse(R.lKc,R.Kp,R.lTi,a.dop,300);
+  var W=canvasCssWidth(cv,800),H=260,c=cv.getContext('2d'),ct=chartTheme();
+  cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';c.setTransform(1,0,0,1,0,0);c.scale(2,2);
+  c.fillStyle=ct.bg;c.fillRect(0,0,W,H);
+  var ml=52,mr=52,mt=30,mb=36,pw=W-ml-mr,ph=H-mt-mb,tMax=res.t[res.t.length-1];
+  // both axes use 4 nice divisions so the grid lines serve the two scales
+  var lSt=niceStep(Math.max(a.dpv,res.lPeak)*1.05,4),uSt=niceStep(res.uPeak*1.05,4);
+  var nDiv=Math.max(Math.ceil(Math.max(a.dpv,res.lPeak)*1.05/lSt),Math.ceil(res.uPeak*1.05/uSt)),lMax=nDiv*lSt,uMax=nDiv*uSt;
+  var xS=function(v){return ml+v/tMax*pw;},yL=function(v){return mt+ph-v/lMax*ph;},yU=function(v){return mt+ph-v/uMax*ph;};
+  c.strokeStyle=ct.grid;c.lineWidth=0.5;
+  for(var i=1;i<=nDiv;i++){var y=yL(i*lSt);c.beginPath();c.moveTo(ml,y);c.lineTo(ml+pw,y);c.stroke();}
+  c.strokeStyle=ct.axis;c.lineWidth=1.2;c.beginPath();c.moveTo(ml,mt);c.lineTo(ml,mt+ph);c.lineTo(ml+pw,mt+ph);c.lineTo(ml+pw,mt);c.stroke();
+  c.fillStyle=ct.text;c.font='10px sans-serif';
+  var tAx=timeAxis(tMax,6);c.textAlign='center';
+  for(var v=0;v<=tMax+1e-9;v+=tAx.step)c.fillText(tAx.label(v),xS(v),mt+ph+14);
+  c.fillText(t('tl'),ml+pw/2,H-6);
+  c.textAlign='right';for(var k=0;k<=nDiv;k++)c.fillText(String(+(k*lSt).toPrecision(6)),ml-4,yL(k*lSt)+3);
+  c.textAlign='left';for(var k2=0;k2<=nDiv;k2++)c.fillText(String(+(k2*uSt).toPrecision(6)),ml+pw+4,yU(k2*uSt)+3);
+  // limits: allowed level deviation and the final outflow change
+  c.setLineDash([5,4]);c.lineWidth=1;
+  c.strokeStyle='#c62828';c.beginPath();c.moveTo(ml,yL(a.dpv));c.lineTo(ml+pw,yL(a.dpv));c.stroke();
+  c.strokeStyle='#90a4ae';c.beginPath();c.moveTo(ml,yU(a.dop));c.lineTo(ml+pw,yU(a.dop));c.stroke();c.setLineDash([]);
+  function line(arr,ys,col){c.strokeStyle=col;c.lineWidth=2;c.beginPath();for(var j=0;j<arr.length;j++){var x=xS(res.t[j]),y=ys(arr[j]);if(j)c.lineTo(x,y);else c.moveTo(x,y);}c.stroke();}
+  line(res.L,yL,'#1565c0');line(res.U,yU,'#ef6c00');
+  // legend above the plot
+  var lg=[['#1565c0',t('avg_leg_level'),[]],['#ef6c00',t('avg_leg_out'),[]],['#c62828',t('avg_leg_lim'),[5,4]],['#90a4ae',t('avg_leg_d'),[5,4]]],lx=ml;
+  c.font='11px sans-serif';c.textAlign='left';
+  lg.forEach(function(it){c.strokeStyle=it[0];c.lineWidth=2;c.setLineDash(it[2]);c.beginPath();c.moveTo(lx,14);c.lineTo(lx+18,14);c.stroke();c.setLineDash([]);c.fillStyle=ct.text;c.fillText(it[1],lx+23,18);lx+=c.measureText(it[1]).width+36;});
 }
 // Multiply a loop value (re, im) by the PV-filter lag 1/(1+jωτf).
 function applyFilterLag(re,im,w,tf){
@@ -7022,12 +7167,12 @@ function methodScore(prefix){
   if(o&&o.sat>10)score-=10;
   // PV measurement noise realizability: a method that scores well on Ms/GM/PM but would chatter
   // the valve under the loop's actual measured noise floor shouldn't win on frequency-domain
-  // merit alone. Same P-only chatter estimate as showWarnings()'s w_noise_chatter_* banner
-  // (opNoisePP = |Kc| * pvNoisePct, both methods' Kc compared against the same measured band),
+  // merit alone. Same chatter estimate as showWarnings()'s w_noise_chatter_* banner
+  // (opNoiseChatter: discrete PID, PV filter and scan, both methods against the same measured band),
   // so a method the banner would flag red also loses score here instead of still winning the
   // recommendation. See P1-8, 2026-08-15 review.
   if(R.obj!=='avg'&&R.pvNoisePct>0){
-    var chatter=Math.abs(R[prefix+'Kc'])*R.pvNoisePct;
+    var chatter=opNoiseChatter(R[prefix+'Kc'],R[prefix+'Ti'],R[prefix+'Td'],R).pp;
     if(chatter>15)score-=20;else if(chatter>5)score-=8;
   }
   return Math.round(Math.max(0,score));
@@ -8256,6 +8401,7 @@ function updateStepHint(){
 function redrawVisibleCharts(){
   if(SD&&R&&R.obj!=='avg')drawChart();if(FIT)drawFit();if(BODE_L)drawBode();
   if(CSV_RAW)drawCsvTrend();
+  if(R&&R.obj==='avg')drawAvg();
   if(typeof DIAG_PLOT_CACHE!=='undefined'&&DIAG_PLOT_CACHE){
     drawDiagPlot(DIAG_PLOT_CACHE.vals,DIAG_PLOT_CACHE.dt,DIAG_PLOT_CACHE.opVals);
     if(DIAG_PLOT_CACHE.hasOP)drawPhasePlot(DIAG_PLOT_CACHE.vals,DIAG_PLOT_CACHE.opVals);
@@ -8328,6 +8474,12 @@ function buildReport(){
   var awTt=(sel.ti>0)?((sel.td>0)?Math.sqrt(sel.ti*sel.td):sel.ti/3):0;
   if(awTt>0)rs.push(row([t('rep_aw'),'Tt ≈ '+fmtSec(awTt)+' s','—']));
   h.push(sec(t('rep_s_tuning'))+'<p>'+escHtml(sel.rec.method)+' — '+escHtml(sel.rec.reason||'')+(sel.rec.objective?' ('+t('objective')+': '+t({balanced:'obj_bal',servo:'obj_servo',load:'obj_load',smooth:'obj_smooth'}[sel.rec.objective])+')':'')+'</p><table>'+rs.join('')+'</table>');
+  if(R.obj==='avg'&&R.avg){
+    var ar=avgLevelResponse(R.lKc,R.Kp,R.lTi,R.avg.dop,0);
+    h.push(sec(t('avg_s_check'))+'<table>'+[row(['ΔPV_max / d_max',fmtSig(R.avg.dpv,3)+' % / '+fmtSig(R.avg.dop,3)+' %']),row([t('avg_k_lpeak'),fmtSig(ar.lPeak,3)+' % · '+fmtSec(ar.tL)+' s']),
+      row([t('avg_k_upeak'),fmtSig(ar.uPeak,3)+' % ('+t('avg_os')+' 13.5 %) · '+fmtSec(ar.tU)+' s']),row([t('avg_k_rate'),fmtSig(ar.rate*60,3)+' %/min']),
+      row([t('avg_k_limit'),fmtSig(R.avg.dpv/ar.lPeak,3)+'·d_max'])].join('')+'</table>');
+  }
   // 3. As-found vs proposed
   if(AS_FOUND&&AS_FOUND.metrics&&AS_FOUND.modelSig===modelSignature(R)){
     var am=AS_FOUND.metrics,ai=AS_FOUND.isa,ab=dcsCells(prof,ai.kc,ai.ti,ai.td);
@@ -9168,7 +9320,7 @@ SIMC-PI:    Kc = T/[Kp·(τc+τ)]，Ti = min{T, 4(τc+τ)}</div>
 IMC-PID（启用 PID，Chien &amp; Fruehauf 1990，一阶 Padé）: Kc = (2λ+τ)/[Ki·(λ+τ/2)²]，Ti = 2λ+τ，Td = (λτ+τ²/4)/(2λ+τ)
 SIMC-PI:    Kc = 1/[Ki·(τc+τ)]，Ti = 4(τc+τ)</div>
 <p><strong>3. 二阶对象 SOPDT：</strong>PI 模式按 Skogestad 半规则化为 FOPDT（T_eff = T1+T2/2，τ_eff = τ+T2/2）；PID 模式按 SIMC 串联形 Kc′=T1/[Kp(τc+τ)]，Ti′=min{T1, 4(τc+τ)}，Td′=T2，再换算为 ISA 形式。T1、T2 自动按 T1 ≥ T2 排序。</p>
-<p><strong>4. 平均液位（Shinskey / Bialkowski）：</strong>Kc = sign(Ki)·ΔOP_max/ΔPV_max，Ti = 4·ΔPV_max/(|Ki|·ΔOP_max)。出口阀控液位（最常见组态）Ki&lt;0，控制器为正作用。</p>
+<p><strong>4. 平均液位（Shinskey / Bialkowski）：</strong>Kc = sign(Ki)·d_max/ΔPV_max，Ti = 4·ΔPV_max/(|Ki|·d_max)，即 Kc·|Ki|·Ti = 4 的临界阻尼 PI。出口阀控液位（最常见组态）Ki&lt;0，控制器为正作用。入流变化最终必须全部传给出流，整定只决定传得多快，所以 d_max 是<strong>最大预期入流扰动</strong>（折算为出口阀开度 %），不是希望的 OP 变化量。入流阶跃 d 的解析解（ωn = |Kc|·|Ki|/2）：液位 L(t) = |Ki|·d·t·e<sup>−ωn·t</sup>，峰值 0.736·d/|Kc|（d = d_max 时为 0.736·ΔPV_max）出现于 1/ωn；出流 u(t) = d·[1 − (1 − ωn·t)·e<sup>−ωn·t</sup>]，超调 13.5%（1 + e<sup>−2</sup>）出现于 2/ωn；出流最大变化率 |Kc|·|Ki|·d。扰动超过 1.36·d_max 时液位峰值超出 ΔPV_max。“平均液位动态校核”卡片给出这些数值与曲线。</p>
 <p><strong>5. 死时间预算：</strong>设计时 τ = τ_过程 + Ts/2 + τf（DCS 控制周期的零阶保持约相当于 Ts/2 纯滞后，PV 一阶滤波约相当于 τf）。仿真则按 Ts 离散执行 PID、PV 经真实一阶滤波，Ms/GM/PM 按 τ_过程 + Ts/2 加一阶滤波滞后计算。</p>
 
 <h3>四、λ 与 τc 的选择（由开环传递函数直接计算）</h3>
@@ -9257,7 +9409,7 @@ SIMC-PI:    Kc = T/[Kp·(τc+τ)], Ti = min{T, 4(τc+τ)}</div>
 IMC-PID (PID enabled, Chien &amp; Fruehauf 1990, first-order Padé): Kc = (2λ+τ)/[Ki·(λ+τ/2)²], Ti = 2λ+τ, Td = (λτ+τ²/4)/(2λ+τ)
 SIMC-PI:    Kc = 1/[Ki·(τc+τ)], Ti = 4(τc+τ)</div>
 <p><strong>3. Second-order SOPDT:</strong> PI mode uses Skogestad's half rule (T_eff = T1+T2/2, τ_eff = τ+T2/2); PID mode uses the SIMC series form Kc′=T1/[Kp(τc+τ)], Ti′=min{T1, 4(τc+τ)}, Td′=T2, converted to ISA form. T1 and T2 are sorted so that T1 ≥ T2.</p>
-<p><strong>4. Averaging level (Shinskey / Bialkowski):</strong> Kc = sign(Ki)·ΔOP_max/ΔPV_max, Ti = 4·ΔPV_max/(|Ki|·ΔOP_max). With the outlet valve manipulated (the usual configuration) Ki&lt;0 and the controller is direct acting.</p>
+<p><strong>4. Averaging level (Shinskey / Bialkowski):</strong> Kc = sign(Ki)·d_max/ΔPV_max, Ti = 4·ΔPV_max/(|Ki|·d_max), i.e. the critically damped PI with Kc·|Ki|·Ti = 4. With the outlet valve manipulated (the usual configuration) Ki&lt;0 and the controller is direct acting. Any inflow change must in the end pass to the outflow and the tuning only sets how fast, so d_max is the <strong>largest expected inflow change</strong> (as outlet-valve %), not a desired OP move. Analytic response to an inflow step d (ωn = |Kc|·|Ki|/2): level L(t) = |Ki|·d·t·e<sup>−ωn·t</sup>, peak 0.736·d/|Kc| (0.736·ΔPV_max for d = d_max) at 1/ωn; outflow u(t) = d·[1 − (1 − ωn·t)·e<sup>−ωn·t</sup>], overshoot 13.5 % (1 + e<sup>−2</sup>) at 2/ωn; largest outflow rate |Kc|·|Ki|·d. A disturbance above 1.36·d_max takes the level peak beyond ΔPV_max. The “Averaging level: dynamic check” card shows these values and curves.</p>
 <p><strong>5. Dead-time budget:</strong> for design τ = τ_process + Ts/2 + τf (the zero-order hold of the DCS scan acts like about Ts/2 of dead time, a first-order PV filter like about τf). The simulation executes the PID every scan Ts with a real first-order PV filter, and Ms/GM/PM use τ_process + Ts/2 plus the filter lag.</p>
 
 <h3>4. Choosing λ and τc (computed from the open loop)</h3>
