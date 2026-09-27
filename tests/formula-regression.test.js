@@ -153,7 +153,10 @@ assert.match(html, /PM=180\+gcUnwrap\*180\/Math\.PI;/, 'PM must use unwrapped cr
 assert.match(html, /pcFrac=\(-Math\.PI-prevUnwrap\)\//, 'GM phase crossover must use unwrapped interpolation');
 // v1.3.0: dPVe = the step-driven ΔPV (equal to the raw ΔPV unless an NSS drift/transient baseline was
 // fitted, in which case that baseline is removed first).
-assert.match(html, /var stepPct=Math\.abs\(dPVe\/pvRange\)\*100;/, 'CSV step gate must use PV span percent');
+// v1.5.0: excE = dPVe for a step; for a designed non-step input (doublet, PRBS) the largest excursion of
+// the model's input-driven response.
+assert.match(html, /var stepPct=Math\.abs\(excE\/pvRange\)\*100;/, 'CSV step gate must use PV span percent');
+assert.match(html, /var excE=isFinite\(excAmp\)\?excAmp:Math\.abs\(dPVe\);/, 'step gate: dPVe unless a designed non-step input');
 assert.match(html, /var snrOk=snrRatio>=4;/, 'CSV step gate must enforce signal-to-noise');
 // v1.2.0: IPDT is chosen by model competition, but conservatively — only with integrating evidence
 // (record still ramping at its end) AND a better AICc or a never-settling FOPDT lag. The old

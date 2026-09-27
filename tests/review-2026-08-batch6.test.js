@@ -120,7 +120,9 @@ function makeDocStub(values) {
 // whether the loop actually got calmer.
 // ---------------------------------------------------------------------------
 {
+  // v1.5.0: parseEvidenceSeries() reads pasted Excel ranges and files through the CSV parser
   const helperSrc = [
+    ...['cleanCSVData', 'detectCSVDelimiter', 'parseCSVLine', 'parseCSVRows', 'parseCSVNumber', 'parseTimeValue', 'median'].map(extractFunction),
     extractFunction('parseEvidenceSeries'),
     extractFunction('outputTravelMetrics'),
     extractFunction('arrMin'),
