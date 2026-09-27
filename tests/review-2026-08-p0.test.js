@@ -123,10 +123,10 @@ function extractFunction(name) {
 
   const td = 27.272727272727273; // seconds
   unitModeValue = 'sec';
-  assert.equal(helpers.fmtTd(td), '27.2727 s');
+  assert.equal(helpers.fmtTd(td), '27.27 s'); // fmt(): 4 significant digits (v1.5.0)
   unitModeValue = 'min';
   const minResult = helpers.fmtTd(td);
-  assert.equal(minResult, '0.45455 min');
+  assert.equal(minResult, '0.4545 min');
   unitModeValue = 'rpm';
   assert.equal(helpers.fmtTd(td), minResult, 'rpm mode must format Td the same as min mode');
   // str is accepted for signature parity with fmtTi but must not change the number for 'par' —

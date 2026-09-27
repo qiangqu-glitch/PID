@@ -18,9 +18,17 @@ module.exports = async ({ openPage, noErrors, assert, CJK }) => {
     assert.ok(/TIC|FIC|LIC|PIC|\S/.test(await E(() => document.getElementById('sumBar').innerText)), 'summary bar after a result');
     for (const k of ['3', '4', '5', 'tools']) { await E((k) => setStep(k), k); assert.ok((await vis()).length > 0, `step ${k} shows cards`); }
     assert.equal(await E(() => { setStep('tools'); gotoCard('dcsCard'); return CUR_STEP; }), '4', 'gotoCard switches to the owning step');
+    // v1.5.0: robust-design charts hidden until a run (the global canvas{display:block} used to beat
+    // the hidden attribute), the model set follows the current loop, step 4 opens with the block choice
+    const mm = await E(() => { setStep('2'); return { hid: ['mmCv', 'mmSpCv'].map((id) => getComputedStyle(document.getElementById(id)).display), txt: document.getElementById('multiModelBox').innerText }; });
+    assert.deepEqual(mm.hid, ['none', 'none'], 'robust-design charts are not shown before a run');
+    assert.ok(/FOPDT/.test(mm.txt), 'the model set lists the current loop right after the calculation');
+    assert.equal(await E(() => { setStep('4'); return [...document.querySelectorAll('.wrap > .card')].filter((c) => c.offsetParent !== null)[0].id; }), 'dcsCard', 'step 4 starts with the control-block selection');
     await E(() => { setStep('5'); document.getElementById('i_rep_plant').value = 'Unit 200'; document.getElementById('i_rep_tag').value = 'TIC-201'; document.getElementById('i_rep_eng').value = 'Q. Engineer'; buildReport(); });
     const secs = await E(() => [...document.querySelectorAll('#reportView h4')].length);
     assert.ok(secs >= 4, `report sections: ${secs}`);
+    const nums = await E(() => [...document.querySelectorAll('#reportView h4')].map((h) => parseInt(h.textContent, 10)));
+    assert.deepEqual(nums, nums.map((_, i) => i + 1), `report sections numbered 1..n without gaps: ${nums}`);
     await page.emulateMedia({ media: 'print' });
     const pdf = await page.pdf({ format: 'A4', margin: { top: '12mm', bottom: '12mm', left: '12mm', right: '12mm' } });
     const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
