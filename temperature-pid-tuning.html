@@ -35,7 +35,7 @@ footer{text-align:center;padding:20px;font-size:.8em;color:#90a4ae}
 <body>
 <div class="wrap">
 <header>
-  <h1>🌡️ 温度回路 PID 整定</h1>
+  <h1>温度回路 PID 整定</h1>
   <p>专业在线计算 · Lambda/SIMC 方法 · 支持各主流 DCS 厂商参数换算</p>
 </header>
 
@@ -44,7 +44,7 @@ footer{text-align:center;padding:20px;font-size:.8em;color:#90a4ae}
   <p>温度回路是工业过程控制中最常见、也最难整定的回路之一。其典型特征是<strong>大惯性（时间常数 T = 60–600 秒）</strong>和<strong>较大纯滞后（τ = 10–120 秒）</strong>，主要来源于传热滞后、温度计套管热阻和加热/冷却介质流量延迟。</p>
   <p style="margin-top:8px">过度激进的整定（Kc 过大或 Ti 过小）会导致持续振荡，过度保守则响应迟缓、调节时间长。<strong>Lambda/SIMC 方法</strong>以过程模型为核心，通过调整闭环时间常数 λ 直接控制鲁棒性与响应速度的权衡。</p>
 
-  <h3>典型温度回路 FOPDT 参数范围</h3>
+  <h3>典型温度回路 FOPDT 参数范围（量级示意，应以阶跃测试为准）</h3>
   <table>
     <tr><th>回路类型</th><th>过程增益 Kp</th><th>时间常数 T (s)</th><th>纯滞后 τ (s)</th><th>推荐 λ</th></tr>
     <tr><td>管式换热器（壳程温度）</td><td>0.5–1.5</td><td>120–600</td><td>20–80</td><td>3τ ~ 5τ</td></tr>
@@ -53,11 +53,11 @@ footer{text-align:center;padding:20px;font-size:.8em;color:#90a4ae}
     <tr><td>汽提塔顶温度</td><td>0.4–1.2</td><td>300–900</td><td>60–180</td><td>3τ ~ 4τ</td></tr>
   </table>
 
-  <div class="nb">💡 <strong>整定建议：</strong>温度回路通常使用<strong>纯 PI</strong>（Td=0）。微分项对含噪声的温度信号容易放大扰动，非必要不启用。λ 从 3τ 开始，现场验证后按需调整。</div>
+  <div class="nb"><strong>整定建议：</strong>滞后占主导、测量噪声小的温度回路（多容过程，T 远大于 τ）常用 PID：微分作用于 PV 并加一阶滤波（N ≈ 8–10），可明显改善负载抑制；测量噪声大或以纯滞后为主时用 PI。λ 从 3τ 开始（τ ≪ T 时也可按 λ ≈ T 取），现场验证后按需调整。</div>
 </div>
 
 <div class="cta">
-  <h2>🚀 立即在线整定你的温度回路</h2>
+  <h2>立即在线整定你的温度回路</h2>
   <p style="margin-bottom:16px;color:#546e7a">输入阶跃测试数据，自动计算 Kc/Ti/Td，一键换算 DeltaV/CENTUM/PCS7 参数</p>
   <a class="btn" href="index.html">打开 PID 整定工具 →</a>
 </div>
@@ -83,12 +83,12 @@ footer{text-align:center;padding:20px;font-size:.8em;color:#90a4ae}
 <div class="card">
   <h2>工程实施注意事项</h2>
   <ol style="margin-left:20px;line-height:2">
-    <li>阶跃测试前确保回路处于稳态（稳定 ≥ 5 分钟）</li>
+    <li>阶跃测试前尽量让回路处于稳态；做不到时（仍在消化此前的动作或有缓慢漂移），可用本工具 CSV 辨识的“非稳态基线（NSS）”同时拟合漂移与未稳定起点</li>
     <li>阶跃幅度建议 5–10% OP，避免过大扰动生产</li>
     <li>观测时间 ≥ 5 倍时间常数 T（温度回路需耐心等待）</li>
     <li>下装前用"仿真"功能验证超调和调节时间</li>
     <li>DCS 参数下装后先做小幅 SP 阶跃（±2%）验证</li>
-    <li>量产前记录整定前后趋势，留作工程档案</li>
+    <li>投用后记录整定前后趋势，留作工程档案（本工具的一页式报告可直接打印）</li>
   </ol>
 </div>
 

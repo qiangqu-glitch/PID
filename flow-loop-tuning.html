@@ -36,7 +36,7 @@ footer{text-align:center;padding:20px;font-size:.8em;color:#90a4ae}
 <body>
 <div class="wrap">
 <header>
-  <h1>💧 流量回路 PID 整定</h1>
+  <h1>流量回路 PID 整定</h1>
   <p>快速回路专用方法 · 纯 PI 推荐 · 支持串级内环整定</p>
 </header>
 
@@ -49,20 +49,21 @@ footer{text-align:center;padding:20px;font-size:.8em;color:#90a4ae}
     <li>过程增益受流量量程影响（Kp = 0.5–3.0 典型）</li>
     <li>信号含高频噪声（管道湍流、涡街信号）</li>
   </ul>
-  <div class="nb" style="margin-top:12px">💡 <strong>流量回路通常使用纯 PI 控制。</strong>微分项对高频噪声极度敏感，几乎无一例外禁用。积分时间 Ti 通常设置为 0.3–3 秒。</div>
+  <div class="nb" style="margin-top:12px"><strong>流量回路通常使用纯 PI 控制。</strong>微分项对高频噪声极度敏感，几乎无一例外禁用。积分时间 Ti 通常设置为 0.3–3 秒。</div>
 
   <h3>典型流量回路 FOPDT 参数</h3>
   <table>
     <tr><th>流量类型</th><th>Kp</th><th>T (s)</th><th>τ (s)</th><th>推荐 λ</th></tr>
-    <tr><td>液体流量（调节阀）</td><td>0.8–2.0</td><td>1–5</td><td>0.2–1.0</td><td>3τ（≥ 0.5s）</td></tr>
-    <tr><td>气体流量</td><td>0.5–1.5</td><td>0.5–3</td><td>0.1–0.5</td><td>3τ（≥ 0.3s）</td></tr>
-    <tr><td>蒸汽流量</td><td>0.6–1.8</td><td>1–4</td><td>0.2–0.8</td><td>3τ（≥ 0.5s）</td></tr>
-    <tr><td>浆料/粘稠流体</td><td>0.4–1.2</td><td>2–8</td><td>0.5–2.0</td><td>3τ ~ 5τ</td></tr>
+    <tr><td>液体流量（调节阀）</td><td>0.8–2.0</td><td>1–5</td><td>0.2–1.0</td><td>≈ T</td></tr>
+    <tr><td>气体流量</td><td>0.5–1.5</td><td>0.5–3</td><td>0.1–0.5</td><td>≈ T</td></tr>
+    <tr><td>蒸汽流量</td><td>0.6–1.8</td><td>1–4</td><td>0.2–0.8</td><td>≈ T</td></tr>
+    <tr><td>浆料/粘稠流体</td><td>0.4–1.2</td><td>2–8</td><td>0.5–2.0</td><td>≈ T（不低于 3τ）</td></tr>
   </table>
+  <p style="margin-top:8px">表中数值为量级示意，应以阶跃测试为准。Lambda 整定中流量回路常取 <strong>λ ≈ T</strong>：此时 Kc ≈ 1/Kp、Ti = T，对测量噪声和阀门磨损友好；需要更快响应时 λ 也不宜低于 3τ。本工具的流量类模板即按 λ = T 预设。</p>
 </div>
 
 <div class="cta">
-  <h2>🚀 立即在线整定你的流量回路</h2>
+  <h2>立即在线整定你的流量回路</h2>
   <p style="margin-bottom:16px;color:#37474f">输入过程参数，秒级得出 Kc/Ti，支持 DeltaV/CENTUM/Siemens 直接填写</p>
   <a class="btn" href="index.html">打开 PID 整定工具 →</a>
 </div>
@@ -72,10 +73,10 @@ footer{text-align:center;padding:20px;font-size:.8em;color:#90a4ae}
   <h3>1. Ti 设置过大（积分速度过慢）</h3>
   <p>很多工程师习惯把 Ti 设成 60–120 秒（参照温度回路经验），导致流量回路对 SP 阶跃响应极慢，误认为回路"稳定"实为"迟钝"。流量回路 Ti 应在 0.3–5 秒。</p>
   <h3>2. 采样率不足</h3>
-  <p>流量控制器的执行周期应 ≤ τ/5，通常 0.1–0.5 秒。DCS 若将流量回路扫描周期设为 1 秒，对 τ=0.2 秒的回路相当于增加了大量额外滞后，严重影响控制效果。</p>
-  <h3>3. 作为串级内环时过度整定</h3>
-  <p>流量回路常作为温度/压力的串级内环。此时内环的带宽直接决定外环的等效滞后。内环 λ 不宜过小，推荐 λ_inner ≤ τ_outer / 3 来保证时间尺度分离。</p>
-  <div class="wb">⚠️ 阀门粘滞（Stiction）是流量回路振荡的首要原因，整定工具诊断到振荡时，<strong>优先排查阀门</strong>，再考虑重整定。</div>
+  <p>离散执行的控制器相当于额外增加约 Ts/2 的死时间（本工具在“DCS 控制周期”中自动计入）。执行周期宜远小于闭环响应时间，经验上 Ts ≤ (λ + τ)/10。1 秒扫描对 τ ≈ 0.2 秒的快速流量回路相当于把等效死时间增加约 0.5 秒，此时应按实际 Ts 放慢整定，或缩短该回路的执行周期。</p>
+  <h3>3. 作为串级内环时的快慢取舍</h3>
+  <p>流量回路常作为温度/压力的串级内环。内环要足够快：外环过程时间常数 T_o 与内环闭环响应时间（λ_i + τ_i）之比应 ≥ 3（≥ 5 更好，与本工具串级向导的判据一致）。满足分离后内环不必更激进——过小的 λ 会放大测量噪声、加重阀门磨损。</p>
+  <div class="wb">阀门粘滞（Stiction）是流量回路振荡的首要原因，整定工具诊断到振荡时，<strong>优先排查阀门</strong>，再考虑重整定。</div>
 </div>
 
 <div class="card">
