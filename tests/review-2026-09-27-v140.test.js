@@ -111,8 +111,8 @@ function stepSim(m, kc, ti, b, leadLag) {
 
 // ---- (B) long routine records
 const rt = new Function(`${['levinsonDurbin', 'median', 'arrMin', 'arrMax', 'detectSustainedStep', 'detectInverseResponse', 'aiccScore', 'linReg',
-  'idSimulate', 'idPredict', 'idTwoPoint', 'idSolveLin', 'idNssCols', 'idLinLS', 'idFitModel', 'nmMinimize', 'fitCI95', 'identifyCore',
-  'rtResample', 'rtChol', 'rtCholSolve', 'rtArFit', 'rtStage1', 'rtXcorr', 'rtVerdict', 'rtQuietRaw', 'identifyRoutine'].map(extractFunction).join('\n')}
+  'idSimulate', 'idPredict', 'idTwoPoint', 'idSolveLin', 'idNssCols', 'idLinLS', 'idFitModel', 'nmMinimize', 'fitCI95', 'fitCI95Core', 'identifyCore',
+  'rtResample', 'rtChol', 'rtCholSolve', 'rtArFit', 'rtStage1', 'rtXcorr', 'rtVerdict', 'rtQuietRaw', 'rtModeRuns', 'identifyRoutine'].map(extractFunction).join('\n')}
   return {identifyRoutine, rtStage1};`)();
 function lcg(s) { return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff - 0.5; }; }
 function gauss(r) { let s = 0; for (let i = 0; i < 12; i++) s += r(); return s; }
@@ -212,8 +212,8 @@ const idr = (rows, extra) => rt.identifyRoutine(rows, { cols: rows.cols, window:
 // ---- (C) worker source
 {
   const vm = require('node:vm');
-  const names = ['levinsonDurbin', 'median', 'aiccScore', 'idSimulate', 'idSolveLin', 'idNssCols', 'idLinLS', 'nmMinimize', 'idFitModel', 'fitCI95',
-    'rtResample', 'rtChol', 'rtCholSolve', 'rtArFit', 'rtStage1', 'rtXcorr', 'rtVerdict', 'rtQuietRaw', 'identifyRoutine', 'rtWorkerSource'];
+  const names = ['levinsonDurbin', 'median', 'aiccScore', 'idSimulate', 'idSolveLin', 'idNssCols', 'idLinLS', 'nmMinimize', 'idFitModel', 'fitCI95', 'fitCI95Core',
+    'rtResample', 'rtChol', 'rtCholSolve', 'rtArFit', 'rtStage1', 'rtXcorr', 'rtVerdict', 'rtQuietRaw', 'rtModeRuns', 'identifyRoutine', 'rtWorkerSource'];
   const lib = new Function(`${names.map(extractFunction).join('\n')}; return {rtWorkerSource, identifyRoutine};`)();
   const ctx = { out: null }; ctx.postMessage = (m) => { ctx.out = m; };
   vm.createContext(ctx); vm.runInContext(lib.rtWorkerSource(), ctx); // an empty global scope, like a worker

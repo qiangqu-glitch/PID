@@ -1,14 +1,14 @@
 # CLAUDE.md — PID 参数整定工具
 
-本文档为 Claude Code 提供项目指导。最后更新：2026-09-27
+本文档为 Claude Code 提供项目指导。最后更新：2026-09-28
 
 ## 项目概览
 
 单文件纯客户端 Web 应用：`index.html` (~10,700 行)。无依赖、无包管理；浏览器直接打开。唯一的构建步骤是可选的离线版：`npm run build:offline` 由 `tools/build-offline.js` 生成 `dist/index-offline.html`（去统计脚本 + 禁网 CSP）及 `.sha256`，`tests/offline-build.test.js` 校验其与 index.html 同步——**每次修改 index.html 后都要重新生成**。
 
 **工具名称：** PID 参数整定 / PID Tuning  
-**版本：** v1.5.0
-**最后更新：** 2026-09-27（v1.5.0：`CODE_REVIEW_V1.4.0.md` 阶段 A–C——界面止血、离散回路噪声增益、仿真精确离散化与后向欧拉微分滤波、平均液位语义与动态校核、单回路设定值权重 b、稳健↔快速滑块、|S|/|T| 视图、测试设计助手与设计型输入辨识、模型交叉验证、iSIMC 行、现场验证数据导入；v1.4.0：Excel .xlsx/粘贴导入、长记录 SP 事件分段辨识、常规运行数据辨识移入 Web Worker、增益一致性 χ² 检验、多工况鲁棒 PI 的设定值权重 b、仓库内浏览器回归测试与 GitHub Actions CI、旧文档归档与指南页修正；v1.3.0：非稳态基线（NSS）辨识、常规运行数据闭环辨识（两阶段法）、多工况鲁棒整定（多模型 MIGO）；v1.2.1 为分钟制时间输入与拖选辨识窗口；v1.2.0 为 `CODE_REVIEW_V1.1.9_FIRST_PRINCIPLES.md` 第 0–4 阶段，见下方"变更日志"）
+**版本：** v1.6.0
+**最后更新：** 2026-09-28（v1.6.0：`CODE_REVIEW_V1.4.0.md` 阶段 D——多工况鲁棒 PID（精确二次根 + 外层 kp/Td 搜索、串联形 Td ≤ Ti/4）、手动/自动段混合辨识（控制模式列、手动 OP 动作作开环激励、切回自动的自由电平/瞬态与剔除窗口、两段分别辨识按诚实区间合并）；v1.5.0：`CODE_REVIEW_V1.4.0.md` 阶段 A–C——界面止血、离散回路噪声增益、仿真精确离散化与后向欧拉微分滤波、平均液位语义与动态校核、单回路设定值权重 b、稳健↔快速滑块、|S|/|T| 视图、测试设计助手与设计型输入辨识、模型交叉验证、iSIMC 行、现场验证数据导入；v1.4.0：Excel .xlsx/粘贴导入、长记录 SP 事件分段辨识、常规运行数据辨识移入 Web Worker、增益一致性 χ² 检验、多工况鲁棒 PI 的设定值权重 b、仓库内浏览器回归测试与 GitHub Actions CI、旧文档归档与指南页修正；v1.3.0：非稳态基线（NSS）辨识、常规运行数据闭环辨识（两阶段法）、多工况鲁棒整定（多模型 MIGO）；v1.2.1 为分钟制时间输入与拖选辨识窗口；v1.2.0 为 `CODE_REVIEW_V1.1.9_FIRST_PRINCIPLES.md` 第 0–4 阶段，见下方"变更日志"）
 **目标可用性：** 面向化工工程师的离线、单回路高频 PID 工作流达到约 85–90%；不与厂级在线监控平台的 OPC、连续自学习和全厂数据库能力等同
 
 ---
@@ -30,6 +30,8 @@
    - 数据导入（v1.4.0）：`loadDataFile()` 按扩展名分派——`.xlsx` 由 `xlsxRead()` 读取（`zipDirectory()`/`zipText()` 读 ZIP 目录并用浏览器 `DecompressionStream('deflate-raw')` 解压，正则解析 workbook/rels/sharedStrings/styles/工作表；日期格式单元格经 `xlsxSerialOut()` 转本地 ISO 文本，时间/经过时间格式转秒；1904 日期系统；元素前缀剥离），`xlsxSheetText()` 转为制表符文本后进入 `parseCSV(text,'\t')`；多工作表选择 `s_xlsx_sheet`；粘贴：`csvPasteHandler()`（Ctrl+V）与 `openPasteDialog()`（`uiModal` 的 `editText`）；`parseTimeValue(s,delim,unitScale,dmy)` 识别千分位、中文日期、上午/下午与 AM/PM、日/月顺序（`normalizeTimeValues()` 按整列决定），`csvDetectExcelSerial()` 自动把 Excel 序列号列换算为“天”（`CSV_TU_AUTO` 只对当前文件有效），`mappedCSVData()` 报告被丢弃的重复时间戳行数
    - `identifyRoutine()` — 常规运行数据闭环辨识（纯函数）：`rtResample()` 输入前向块/PV 居中块重采样 → `rtStage1()` SP→OP 正则化阶跃响应投影（GCV、预白化）→ 两遍输出误差（第二遍 `idFitModel(o.ar)` 广义最小二乘）→ 逐次 SP 稳态 OP 偏移 + 平静时段 OP 漂移给 Kp 置信区间与自衡/积分判别 → `rtXcorr()` 残差–SP 互相关验证（Bartlett 带）+ 直接法对照；结果 `fit.routine`；无 SP 激励返回 `rt_err_noexc`。v1.4.0：长记录按 SP 事件分段（`fit.routine.seg`、`fit.segBreak`），整段粗网格估计的第一阶段尾系数经 `rtStage1(…, fixTail)` 固定，`idFitModel(o.extra)` 每段一个电平，平静漂移由 `rtQuietRaw()` 在原始记录上统计；增益一致性加权 χ² 检验（`qMv`/`dfMv`）；`o.segment=false` 强制单一均匀网格
    - `rtRun()`/`rtCancel()`/`rtWorkerSource()` — 常规运行数据辨识的 Web Worker（由函数源码 toString 构建，失败回退同步；新请求终止未完成的计算；`fitFOPDT()` 对 routine 异步，结束由 `fitFinish()` 处理，`opts.onDone` 回调）。**`identifyRoutine()` 新增依赖函数时必须加入 `rtWorkerSource()` 列表**（`tests/review-2026-09-27-v140.test.js` 在空全局作用域中运行 Worker 源码校验）
+   - 手动/自动段混合辨识（v1.6.0）：`rtModeCode()`（AUTO/AUT/CAS/RCAS/BCAS/自动/串级 → 1，MAN/手动 → 0，IMAN/LO/O/S/TRK/ROUT/PRD 等 → −1；`modeMatches()` 共用）→ `mappedCSVData()` 行的第 6 列 `[5]`、`cols.mode`；`csvTestModeChanged()` 在 routine 下把模式筛选设为“不筛选”（closed 仍为仅自动）。`identifyRoutine()` 见非 1 的行即走混合路径：SP 变化只在自动段计数；手动 OP 动作（`manMv`）为开环激励；`rtResample(…, mdCol)` 给 `md`（块内模式变化为 −2），`rtModeRuns()` 给模式段（`prev`/`restart`）；`rtStage1(…, rid)` 只用自动点、FIR 不跨段、每段一电平；第二阶段输入 `uIn` = 手动段实测 OP（切到手动时保持与实测 OP 的差值）/ 自动段 SP 驱动 OP（每段从 0 起）；切回自动（及“其他模式”后重启）给自由电平阶跃 + 初始瞬态（`idFitModel(o.icAt)`，从剔除窗口末端起算）+ 剔除 max(3·t63, 4·t63)；积分对象重启另给斜坡；按模式新息方差加权；再把手动段、自动段分别辨识（`partOpts()` 剔除无支撑/共线列，独立初值含按 63% 时间给出的 `seedsX`），各自诚实区间（自动：GLS 与平静时 OP 漂移界取大 × Student-t `tInfl()`；手动：GLS、残差漂移、自动段漂移按 √(Lo/Ls) 换算、手动平静段 PV 漂移取大，经增益换算者取自洽上界 `selfCons()` = b/(1−b)），逆方差合并，χ²（1%）不一致按 Birge 比放宽，`idFitModel(o.evalOnly)` 在合并参数处重算；`fitCI95(…, masks)`/`fitCI95Core()` 从同一雅可比给出子集区间（Gram-Schmidt 剔除共线冗余列）；结果 `fit.routine.mixed`（`parts` 两段与合并值、`kManW`、`nSw` 等）；趋势图顶部橙条 = 手动段；覆盖率研究 `tests/studies/mixed-routine-coverage.js`（`npm run study:mixed`）
+   - 多工况鲁棒 PID（v1.6.0）：`mmRobustPID(models, loop, M, N, serCap)` 与 `mmFreqGridD()`（到 200/t_min）、`mmDerivFR()`、`mmFirstRoot()`（二次约束的第一个正根）、`mmKpHiD()`（PD 可达上限）、`mmKiMaxD()`（精确最大 ki）、`mmPeakD()`；`mmSpPeakD()`/`mmSpWeight(…, Td, N)` 给 PID 的设定值权重；`mmCtrl()` 读 `s_mm_ctrl`（PI/PID）；`MM_LAST.pid`/`MM_LAST.robPI`（对比用鲁棒 PI）
    - `mmRobustPI()` + `renderMultiModel()/runRobustDesign()` — 多工况鲁棒 PI：各工况 Ms、Mt ≤ M 下最大化 ki（`mmPeak()` 频域、连续路径保证稳定），`mmRobj()` 构造与 `computeMs_GM_PM()`/`simulate()` 一致的模型对象；卡片 `multiModelCard`（步骤 2 与 5）；v1.4.0 设定值权重 `mmSpWeight()`/`mmSpPeak()`（所有工况 Msp ≤ 1.01 的最大 b）、`mmSpSeries()` 各工况 SP 阶跃（b 与 b = 1）、`mmPlot()`/`mmShownSpan()` 两张图（`mmCv` 负载、`mmSpCv` 设定值）
    - `TIME_FIELDS` + `pf()`/`setTimeField()` — 时间输入单位层：登记在册的字段经 `pf()` 读出时一律换算为秒（Ki 类为每秒），程序写入必须用 `setTimeField()`；分钟模式下程序写入的值在 `dataset` 中保留精确秒值
    - `drawCsvTrend()` + `TREND` — CSV 全段趋势图与拖选辨识窗口（Shift 拖动为排除区间，双击恢复整段，边界对齐采样点）
@@ -73,7 +75,7 @@
 | `MC_REQ`/`MC_WORKER` | Number/Worker | Monte Carlo 请求序号（丢弃过期结果）与后台线程 |
 | `TIME_UNIT`/`TIME_FIELDS` | 's'\|'min' / Object | 时间输入单位与需换算的字段表（'t' 时间、'r' 速率）；Ts、τf 不在表中（始终为秒） |
 | `TREND` | Object | CSV 趋势图状态：拖选模式（辨识窗口/排除区间）、拖动中的区间、坐标几何 |
-| `MM_EXTRA`/`MM_OFF`/`MM_LAST` | Array/Object/Object | 手工添加的工况模型（随项目 JSON/分享链接保存）、被取消勾选的模型键、最近一次多工况鲁棒整定结果（语言/单位切换时重渲染；`bw` 设定值权重，`series`/`spSeries` 图数据缓存）|
+| `MM_EXTRA`/`MM_OFF`/`MM_LAST` | Array/Object/Object | 手工添加的工况模型（随项目 JSON/分享链接保存）、被取消勾选的模型键、最近一次多工况鲁棒整定结果（语言/单位切换时重渲染；`bw` 设定值权重，`series`/`spSeries` 图数据缓存；v1.6.0 `pid` 标志与 `robPI` 对比结果）|
 | `XLSX_BOOK`/`CSV_TIME_NOTE`/`CSV_TU_AUTO` | Object/String/Boolean | 已打开的 Excel 工作簿（切换工作表用）、采样间隔提示后附的说明键、时间单位是否由 Excel 序列号检测自动设定（换文件时复位）|
 | `RT_REQ`/`RT_WORKER`/`RT_PENDING` | Number/Worker/Object | 常规运行数据辨识请求序号、后台线程、进行中的请求（新请求终止旧的）|
 | `SPW_CACHE` | Object | 单回路设定值权重结果缓存（按模型签名与参数；方法名与语言每次取新）|
@@ -301,6 +303,18 @@ H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网�
 
 测试：20 个 Node 文件（新增 `review-2026-09-27-v150.test.js` 9 组）+ 9 个浏览器 spec（新增 `09-v150.spec.js`）。
 
+## v1.6.0 实施记录（2026-09-28，`CODE_REVIEW_V1.4.0.md` 阶段 D）
+
+所有数值结论用独立实现核对（独立复数频率响应、独立欧拉仿真、独立手动/自动混合闭环仿真器 `tests/lib/mixed-sim.js`）；复审文档第 9 节逐条对应。
+
+| 项目 | 内容 | 关键点 |
+|---|---|---|
+| D1 | 多工况鲁棒 PID | 精确二次根求 ki 上限 + kp/Td 外层搜索；单 FOPDT（M 1.4、N 10、T/θ 0.25–20）独立复算峰值 1.4000，ki 为 AMIGO-PID 的 1.02–1.46 倍，比鲁棒 PI 高 1.35–2.23 倍；独立欧拉负载阶跃 IE = 1/ki（< 2%）；串联形 Td ≤ Ti/4（T/θ = 1：0.50 → 0.25，ki −12%）；多模型（含 SOPDT、Ts、τf）各工况峰值 ≤ 1.40；Td = 0 与鲁棒 PI 二分相对差 < 1e-7 |
+| D2 | 手动/自动段混合辨识 | 覆盖率研究（强慢负载 AR 0.995、2% OP，6 场景 × 16 种子，两批）各场景 K、T、τ 覆盖 ≥ 15/16，结构 0 误判；忽略模式列时 S1 的 K 偏差 −144%；与“只用自动行”相比 S4 覆盖 K 13→16、T 12→16，S5 的 T 12→16，但 S1/S5 第一批 K RMS 16% 对 12–14.5%（手动段在该负载下有偏，已如实写入复审文档）；纯手动记录区间多 > ±60%（禁止一键应用） |
+| — | 附带 | 常规运行数据结果不再显示阶跃测试式 DW/R² 建议；`modeMatches()` 与混合辨识共用分类（IMAN 不再算手动）；`identifyRoutine()` 空数据保护；`fitCI95Core()` 的 Gram-Schmidt 冗余列剔除 |
+
+测试：21 个 Node 文件（新增 `review-2026-09-27-v160.test.js` 12 组）+ 10 个浏览器 spec（新增 `10-v160.spec.js`，`06-robust` 加 PID 断言）；覆盖率研究 `npm run study:mixed`（不在 `npm test` 中）。
+
 ## 功能完整度与行业对标
 
 | 功能模块 | 状态 | 化工行业标准 | 我们的覆盖度 |
@@ -320,10 +334,10 @@ H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网�
 | **大滞后控制** | ✅ | Smith Predictor | ✅ ~85%（v0.7 新增设计+失配仿真） |
 | **特殊控制结构** | ✅ | 比值/分程/超驰 | ✅ ~80%（v0.7 新增；超驰为指引类，无强制数值优化） |
 
-**报告与数据管理（v1.2.0 新增维度）**: 一页式报告、IndexedDB 回路库、项目 JSON、离线版——此前约 40%，现约 85%；v1.4.0 加 Excel 导入/粘贴。**工程保障（v1.4.0/v1.5.0）**: 20 个 Node 测试文件 + 9 个浏览器 spec（在线版与离线版），GitHub Actions 自动运行。
+**报告与数据管理（v1.2.0 新增维度）**: 一页式报告、IndexedDB 回路库、项目 JSON、离线版——此前约 40%，现约 85%；v1.4.0 加 Excel 导入/粘贴。**工程保障（v1.4.0–v1.6.0）**: 21 个 Node 测试文件 + 10 个浏览器 spec（在线版与离线版），GitHub Actions 自动运行；混合辨识覆盖率研究脚本 `npm run study:mixed`。
 
 **总体现有**: ~96%（功能类别）；界面专业度按复审口径自约 5.7/10 提升到约 8/10（工作流组织、报告、可访问性）。以下为 v1.1.9 时的历史说明：（功能覆盖度自 v0.7 起未变；v1.1.0~v1.1.6 均为可靠性/真实性修复与诊断能力升级轮次；v1.1.7 新增 Tyreus-Luyben 行，v1.1.8 为示例/模板数值对齐；v1.1.9 是另一轮外部 AI 复审后的 4 项正确性/一致性修复 + 4 项交互与导出清理，其中"目标 Ms 直接设计"输入框是唯一的小型新增交互，其余均未新增功能类别，详见"变更日志"v1.1.9 条目）  
-**下一步**: v1.5.0 已完成 `CODE_REVIEW_V1.4.0.md` 阶段 A–C。剩余：阶段 D（多工况鲁棒 PID、手动/自动段混合辨识）与阶段 E（国产 DCS 控制块核实、真实装置数据验证——需要用户提供资料）；iSIMC 原文表格数值待取得原文后核对
+**下一步**: v1.6.0 已完成 `CODE_REVIEW_V1.4.0.md` 阶段 A–D。剩余：阶段 E（国产 DCS 控制块核实、真实装置数据验证——需要用户提供资料）；iSIMC 原文表格数值待取得原文后核对；混合辨识在真实装置数据上的验证（E2）
 
 ---
 
@@ -375,7 +389,8 @@ H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网�
 - [ ] **通知**: 若参数值无效或在边界，是否显示警告给用户
 - [ ] **仿真**: 若改动计算公式，是否在仿真中验证结果
 - [ ] **浏览器测试**: `npm run test:browser`（及 `test:browser:offline`）运行 `tests/browser/*.spec.js`（Playwright 取自本地或全局安装，缺失时跳过；CI 中缺失即失败）；新交互请在对应 spec 中加断言
-- [ ] **Worker 源码**: `identifyRoutine()` 新增依赖函数时同步 `rtWorkerSource()` 列表；routine 辨识是异步的，调用后需要结果的代码用 `runCSVFit({onDone})`
+- [ ] **Worker 源码**: `identifyRoutine()` 新增依赖函数时同步 `rtWorkerSource()` 列表（v1.6.0 起含 `fitCI95Core`、`rtModeRuns`；测试的函数提取列表也要同步）；routine 辨识是异步的，调用后需要结果的代码用 `runCSVFit({onDone})`
+- [ ] **控制模式列**: `mappedCSVData()` 行的第 6 列 `[5]` 是模式码（1/0/−1，仅在映射模式列时存在）；新代码用到它时须处理 −1（其他模式）与缺列
 - [ ] **token 节省**: 用 `git diff` 而非全量读取；样本验证而非整函数
 
 ---
@@ -408,6 +423,7 @@ H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网�
 
 | 版本 | 日期 | 修改 |
 |-----|------|------|
+| v1.6.0 | 2026-09-28 | `CODE_REVIEW_V1.4.0.md` 阶段 D（详见上方“v1.6.0 实施记录”）：D1 多工况鲁棒 PID（精确二次根、kp/Td 外层搜索、串联形 Td ≤ Ti/4、PID 设定值权重 b、报告与原参数对比带 Td）；D2 手动/自动段混合辨识（控制模式列分类、手动 OP 动作作开环激励、切回自动的自由电平/瞬态/剔除窗口、两段分别辨识按诚实区间逆方差合并与 χ² 一致性、趋势图手动段标记、覆盖率研究两批种子各场景 ≥ 15/16）。测试 20→21 个 Node 文件、9→10 个浏览器 spec，另加 `npm run study:mixed` |
 | v1.5.0 | 2026-09-27 | `CODE_REVIEW_V1.4.0.md` 阶段 A–C（详见上方“v1.5.0 实施记录”）：A 界面止血 10 项与阶跃 CI 偏置自由参数；B 离散回路噪声增益（与独立仿真比 0.93–1.15）、仿真精确离散化/精确死时间/后向欧拉微分、平均液位 d_max 语义与动态校核；C 单回路设定值权重 b、稳健↔快速滑块、|S|/|T| 视图、测试设计助手（设计型输入辨识）、模型交叉验证、iSIMC 行、现场验证数据导入。测试 19→20 个 Node 文件、8→9 个浏览器 spec |
 | v1.4.0 | 2026-09-27 | ROI 清单七项（详见上方"v1.4.0 实施记录"）：①仓库内 Playwright 浏览器回归测试 8 个 spec（`npm run test:browser`，在线版/离线版）；②Excel .xlsx 无库读取与 Ctrl+V/对话框粘贴，常见显示格式（千分位、中文日期、AM/PM、日/月顺序、Excel 序列号、重复时间戳）；③旧文档归档 `docs/archive/`、四个指南页修正、卡片深链接、README；④GitHub Actions（Node + 浏览器）；⑦常规运行数据辨识 Web Worker（逐位一致、可取消、同步回退）；⑧多工况鲁棒 PI 设定值权重 b（Msp ≤ 1.01，τ/T = 0.25 例 b = 0.56：超调 5.3%、上升比 b = 0 快 23%，b = 1 超调 10.9%）与设定值响应图；⑨长记录 SP 事件分段（24 h 记录均匀网格 0/32 可用 → 32/32，覆盖率 16/16/16、8/8、8/7/8）。附带：长记录阶跃检测 193 s → 1.1 s；增益一致性加权 χ² 检验（v1.3.0 可用率提升、覆盖率不变）；`idFitModel(o.extra)`、`rtStage1(fixTail)`、`parseCSVLine` RFC 4180 引号。测试 17→19 个文件（`review-2026-09-27-import`、`review-2026-09-27-v140`）+ `tests/fixtures/step-test.xlsx` |
 | v1.3.0 | 2026-09-26 | 复审 5.6 节三项：①**非稳态基线（NSS）**——偏置/线性漂移/初始瞬态作为可分离线性项与 Kp/T/τ 同时拟合，自动模式用残差自相关修正的似然比检验（0.1%）+ 3% 幅值门槛选择，含线性预筛；NSS 示例 Kp 0.600/T 119.6/τ 19.9（关闭 NSS 为 0.985/192.7/0），Monte Carlo：白噪声/AR(0.8)/AR(0.95) 稳态数据 0/30 误报，4% 漂移 20/20 检出；②**常规运行数据闭环辨识**——两阶段法（SP→OP 正则化投影 + 预白化输出误差/GLS），逐次 SP 稳态 OP 偏移与平静时段漂移给出诚实的 Kp 区间与自衡/积分判别，残差–SP 互相关验证（正/负滞后，Bartlett 带）与直接法对照，无 SP 激励拒绝；独立闭环仿真 Monte Carlo（4 场景×16 种子）K/T/τ 的 95% 区间覆盖 15–16/16，结构零误判，示例 0.614/125.3/20.7（真值 0.6/120/20）；③**多工况鲁棒整定**——多模型 MIGO（各工况 Ms、Mt ≤ M 下 ki 最大），给出增益调度表、ki 比值、当前推荐在各工况的 Ms、负载响应图，可载入原参数对比；单模型 Kc 与 AMIGO 一致、增益型模型集退化为最高增益工况（测试钉住）。`idFitModel` 新增 `o.ar`/`o.w`/`o.tolRel`，`idSimulate` 缓存 exp（结果逐位不变），报告写入辨识方式/NSS/CI 与鲁棒 PI；新增 `tests/review-2026-09-26-v130.test.js`（9 组），测试 16→17 个文件 |

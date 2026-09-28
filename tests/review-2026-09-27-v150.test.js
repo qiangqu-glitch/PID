@@ -28,7 +28,7 @@ const lib = new Function(`function readSimConfig(){return {};}
 ${simNames.map(extractFunction).join('\n')}
 return {simulate, opNoiseChatter, avgLevelResponse, fmt, fmtCiPct};`)();
 const idNames = ['levinsonDurbin', 'median', 'arrMin', 'arrMax', 'detectSustainedStep', 'detectInverseResponse', 'aiccScore', 'linReg',
-  'idSimulate', 'idPredict', 'idTwoPoint', 'idSolveLin', 'idNssCols', 'idLinLS', 'idFitModel', 'nmMinimize', 'fitCI95', 'identifyCore'];
+  'idSimulate', 'idPredict', 'idTwoPoint', 'idSolveLin', 'idNssCols', 'idLinLS', 'idFitModel', 'nmMinimize', 'fitCI95', 'fitCI95Core', 'identifyCore'];
 const idLib = new Function(`${idNames.map(extractFunction).join('\n')}; return {identifyCore};`)();
 function lcg(s) { return () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff - 0.5; }; }
 function gauss(r) { let s = 0; for (let i = 0; i < 12; i++) s += r(); return s; }

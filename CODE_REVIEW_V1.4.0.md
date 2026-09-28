@@ -369,7 +369,56 @@ MATLAB PID Tuner 对 2-DOF 控制器会自动整定 b 与 c。
 ### 未做
 
 - 争议点 2 的“按控制块记录覆盖微分离散方式”、争议点 4 的“以 Ms 取代 λ ≥ τ 硬约束”：不在阶段 A–C 范围内。
-- 阶段 D（多工况鲁棒 PID、手动/自动段混合辨识）与阶段 E（需要您提供资料）。
+- 阶段 D（多工况鲁棒 PID、手动/自动段混合辨识）与阶段 E（需要您提供资料）。——阶段 D 已在 v1.6.0 完成，见第 9 节。
+
+## 9. 实施状态（v1.6.0，2026-09-28）：阶段 D
+
+阶段 D 两项均已实施。数值结论用独立实现核对：独立的复数频率响应（4 万点对数网格）、独立的欧拉时域仿真、独立的手动/自动混合闭环仿真器（`tests/lib/mixed-sim.js`，不调用工具代码）。测试：Node 21 个文件（新增 `tests/review-2026-09-27-v160.test.js`，12 组），浏览器 10 个 spec（新增 `tests/browser/10-v160.spec.js`，`06-robust` 增加 PID 断言），另有覆盖率研究脚本 `npm run study:mixed`（不在 `npm test` 中，一批约 1 分钟）。
+
+### D1 多工况鲁棒 PID
+
+| 项目 | 实施与验证 |
+|---|---|
+| 准则 | 与鲁棒 PI 相同：所有选中工况 max(|S|,|T|) ≤ M 下使 ki 最大；理想型 PID，微分作用于 PV、经 Td/N 滤波（N 取自整定输入） |
+| 算法 | 固定 kp、Td 时 L 对 ki 仿射，每个频率上的 |S|、|T| 约束是 ki 的二次不等式，取第一个正根即精确得到沿连续路径可达的最大 ki（连续路径同时保证闭环稳定）；外层 kp 在 PD 可达上限内对数网格 + 黄金分割，Td 在 0–2 倍最大有效死时间（τ + Ts/2 + τf + T2）网格 + 黄金分割；频率网格到 200/t_min（微分把控制器增益抬到 kp·(1+N)） |
+| 与 AMIGO-PID 对比（验收 1） | 单个 FOPDT、M = 1.4、N = 10，T/θ = 0.25–20：独立复算的 max(|S|,|T|) = 1.4000（约束起作用）；ki 为 AMIGO-PID 的 1.02–1.46 倍（AMIGO 在同一模型上 Ms 1.40–1.45），Td = 0.25–0.47θ；比同目标鲁棒 PI 的 ki 高 1.35–2.23 倍 |
+| 多模型（验收 2） | 三个 FOPDT + 一个 SOPDT、Ts 1 s、τf 2 s：各工况独立复算的峰值 ≤ 1.40，最差工况恰在约束上；浏览器中三个温度工况 Ms 1.40/1.32/1.22 |
+| 时域 | 独立欧拉仿真的单位负载阶跃：积分误差 = 1/ki（误差 < 2%），响应收敛 |
+| 串联形控制块 | 自动加 Td ≤ Ti/4（实数零点）：T/θ = 1 时自由最优 Td/Ti = 0.50，加约束后 0.25，ki 降 12%，约束仍满足 |
+| Td = 0 一致性 | 二次根给出的 ki 与鲁棒 PI 的二分结果相对差 < 1e-7 |
+| 界面 | “控制器 PI/PID”选择；结果给出 Kc、Ti、Td、控制块单位与滤波、与鲁棒 PI 的对比（ki 倍数、负载积分误差降低、高频增益 Kc·(1+N) 与 PI 对比）、串联形约束说明；各工况单独最优列含 Td；设定值权重 b 对 PID 同样计算（设定值路径 b·kp + ki/s）；报告与“原参数对比”均带 Td；三工况约 0.3 s |
+
+### D2 手动/自动段混合辨识
+
+**设计。** 映射“控制模式”列后，每行记为自动（AUTO/AUT/CAS/RCAS/BCAS/自动/串级）、手动（MAN/Manual/手动）或其他（IMAN、LO、O/S、TRK、ROUT、PRD 等，不参与辨识）；常规运行数据辨识默认保留手动行（闭环 SP 阶跃测试仍只取自动行，模式筛选仍可手工改为“仅自动”）。手动段的 OP 动作作为开环外部激励（输入 = 实测 OP），自动段仍用两阶段法（输入 = SP 驱动的 OP），即多实验输出误差辨识。关键处理：
+
+1. SP 变化只在自动段内计数（手动时 SP 常跟踪 PV，不是激励）；第一阶段只用自动点，FIR 记忆与稳态尾项不跨越自动段，每段一个 OP 电平。
+2. 切到手动：模型输入保持与实测 OP 的差值，电平连续，不加自由项（切换瞬间的阶跃信息完整保留）。切回自动：控制器消除了对象在做的事和 OP 曾吸收的负载，因此每次切回自动给一个自由电平阶跃与初始瞬态（从剔除窗口末端起算，否则该列近乎为零、系数病态），并剔除其后 max(3·t63, 4·t63) 的闭环过渡段；积分对象在“其他模式”之后另给自由斜坡。
+3. 手动段与自动段分别再辨识（各自只保留在本段有支撑且线性独立的冗余列，初值同时取联合估计与按实测 63% 时间给出的初值），各自给诚实区间：自动段沿用纯闭环规则（GLS 与平静时段 OP 漂移界取大，按不重叠窗口数做 Student-t 修正）；手动段取 GLS、残差漂移、自动段 OP 漂移按阶跃几何 √(Lo/Ls) 换算、手动平静段 PV 漂移四者之大（经增益换算的量取自洽上界 b/(1−b)；积分对象用保持时间几何与斜率变化）。按逆方差合并，两段增益不一致（χ²，1%）时按 Birge 比放宽；T 的界按各段 GLS 的 σT/σK 比随增益界放大（ρ ≤ 1，保守）。最后在合并参数处重算联合模型的电平与切换项。
+
+**实施中发现（按时间顺序，均已处理）。**
+
+1. 起初的联合拟合（手动、自动共用 AR 噪声模型）明显偏向手动数据：在强慢负载（AR 0.995、2% OP，自动时被补偿、手动时直接进入 PV）下，仅用手动段的 K 误差 RMS 27%、均值 +16%（切到手动后均值回复的负载留下一段瞬态），仅用自动段 12%；联合估计随手动段偏移（RMS 21%），8 个种子中 95% 区间只覆盖 3–5 个。
+2. 残差上的漂移统计比真实负载漂移低约一半（拟合把一部分吸收进 K、T 与切换项），按模式的新息方差加权无效（预白化后两段新息方差几乎相同，比值 ≈ 1）。
+3. 在一次联合拟合内按“GLS/诚实区间”比重新加权反而更差（自动段的界约保守 2 倍、手动段的残差界偏乐观，权重方向相反），因此改为分别辨识再合并。
+4. 分段再辨识必须剔除在本段无支撑或与偏置共线的列（例如某段电平在自动行上恰等于偏置）——否则代价恒为 1e300；两段还必须从独立初值出发（一例联合最优停在 τ = 211 s，两段都跟着停在那里）。
+5. ARX 初值的时滞在混合记录上会锁定到错误的滞后，已加入按实测开环/闭环 63% 时间给出的初值。
+6. 纯手动记录中，过慢的拟合 T 会把负载漂移吸收掉，使残差界恰在估计最差时变小（自指）；加入不依赖模型的手动平静段 PV 漂移界后解决。
+
+**覆盖率研究**（`npm run study:mixed`，独立闭环仿真，强慢负载，每场景 16 个种子；另用种子 101–116 复核）：
+
+| 场景 | 原做法：只用自动行（v1.5.0 模式筛选） K 误差 RMS / 覆盖 K、T、τ | v1.6.0 混合辨识 K 误差 RMS / 覆盖 K、T、τ（种子 1–16） | v1.6.0（种子 101–116） |
+|---|---|---|---|
+| S1 自动→手动→自动 | 11.7% / 15、15、15 | 16.3% / 15、16、16 | 10.7% / 16、16、16 |
+| S2 手动（未稳定即切换）→自动 | 13.3% / 16、15、16 | 13.5% / 16、16、16 | 12.5% / 16、16、16 |
+| S3 积分对象 自动→手动→自动 | 8.7% / 16、—、16 | 6.3% / 15、—、16 | 6.5% / 16、—、15 |
+| S4 1 次 SP 变化 + 手动阶跃 | 19.8% / 13、12、16 | 14.6% / 16、16、15 | 17.9% / 15、16、16 |
+| S5 同 S1，手动时 SP 跟踪 PV | 14.5% / 15、12、15 | 16.0% / 15、16、16 | 10.4% / 16、16、16 |
+| S6 纯手动 | 无自动行，无法辨识 | 19.4% / 16、16、16（可一键采用 2/16） | 25.1% / 15、15、16（5/16） |
+
+两批种子中每个场景 K、T、τ 的覆盖率均 ≥ 15/16（验收），模型结构 0 误判。若忽略模式列、把手动行当自动处理，S1 的 K 偏差达 −144%，S4 完全失败——这是本项要解决的主要问题。**与期望的差异**：混合辨识并不总是比“只用自动行”更准——S1、S5 在第一批种子上 K 误差 RMS 16% 对 12–14.5%，原因是这种负载下手动段本身有偏（切到手动后负载回复）；它的收益在于正确处理（不误用手动段）、区间诚实（S4/S5 的 T 覆盖由 12 升到 16）、1 次 SP 变化或纯手动记录也能辨识。只想用自动段时，可把模式筛选改为“仅自动”。纯手动记录在这种负载下区间通常 > ±60%，按规则禁止一键应用。
+
+**界面。** 趋势图顶部橙条标出手动段、灰条标出其他模式；结果区新增“手动/自动混合辨识”块（两段激励数、切换次数、手动段漂移界、两段分别估计与合并值、一致性 χ²）；拟合图输入曲线标为“辨识输入（手动段 = 实测 OP，自动段 = SP 驱动部分）”；报告写“手动/自动混合”；常规运行数据的结果不再显示阶跃测试式的 DW/R² 建议（残差本是扰动响应），改为说明质量看外部激励、互相关验证与区间。
 
 ## 参考来源
 
@@ -379,3 +428,4 @@ MATLAB PID Tuner 对 2-DOF 控制器会自动整定 b 与 c。
 - Rivera, D.E., Morari, M., Skogestad, S. (1986). Internal Model Control: 4. PID Controller Design. *Ind. Eng. Chem. Process Des. Dev.* 25, 252–265. [PDF](https://skoge.folk.ntnu.no/publications/1986/Rivera86/Rivera86.pdf)
 - 缓冲罐液位整定：[Control Global – Special rules for tuning level controllers (Part 1)](https://www.controlglobal.com/measure/level/article/11383379/process-automation-special-rules-for-tuning-level-controllers-part-1-control-global)；[Dataforth AN126 – Tuning Surge Tank Level Control Loops](https://www.dataforth.com/tuning-surge-tank-level-control-loops)；[Chemical Processing – Be Levelheaded About Surge-Tank Control](https://www.chemicalprocessing.com/home/article/11372186/be-levelheaded-about-surge-tank-control)；[Emerson – Tuning Considerations in Surge Tank Level Control](https://www.emersonautomationexperts.com/2011/services-consulting-training/tuning-considerations-in-surge-tank-level-control/)
 - Garpinger, O., Hägglund, T., Åström, K.J. (2014). Performance and robustness trade-offs in PID control. *J. Process Control* 24(5), 568–577（噪声灵敏度约束；未在本环境读取原文，据既有文献知识引用）。
+- 阶段 D（v1.6.0）：Åström, K.J., Panagopoulos, H., Hägglund, T. (1998). Design of PI controllers based on non-convex optimization. *Automatica* 34(5), 585–601（MIGO）；Panagopoulos, H., Åström, K.J., Hägglund, T. (2002). Design of PID controllers based on constrained optimisation. *IEE Proc. Control Theory Appl.* 149(1), 32–40；Åström, K.J., Hägglund, T. (2004). Revisiting the Ziegler–Nichols step response method for PID control. *J. Process Control* 14(6), 635–650（AMIGO）；Ljung, L. (1999). *System Identification: Theory for the User*, 2nd ed., 第 14 章（数据段选择与多实验合并）；Van den Hof, P.M.J., Schrama, R.J.P. (1993). An indirect method for transfer function estimation from closed loop data. *Automatica* 29(6), 1523–1527；Bittencourt, A.C., Isaksson, A.J., Peretzki, D., Forsman, K. (2015). An algorithm for finding process identification intervals from normal operating data. *Processes* 3(2), 357–383；Shardt, Y.A.W., Huang, B. (2013). Data quality assessment of routine operating data for process identification. *Comput. Chem. Eng.* 55, 19–27（均据既有文献知识引用，未在本环境重新读取原文）。

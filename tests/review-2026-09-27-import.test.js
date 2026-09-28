@@ -29,7 +29,7 @@ const io = new Function(`${['xmlText', 'zipDirectory', 'zipText', 'xlsxFmtKind',
   'parseCSVNumber', 'parseTimeValue', 'normalizeTimeValues', 'median'].map(extractFunction).join('\n')}
   return {xlsxRead, xlsxSheetText, xlsxFmtKind, xlsxSerialOut, zipDirectory, parseCSVRows, parseCSVLine, parseCSVNumber, parseTimeValue, normalizeTimeValues};`)();
 const idNames = ['median', 'arrMin', 'arrMax', 'detectSustainedStep', 'detectInverseResponse', 'aiccScore', 'linReg',
-  'idSimulate', 'idPredict', 'idTwoPoint', 'idSolveLin', 'idNssCols', 'idLinLS', 'idFitModel', 'nmMinimize', 'fitCI95', 'identifyCore'];
+  'idSimulate', 'idPredict', 'idTwoPoint', 'idSolveLin', 'idNssCols', 'idLinLS', 'idFitModel', 'nmMinimize', 'fitCI95', 'fitCI95Core', 'identifyCore'];
 const ident = new Function(`${idNames.map(extractFunction).join('\n')}; return {identifyCore};`)();
 
 // Local wall-clock seconds, the same reading the tool applies to a displayed date-time.

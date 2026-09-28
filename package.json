@@ -1,11 +1,12 @@
 {
   "name": "pid-tuning",
   "private": true,
-  "description": "Single-file PID tuning tool (index.html). No dependencies. npm test runs tests/*.test.js; npm run test:browser runs the Playwright regression suite in tests/browser (Playwright from a local or global install; skipped if absent); npm run build:offline writes dist/index-offline.html (no analytics, strict CSP) and its SHA-256.",
+  "description": "Single-file PID tuning tool (index.html). No dependencies. npm test runs tests/*.test.js; npm run test:browser runs the Playwright regression suite in tests/browser (Playwright from a local or global install; skipped if absent); npm run study:mixed runs the mixed MAN/AUTO identification coverage study (about a minute); npm run build:offline writes dist/index-offline.html (no analytics, strict CSP) and its SHA-256.",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "test:browser": "node tests/browser/run.js",
     "test:browser:offline": "node tests/browser/run.js --offline",
-    "build:offline": "node tools/build-offline.js"
+    "build:offline": "node tools/build-offline.js",
+    "study:mixed": "node tests/studies/mixed-routine-coverage.js"
   }
 }

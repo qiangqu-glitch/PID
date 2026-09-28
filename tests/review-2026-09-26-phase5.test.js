@@ -57,7 +57,7 @@ let n = 0;
 
 // ---- (B) windowed identification
 const names = ['median', 'arrMin', 'arrMax', 'detectSustainedStep', 'detectInverseResponse', 'aiccScore', 'linReg',
-  'idSimulate', 'idPredict', 'idTwoPoint', 'idSolveLin', 'idNssCols', 'idLinLS', 'idFitModel', 'nmMinimize', 'fitCI95', 'identifyCore'];
+  'idSimulate', 'idPredict', 'idTwoPoint', 'idSolveLin', 'idNssCols', 'idLinLS', 'idFitModel', 'nmMinimize', 'fitCI95', 'fitCI95Core', 'identifyCore'];
 const lib = new Function(`${names.map(extractFunction).join('\n')}; return {identifyCore};`)();
 // K=0.8, T=40, tau=5; OP +10 at 50 s, -5 at 400 s; a +6 PV glitch 150-175 s
 function record(glitch) {
