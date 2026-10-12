@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>PID 参数整定 v1.6.0</title>
+<title>PID 参数整定 v1.6.1</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--pri:#0d47a1;--acc:#1976d2;--suc:#2e7d32;--wrn:#ef6c00;--err:#c62828;--bg:#f4f6f8;--card:#fff;--txt:#263238;--brd:#cfd8dc;--r:10px}
@@ -210,12 +210,13 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v1.6.0</h1>
+<h1 id="T_title">PID 参数整定 v1.6.1</h1>
 <div class="hdr-actions" role="toolbar">
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">深色</button>
 <button class="lbtn" id="shareBtn" onclick="shareURL()" title="Share">分享</button>
 <button class="lbtn" id="printBtn" onclick="printReport()" title="Print/PDF">打印报告</button>
+<a class="lbtn" id="helpBtn" href="help.html" target="_blank" rel="noopener" title="使用帮助" style="text-decoration:none">帮助</a>
 </div>
 
 </header>
@@ -1015,7 +1016,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v1.6.0（更新于 2026-09-28）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v1.6.1（更新于 2026-10-12）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
 
 <!-- Non-blocking dialog used instead of native alert()/prompt()/confirm() -->
 <div id="uiModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="uiModalTitle" hidden>
@@ -1066,7 +1067,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布更新 APP_VER / APP_DATE；详细变更仅写入仓库交接文档，不在页面展示 ===== */
-var APP_VER='v1.6.0',APP_DATE='2026-09-28';
+var APP_VER='v1.6.1',APP_DATE='2026-10-12';
 /* ===== TIME INPUT UNITS =====
  Time inputs are entered in seconds or minutes (selector in the process-input card). Registered
  fields are read through pf(), which converts to seconds ('t') or to a per-second rate ('r', Ki in
@@ -1693,7 +1694,7 @@ rt_note_negxc:'SP 与此前的 PV 偏差相关：SP 不是独立激励（操作�
 rt_note_posxc:'以实测 OP 驱动模型时，残差仍与此前的 SP 变化相关：模型没有完全解释 SP 驱动的响应（结构或参数不足），请复核候选模型或框选更干净的时段。',
 rt_note_direct_bias:'直接法与两阶段法的增益相差 {v}%：闭环反馈使直接法明显有偏，已采用两阶段估计。',
 rt_note_ci_wide:'参数置信区间过宽（>±60%）：扰动相对 SP 激励过大或 SP 变化过少，结果仅供参考，已禁止一键应用。',
-rt_note_mixed:'手动/自动混合记录：手动段的 {man} 次 OP 动作按开环外部激励使用（输入 = 实测 OP），自动段的 {sp} 次 SP 变化按两阶段法使用（输入 = SP 驱动的 OP）；{sw} 次切回自动各给自由电平与初始瞬态，并剔除其后 {excl} 的闭环过渡段。手动段的 SP（跟踪 PV）不作为激励。',rt_note_mixed_noauto:'自动段无 SP 变化，未参与模型拟合。',rt_dw_note:'常规运行数据的残差是扰动响应，自相关属正常；模型是否充分看下方互相关验证。',rt_q_note:'质量以外部激励、互相关验证与置信区间判断（R² 仅供参考）。',rt_err_noexc_mix:'（SP 只统计自动/串级段；记录中的手动段也没有明显的 OP 动作——手动段的 OP 阶跃同样可作为激励。）',
+rt_note_mixed:'手动/自动混合记录：手动段的 {man} 次 OP 动作按开环外部激励使用（输入 = 实测 OP），自动段的 {sp} 次 SP 变化按两阶段法使用（输入 = SP 驱动的 OP）；{sw} 次切回自动各给自由电平与初始瞬态，并剔除其后 {excl} 的闭环过渡段。手动段的 SP（跟踪 PV）不作为激励。',rt_note_mixed_noauto:'自动段无 SP 变化，未参与模型拟合。',help_btn:'帮助',help_title:'使用帮助：概念、选择方法、算例与参考文献',rt_dw_note:'常规运行数据的残差是扰动响应，自相关属正常；模型是否充分看下方互相关验证。',rt_q_note:'质量以外部激励、互相关验证与置信区间判断（R² 仅供参考）。',rt_err_noexc_mix:'（SP 只统计自动/串级段；记录中的手动段也没有明显的 OP 动作——手动段的 OP 阶跃同样可作为激励。）',
 rt_note_mix_disagree:'手动段（开环）与自动段（闭环）分别辨识的增益相差超出二者的不确定度（手动 {m}，自动 {a}）：置信区间已按差异放宽——可能是非线性或工况不同，也可能是手动期间负载漂移大。',
 rt_mix_title:'手动/自动混合辨识',rt_mix_line:'手动段 {man} 次 OP 动作（{mp} 个网格点），自动段 {sp} 次 SP 变化（{ap} 个网格点），切回自动 {sw} 次。',rt_mix_wander:'手动段增益的负载漂移界：±{v}（由自动段平静时 OP 漂移或手动段平静时 PV 漂移估计，不依赖模型残差）',
 rt_mix_parts:'分别辨识与合并',rt_mix_man:'手动段（开环）',rt_mix_auto:'自动段（闭环）',rt_mix_comb:'合并（按各自诚实不确定度的逆方差加权）',rt_mix_chi:'两段增益一致性 χ² = {c}（1 自由度；> 6.63 判为不一致，区间按差异放宽）',
@@ -2314,7 +2315,7 @@ rt_note_negxc:'The SP correlates with earlier PV deviations: it is not an indepe
 rt_note_posxc:'Driven by the measured OP, the model residual still correlates with earlier SP changes: the model does not fully explain the SP-driven response (structure or parameters); review the candidates or select a cleaner period.',
 rt_note_direct_bias:'The direct and two-stage gains differ by {v}%: feedback biases the direct method strongly; the two-stage estimate is used.',
 rt_note_ci_wide:'Parameter confidence intervals are too wide (>±60%): disturbances are large relative to the SP excitation, or there are too few SP changes; the result is for reference only and one-click use is blocked.',
-rt_note_mixed:'Mixed MAN/AUTO record: the {man} OP move(s) in MAN are used as open-loop excitation (input = measured OP), the {sp} SP change(s) in AUTO by the two-stage method (input = SP-driven OP); each of the {sw} switch(es) back to AUTO gets a free level and initial transient, and the following {excl} of closed-loop transition is left out. The SP in MAN (tracking the PV) is not used as excitation.',rt_note_mixed_noauto:'No SP change in AUTO: the AUTO stretches do not enter the fit.',rt_dw_note:'Routine data: the residual is the disturbance response, so autocorrelation is expected; model adequacy is judged by the cross-correlation check below.',rt_q_note:'Quality is judged by the excitation, the cross-correlation check and the confidence intervals (R² for reference only).',rt_err_noexc_mix:'(Only SP changes in AUTO/CAS count; the MAN stretches of the record show no clear OP move either. An OP step in MAN is also valid excitation.)',
+rt_note_mixed:'Mixed MAN/AUTO record: the {man} OP move(s) in MAN are used as open-loop excitation (input = measured OP), the {sp} SP change(s) in AUTO by the two-stage method (input = SP-driven OP); each of the {sw} switch(es) back to AUTO gets a free level and initial transient, and the following {excl} of closed-loop transition is left out. The SP in MAN (tracking the PV) is not used as excitation.',rt_note_mixed_noauto:'No SP change in AUTO: the AUTO stretches do not enter the fit.',help_btn:'Help',help_title:'Help: concepts, how to choose, worked examples and references',rt_dw_note:'Routine data: the residual is the disturbance response, so autocorrelation is expected; model adequacy is judged by the cross-correlation check below.',rt_q_note:'Quality is judged by the excitation, the cross-correlation check and the confidence intervals (R² for reference only).',rt_err_noexc_mix:'(Only SP changes in AUTO/CAS count; the MAN stretches of the record show no clear OP move either. An OP step in MAN is also valid excitation.)',
 rt_note_mix_disagree:'The gains identified from the MAN stretches (open loop) and from the AUTO stretches (closed loop) differ by more than their uncertainties allow (MAN {m}, AUTO {a}): the confidence intervals are widened by the spread (possibly non-linearity or different operating points, or large load wander during MAN).',
 rt_mix_title:'Mixed MAN/AUTO identification',rt_mix_line:'MAN: {man} OP move(s) ({mp} grid points); AUTO: {sp} SP change(s) ({ap} grid points); {sw} switch(es) back to AUTO.',rt_mix_wander:'Load-wander bound on the MAN gain: ±{v} (from the OP wander over quiet AUTO stretches or the PV wander over quiet MAN stretches, not from the model residual)',
 rt_mix_parts:'Separate estimates and combination',rt_mix_man:'MAN stretches (open loop)',rt_mix_auto:'AUTO stretches (closed loop)',rt_mix_comb:'Combined (inverse-variance weights from the honest uncertainty of each)',rt_mix_chi:'Gain consistency of the two parts χ² = {c} (1 dof; > 6.63 = inconsistent, intervals widened by the spread)',
@@ -2550,6 +2551,7 @@ if(CSV_RAW)buildCSVSelectors();
 var _tb=document.getElementById('themeBtn');if(_tb)_tb.textContent=t(THEME==='dark'?'theme_light':'theme_dark');
 var _sh=document.getElementById('shareBtn');if(_sh){_sh.title=t('share');_sh.textContent=t('share');}
 var _pr=document.getElementById('printBtn');if(_pr){_pr.title=t('print_pdf');_pr.textContent=t('print_pdf');}
+var _hp=document.getElementById('helpBtn');if(_hp){_hp.title=t('help_title');_hp.textContent=t('help_btn');_hp.href=L==='en'?'help.html#en':'help.html';}
 setStructureHeader(currentStructure());
 readMcConfig();
 updateKpiNote(TEST_MODE);

@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'none'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<title>使用帮助 — PID 参数整定 | PID Tuning Help</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--txt:#263238;--muted:#546e7a;--pri:#1565c0;--brd:#dfe5ea;--nb:#e3f2fd;--wb:#fff8e1;--wbb:#f9a825;--eb:#ffebee;--ebb:#c62828;--sb:#e8f5e9;--sbb:#2e7d32;--code:#eef2f5}
+@media (prefers-color-scheme:dark){:root{--bg:#12171c;--card:#1b232b;--txt:#dde5ea;--muted:#a9b8c0;--pri:#64b5f6;--brd:#2c3a45;--nb:#16324a;--wb:#3a3115;--eb:#3d1c1f;--sb:#183222;--code:#24303a}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;background:var(--bg);color:var(--txt);line-height:1.75;font-size:15px}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+header{background:linear-gradient(135deg,#0d47a1,#1976d2);color:#fff;padding:18px 22px;border-radius:10px;margin-bottom:16px}
+header h1{font-size:1.45em}header p{opacity:.92;font-size:.92em;margin-top:4px}
+header a{color:#fff}
+.card{background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:20px 22px;margin-bottom:16px}
+h2{font-size:1.2em;color:var(--pri);border-bottom:2px solid var(--pri);padding-bottom:6px;margin-bottom:12px}
+h3{font-size:1.04em;color:var(--pri);margin:16px 0 6px}
+h4{font-size:.98em;margin:12px 0 4px}
+p,li{margin:6px 0}ul,ol{padding-left:1.5em}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.9em;display:block;overflow-x:auto}
+th,td{border:1px solid var(--brd);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--nb)}
+code,pre{font-family:Consolas,"SFMono-Regular",monospace;background:var(--code);border-radius:4px}
+code{padding:1px 4px;font-size:.9em}
+pre{padding:10px 12px;overflow-x:auto;font-size:.85em;line-height:1.5;margin:8px 0}
+.nb,.wb,.eb,.sb{padding:9px 14px;border-radius:0 8px 8px 0;margin:10px 0;font-size:.93em}
+.nb{background:var(--nb);border-left:4px solid var(--pri)}
+.wb{background:var(--wb);border-left:4px solid var(--wbb)}
+.eb{background:var(--eb);border-left:4px solid var(--ebb)}
+.sb{background:var(--sb);border-left:4px solid var(--sbb)}
+.toc{columns:2;column-gap:28px}.toc li{break-inside:avoid}
+.f{font-family:"Cambria Math","Times New Roman",serif;font-style:italic}
+.small{font-size:.88em;color:var(--muted)}
+a{color:var(--pri)}
+@media (max-width:640px){.toc{columns:1}.card{padding:14px}}
+@media print{header{background:none;color:#000}.card{border:none;break-inside:avoid-page}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>PID 参数整定 · 使用帮助</h1>
+<p>从基本概念到熟练使用：原理、选择方法、完整算例（输入与输出）、数据格式、结果解读、下装检查与参考文献。适用版本 v1.6.x。<a href="index.html">← 返回工具</a> · <a href="#en">English summary</a></p>
+</header>
+
+<div class="card">
+<h2>目录</h2>
+<ol class="toc">
+<li><a href="#s1">五分钟上手</a></li>
+<li><a href="#s2">基本概念</a></li>
+<li><a href="#s3">怎样选择：决策指南</a></li>
+<li><a href="#s4">整定公式与原理</a></li>
+<li><a href="#s5">五步工作流逐步说明</a></li>
+<li><a href="#s6">完整算例（输入 → 输出）</a></li>
+<li><a href="#s7">从现场数据辨识模型</a></li>
+<li><a href="#s8">验证：仿真与鲁棒性指标怎么读</a></li>
+<li><a href="#s9">多工况鲁棒整定与设定值权重</a></li>
+<li><a href="#s10">DCS 换算与下装检查清单</a></li>
+<li><a href="#s11">工具箱：串级、前馈、Smith、比值/分程/超驰、继电、诊断</a></li>
+<li><a href="#s12">常见问题与排错</a></li>
+<li><a href="#s13">术语表</a></li>
+<li><a href="#s14">参考文献</a></li>
+<li><a href="#en">English summary</a></li>
+</ol>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="s1">
+<h2>1. 五分钟上手</h2>
+<ol>
+<li><b>打开工具</b>：用浏览器打开 <code>index.html</code>；无网络环境用 <code>dist/index-offline.html</code>。数据只在本机浏览器内计算，不上传。</li>
+<li><b>步骤 ① 数据与模型</b>：选一个与回路相近的<b>模板</b>（例如“换热器出口温度”），或直接输入过程模型 Kp、T、τ；有阶跃测试或历史数据时，用“CSV 辨识”从数据得到模型。</li>
+<li><b>步骤 ② 整定</b>：选“整定目标”（均衡 / 稳健 / 快速 / 负载抑制）和档位（λ），点“计算”。页面顶部摘要条显示<b>推荐方法</b>与参数 Kc、Ti、Td。</li>
+<li><b>步骤 ③ 验证</b>：看闭环仿真（SP 阶跃、负载扰动、噪声）、Ms/GM/PM、Bode/Nyquist 和 Monte Carlo；红色/黄色提示必须读完。</li>
+<li><b>步骤 ④ 下装</b>：在页面顶部选择你的 <b>DCS 控制块</b>（如 DeltaV PID、CENTUM PID、PIDE），按表中的<b>参数名与单位</b>录入；确认作用方向。</li>
+<li><b>步骤 ⑤ 报告</b>：打印一页式报告留档，保存到回路库。</li>
+</ol>
+<div class="wb"><b>最重要的三条：</b>① 模型的单位必须是<b>归一化的 %PV/%OP</b>（见 2.2）；② 先确认<b>作用方向</b>（正/反作用）再下装；③ 新参数先在现场做<b>小幅 SP 阶跃</b>验证，再长期投用。</div>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="s2">
+<h2>2. 基本概念</h2>
+
+<h3>2.1 回路与信号</h3>
+<table>
+<tr><th>符号</th><th>含义</th><th>说明</th></tr>
+<tr><td>PV</td><td>被控变量（测量值）</td><td>温度、压力、液位、流量……</td></tr>
+<tr><td>SP</td><td>设定值</td><td>希望 PV 达到的值</td></tr>
+<tr><td>OP</td><td>控制器输出</td><td>通常为阀门开度指令 0–100%</td></tr>
+<tr><td>e = SP − PV</td><td>偏差</td><td>反作用控制器按 e 动作</td></tr>
+<tr><td>MAN / AUTO / CAS</td><td>手动 / 自动 / 串级</td><td>只有自动/串级时控制器才在“控制”</td></tr>
+</table>
+
+<h3>2.2 过程模型（工具的核心输入）</h3>
+<p>整定的前提是一个简单的过程模型。化工回路 90% 以上可以用下面四类之一描述：</p>
+<table>
+<tr><th>模型</th><th>传递函数</th><th>典型回路</th><th>参数</th></tr>
+<tr><td><b>FOPDT</b> 一阶加纯滞后</td><td class="f">G(s) = Kp·e<sup>−τs</sup> / (T·s + 1)</td><td>温度、压力、流量、组分</td><td>Kp 增益、T 时间常数、τ 死时间</td></tr>
+<tr><td><b>SOPDT</b> 二阶加纯滞后</td><td class="f">Kp·e<sup>−τs</sup> / ((T1·s+1)(T2·s+1))</td><td>换热器、带测温套管的温度、精馏塔板温</td><td>T1 ≥ T2</td></tr>
+<tr><td><b>IPDT</b> 积分加纯滞后</td><td class="f">Ki·e<sup>−τs</sup> / s</td><td>液位、气相压力（无自平衡）</td><td>Ki 积分速率（s⁻¹）、τ</td></tr>
+<tr><td><b>平均液位</b></td><td>积分对象，但目标是“缓冲”</td><td>缓冲罐、中间罐</td><td>Ki、允许液位波动 ΔPV_max、最大入流扰动 d_max</td></tr>
+</table>
+<h4>参数的物理含义（以 OP 阶跃 ΔOP 为例）</h4>
+<ul>
+<li><b>Kp（过程增益）</b> = PV 最终变化 / OP 变化，<b>都用量程百分数</b>：<span class="f">Kp = (ΔPV/PV量程) / (ΔOP/OP量程)</span>。例：量程 0–200 ℃，OP 开大 10%，温度最终升 12 ℃ → Kp = (12/200)/(10/100) = 0.6。</li>
+<li><b>τ（死时间）</b>：OP 动作后到 PV 开始变化的时间（输送、测量滞后）。</li>
+<li><b>T（时间常数）</b>：PV 从开始变化到达到最终变化 63.2% 所需时间。</li>
+<li><b>Ki（积分速率）</b>：对积分对象，<span class="f">Ki = (PV 斜率变化, %/s) / ΔOP(%)</span>，单位 s⁻¹。调<b>出口阀</b>控液位时 Ki &lt; 0。</li>
+<li><b>τ/T（可控性比）</b>：&lt; 0.1 很好控；0.1–1 常见；&gt; 1 为死时间主导，PI 很难快，可考虑 Smith 预估器。</li>
+</ul>
+<div class="nb"><b>为什么要归一化？</b>DCS 中 Kc 是无量纲的（%OP/%PV）。如果用工程单位（℃/%）计算 Kp，算出来的 Kc 会差一个量程比例，可能大 10–100 倍。工具中的 ΔPV/PV 量程、ΔOP/OP 量程输入就是做这个换算。</div>
+
+<h3>2.3 PID 控制器的三种写法</h3>
+<table>
+<tr><th>形式</th><th>公式</th><th>谁在用</th></tr>
+<tr><td><b>ISA 标准型</b>（理想型）</td><td class="f">u = Kc·[ e + (1/Ti)∫e dt + Td·de/dt ]</td><td>工具内部基准；DeltaV Standard、CENTUM、PIDE Dependent 等</td></tr>
+<tr><td><b>串联型</b>（交互型）</td><td class="f">C = Kc′(1 + 1/(Ti′s))(1 + Td′s)</td><td>DeltaV Series、Honeywell 交互型、Foxboro PIDA 等</td></tr>
+<tr><td><b>并联型</b></td><td class="f">u = Kp·e + Ki∫e + Kd·de/dt</td><td>PLC（如 PIDE Independent、部分 PID_Compact 设置）</td></tr>
+</table>
+<p>三种形式数值不同，不能直接照抄。PI（Td = 0）时 ISA 与串联型相同。串联型要求 <span class="f">Td ≤ Ti/4</span>，否则 ISA 参数没有对应的实数串联参数。工具在步骤 ④ 自动换算，并处理增益/比例带（PB = 100/Kc）、秒/分钟、“重复次数/分”（= 1/Ti[min]）等单位。</p>
+
+<h3>2.4 闭环性能与鲁棒性指标</h3>
+<table>
+<tr><th>指标</th><th>含义</th><th>工程建议值</th></tr>
+<tr><td><b>Ms</b> 最大灵敏度</td><td>Nyquist 曲线到 (−1,0) 最近距离的倒数；越小越稳健</td><td>1.2–1.4 稳健，1.4–1.7 常规，&gt; 2 激进</td></tr>
+<tr><td><b>GM</b> 增益裕度</td><td>增益再放大多少倍会失稳</td><td>≥ 2（6 dB），推荐 ≥ 2.5</td></tr>
+<tr><td><b>PM</b> 相位裕度</td><td>还能承受多少额外相位滞后</td><td>≥ 45°</td></tr>
+<tr><td><b>λ / τc</b></td><td>期望的闭环时间常数（Lambda / SIMC）</td><td>λ ≥ τ（强制），越大越稳越慢</td></tr>
+<tr><td><b>IAE</b></td><td>偏差绝对值积分，单位 %·s</td><td>越小越好（同一测试下比较）</td></tr>
+<tr><td><b>超调、整定时间</b></td><td>SP 阶跃响应特征；整定时间按 ±2%·ΔSP 带</td><td>依工艺而定</td></tr>
+</table>
+<p class="small">经验：模型误差 ±30% 时，Ms ≈ 1.4 的回路基本不会振荡；Ms ≈ 2 时，增益增加一倍就会临界振荡。</p>
+
+<h3>2.5 死时间预算</h3>
+<p>DCS 每 Ts 秒执行一次控制器，相当于额外增加约 <b>Ts/2</b> 的死时间；PV 一阶滤波 τf 也近似增加 τf 的滞后。工具在整定公式中使用 <span class="f">τ_有效 = τ + Ts/2 + τf</span>，仿真中则按真实周期离散执行。<b>用历史数据辨识出的 τ 已经包含这些效应</b>，应用辨识结果时工具会自动把 Ts/τf 的附加量处理好，避免重复计入。</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="s3">
+<h2>3. 怎样选择：决策指南</h2>
+
+<h3>3.1 选模型类型</h3>
+<table>
+<tr><th>做一次 OP 阶跃后 PV 的表现</th><th>选</th></tr>
+<tr><td>延迟后单调上升并稳定在新值</td><td>FOPDT</td></tr>
+<tr><td>开始呈 S 形、起步很慢，明显不是“折线 + 指数”</td><td>SOPDT（或让 CSV 辨识自动竞争）</td></tr>
+<tr><td>延迟后以恒定斜率一直变化，不稳定</td><td>IPDT</td></tr>
+<tr><td>积分对象，目标是吸收流量波动而不是液位精确</td><td>平均液位</td></tr>
+<tr><td>先反向再正向（如锅炉汽包“虚假液位”）</td><td>逆响应：工具会警告，需保守整定</td></tr>
+</table>
+
+<h3>3.2 选整定方法</h3>
+<table>
+<tr><th>方法</th><th>适用</th><th>特点</th></tr>
+<tr><td><b>Lambda（IMC）</b></td><td>大多数自衡回路的首选；温度、压力、组分</td><td>只调一个 λ，物理意义清楚（闭环时间常数）；不同回路容易协调；负载抑制对 τ ≪ T 的回路偏慢</td></tr>
+<tr><td><b>SIMC（Skogestad）</b></td><td>滞后主导（τ ≪ T）、需要快速抑制负载扰动的回路；积分对象</td><td>Ti = min(T, 4(τc+τ))，负载响应比 Lambda 快；τc = τ 为推荐值</td></tr>
+<tr><td><b>AMIGO</b></td><td>需要标准、稳健的 PI/PID</td><td>以 Ms ≈ 1.4 为目标的经验公式</td></tr>
+<tr><td><b>Tyreus–Luyben</b></td><td>只知道 Ku、Pu（继电测试）时</td><td>比 Ziegler–Nichols 保守得多，适合化工</td></tr>
+<tr><td><b>iSIMC</b></td><td>对比参考</td><td>工具中作为对比行，不作为推荐</td></tr>
+<tr><td><b>平均液位</b>（Shinskey/Bialkowski）</td><td>缓冲罐</td><td>临界阻尼，液位用满允许范围、出流尽量平稳</td></tr>
+</table>
+<div class="nb">工具会根据“整定目标”自动推荐 Lambda 或 SIMC：当 Lambda 不满足鲁棒性底线而 SIMC 满足时，改推 SIMC；噪声导致 OP 抖动时，扣分并可能改推不带微分的方法。</div>
+
+<h3>3.3 选 λ（快慢）</h3>
+<table>
+<tr><th>情形</th><th>建议 λ</th><th>FOPDT Lambda-PI 的 Ms</th></tr>
+<tr><td>默认、模型较可信</td><td>λ = 2τ</td><td>1.35</td></tr>
+<tr><td>模型不确定、工况多变、首次投用</td><td>λ = 3τ</td><td>1.25</td></tr>
+<tr><td>追求快（模型准、噪声小）</td><td>λ = τ</td><td>1.59</td></tr>
+<tr><td>τ ≪ T 的流量、压力等快回路</td><td>λ = T ～ 3T</td><td>更小，且避免 Kc 过大</td></tr>
+<tr><td>串级副回路</td><td>尽量快（λ ≈ τ 或 T）</td><td>—</td></tr>
+<tr><td>串级主回路</td><td>λ_主 ≥ 3 × 副回路闭环响应时间</td><td>—</td></tr>
+<tr><td>积分对象（IPDT）</td><td>λ = 2τ / 3τ / 4τ</td><td>1.95 / 1.61 / 1.46（λ = τ 已禁用，Ms 3.29）</td></tr>
+</table>
+<p>也可以直接输入<b>目标 Ms</b>，或拖动“稳健 ↔ 快速”滑块，工具反算 λ。</p>
+
+<h3>3.4 PI 还是 PID</h3>
+<ul>
+<li><b>默认 PI</b>。大多数流量、压力、液位回路不需要微分。</li>
+<li><b>考虑 PID</b>：温度、SOPDT、τ/T 约 0.2–1 且测量噪声小的回路；微分可使负载积分误差降低 20–50%。</li>
+<li><b>不要用微分</b>：流量（噪声大）、PV 有尖峰、量化严重的回路；工具的“噪声→OP 抖动”估算会提示。</li>
+<li>微分应作用于 PV（D on PV），并保留滤波（N ≈ 8–10）。</li>
+</ul>
+
+<h3>3.5 选辨识方式（步骤 ① 的“测试类型”）</h3>
+<table>
+<tr><th>你有的数据</th><th>选择</th></tr>
+<tr><td>手动下做过一次 OP 阶跃（最理想）</td><td>开环阶跃</td></tr>
+<tr><td>做过双脉冲或 PRBS</td><td>开环阶跃（工具自动识别设计型输入）</td></tr>
+<tr><td>自动下做过 SP 阶跃</td><td>闭环 SP 阶跃</td></tr>
+<tr><td>没有专门测试，只有历史数据，期间 SP 有过变化</td><td>常规运行数据（两阶段法）</td></tr>
+<tr><td>历史数据中有手动段和自动段，且有控制模式列</td><td>常规运行数据 + 映射“控制模式列”（混合辨识）</td></tr>
+<tr><td>只有临界振荡数据（继电测试）</td><td>工具箱 → 继电自整定</td></tr>
+<tr><td>什么数据都没有</td><td>用模板起步，并用“测试设计助手”规划一次阶跃测试</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="s4">
+<h2>4. 整定公式与原理</h2>
+<p>以下 τ 均为预算后的有效死时间（τ + Ts/2 + τf）。</p>
+<h3>4.1 FOPDT</h3>
+<table>
+<tr><th>方法</th><th>Kc</th><th>Ti</th><th>Td</th></tr>
+<tr><td>Lambda PI</td><td class="f">T / [Kp(λ+τ)]</td><td class="f">T</td><td>0</td></tr>
+<tr><td>Lambda IMC-PID（Rivera 1986）</td><td class="f">(2T+τ) / [Kp(2λ+τ)]</td><td class="f">T + τ/2</td><td class="f">Tτ/(2T+τ)</td></tr>
+<tr><td>SIMC PI</td><td class="f">T / [Kp(τc+τ)]</td><td class="f">min{T, 4(τc+τ)}</td><td>0</td></tr>
+<tr><td>AMIGO PID</td><td class="f">(0.2 + 0.45T/τ)/Kp</td><td class="f">τ(0.4τ+0.8T)/(τ+0.1T)</td><td class="f">0.5τT/(0.3τ+T)</td></tr>
+</table>
+<p><b>原理（IMC/Lambda）：</b>令闭环从 SP 到 PV 近似为 <span class="f">e<sup>−τs</sup>/(λs+1)</span>，即“死时间之后以时间常数 λ 跟踪”。积分时间取 T 抵消对象极点，开环 <span class="f">L = e<sup>−τs</sup>/((λ+τ)s)</span>，所以 Ms 只取决于 λ/τ。</p>
+<h3>4.2 SOPDT</h3>
+<ul><li>PI：半规则 T_eff = T1 + T2/2，τ_eff = τ + T2/2，再按 FOPDT 公式。</li>
+<li>PID（SIMC）：串联形 Kc′ = T1/[Kp(τc+τ)]，Ti′ = min{T1, 4(τc+τ)}，Td′ = T2，再换算为 ISA。</li></ul>
+<h3>4.3 IPDT</h3>
+<table>
+<tr><th>方法</th><th>Kc</th><th>Ti</th><th>Td</th></tr>
+<tr><td>Lambda PI</td><td class="f">(2λ+τ) / [Ki(λ+τ)²]</td><td class="f">2λ+τ</td><td>0</td></tr>
+<tr><td>IMC-PID（Chien–Fruehauf）</td><td class="f">(2λ+τ) / [Ki(λ+τ/2)²]</td><td class="f">2λ+τ</td><td class="f">(λτ+τ²/4)/(2λ+τ)</td></tr>
+<tr><td>SIMC PI</td><td class="f">1 / [Ki(τc+τ)]</td><td class="f">4(τc+τ)</td><td>0</td></tr>
+</table>
+<h3>4.4 平均液位</h3>
+<p class="f">Kc = sign(Ki)·d_max/ΔPV_max，&nbsp;&nbsp; Ti = 4·ΔPV_max / (|Ki|·d_max)</p>
+<p>这是临界阻尼设计：最大入流扰动 d_max 发生时，液位峰值 = 0.736·ΔPV_max，出流超调 13.5%。注意 d_max 是<b>入流的最大变化</b>（出流最终必须跟随入流），不是“允许的 OP 变化”。</p>
+<h3>4.5 继电法</h3>
+<p class="f">Ku = 4d / (π·√(a² − ε²))，Pu = 振荡周期；Tyreus–Luyben PI：Kc = Ku/3.2，Ti = 2.2·Pu</p>
+<p class="small">d 为继电半幅值，a 为 PV 振荡半幅值，ε 为磁滞的一半。</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="s5">
+<h2>5. 五步工作流逐步说明</h2>
+<p>页面顶部标签：① 数据与模型 → ② 整定 → ③ 验证 → ④ 下装 → ⑤ 报告与回路库；另有“工具箱”和“全部”。吸顶摘要条始终显示“当前参数 vs 推荐参数”。</p>
+
+<h3>① 数据与模型</h3>
+<table>
+<tr><th>输入</th><th>说明</th></tr>
+<tr><td>模板</td><td>13 类典型回路的经验模型，作为起点（例如液体流量、换热器出口温度、塔釜液位）</td></tr>
+<tr><td>对象类型</td><td>FOPDT / SOPDT / IPDT / 平均液位</td></tr>
+<tr><td>ΔPV、PV 量程、ΔOP、OP 量程</td><td>用于计算归一化 Kp</td></tr>
+<tr><td>T（T1、T2）、τ 或 Ki</td><td>时间可选秒或分钟显示（页面右上“时间单位”）</td></tr>
+<tr><td>DCS 控制周期 Ts、PV 滤波 τf</td><td>计入死时间预算；默认 Ts = 1 s</td></tr>
+<tr><td>PV 噪声带（峰峰值，%）</td><td>用于估算噪声引起的 OP 抖动</td></tr>
+<tr><td>CSV/Excel 辨识</td><td>见第 7 节</td></tr>
+</table>
+<h3>② 整定</h3>
+<p><b>输入</b>：整定目标、λ 档位（或目标 Ms、滑块）、是否用 PID、微分作用对象与滤波 N、SIMC τc 模式。<br>
+<b>输出</b>：推荐方法与 Kc/Ti/Td；Lambda、SIMC 两列结果；整定规则对比表（含 AMIGO、TL、iSIMC 与各自 Ms/GM/PM）；预警（λ &lt; τ、噪声抖动、饱和、鲁棒性不足等，均附具体建议值和“应用建议值”按钮）；设定值权重 b 建议。</p>
+<h3>③ 验证</h3>
+<p><b>输出</b>：闭环仿真曲线（SP 阶跃 / 负载 / 噪声 / 组合，可加阀门粘滞、速率限制、等百分比特性）、KPI（超调、整定时间、IAE、OP 行程、饱和）、Bode / Nyquist / |S|·|T| / 鲁棒性图、Monte Carlo（模型误差 ±x% 时的指标分布）。</p>
+<h3>④ 下装</h3>
+<p><b>输入</b>：DCS 控制块类型（19 种）、原参数（as-found，用于对比）。<br>
+<b>输出</b>：按该控制块的参数名与单位给出的数值（例如 GAIN、RESET[s/rep]、RATE），作用方向、抗积分饱和跟踪时间、红线检查；原参数与新参数在同一模型上的仿真对比；现场验证记录（可导入整定前后数据）。</p>
+<h3>⑤ 报告与回路库</h3>
+<p>一页式报告（打印时只输出报告，可存 PDF）、项目文件（JSON）、分享链接、回路库（浏览器本地保存，同一回路不同工况可用于多工况鲁棒整定）。</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="s6">
+<h2>6. 完整算例（输入 → 输出）</h2>
+<p class="small">以下数值由公式手算，可与工具结果对照；工具显示 4 位有效数字。默认 Ts = 1 s、τf = 0，故 τ_有效 = τ + 0.5 s。</p>
+
+<h3>算例 1：换热器出口温度（FOPDT，Lambda 与 SIMC）</h3>
+<p><b>现场测试</b>：手动下 OP 从 40% 阶跃到 50%（ΔOP = 10%，OP 量程 100%）；温度量程 0–200 ℃，最终升高 12 ℃；PV 在 20 s 后开始变化，再过 120 s 达到 63.2%（即 +7.6 ℃）。</p>
+<table>
+<tr><th>步骤</th><th>计算</th><th>结果</th></tr>
+<tr><td>Kp</td><td>(12/200)/(10/100)</td><td>0.6</td></tr>
+<tr><td>T、τ、τ_有效</td><td>读图；20 + 0.5</td><td>T = 120 s，τ = 20 s，τ_有效 = 20.5 s</td></tr>
+<tr><td>Lambda PI，λ = 2τ = 41 s</td><td>Kc = 120 / (0.6 × (41 + 20.5))</td><td><b>Kc = 3.252，Ti = 120 s</b>，Ms ≈ 1.35</td></tr>
+<tr><td>SIMC PI，τc = τ = 20.5 s</td><td>Kc = 120 / (0.6 × 41)；Ti = min(120, 164)</td><td><b>Kc = 4.878，Ti = 120 s</b>，Ms ≈ 1.59</td></tr>
+<tr><td>DCS 换算（Lambda）</td><td>PB = 100/3.252；Ti = 2.0 min；重复/分 = 1/2.0</td><td>比例带 30.75%，Ti 2.0 min，0.5 rep/min</td></tr>
+<tr><td>作用方向</td><td>Kp &gt; 0（开阀升温）</td><td>反作用（PV 升高时 OP 减小）</td></tr>
+</table>
+<p><b>怎么读结果</b>：SIMC 与 Lambda 的 Ti 相同，SIMC 增益更大、更快但 Ms 更高。若模型来自单次测试、工况会变，选 Lambda λ = 2τ 或 3τ；若该回路主要任务是抑制上游温度扰动、模型可靠，可选 SIMC。</p>
+
+<h3>算例 2：塔釜液位（IPDT）</h3>
+<p><b>现场测试</b>：手动下出料阀不变，进料阀 OP 增加 5%，液位以 0.01 %/s 的速度上升（此前稳定），延迟约 10 s 开始上升。</p>
+<table>
+<tr><th>步骤</th><th>计算</th><th>结果</th></tr>
+<tr><td>Ki</td><td>0.01 / 5</td><td>0.002 s⁻¹</td></tr>
+<tr><td>τ_有效</td><td>10 + 0.5</td><td>10.5 s</td></tr>
+<tr><td>Lambda PI，λ = 3τ = 31.5 s</td><td>Kc = (63 + 10.5)/(0.002 × 42²)；Ti = 2λ + τ</td><td><b>Kc = 20.83，Ti = 73.5 s</b>，Ms ≈ 1.61</td></tr>
+<tr><td>SIMC PI，τc = τ</td><td>Kc = 1/(0.002 × 21)；Ti = 4 × 21</td><td><b>Kc = 23.81，Ti = 84 s</b></td></tr>
+</table>
+<div class="wb">积分对象的 Kc 往往很大，这是正常的。但液位测量常有波浪噪声：务必填写 PV 噪声带并查看 OP 抖动预警；如果目的是缓冲而不是精确液位，应改用算例 3。</div>
+
+<h3>算例 3：缓冲罐平均液位</h3>
+<p><b>条件</b>：调出口阀（开大 → 液位降，Ki = −0.005 s⁻¹），允许液位偏离 ΔPV_max = 20%，最大预期入流变化 d_max = 50%。</p>
+<table>
+<tr><th>输出</th><th>计算</th><th>结果</th></tr>
+<tr><td>Kc</td><td>sign(−0.005) × 50/20</td><td><b>−2.5</b>（负号表示正作用：液位升 → 开大出口阀）</td></tr>
+<tr><td>Ti</td><td>4 × 20 / (0.005 × 50)</td><td><b>320 s</b></td></tr>
+<tr><td>d_max 扰动下液位峰值</td><td>0.736 × 20</td><td>14.7%</td></tr>
+<tr><td>出流超调</td><td>临界阻尼</td><td>13.5%</td></tr>
+<tr><td>2·d_max 时液位峰值</td><td>工具“动态校核”卡片</td><td>约 1.47 × ΔPV_max（超出允许范围，需重新确定 d_max）</td></tr>
+</table>
+
+<h3>算例 4：CSV 阶跃辨识（输入数据长什么样）</h3>
+<p>一段开环阶跃记录，逗号分隔，首行为表头：</p>
+<pre>time,pv,op
+0,40.02,50
+1,39.98,50
+...
+100,40.01,60      ← OP 在 100 s 阶跃到 60%
+...
+105,40.03,60      ← 死时间 ≈ 5 s
+...
+145,45.06,60
+...
+600,47.99,60      ← 新稳态
+</pre>
+<p><b>操作</b>：步骤 ① → 导入文件（或 Ctrl+V 粘贴）→ 映射列（时间、PV、OP）→ 测试类型“开环阶跃”→ 填 PV/OP 量程（此例均为 100）→ 辨识。</p>
+<p><b>输出</b>（真值 Kp 0.8、T 40 s、τ 5 s 的示例）：</p>
+<table>
+<tr><th>项目</th><th>示例值</th><th>含义</th></tr>
+<tr><td>模型与参数</td><td>FOPDT：Kp 0.800，T 40.0 s，τ 5.0 s</td><td>与 SOPDT、IPDT 竞争后（AICc）选出</td></tr>
+<tr><td>95% 置信区间</td><td>Kp ±2%，T ±4%，τ ±6%</td><td>&gt; ±60%（常规数据）或 ±100% 时禁止一键应用</td></tr>
+<tr><td>R²、DW、残差</td><td>R² 0.999，DW ≈ 2</td><td>DW 远小于 2 说明模型结构或噪声有问题</td></tr>
+<tr><td>质量评分</td><td>0–100</td><td>≥ 85 可直接用，65–85 复核，&lt; 65 阻止</td></tr>
+<tr><td>按钮</td><td>“应用辨识结果”</td><td>把模型写入计算器（时间单位、死时间预算自动处理）</td></tr>
+</table>
+
+<h3>算例 5：手动/自动混合的历史记录</h3>
+<pre>time,pv,op,sp,mode
+2026-10-01 08:00:00,55.1,52.3,55.0,AUTO
+...
+2026-10-01 08:26:40,55.0,51.9,55.0,MAN     ← 切手动
+2026-10-01 08:28:20,55.2,56.9,55.2,MAN     ← 操作员 OP +5%
+...
+2026-10-01 09:00:00,57.8,51.0,57.8,AUTO    ← 切回自动
+2026-10-01 09:01:40,57.6,58.4,60.0,AUTO    ← SP 变化
+</pre>
+<p><b>操作</b>：测试类型选“常规运行数据”，映射 SP 列与“控制模式列”（工具自动把模式筛选设为“不筛选”）。<br>
+<b>输出</b>：趋势图顶部橙条标出手动段；结果区“手动/自动混合辨识”块给出<b>手动段（开环）估计、自动段（闭环）估计、合并值</b>及一致性 χ²。两段明显不一致时区间会自动放宽并提示。</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="s7">
+<h2>7. 从现场数据辨识模型</h2>
+<h3>7.1 数据格式</h3>
+<ul>
+<li>文件：CSV、TXT、Excel .xlsx（可选工作表），或从 Excel 复制后 Ctrl+V / “粘贴数据”。旧版 .xls 请另存为 .xlsx 或 CSV。</li>
+<li>列：时间、PV、OP（开环必需）、SP（闭环与常规数据必需）、可选控制模式与阀位反馈。阀位反馈存在时优先作为输入（可绕过阀门粘滞的影响）。</li>
+<li>时间：秒数（可选分钟/小时/毫秒单位）、hh:mm:ss、日期时间（多种格式、AM/PM、中文日期）、Excel 序列号均可自动识别。</li>
+<li>控制模式文本：AUTO/AUT/CAS/RCAS/BCAS/自动/串级 → 自动；MAN/Manual/手动 → 手动；IMAN/LO/O/S/TRK/ROUT 等 → 其他（不参与辨识）。</li>
+<li>采样：建议 ≤ τ/10 且 ≤ T/20；历史库压缩过严会让阶跃变“斜坡”，导致 τ 偏大。</li>
+</ul>
+<h3>7.2 做一次好的阶跃测试</h3>
+<ol>
+<li>回路切手动，等 PV 稳定（≥ 3T 无明显漂移）。</li>
+<li>OP 阶跃幅度：使 PV 变化为噪声带的 5–10 倍，同时不超过工艺允许偏离（工具“测试设计助手”会计算）。</li>
+<li>保持到 PV 稳定（≥ τ + 4T）；积分对象用脉冲（上去再回来）。</li>
+<li>最好反向再做一次，检查非线性与阀门死区。</li>
+<li>避开明显的上游扰动；记录期间不要改其他回路。</li>
+</ol>
+<h3>7.3 辨识窗口</h3>
+<p>趋势图上<b>拖动</b>设定辨识窗口，<b>Shift + 拖动</b>设排除区间（如仪表跳变），<b>双击</b>恢复整段。只框选你要的那一次阶跃，结果会更准。</p>
+<h3>7.4 结果为什么不能用？</h3>
+<table>
+<tr><th>提示</th><th>原因与处理</th></tr>
+<tr><td>置信区间过宽</td><td>激励太小、噪声太大或记录太短；加大阶跃或延长记录</td></tr>
+<tr><td>SP 基本没有变化（常规数据）</td><td>闭环中没有外部激励时，数据只反映控制器本身（−1/C）；需选含 SP 变化或手动 OP 动作的时段</td></tr>
+<tr><td>模型外推（T &gt; 3 倍记录长度）</td><td>记录未到稳态；延长记录或考虑 IPDT</td></tr>
+<tr><td>互相关验证失败</td><td>模型结构不足或 SP 与扰动相关（如串级副回路 SP 由主控器算出，不能作为独立激励）</td></tr>
+<tr><td>手动段与自动段增益不一致</td><td>非线性、工况不同或手动期间负载漂移大；可分工况辨识并用多工况鲁棒整定</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="s8">
+<h2>8. 验证：仿真与鲁棒性指标怎么读</h2>
+<ul>
+<li><b>SP 阶跃</b>：看超调与整定时间；若工艺不允许超调，用设定值权重 b &lt; 1 或 SP 斜坡，而不是减小 Kc。</li>
+<li><b>负载扰动</b>：化工回路更重要的测试；看最大偏差与恢复时间。</li>
+<li><b>噪声</b>：看 OP 抖动；超过阀门允许（常见 1–2% 峰峰值）时加大 λ、减小 N 或加 PV 滤波（会增加死时间）。</li>
+<li><b>阀门模型</b>：粘滞 S、J 会产生极限环；粘滞阀上积分作用越强振荡越明显，先修阀。</li>
+<li><b>Bode / Nyquist</b>：Nyquist 曲线不应进入以 (−1,0) 为圆心、半径 1/Ms 的圆。</li>
+<li><b>鲁棒性图</b>：横轴增益比、纵轴死时间比；稳定边界离当前点越远越好。</li>
+<li><b>Monte Carlo</b>：在模型误差 ±x%（可用辨识置信区间一键设定）下的指标分布；关注最差情况。</li>
+</ul>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="s9">
+<h2>9. 多工况鲁棒整定与设定值权重</h2>
+<p><b>何时用</b>：同一回路在不同负荷下模型差异大（如增益随阀位变化 2 倍）。把各工况模型以同一回路名、不同工况标签存入回路库（或手工添加），在步骤 ⑤“多工况鲁棒整定”中运行。</p>
+<p><b>原理</b>：在所有工况 Ms、Mt ≤ M（默认 1.4）下，使积分增益 ki = Kc/Ti 最大（单位负载阶跃的积分误差 IE = 1/ki），即 MIGO 准则的多模型推广。控制器可选 PI 或 PID；PID 的微分作用于 PV 并滤波，串联形控制块自动满足 Td ≤ Ti/4。</p>
+<p><b>输出</b>：一组鲁棒参数、各工况 Ms/GM/PM、各工况单独最优参数（增益调度表）、“单独最优 ki/鲁棒 ki”（&gt; 2 建议增益调度或阀门特性修正）、负载与设定值响应图、设定值权重 b。</p>
+<p><b>设定值权重 b</b>：比例项写成 Kc·(b·SP − PV)。b 只改变 SP 响应，不改变稳定性和负载响应。b = 0 即 I-P 结构（无比例冲击）。控制块没有 b 参数时：b ≤ 0.1 选“P 作用于测量值”；否则可用“P 作用于偏差 + SP 超前/滞后（超前 b·Ti、滞后 Ti）”。</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="s10">
+<h2>10. DCS 换算与下装检查清单</h2>
+<ol>
+<li>在步骤 ④ 顶部选择<b>实际使用的控制块</b>（标“待核实”的块请对照厂家手册）。</li>
+<li>核对增益是 Kc 还是比例带 PB（PB = 100/Kc）；积分是秒、分钟还是“重复次数/分”。</li>
+<li>核对算法形式（ISA/串联/并联）；串联形若提示 Td &gt; Ti/4，需减小 Td。</li>
+<li>确认<b>作用方向</b>：正作用 = PV 升高时 OP 增大。错方向会立刻失控。</li>
+<li>确认 PV/OP 量程与工具中输入一致；OP 是否经过分程或特性块。</li>
+<li>设置抗积分饱和跟踪时间 Tt（工具给出建议值）；有超驰/选择器时确认外部复位已组态。</li>
+<li>下装前记录原参数（as-found），以便回退。</li>
+<li>小幅 SP 阶跃（1–2% 量程）验证，观察 2–3 个 Ti，再做负载观察；把整定前后数据导入“现场验证”对比。</li>
+</ol>
+<div class="eb">本工具不替代安全仪表系统（SIS）、联锁设计与工艺安全审查。安全相关回路的参数变更须按企业变更管理（MOC）流程执行。</div>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="s11">
+<h2>11. 工具箱</h2>
+<table>
+<tr><th>工具</th><th>输入</th><th>输出与要点</th></tr>
+<tr><td>串级</td><td>副回路与主回路模型（主回路 Kp 的基准是副回路 SP，而非阀位）</td><td>副回路先整定、尽量快；时间尺度分离判据 T_主/(λ+τ)_副 ≥ 3；双环仿真</td></tr>
+<tr><td>前馈</td><td>扰动通道与控制通道模型</td><td>静态增益与超前/滞后补偿；τd &gt; τp 时完全可实现，否则只能部分补偿；超前/滞后比 &gt; 10 预警</td></tr>
+<tr><td>Smith 预估器</td><td>模型与失配百分比</td><td>τ/T &gt; 1 时考虑；模型失配合计 ≥ 30% 时风险大，与常规 PI 对比</td></tr>
+<tr><td>比值</td><td>比值 R、两侧量程</td><td>K = R × 量程比；差压未开方时注意 K²</td></tr>
+<tr><td>分程</td><td>两阀方向与增益</td><td>默认顺序交接、无重叠；增益比 &gt; 2 预警</td></tr>
+<tr><td>超驰</td><td>低选/高选结构</td><td>配置说明与抗积分饱和要点</td></tr>
+<tr><td>继电自整定</td><td>继电幅值 d、磁滞、实测振幅与周期</td><td>Ku、Pu，TL/ZN 参数；可回填原参数对比</td></tr>
+<tr><td>趋势诊断</td><td>正常运行的 PV/OP 记录</td><td>振荡周期、阀门粘滞特征、Harris 性能指数、PV–OP 相图；先诊断后整定</td></tr>
+<tr><td>测试设计助手</td><td>模型估计、噪声带、允许偏离</td><td>阶跃幅度、采样间隔、基线时长、单阶跃/双脉冲/PRBS 方案</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="s12">
+<h2>12. 常见问题与排错</h2>
+<h4>算出来的 Kc 大得离谱（如 50 以上）？</h4><p>多半是 Kp 没有归一化（用了工程单位），或 IPDT 的 Ki 用了 %/min 而不是 %/s。检查量程输入与时间单位。</p>
+<h4>“λ 必须 ≥ τ” 报错？</h4><p>这是鲁棒性下限。λ 小于死时间时，任何 PI 都无法实现期望的响应，只会振荡。</p>
+<h4>投用后振荡？</h4><p>先看 OP 是否方波、PV 是否三角波——那是阀门粘滞，不是整定问题；再看振荡周期：接近 Pu 说明增益过大，远大于 Ti 说明积分过强。</p>
+<h4>响应太慢？</h4><p>逐步减小 λ（如 3τ → 2τ），同时看 Ms 不超过 1.6–1.7；滞后主导回路改用 SIMC。</p>
+<h4>流量回路 OP 抖动？</h4><p>流量测量噪声大，用 PI、λ ≈ T 或更大，不要加微分。</p>
+<h4>常规数据辨识结果与阶跃测试不一致？</h4><p>以阶跃测试为准；常规数据的置信区间较宽属正常。查看“逐次 SP 变化”的稳态增益是否一致。</p>
+<h4>英文界面？</h4><p>右上角 English 按钮；时间单位、深色模式同样在右上角。</p>
+<h4>数据安全？</h4><p>所有计算在浏览器本地进行；离线版禁止任何网络请求，并提供 SHA-256 校验文件。</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="s13">
+<h2>13. 术语表</h2>
+<table>
+<tr><th>术语</th><th>解释</th></tr>
+<tr><td>自衡 / 非自衡</td><td>OP 阶跃后 PV 稳定在新值 / 持续变化（积分）</td></tr>
+<tr><td>死时间 τ</td><td>纯滞后，控制无法补偿的时间</td></tr>
+<tr><td>闭环时间常数 λ</td><td>Lambda 法的设计参数</td></tr>
+<tr><td>Ms / Mt</td><td>灵敏度 |S| / 补灵敏度 |T| 的峰值</td></tr>
+<tr><td>积分饱和</td><td>OP 到限后积分继续累积，导致大超调；需抗积分饱和</td></tr>
+<tr><td>D on PV</td><td>微分只作用于测量值，避免 SP 变化时的微分冲击</td></tr>
+<tr><td>N（微分滤波）</td><td>微分滤波时间 = Td/N；N 越大越接近理想微分、噪声越大</td></tr>
+<tr><td>两阶段法</td><td>先把 OP 投影到 SP 上得到“SP 驱动的 OP”，再用它辨识对象，消除闭环反馈偏差</td></tr>
+<tr><td>置信区间（95%）</td><td>真值有 95% 把握落在估计值 ± 该百分比内</td></tr>
+<tr><td>AICc</td><td>考虑参数个数惩罚的模型比较准则，越小越好</td></tr>
+<tr><td>NSS 非稳态基线</td><td>阶跃前 PV 在漂移时，同时拟合漂移/初始瞬态</td></tr>
+<tr><td>增益调度</td><td>按负荷或阀位切换整定参数</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="s14">
+<h2>14. 参考文献</h2>
+<h3>教材</h3>
+<ol>
+<li>Åström, K.J., Hägglund, T. <i>Advanced PID Control</i>. ISA, 2006.（PID 形式、MIGO/AMIGO、设定值权重、抗积分饱和）</li>
+<li>Seborg, D.E., Edgar, T.F., Mellichamp, D.A., Doyle, F.J. <i>Process Dynamics and Control</i>, 4th ed. Wiley, 2016.（过程模型、IMC、前馈、串级）</li>
+<li>Shinskey, F.G. <i>Process Control Systems</i>, 4th ed. McGraw-Hill, 1996.（平均液位、工业整定实践）</li>
+<li>Ljung, L. <i>System Identification: Theory for the User</i>, 2nd ed. Prentice Hall, 1999.（辨识、置信区间、多实验数据）</li>
+<li>Skogestad, S., Postlethwaite, I. <i>Multivariable Feedback Control</i>, 2nd ed. Wiley, 2005.（Ms、鲁棒性）</li>
+<li>McMillan, G.K. <i>Tuning and Control Loop Performance</i>, 4th ed. Momentum Press, 2015.（化工现场整定）</li>
+</ol>
+<h3>论文</h3>
+<ol start="7">
+<li>Rivera, D.E., Morari, M., Skogestad, S. Internal model control: 4. PID controller design. <i>Ind. Eng. Chem. Process Des. Dev.</i> 25 (1986) 252–265.</li>
+<li>Chien, I.-L., Fruehauf, P.S. Consider IMC tuning to improve controller performance. <i>Chem. Eng. Prog.</i> 86(10) (1990) 33–41.</li>
+<li>Skogestad, S. Simple analytic rules for model reduction and PID controller tuning. <i>J. Process Control</i> 13 (2003) 291–309.</li>
+<li>Grimholt, C., Skogestad, S. Optimal PI and PID control of first-order plus delay processes and evaluation of the original and improved SIMC rules. <i>J. Process Control</i> 70 (2018) 36–46.</li>
+<li>Åström, K.J., Hägglund, T. Revisiting the Ziegler–Nichols step response method for PID control. <i>J. Process Control</i> 14 (2004) 635–650.（AMIGO）</li>
+<li>Åström, K.J., Panagopoulos, H., Hägglund, T. Design of PI controllers based on non-convex optimization. <i>Automatica</i> 34 (1998) 585–601.（MIGO）</li>
+<li>Panagopoulos, H., Åström, K.J., Hägglund, T. Design of PID controllers based on constrained optimisation. <i>IEE Proc. Control Theory Appl.</i> 149 (2002) 32–40.</li>
+<li>Tyreus, B.D., Luyben, W.L. Tuning PI controllers for integrator/dead time processes. <i>Ind. Eng. Chem. Res.</i> 31 (1992) 2625–2628.</li>
+<li>Åström, K.J., Hägglund, T. Automatic tuning of simple regulators with specifications on phase and amplitude margins. <i>Automatica</i> 20 (1984) 645–651.（继电法）</li>
+<li>Van den Hof, P.M.J., Schrama, R.J.P. An indirect method for transfer function estimation from closed loop data. <i>Automatica</i> 29 (1993) 1523–1527.（两阶段法）</li>
+<li>Forssell, U., Ljung, L. Closed-loop identification revisited. <i>Automatica</i> 35 (1999) 1215–1241.</li>
+<li>Bittencourt, A.C., Isaksson, A.J., Peretzki, D., Forsman, K. An algorithm for finding process identification intervals from normal operating data. <i>Processes</i> 3 (2015) 357–383.</li>
+<li>Shardt, Y.A.W., Huang, B. Data quality assessment of routine operating data for process identification. <i>Comput. Chem. Eng.</i> 55 (2013) 19–27.</li>
+<li>Harris, T.J. Assessment of control loop performance. <i>Can. J. Chem. Eng.</i> 67 (1989) 856–861.</li>
+<li>Choudhury, M.A.A.S., Thornhill, N.F., Shah, S.L. Modelling valve stiction. <i>Control Eng. Practice</i> 13 (2005) 641–658.</li>
+<li>Smith, O.J.M. Closer control of loops with dead time. <i>Chem. Eng. Prog.</i> 53 (1957) 217–219.</li>
+</ol>
+<p class="small">工具内“工程说明与公式”卡片给出各公式的具体出处；本页文献按作者既有知识整理，引用前请以原文为准。</p>
+</div>
+
+<!-- ============================================================ -->
+<div class="card" id="en" lang="en">
+<h2>English summary</h2>
+<p><b>Quick start.</b> Open <code>index.html</code> (offline: <code>dist/index-offline.html</code>). Work through the five steps: ① data and model (template, manual entry, or identification from CSV/Excel/pasted data), ② tuning (objective, λ or target Ms, PI/PID), ③ verification (closed-loop simulation, Ms/GM/PM, Bode/Nyquist/|S|·|T|, Monte Carlo), ④ download (choose your DCS block; parameters in its names and units; check action), ⑤ report and loop library.</p>
+<p><b>Units.</b> Kp must be normalized: (ΔPV/PV span)/(ΔOP/OP span). Ki for integrating processes in %/s per % (s⁻¹). Effective dead time = τ + Ts/2 + τf.</p>
+<p><b>Choosing.</b> Lambda/IMC is the default for self-regulating loops (λ = 2τ default, 3τ for uncertain models, λ ≈ T for fast flow/pressure loops); SIMC for lag-dominant loops needing fast load rejection and for integrators; PI by default, PID for clean temperature/SOPDT loops; averaging level for surge tanks. Target Ms 1.2–1.4 robust, 1.4–1.7 normal, &gt; 2 aggressive.</p>
+<p><b>Worked example.</b> FOPDT Kp 0.6, T 120 s, τ 20 s, Ts 1 s → τ_eff 20.5 s. Lambda PI with λ = 41 s: Kc 3.252, Ti 120 s (Ms ≈ 1.35; PB 30.75 %, 0.5 repeats/min). SIMC (τc = τ): Kc 4.878, Ti 120 s (Ms ≈ 1.59). IPDT Ki 0.002 s⁻¹, τ 10 s, λ = 3τ: Kc 20.83, Ti 73.5 s. Averaging level Ki −0.005 s⁻¹, ΔPV_max 20 %, d_max 50 %: Kc −2.5, Ti 320 s, level peak 14.7 %.</p>
+<p><b>Identification.</b> Columns time, PV, OP, optional SP, controller mode and valve position. Test types: open-loop step (also doublet/PRBS), closed-loop SP step, routine data (two-stage, needs SP changes), and mixed MAN/AUTO records with a mode column. Results come with 95 % confidence intervals; one-click use is blocked when they are too wide.</p>
+<p><b>Before download.</b> Correct block, gain vs proportional band, time units, algorithm form, action, anti-windup tracking, as-found values recorded, small SP step in the field. The tool does not replace SIS or process-safety review.</p>
+<p>References: see section 14 (Åström &amp; Hägglund; Seborg et al.; Shinskey; Ljung; Skogestad; Rivera et al.; and others).</p>
+</div>
+
+<p class="small" style="text-align:center">PID 参数整定 · 使用帮助 · <a href="index.html">返回工具</a></p>
+</div>
+</body>
+</html>

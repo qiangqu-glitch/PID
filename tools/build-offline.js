@@ -31,6 +31,8 @@ if (require.main === module) {
   const out = buildOffline(fs.readFileSync(path.join(root, 'index.html'), 'utf8'));
   fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
   fs.writeFileSync(path.join(root, 'dist', 'index-offline.html'), out);
+  // the help page links back to index.html; offline copy points to the offline build
+  fs.writeFileSync(path.join(root, 'dist', 'help.html'), fs.readFileSync(path.join(root, 'help.html'), 'utf8').replace(/href="index\.html"/g, 'href="index-offline.html"'));
   const sum = sha256(out);
   fs.writeFileSync(path.join(root, 'dist', 'index-offline.html.sha256'), `${sum}  index-offline.html\n`);
   console.log(`dist/index-offline.html  ${Buffer.byteLength(out)} bytes  sha256 ${sum}`);
