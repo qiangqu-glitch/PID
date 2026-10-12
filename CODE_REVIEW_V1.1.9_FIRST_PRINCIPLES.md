@@ -527,7 +527,7 @@ P0-5（XSS）：在 URL 后附加
 ## 附录 B · 参考来源
 
 - Skogestad, S. (2003) Simple analytic rules for model reduction and PID controller tuning. *J. Process Control* 13:291–309。本文引用其 τc=θ 时 GM=3.14、PM=61.4°、Ms=1.59 的结论，并采用 θ+Ts/2 的采样惯例。
-- Rivera, D.E., Morari, M., Skogestad, S. (1986) Internal model control. 4. PID controller design. *Ind. Eng. Chem. Process Des. Dev.* 25:252–265。
+- Rivera, D.E., Morari, M., Skogestad, S. (1986) Internal model control: PID controller design. *Ind. Eng. Chem. Process Des. Dev.* 25:252–265。
 - Chien, I.-L., Fruehauf, P.S. (1990) Consider IMC tuning to improve controller performance. *Chem. Eng. Prog.* 86(10):33–41。
 - Hägglund, T., Åström, K.J. (2002) Revisiting the Ziegler–Nichols tuning rules for PI control. *Asian J. Control* 4(4):364–380（AMIGO-PI）；Åström & Hägglund (2006) *Advanced PID Control*, ISA。
 - Desborough, L., Harris, T. (1992) Performance assessment measures for univariate feedback control. *Can. J. Chem. Eng.* 70:1186–1197。
