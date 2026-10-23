@@ -3398,7 +3398,17 @@ return{
 };
 }
 
+// A result belongs to the inputs that produced it. Cancel pending work and hide stale delivery UI.
+function invalidateResult(){
+R=null;SD=null;MC=null;AS_FOUND=null;VALIDATION_METRICS=null;SPW_CACHE=null;
+if(typeof MC_REQ!=='undefined')MC_REQ++;
+if(typeof MM_LAST!=='undefined')MM_LAST=null;
+['warnCard','resCard','compCard','dcsCard','recCard','chtCard','kpiCard','bodeCard','avgCard'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='none';});
+['reportView','asFoundResult','mmResult'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='';});
+renderSummaryBar();
+}
 function calc(){
+invalidateResult();
 var e=document.getElementById('errMsg');e.textContent='';
 readMcConfig();
 var obj=document.getElementById('s_obj').value;
@@ -3406,7 +3416,7 @@ var str=document.getElementById('s_str').value;
 var name=document.getElementById('i_name').value||'';
 var usePID=document.getElementById('s_usepid').value==='yes';
 var dMode=document.getElementById('s_dmode').value;
-var dN=pf('i_dfilt')||10;
+var dN=pf('i_dfilt');
 var pvNoisePct=pf('i_pvnoise');if(!isFinite(pvNoisePct)||pvNoisePct<0)pvNoisePct=0;
 
 var Kp,T,tau,lam,sTc,lKc,lTi,lTd,sKc,sTi,sTd;
@@ -3418,15 +3428,23 @@ function badInput(id,labelId){
   return true;
 }
 
+if(!isFinite(dN)||dN<=0){badInput('i_dfilt','T_dfilt');return;}
+var checks=[['i_scan','T_scan'],['i_pvfilt','T_pvfilt'],['i_pvnoise','T_pvnoise']];
+for(var ci=0;ci<checks.length;ci++){
+  var ce=document.getElementById(checks[ci][0]),cv=pf(checks[ci][0]);
+  if(ce&&ce.value!==''&&(!isFinite(cv)||cv<0)){badInput(checks[ci][0],checks[ci][1]);return;}
+}
+if(obj!=='avg'&&document.getElementById('s_lm').value==='custom'&&(!isFinite(pf('i_lam'))||pf('i_lam')<=0)){badInput('i_lam','T_lam');return;}
+if(obj!=='avg'&&document.getElementById('s_stc_mode').value==='custom'&&(!isFinite(pf('i_stc'))||pf('i_stc')<=0)){badInput('i_stc','T_stc');return;}
 if(obj==='fopdt'||obj==='sopdt'){
   var dOP=pf('i_dop'),OPR=pf('i_opr'),dPV=pf('i_dpv'),PVR=pf('i_pvr');
   T_raw=pf('i_T');tau_raw=pf('i_tau');
-  if(isNaN(dOP)||dOP===0){badInput('i_dop','T_dop');return}
-  if(isNaN(OPR)||OPR<=0){badInput('i_opr','T_opr');return}
-  if(isNaN(dPV)||dPV===0){badInput('i_dpv','T_dpv');return}
-  if(isNaN(PVR)||PVR<=0){badInput('i_pvr','T_pvr');return}
-  if(isNaN(T_raw)||T_raw<=0){badInput('i_T','T_tc');return}
-  if(isNaN(tau_raw)||tau_raw<=0){badInput('i_tau','T_tau');return}
+  if(!isFinite(dOP)||dOP===0){badInput('i_dop','T_dop');return}
+  if(!isFinite(OPR)||OPR<=0){badInput('i_opr','T_opr');return}
+  if(!isFinite(dPV)||dPV===0){badInput('i_dpv','T_dpv');return}
+  if(!isFinite(PVR)||PVR<=0){badInput('i_pvr','T_pvr');return}
+  if(!isFinite(T_raw)||T_raw<=0){badInput('i_T','T_tc');return}
+  if(!isFinite(tau_raw)||tau_raw<=0){badInput('i_tau','T_tau');return}
   // Dead-time budget: sampled control adds ≈ Ts/2, a first-order PV filter adds ≈ τf (EnTech/ISA practice)
   var scanTs=pf('i_scan');if(!isFinite(scanTs)||scanTs<0)scanTs=0;
   var pvTf=pf('i_pvfilt');if(!isFinite(pvTf)||pvTf<0)pvTf=0;
@@ -3438,7 +3456,7 @@ if(obj==='fopdt'||obj==='sopdt'){
   var sopdtSwapped=false;
   if(obj==='sopdt'){
     T2_raw=pf('i_T2');
-    if(isNaN(T2_raw)||T2_raw<=0){badInput('i_T2','T_tc2');return}
+    if(!isFinite(T2_raw)||T2_raw<=0){badInput('i_T2','T_tc2');return}
 
     // Half-rule and SIMC PID (Td'=T2) both assume T1 ≥ T2; sort internally if entered reversed
     if(T2_raw>T_raw){var _sw=T_raw;T_raw=T2_raw;T2_raw=_sw;sopdtSwapped=true;}
@@ -3472,8 +3490,8 @@ if(obj==='fopdt'||obj==='sopdt'){
 
 } else if(obj==='ipdt'){
   var Ki=pf('i_ki');tau=pf('i_iptau');T_raw=0;
-  if(isNaN(Ki)||Ki===0){badInput('i_ki','T_ki');return}
-  if(isNaN(tau)||tau<=0){badInput('i_iptau','T_iptau');return}
+  if(!isFinite(Ki)||Ki===0){badInput('i_ki','T_ki');return}
+  if(!isFinite(tau)||tau<=0){badInput('i_iptau','T_iptau');return}
   // Dead-time budget: sampled control adds ≈ Ts/2, a first-order PV filter adds ≈ τf
   var scanTs=pf('i_scan');if(!isFinite(scanTs)||scanTs<0)scanTs=0;
   var pvTf=pf('i_pvfilt');if(!isFinite(pvTf)||pvTf<0)pvTf=0;
@@ -3495,9 +3513,9 @@ if(obj==='fopdt'||obj==='sopdt'){
 
 } else if(obj==='avg'){
   var Ki=pf('i_avgki'),dPVmax=pf('i_avgdpv'),dOPmax=pf('i_avgdop');
-  if(isNaN(Ki)||Ki===0){badInput('i_avgki','T_avgki');return}
-  if(isNaN(dPVmax)||dPVmax<=0){badInput('i_avgdpv','T_avgdpv');return}
-  if(isNaN(dOPmax)||dOPmax<=0){badInput('i_avgdop','T_avgdop');return}
+  if(!isFinite(Ki)||Ki===0){badInput('i_avgki','T_avgki');return}
+  if(!isFinite(dPVmax)||dPVmax<=0){badInput('i_avgdpv','T_avgdpv');return}
+  if(!isFinite(dOPmax)||dOPmax<=0){badInput('i_avgdop','T_avgdop');return}
 
   // Ki<0 is a normal averaging-level configuration — in fact the most common one: the OUTLET valve
   // is manipulated (that is the point of averaging control: smooth the downstream flow), opening it
@@ -3517,6 +3535,7 @@ var actionConfirm=document.getElementById('s_action_confirm').value;
 var inferredAction=lKc>=0?'reverse':'direct';
 if(obj!=='avg'&&actionConfirm!=='auto'&&actionConfirm!==inferredAction){e.textContent=t('action_mismatch');return;}
 
+if(![Kp,T,tau,lam,sTc,lKc,lTi,lTd,sKc,sTi,sTd].every(isFinite)){e.textContent=t('err_field').replace('{field}','K / T / τ / λ');return;}
 R={obj:obj,str:str,name:name,opLabel:document.getElementById('i_op_label').value||'',Kp:Kp,T:T,tau:tau,lam:lam,sTc:sTc,
    lKc:lKc,lTi:lTi,lTd:lTd,sKc:sKc,sTi:sTi,sTd:sTd,
    T_raw:T_raw,T2_raw:T2_raw,tau_raw:tau_raw,tauProc:(obj!=='avg'&&isFinite(tauProc))?tauProc:NaN,
@@ -9190,7 +9209,7 @@ function stateObject(){
     vs:pf('i_vs'),vj:pf('i_vj'),vr:pf('i_vrate'),vc:(document.getElementById('s_vchar')||{}).value||'lin',
     eu:(document.getElementById('i_eu_unit')||{}).value||'',e0:pf('i_eu_pv0'),es:pf('i_eu_span'),dcs:(document.getElementById('s_dcs_profile')||{}).value||'isa',
     vpk:pf('i_val_pre_kc'),vpt:pf('i_val_pre_ti'),vpd:pf('i_val_pre_td'),
-    vk:pf('i_val_kc'),vt:pf('i_val_ti'),vd:pf('i_val_td'),vs:document.getElementById('s_val_status').value,
+    vk:pf('i_val_kc'),vt:pf('i_val_ti'),vd:pf('i_val_td'),valStatus:document.getElementById('s_val_status').value,
     vrb:document.getElementById('i_val_rollback').value,vn:document.getElementById('i_val_note').value,
     mce:document.getElementById('s_mc_enable').value,
     mcn:document.getElementById('s_mc_n').value,
@@ -9215,6 +9234,7 @@ function decodeState(){
 function applyStateObject(s){
   try{
     if(!s||typeof s!=='object'||['fopdt','sopdt','ipdt','avg'].indexOf(s.o)<0)return false;
+    invalidateResult();
     if(s.tu==='min'||s.tu==='s')setTimeUnit(s.tu,true);
     function sv(id,v){var e=document.getElementById(id);if(!e||v===undefined||v===null)return;if(TIME_FIELDS[id]&&typeof v==='number'){if(isFinite(v))setTimeField(id,v);return;}if(typeof v==='string')e.value=v;else if(isFinite(v))e.value=v;}
     sv('s_obj',s.o);sv('i_name',s.n||'');sv('i_op_label',s.opl||'');sv('s_action_confirm',s.act||'auto');sv('s_str',s.str||'isa');
@@ -9237,14 +9257,15 @@ function applyStateObject(s){
     if(isFinite(s.ol))sv('i_oplo',s.ol);
     if(isFinite(s.oh))sv('i_ophi',s.oh);
     if(isFinite(s.b))sv('i_spbeta',s.b);
-    if(isFinite(s.vs))sv('i_vs',s.vs);if(isFinite(s.vj))sv('i_vj',s.vj);if(isFinite(s.vr))sv('i_vrate',s.vr);
+    if(typeof s.vs==='number'&&isFinite(s.vs))sv('i_vs',s.vs);else sv('i_vs',0);if(isFinite(s.vj))sv('i_vj',s.vj);if(isFinite(s.vr))sv('i_vrate',s.vr);
     if(s.vc==='eq'||s.vc==='lin')sv('s_vchar',s.vc);
     if(typeof s.eu==='string')sv('i_eu_unit',s.eu.slice(0,16));if(isFinite(s.e0))sv('i_eu_pv0',s.e0);if(isFinite(s.es))sv('i_eu_span',s.es);
     if(typeof s.obj2==='string'&&/^(balanced|servo|load|smooth)$/.test(s.obj2))sv('s_objective',s.obj2);
     if(typeof s.dcs==='string'&&dcsProfile(s.dcs).id===s.dcs){sv('s_dcs_profile',s.dcs);DCS_SIM_PREV=null;updateAsFoundLabels();}
     sv('i_val_pre_kc',s.vpk);sv('i_val_pre_ti',s.vpt);sv('i_val_pre_td',s.vpd);
     sv('i_val_kc',s.vk);sv('i_val_ti',s.vt);sv('i_val_td',s.vd);
-    if(s.vs)sv('s_val_status',s.vs);
+    var valStatus=s.valStatus||(typeof s.vs==='string'?s.vs:null);
+    if(valStatus)sv('s_val_status',valStatus);
     sv('i_val_rollback',s.vrb);sv('i_val_note',s.vn);
     if(isFinite(s.scan))sv('i_scan',s.scan);
     if(isFinite(s.pvf))sv('i_pvfilt',s.pvf);
@@ -9263,6 +9284,7 @@ function applyStateObject(s){
   }catch(e){return false;}
 }
 function shareURL(){
+  if(!R){uiAlert(t('pleasecalc'));return;}
   var url=location.href.split('#')[0]+'#'+encodeState();
   if(navigator.clipboard){
     navigator.clipboard.writeText(url).then(function(){uiAlert(t('share_copied'));}).catch(function(){uiShowText(t('share_url'),url);});
@@ -9423,6 +9445,7 @@ function ensureMcForReport(){
   if(R&&R.obj!=='avg'&&MC_ENABLED&&!MC&&SD){MC_REQ++;MC={l:buildMonteCarlo(R.lKc,R.lTi,R.lTd,R,SD.l,24681357),s:buildMonteCarlo(R.sKc,R.sTi,R.sTd,R,SD.s,97531864)};drawChart();renderMcPanels();}
 }
 function printReport(){
+  if(!R){uiAlert(t('pleasecalc'));return;}
   if(R){ensureMcForReport();buildReport();}
   window.print();
 }
@@ -11136,6 +11159,10 @@ window.addEventListener('load',function(){
     if(ev.key==='Escape'){uiModalClose();ev.preventDefault();}
     else if(ev.key==='Enter'&&ev.target&&ev.target.tagName==='INPUT'){var ok=document.getElementById('uiModalOk');if(ok){ok.click();ev.preventDefault();}}
   });
+  // Capture before inline change handlers: handlers that recalculate may then produce a fresh result.
+  ['input','change'].forEach(function(type){document.getElementById('inpCard').addEventListener(type,function(ev){
+    if(ev.target.matches('input,select')&&['s_time_unit','s_str','r_ms','i_target_ms'].indexOf(ev.target.id)<0)invalidateResult();
+  },true);});
   applyTheme();
   histInit();
   applyL();
