@@ -1,0 +1,93 @@
+{
+  "format": "pid-tuning-project",
+  "version": 1,
+  "current": {
+    "o": "fopdt",
+    "str": "isa",
+    "prof": "normal",
+    "act": "auto",
+    "lm": "custom",
+    "lam": 42,
+    "stcm": "auto",
+    "stc": 10,
+    "pid": "no",
+    "dm": "pv",
+    "df": 10,
+    "sa": 2,
+    "ob": 50,
+    "ol": 0,
+    "oh": 100,
+    "b": 1,
+    "obj2": "balanced",
+    "tu": "s",
+    "vs": 0,
+    "vj": 0,
+    "vr": 0,
+    "vc": "lin",
+    "eu": "",
+    "e0": 50,
+    "es": 100,
+    "dcs": "isa",
+    "valStatus": "pending",
+    "mce": "off",
+    "mcn": "100",
+    "mcp": 20,
+    "dop": 10,
+    "opr": 100,
+    "dpv": 10,
+    "pvr": 100,
+    "T": 60,
+    "T2": 20,
+    "tau": 10,
+    "ki": 1,
+    "iptau": 10,
+    "avgki": -0.005,
+    "avgdpv": 20,
+    "avgdop": 10,
+    "scan": 1,
+    "pvf": 0,
+    "pvn": 0,
+    "mm": [
+      {
+        "l": "low synthetic",
+        "o": "fopdt",
+        "K": 0.6,
+        "T1": 80,
+        "T2": 0,
+        "tau": 8
+      },
+      {
+        "l": "normal synthetic",
+        "o": "fopdt",
+        "K": 1,
+        "T1": 60,
+        "T2": 0,
+        "tau": 10
+      },
+      {
+        "l": "high synthetic",
+        "o": "fopdt",
+        "K": 1.6,
+        "T1": 45,
+        "T2": 0,
+        "tau": 15
+      }
+    ],
+    "mms": 1.4,
+    "n": "SYN-10 Common tuning across loads",
+    "opl": "Synthetic teaching case"
+  },
+  "report": {
+    "plant": "SYNTHETIC / NOT FIELD VALIDATED",
+    "tag": "SYN-10-multi-load",
+    "eng": "",
+    "date": ""
+  },
+  "history": [],
+  "evidence": "synthetic",
+  "expected": {
+    "lKc": 1.1428571428571428,
+    "lTi": 60,
+    "lTd": 0
+  }
+}

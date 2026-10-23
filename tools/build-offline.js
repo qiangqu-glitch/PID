@@ -33,6 +33,10 @@ if (require.main === module) {
   fs.writeFileSync(path.join(root, 'dist', 'index-offline.html'), out);
   // the help page links back to index.html; offline copy points to the offline build
   fs.writeFileSync(path.join(root, 'dist', 'help.html'), fs.readFileSync(path.join(root, 'help.html'), 'utf8').replace(/href="index\.html"/g, 'href="index-offline.html"'));
+  // Include all local teaching assets; rewrite the app entry for the offline package.
+  fs.cpSync(path.join(root,'examples'),path.join(root,'dist','examples'),{recursive:true});
+  const casesPage=path.join(root,'dist','examples','index.html');
+  fs.writeFileSync(casesPage,fs.readFileSync(casesPage,'utf8').replace(/\.\.\/index\.html/g,'../index-offline.html'));
   const sum = sha256(out);
   fs.writeFileSync(path.join(root, 'dist', 'index-offline.html.sha256'), `${sum}  index-offline.html\n`);
   console.log(`dist/index-offline.html  ${Buffer.byteLength(out)} bytes  sha256 ${sum}`);

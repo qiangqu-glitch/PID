@@ -85,3 +85,14 @@ GitHub Actions（`.github/workflows/test.yml`）在推送和 PR 时运行全部�
 A single-file, dependency-free PID tuning tool for process-control engineers. Open `index.html` in a browser (or `dist/index-offline.html` on an isolated network). It identifies FOPDT/SOPDT/IPDT models from step tests and from **routine closed-loop operating data** (two-stage method, long records segmented around setpoint changes, computed in a Web Worker), including **mixed MAN/AUTO records** (with a controller-mode column the operator's OP moves in MAN count as open-loop excitation; the MAN and AUTO parts are identified separately and combined by their honest uncertainty), imports CSV/TXT/Excel `.xlsx` files or data pasted from Excel, tunes with Lambda/IMC, SIMC, AMIGO and Tyreus–Luyben rules, verifies the loop in a sampled-data simulation with PV filter and valve model (Ms/GM/PM, Bode, Nyquist, robustness map, Monte Carlo), designs one robust PI or PID (derivative on the PV, Td ≤ Ti/4 for series-form blocks) with a set-point weight for several operating points, recommends a set-point weight for the single loop, estimates the valve chatter caused by measurement noise in the sampled loop, helps design step/doublet/PRBS tests and cross-validates identified models, converts parameters to 19 DCS function-block conventions, and produces a one-page report. The interface is in Chinese and English, with time inputs in seconds or minutes.
 
 Development: `npm test` (Node, no dependencies), `npm run build:offline` after every change to `index.html`, `npm run test:browser` (Playwright, skipped if not installed), `npm run study:mixed` (coverage study of the mixed MAN/AUTO identification). Architecture, constraints and the change log are in `CLAUDE.md`. Results are for engineering reference; verify in the field before use.
+
+## 煤气化与 IGCC 教学案例 / Engineering cases
+
+打开 [`examples/index.html`](examples/index.html)：12 个双语场景，每例含可导入项目、独立合成 CSV、操作/误填说明及预期参数报告。全部为教学数据，不能作为实际工艺参数或下装批准。离线包 `dist/examples/index.html` 包含同样资料。
+
+Open the case book for 12 bilingual scenarios, importable projects, separate synthetic CSV records, procedures, error exercises and expected reports. These are teaching data, not plant settings or download approval. Controller-block evidence and remaining vendor checks are listed in [`docs/DCS_VERIFICATION.md`](docs/DCS_VERIFICATION.md).
+
+```bash
+node tools/build-examples.js   # regenerate deterministic teaching assets
+npm run build:offline         # package app, help and examples for offline use
+```

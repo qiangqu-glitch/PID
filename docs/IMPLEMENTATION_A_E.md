@@ -7,7 +7,7 @@
 | A | 结果失效、有限值校验、项目状态往返 / result validity, finite inputs, state round trip | 已完成 / completed |
 | B | 仿真完成状态、前馈因果性、继电估计、零死时间 / simulation completion, causality, relay estimates, zero delay | 已完成 / completed |
 | C | 完整双语帮助、逐字段解释、机理及限制 / full bilingual help and field semantics | 已完成 / completed |
-| D | 12 个双语场景及可复现实例 / 12 bilingual reproducible cases | 待实施 / pending |
+| D | 12 个双语场景及可复现实例 / 12 bilingual reproducible cases | 已完成 / completed |
 | E | 独立数值/统计验证、适用边界及证据记录 / independent numerical and statistical validation | 待实施 / pending |
 
 ## A
@@ -36,3 +36,12 @@ A 验证结果：Node 21/21；普通版浏览器 10/11 首轮通过（目标 Ms 
 - 36 个关键字段提供中英文可展开说明，手册提供同一字段表。量程、符号、噪声、时间基准和输入信号位置明确区分。
 - 修正 λ 稳定性、历史采样与控制执行周期、置信区间、前馈可实现性的表述；移除无依据的模型覆盖比例。
 - 验证：双语章节/锚点/字段覆盖、英文无中文、离线文档同步；普通/离线字段帮助回归和移动版回归通过。
+
+## D
+
+- 12 个双语煤气化/IGCC教学案例，含机理、操作、误填、完整输入、解析 Lambda 候选值与待验证报告。
+- 每例提供独立生成的开环合成 CSV、可导入项目 JSON、双语预期报告。串级/前馈/比值的工具箱字段显式列出并单独填写；不谎称项目自动加载工具箱。
+- 阀门案例另附外部周期负荷对照。平均液位例检查了理想库存峰值与出流余量。
+- 生成器不调用应用计算引擎；资产可重复生成并打包到 dist/examples。
+- DCS 证据表区分通用代数换算与尚待实际版本手册核实的厂商配置。
+- 验证：Node 24/24；普通版和离线版浏览器均完成 12 案例 × 中英文的实际项目导入、解析值/报告与代表性工具箱核对。无真实装置验证声明。
