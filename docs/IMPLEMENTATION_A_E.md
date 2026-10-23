@@ -8,7 +8,7 @@
 | B | 仿真完成状态、前馈因果性、继电估计、零死时间 / simulation completion, causality, relay estimates, zero delay | 已完成 / completed |
 | C | 完整双语帮助、逐字段解释、机理及限制 / full bilingual help and field semantics | 已完成 / completed |
 | D | 12 个双语场景及可复现实例 / 12 bilingual reproducible cases | 已完成 / completed |
-| E | 独立数值/统计验证、适用边界及证据记录 / independent numerical and statistical validation | 待实施 / pending |
+| E | 独立数值/统计验证、适用边界及证据记录 / independent numerical and statistical validation | 软件验证完成；现场/厂家待核实 / software verified; field/vendor pending |
 
 ## A
 
@@ -45,3 +45,13 @@ A 验证结果：Node 21/21；普通版浏览器 10/11 首轮通过（目标 Ms 
 - 生成器不调用应用计算引擎；资产可重复生成并打包到 dist/examples。
 - DCS 证据表区分通用代数换算与尚待实际版本手册核实的厂商配置。
 - 验证：Node 24/24；普通版和离线版浏览器均完成 12 案例 × 中英文的实际项目导入、解析值/报告与代表性工具箱核对。无真实装置验证声明。
+
+## E
+
+- 增加15组独立解析裕度对照与400采样点的独立精确递推对照；记录快/慢采样近似差异，并在页面/报告说明限制。
+- 运行新种子批次的6场景×16条混合辨识研究；报告模型选择、RMS误差、质量门槛及区间覆盖，未用测试通过代替统计校准证明。
+- 辨识证据仅随对应的应用模型进入摘要/报告/回路库；诊断须明确关联当前回路与工况，换模型或诊断数据后失效。
+- 详细命令、数值结果和边界见 `VALIDATION_2026-10-23.md`。
+- 软件检查完成后提交；真实装置留出验证及具体DCS版本核实仍需脱敏数据和手册，不标为已完成。
+
+E 回归结果：Node 25/25；普通版浏览器15/15；离线版浏览器15/15。最终诊断输入事件修正后，受影响的证据关联回归在两种页面重跑通过；离线同步及独立数值测试再次通过。

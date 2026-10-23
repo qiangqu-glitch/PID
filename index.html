@@ -694,6 +694,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 
 <!-- BODE PLOT -->
 <div class="card" id="bodeCard" data-step="3" style="display:none">
+<p class="small-note" id="T_freq_approx"></p>
 <h2 id="T_bode_title">Bode 图（开环频率响应）</h2>
 <div class="test-btns" id="bodeViewBtns" style="margin:4px 0"><button class="test-btn active" id="T_bv_bode" onclick="setBodeView('bode')">Bode</button><button class="test-btn" id="T_bv_nyq" onclick="setBodeView('nyq')">Nyquist</button><button class="test-btn" id="T_bv_rob" onclick="setBodeView('rob')">鲁棒性图</button><button class="test-btn" id="T_bv_sens" onclick="setBodeView('sens')">灵敏度 |S| / |T|</button></div>
 <canvas id="bodeCv"></canvas>
@@ -780,6 +781,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg"><label id="T_diag_ophi" for="i_diag_ophi">OP / 阀位上限</label><input id="i_diag_ophi" type="number" value="100" step="any"></div>
 </div>
 <div class="fg"><label id="T_diag_tau" for="i_diag_tau">回路死时间 τ (s，可选，用于 CPM/Harris 性能指数)</label><input id="i_diag_tau" type="number" value="" step="any" min="0"></div>
+<label class="small-note"><input type="checkbox" id="c_diag_link" onchange="diagnoseTrend()"> <span id="T_diag_link"></span></label>
 <div id="diagResult" style="display:none;margin-top:10px">
 <canvas id="diagCv" style="height:150px"></canvas>
 <div class="kpi" id="diagKpi" style="margin:10px 0"></div>
@@ -1225,6 +1227,8 @@ mc_disabled:'Monte Carlo 已关闭',mc_noexp:'当前未开启 Monte Carlo，无�
 hist_del:'删除',hist_untitled:'未命名回路',hist_clr_confirm:'确定清空所有历史？',
 prompt_dop:'输入 ΔOP (%)',prompt_opr:'输入 OP 量程',prompt_dpv:'输入观测时间内 ΔPV (%)',prompt_pvr:'输入 PV 量程',prompt_dt:'观测时间段 Δt (秒)',
 pleasecalc:'请先计算',
+diag_link:'我确认这些趋势属于当前回路与工况；将诊断附到当前记录',
+freq_approx:'Ms/GM/PM 使用连续控制器及采样保持近似。控制周期接近回路动态时，须另做离散校核；线性裕度不包括阀门粘滞与限幅。',
 sim_incomplete:'仿真未完成：实际计算 {actual}，目标 {requested}。已达到步数上限；不提供完整性能结论。',
 relay_hysteresis:'带磁滞试验只确定该振荡频率处的等效增益与相位，不能直接确定临界 Ku/Pu；未生成 TL/ZN 参数。请使用过程模型或进一步辨识。',
 relay_equiv:'等效增益 1/|G(jω)|（不是 Ku）',
@@ -1471,7 +1475,7 @@ redline_title:'参数红线校验',
 redline_block:'不建议直接下装',
 redline_ok:'未发现红线',
 hist_compare:'与上次保存对比',
-fit_gate_ok:'拟合质量可直接使用。',
+fit_gate_ok:'拟合质量允许进入模型与约束复核；不代表现场验证通过。',
 fit_gate_review:'拟合质量需复核，建议重做阶跃或使用精确拟合。',
 fit_gate_block:'拟合质量不足，已阻止一键使用。',
 
@@ -1849,6 +1853,8 @@ mc_disabled:'Monte Carlo disabled',mc_noexp:'Monte Carlo is currently disabled, 
 hist_del:'Delete',hist_untitled:'Untitled loop',hist_clr_confirm:'Clear all history?',
 prompt_dop:'Enter ΔOP (%)',prompt_opr:'Enter OP span',prompt_dpv:'Enter ΔPV (%) during observation',prompt_pvr:'Enter PV span',prompt_dt:'Observation time Δt (sec)',
 pleasecalc:'Please calculate first',
+diag_link:'I confirm these trends belong to the current loop and operating point; attach diagnosis to this record',
+freq_approx:'Ms/GM/PM use a continuous controller and sample/hold approximation. When execution time approaches loop dynamics, perform a separate discrete check. Linear margins exclude stiction and saturation.',
 sim_incomplete:'Simulation incomplete: computed {actual} of {requested}. Step limit reached; full performance conclusions are unavailable.',
 relay_hysteresis:'A hysteretic relay identifies equivalent gain and phase at this oscillation frequency, not the ultimate Ku/Pu. TL/ZN settings are withheld; use a process model or further identification.',
 relay_equiv:'Equivalent gain 1/|G(jω)| (not Ku)',
@@ -2095,7 +2101,7 @@ redline_title:'Parameter Redline Check',
 redline_block:'Do not download directly',
 redline_ok:'No redline found',
 hist_compare:'Compare with last saved',
-fit_gate_ok:'Fit quality is ready to use.',
+fit_gate_ok:'Fit quality allows model and constraint review; field validation is still required.',
 fit_gate_review:'Fit quality needs review; repeat step test or run precise fit.',
 fit_gate_block:'Fit quality is too weak; one-click use is blocked.',
 
@@ -2426,6 +2432,8 @@ box.firstChild.textContent=t('field_help');box.lastChild.textContent=t('fh_'+id)
 }
 function applyL(){
 applyFieldHelp();
+sT('T_diag_link','diag_link');
+sT('T_freq_approx','freq_approx');
 document.documentElement.lang=L==='zh'?'zh-CN':'en';
 document.title=t('title');
 document.getElementById('T_title').textContent=t('title');
@@ -3418,6 +3426,7 @@ return{
 
 // A result belongs to the inputs that produced it. Cancel pending work and hide stale delivery UI.
 function invalidateResult(){
+var diagLink=document.getElementById('c_diag_link');if(diagLink)diagLink.checked=false;
 R=null;SD=null;MC=null;AS_FOUND=null;VALIDATION_METRICS=null;SPW_CACHE=null;
 if(typeof MC_REQ!=='undefined')MC_REQ++;
 if(typeof MM_LAST!=='undefined')MM_LAST=null;
@@ -4565,6 +4574,7 @@ function renderMcPanel(divId,m){
 }
 
 /* ===== CSV IDENTIFICATION (FOPDT fit using 28.3%/63.2% two-point method) ===== */
+var FIT_BINDING=null;
 var FIT=null,CSV_RAW=null,CSV_WINDOW_READY=false,CSV_MAPPING_KEY='',DIAG=null,DIAG_PLOT_CACHE=null;
 function handleCSV(ev){
 var f=ev.target.files[0];if(!f)return;
@@ -7091,6 +7101,12 @@ setTimeField('i_T',FIT.sopdtT1,2);
 setTimeField('i_T2',FIT.sopdtT2,2);
 setTimeField('i_tau',Math.max(0.01,FIT.sopdtTau),2);
 }
+// Evidence is attached only to the model and source to which it was explicitly applied.
+function evidenceSignature(){return R?JSON.stringify([R.name,R.opLabel,modelSignature(R),R.scanTs,R.pvTf,pf('i_opr'),pf('i_pvr')]):null;}
+function currentFit(){return FIT&&FIT_BINDING&&FIT_BINDING.fit===FIT&&FIT_BINDING.signature===evidenceSignature()?FIT:null;}
+function bindCurrentFit(){if(R){FIT_BINDING={fit:FIT,signature:evidenceSignature()};renderBadActorRanking();}}
+function diagInputsKey(){return JSON.stringify(['i_diag_pv','i_diag_op','i_diag_dt','i_diag_tau','i_diag_oplo','i_diag_ophi'].map(function(id){var el=document.getElementById(id);return el?el.value:'';}));}
+function currentDiag(){var cb=document.getElementById('c_diag_link');return R&&DIAG&&cb&&cb.checked&&DIAG.modelSig===evidenceSignature()&&DIAG.inputsKey===diagInputsKey()?DIAG:null;}
 function useFit(){
 if(!FIT)return;
 if(FIT.useAllowed===false){uiAlert(t('fit_gate_block'));return;}
@@ -7107,6 +7123,7 @@ clearScanBudgetAfterFit();
 applyMcSuggest();
 lmChg();
 calc();
+bindCurrentFit();
 gotoCard('resCard');
 }
 function applyRecommendedFitModel(){
@@ -7128,6 +7145,7 @@ clearScanBudgetAfterFit();
 applyMcSuggest();
 lmChg();
 calc();
+bindCurrentFit();
 gotoCard('resCard');
 }
 
@@ -8279,7 +8297,7 @@ lines.push('Kc/P: '+fmt(vals.p));
 lines.push('Ti/I: '+fmtTi(vals.i,str));
 lines.push('Td/D: '+fmtTd(vals.d));
 lines.push('Controller action: '+controllerAction(useSimc?R.sKc:R.lKc));
-if(FIT){
+if(currentFit()){
   lines.push(t('fit_model_rec')+': '+FIT.modelKey.toUpperCase()+'; '+t('fit_score')+': '+FIT.score+'/100');
   if(FIT.columns)lines.push(t('fit_columns')+': '+FIT.columns.time+' / '+FIT.columns.pv+' / '+FIT.columns.op);
   if(FIT.window)lines.push(t('fit_selected_window')+': '+FIT.window.preStart+' - '+FIT.window.respEnd);
@@ -8306,7 +8324,7 @@ lines.push(t('valrollback')+': '+vr.rollback);
 lines.push(t('valnote')+': '+vr.note);
 if(vr.metrics)lines.push(t('valcompare_result')+': PV sigma '+fmt(vr.metrics.before.std)+' -> '+fmt(vr.metrics.after.std)+'; OP travel/hr '+fmt(vr.metrics.before.opTravel)+' -> '+fmt(vr.metrics.after.opTravel));
 if(AS_FOUND&&AS_FOUND.metrics)lines.push(t('asfound_result')+': IAE(%·s) '+fmtKpi('IAE',AS_FOUND.metrics.old.IAE)+' -> '+fmtKpi('IAE',AS_FOUND.metrics.newer.IAE)+'; OP travel '+fmt(AS_FOUND.metrics.oldTravel)+' -> '+fmt(AS_FOUND.metrics.newTravel));
-if(DIAG)lines.push(t('diag_title')+': '+t(DIAG.key).replace(/<[^>]*>/g,'')+(DIAG.hasOP?' '+t('diag_with_op'):'')+'; '+t('diag_conf')+' '+t('diag_conf_'+(DIAG.confidence||'low')));
+if(currentDiag())lines.push(t('diag_title')+': '+t(DIAG.key).replace(/<[^>]*>/g,'')+(DIAG.hasOP?' '+t('diag_with_op'):'')+'; '+t('diag_conf')+' '+t('diag_conf_'+(DIAG.confidence||'low')));
 lines.push('');
 lines.push(t('checklist_title')+': '+t('checklist_txt'));
 return lines.join('\n');
@@ -8339,7 +8357,7 @@ lines.push('| Td/D | '+fmtTd(vals.d)+' |');
 lines.push('| '+t('cact')+' | '+controllerAction(useSimc?R.sKc:R.lKc)+' |');
 var red=getRedlineRows(vals);
 lines.push('| '+t('redline_title')+' | '+(red.length?red.join(', '):t('redline_ok'))+' |');
-if(FIT){
+if(currentFit()){
   lines.push('');
   lines.push('## '+t('fit_used'));
   lines.push('- '+t('fit_model_rec')+': '+FIT.modelKey.toUpperCase()+'; '+t('fit_score')+': '+FIT.score+'/100');
@@ -8371,7 +8389,7 @@ lines.push('- '+t('valrollback')+': '+vr.rollback);
 lines.push('- '+t('valnote')+': '+vr.note);
 if(vr.metrics)lines.push('- '+t('valcompare_result')+': PV sigma '+fmt(vr.metrics.before.std)+' -> '+fmt(vr.metrics.after.std)+'; OP travel/hr '+fmt(vr.metrics.before.opTravel)+' -> '+fmt(vr.metrics.after.opTravel));
 if(AS_FOUND&&AS_FOUND.metrics)lines.push('- '+t('asfound_result')+': IAE(%·s) '+fmtKpi('IAE',AS_FOUND.metrics.old.IAE)+' -> '+fmtKpi('IAE',AS_FOUND.metrics.newer.IAE)+'; OP travel '+fmt(AS_FOUND.metrics.oldTravel)+' -> '+fmt(AS_FOUND.metrics.newTravel));
-if(DIAG)lines.push('- '+t('diag_title')+': '+t(DIAG.key).replace(/<[^>]*>/g,'')+(DIAG.hasOP?' '+t('diag_with_op'):'')+'; '+t('diag_conf')+' '+t('diag_conf_'+(DIAG.confidence||'low')));
+if(currentDiag())lines.push('- '+t('diag_title')+': '+t(DIAG.key).replace(/<[^>]*>/g,'')+(DIAG.hasOP?' '+t('diag_with_op'):'')+'; '+t('diag_conf')+' '+t('diag_conf_'+(DIAG.confidence||'low')));
 lines.push('');
 lines.push('## '+t('checklist_title'));
 lines.push(t('checklist_txt'));
@@ -8529,9 +8547,9 @@ var e={
   lKc:R.lKc,lTi:R.lTi,lTd:R.lTd,
   sKc:R.sKc,sTi:R.sTi,sTd:R.sTd,
   recMethod:rec.method,recKey:rec.key,lScore:rec.lScore,sScore:rec.sScore,
-  fitScore:FIT&&isFinite(FIT.score)?FIT.score:null,
-  fitModel:FIT&&FIT.modelKey?FIT.modelKey:null,
-  diag:DIAG?{key:DIAG.key,satPct:DIAG.satPct,period:DIAG.period,flatPct:DIAG.flatPct,harrisEta:DIAG.harrisEta,confidence:DIAG.confidence,opTravel:DIAG.opTravel}:null,
+  fitScore:currentFit()&&isFinite(FIT.score)?FIT.score:null,
+  fitModel:currentFit()&&FIT.modelKey?FIT.modelKey:null,
+  diag:currentDiag()?{key:DIAG.key,satPct:DIAG.satPct,period:DIAG.period,flatPct:DIAG.flatPct,harrisEta:DIAG.harrisEta,confidence:DIAG.confidence,opTravel:DIAG.opTravel}:null,
   validation:validationRecord(),asFound:AS_FOUND,
   risk:getRiskRows().map(function(r){return{label:r[0],value:r[1],cls:r[2],action:r[3]}}),
   // raw inputs for reload
@@ -8640,9 +8658,9 @@ return{
   name:(R.name||t('badactor_current')),
   obj:R.obj,str:currentStructure(),
   recMethod:rec.method,lScore:rec.lScore,sScore:rec.sScore,
-  fitScore:FIT&&isFinite(FIT.score)?FIT.score:null,
+  fitScore:currentFit()&&isFinite(FIT.score)?FIT.score:null,
   risk:getRiskRows().map(function(r){return{label:r[0],value:r[1],cls:r[2],action:r[3]}}),
-  diag:DIAG?{key:DIAG.key,satPct:DIAG.satPct,harrisEta:DIAG.harrisEta}:null,
+  diag:currentDiag()?{key:DIAG.key,satPct:DIAG.satPct,harrisEta:DIAG.harrisEta}:null,
   current:true
 };
 }
@@ -9409,7 +9427,7 @@ function buildReport(){
     m.push(row(['τ',fmtSec(isFinite(R.tauProc)?R.tauProc:R.tau_raw)+' s']));
   }
   if(R.obj!=='avg')m.push(row([t('rep_budget'),'Ts '+fmtSig(R.scanTs||0,3)+' s · τf '+fmtSig(R.pvTf||0,3)+' s → τ '+fmtSec(R.tau)+' s']));
-  if(FIT&&isFinite(FIT.r2))m.push(row([t('rep_fit'),t('rep_fit_mode_'+(FIT.testMode||'open'))+(FIT.routine&&FIT.routine.mixed?' · '+t('rep_fit_mixed'):'')+' · '+(FIT.modelKey?FIT.modelKey.toUpperCase()+' · ':'')+
+  if(currentFit()&&isFinite(FIT.r2))m.push(row([t('rep_fit'),t('rep_fit_mode_'+(FIT.testMode||'open'))+(FIT.routine&&FIT.routine.mixed?' · '+t('rep_fit_mixed'):'')+' · '+(FIT.modelKey?FIT.modelKey.toUpperCase()+' · ':'')+
     (FIT.testMode==='routine'?'':'R² '+FIT.r2.toFixed(4)+' · ')+(isFinite(FIT.score)?t('rep_fit_score')+' '+FIT.score:'')+
     (FIT.nss?' · NSS: '+t('nss_k_'+FIT.nss.kind):'')+(FIT.ciPct&&FIT.ciNames?' · 95% CI '+FIT.ciNames.map(function(nm,i){return nm+' ±'+fmtCiPct(FIT.ciPct[i]);}).join(' '):'')]));
   h.push(sec(t('rep_s_model')+' ('+escHtml(R.obj.toUpperCase())+')')+'<table>'+m.join('')+'</table>');
@@ -9444,7 +9462,7 @@ function buildReport(){
     var rb=[row(['',t('lbl'),t('sbl')],true)];
     rb.push(row(['Ms',fmtKpi('Ms',R.lMs),fmtKpi('Ms',R.sMs)]),row(['GM',fmtKpi('GM',R.lGM),fmtKpi('GM',R.sGM)]),row(['PM',fmtKpi('PM',R.lPM)+'°',fmtKpi('PM',R.sPM)+'°']));
     if(MC&&MC.l&&MC.s)rb.push(row([t('rep_mc').replace('{n}',MC.l.n).replace('{p}',Math.round(MC_SPAN*100)),t('mc_wiae')+' '+fmtKpi('IAE',MC.l.worstIAE)+' · '+t('mc_diverge')+' '+(MC.l.divergeCount||0),t('mc_wiae')+' '+fmtKpi('IAE',MC.s.worstIAE)+' · '+t('mc_diverge')+' '+(MC.s.divergeCount||0)]));
-    h.push(sec(t('rep_s_robust'))+'<table>'+rb.join('')+'</table>');
+    h.push(sec(t('rep_s_robust'))+'<p class="muted">'+t('freq_approx')+'</p><table>'+rb.join('')+'</table>');
     if(typeof MM_LAST!=='undefined'&&MM_LAST){
       var mr=[row([t('mm_col_label'),t('mm_col_rob'),t('mm_col_ind'),t('mm_col_ratio')],true)];
       MM_LAST.rows.forEach(function(r){mr.push(row([escHtml(r.m.label),'Ms '+r.rob.Ms.toFixed(2)+' · PM '+(isFinite(r.rob.PM)?r.rob.PM.toFixed(0)+'°':'∞'),r.ind.ok?'Kc '+dcsNum(r.ind.kc)+' · Ti '+fmtSec(r.ind.ti)+' s':'—',isFinite(r.ratio)?r.ratio.toFixed(2)+'×':'—']));});
@@ -9454,7 +9472,7 @@ function buildReport(){
   var risks=getRiskRows();
   if(risks.length)h.push('<table>'+row([t('rep_risk'),t('rep_value'),t('rep_action')],true)+risks.map(function(r){return row([escHtml(r[0]),escHtml(r[1]),escHtml(r[3])]);}).join('')+'</table>');
   // 5. Figures
-  var figs=[],simImg=(SD&&R.obj!=='avg')?canvasImage('cv'):'',fitImg=FIT?canvasImage('fitCv'):'';
+  var figs=[],simImg=(SD&&R.obj!=='avg')?canvasImage('cv'):'',fitImg=currentFit()?canvasImage('fitCv'):'';
   if(fitImg)figs.push('<figure><img alt="" src="'+fitImg+'"><figcaption class="muted">'+t('rep_fig_fit')+'</figcaption></figure>');
   if(simImg)figs.push('<figure><img alt="" src="'+simImg+'"><figcaption class="muted">'+t('rep_fig_sim')+'</figcaption></figure>');
   if(figs.length)h.push(sec(t('rep_s_figs'))+'<div class="rep-figs">'+figs.join('')+'</div>');
@@ -10938,7 +10956,7 @@ function diagnoseTrend(){
   var x=detrendSeries(vals);
   var variance=x.reduce(function(s,v){return s+v*v;},0)/n;
   var stdDev=Math.sqrt(variance);
-  if(stdDev<1e-9){DIAG={hasOP:hasOP,key:'diag_const',satPct:0,period:null,flatPct:0};msgDiv.innerHTML='<div class="wb">'+t('diag_const')+'</div>';document.getElementById('diagKpi').innerHTML='';drawDiagPlot(vals,dt,hasOP?opVals:null);DIAG_PLOT_CACHE={vals:vals,dt:dt,opVals:hasOP?opVals:null,hasOP:false};document.getElementById('diagPhaseBox').style.display='none';return;}
+  if(stdDev<1e-9){DIAG={modelSig:(document.getElementById('c_diag_link')||{}).checked?evidenceSignature():null,inputsKey:diagInputsKey(),hasOP:hasOP,key:'diag_const',satPct:0,period:null,flatPct:0};msgDiv.innerHTML='<div class="wb">'+t('diag_const')+'</div>';document.getElementById('diagKpi').innerHTML='';drawDiagPlot(vals,dt,hasOP?opVals:null);DIAG_PLOT_CACHE={vals:vals,dt:dt,opVals:hasOP?opVals:null,hasOP:false};document.getElementById('diagPhaseBox').style.display='none';return;}
   // Zero-crossing period estimate, with hysteresis (Schmitt-trigger style: must dip below -0.25σ
   // before an up-crossing above +0.25σ counts) so noise near zero doesn't register spurious extra
   // crossings — verified in Node against a clean sine (unaffected) and a heavy-noise case (48
@@ -11093,7 +11111,7 @@ function diagnoseTrend(){
   }
   msgDiv.innerHTML=diagHtml;
   var diagOpMetrics=hasOP?outputTravelMetrics(opVals,dt):null;
-  DIAG={hasOP:hasOP,key:diagKey,satPct:satFrac*100,period:period,flatPct:flatFrac*100,harrisEta:harris?harris.eta:null,confidence:confidence,opTravel:diagOpMetrics?diagOpMetrics.travel:null};
+  DIAG={modelSig:(document.getElementById('c_diag_link')||{}).checked?evidenceSignature():null,inputsKey:diagInputsKey(),hasOP:hasOP,key:diagKey,satPct:satFrac*100,period:period,flatPct:flatFrac*100,harrisEta:harris?harris.eta:null,confidence:confidence,opTravel:diagOpMetrics?diagOpMetrics.travel:null};
   renderBadActorRanking();
   drawDiagPlot(vals,dt,hasOP?opVals:null);
   DIAG_PLOT_CACHE={vals:vals,dt:dt,opVals:hasOP?opVals:null,hasOP:hasOP};
@@ -11183,6 +11201,12 @@ window.addEventListener('load',function(){
     var m=document.getElementById('uiModal');if(!m||m.hidden)return;
     if(ev.key==='Escape'){uiModalClose();ev.preventDefault();}
     else if(ev.key==='Enter'&&ev.target&&ev.target.tagName==='INPUT'){var ok=document.getElementById('uiModalOk');if(ok){ok.click();ev.preventDefault();}}
+  });
+  document.getElementById('T_diag').addEventListener('input',function(ev){
+    if(/^i_diag_/.test(ev.target.id)){
+      document.getElementById('c_diag_link').checked=false;DIAG=null;
+      document.getElementById('diagResult').style.display='none';document.getElementById('diagPhaseBox').style.display='none';renderBadActorRanking();
+    }
   });
   // Capture before inline change handlers: handlers that recalculate may then produce a fresh result.
   ['input','change'].forEach(function(type){document.getElementById('inpCard').addEventListener(type,function(ev){

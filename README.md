@@ -96,3 +96,7 @@ Open the case book for 12 bilingual scenarios, importable projects, separate syn
 node tools/build-examples.js   # regenerate deterministic teaching assets
 npm run build:offline         # package app, help and examples for offline use
 ```
+
+本轮独立解析、离散递推、96 条合成辨识研究及回归结果见 [`docs/VALIDATION_2026-10-23.md`](docs/VALIDATION_2026-10-23.md)。真实装置留出验证和具体 DCS 版本核实仍待数据与手册。辨识证据只关联实际应用的对应模型；趋势诊断须明确确认属于当前回路后才附入记录。
+
+See that validation record for independent analytic/discrete references, 96 synthetic identification trials and regression outcomes. Real-plant holdout validation and exact DCS-version verification remain open. Fit evidence follows only the corresponding applied model; diagnostic records require explicit loop association.
