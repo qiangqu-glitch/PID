@@ -225,8 +225,8 @@ a{color:var(--pri)}
 <p class="f">Kc = sign(Ki)·d_max/ΔPV_max，&nbsp;&nbsp; Ti = 4·ΔPV_max / (|Ki|·d_max)</p>
 <p>这是临界阻尼设计：最大入流扰动 d_max 发生时，液位峰值 = 0.736·ΔPV_max，出流超调 13.5%。注意 d_max 是<b>入流的最大变化</b>（出流最终必须跟随入流），不是“允许的 OP 变化”。</p>
 <h3>4.5 继电法</h3>
-<p class="f">Ku = 4d / (π·√(a² − ε²))，Pu = 振荡周期；Tyreus–Luyben PI：Kc = Ku/3.2，Ti = 2.2·Pu</p>
-<p class="small">d 为继电半幅值，a 为 PV 振荡半幅值，ε 为磁滞的一半。</p>
+<p class="f">无磁滞时：Ku ≈ 4d/(πa)，Pu ≈ 振荡周期；Tyreus–Luyben PI：Kc = Ku/3.2，Ti = 2.2·Pu</p>
+<p class="small">d 为继电半幅值，a 为 PV 振荡半幅值，ε 为磁滞的一半。有磁滞时：1/|G(jω)| ≈ 4d/(πa)，∠G ≈ −180° + asin(ε/a)。这一频率一般不是临界频率，因此不直接生成 Ku/Pu 和 TL/ZN 参数。</p>
 </div>
 
 <!-- ============================================================ -->

@@ -294,7 +294,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 <div class="g2">
 <div class="fg"><label id="T_tc" for="i_T">过程时间常数 T (秒)</label><input type="number" id="i_T" value="60" step="any" min="0.001" onchange="lmChg()"></div>
-<div class="fg"><label id="T_tau" for="i_tau">纯滞后 τ (秒)</label><input type="number" id="i_tau" value="10" step="any" min="0.001" onchange="lmChg()"></div>
+<div class="fg"><label id="T_tau" for="i_tau">纯滞后 τ (秒)</label><input type="number" id="i_tau" value="10" step="any" min="0" onchange="lmChg()"></div>
 </div>
 <div class="g2" id="blk_sopdt2" style="display:none">
 <div class="fg"><label id="T_tc2" for="i_T2">第二时间常数 T2 (秒)</label><input type="number" id="i_T2" value="20" step="any" min="0.001"></div>
@@ -323,7 +323,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="nb" id="T_ipdtnote"></div>
 <div class="g3">
 <div class="fg"><label id="T_ki" for="i_ki">积分速率 Ki（%PV/秒 / %OP）</label><input type="number" id="i_ki" value="0.01" step="any"></div>
-<div class="fg"><label id="T_iptau" for="i_iptau">纯滞后 τ (秒)</label><input type="number" id="i_iptau" value="5" step="any" min="0.001" onchange="lmChg()"></div>
+<div class="fg"><label id="T_iptau" for="i_iptau">纯滞后 τ (秒)</label><input type="number" id="i_iptau" value="5" step="any" min="0" onchange="lmChg()"></div>
 <div class="fg"><label id="T_kinote">或通过阶跃测试反算</label>
 <button class="btn bo" id="T_kibtn" onclick="kiFromStep()">从 ΔPV/ΔOP/Δt 计算</button>
 </div>
@@ -1214,6 +1214,9 @@ mc_disabled:'Monte Carlo 已关闭',mc_noexp:'当前未开启 Monte Carlo，无�
 hist_del:'删除',hist_untitled:'未命名回路',hist_clr_confirm:'确定清空所有历史？',
 prompt_dop:'输入 ΔOP (%)',prompt_opr:'输入 OP 量程',prompt_dpv:'输入观测时间内 ΔPV (%)',prompt_pvr:'输入 PV 量程',prompt_dt:'观测时间段 Δt (秒)',
 pleasecalc:'请先计算',
+sim_incomplete:'仿真未完成：实际计算 {actual}，目标 {requested}。已达到步数上限；不提供完整性能结论。',
+relay_hysteresis:'带磁滞试验只确定该振荡频率处的等效增益与相位，不能直接确定临界 Ku/Pu；未生成 TL/ZN 参数。请使用过程模型或进一步辨识。',
+relay_equiv:'等效增益 1/|G(jω)|（不是 Ku）',
 fit_hdr:'辨识结果（连续时间最小二乘，精确零阶保持输入）：',fit_dpv:'ΔPV',fit_measured:'实测数据',fit_curve:'{m} 拟合',fit_resid:'残差',fit_r2:'R²',fit_rmse:'RMSE',fit_maxres:'最大残差',fit_q_good:'拟合质量优秀，可作为整定基础。',fit_q_ok:'拟合质量一般，建议复核阶跃数据与稳态区间。',fit_q_bad:'拟合质量偏弱，建议重新做阶跃测试或改用更稳健的拟合方法。',fit_dw:'Durbin-Watson 统计量',fit_dw_ok:'残差无自相关，拟合合格。',fit_dw_warn:'残差轻微自相关，建议复核稳态与阶跃区间。',fit_dw_bad:'残差强自相关（可能为 SOPDT 对象或噪声过大），建议改用 SOPDT 模型或重新做阶跃测试。',
 fit_dw_minor:'残差存在自相关，但误差幅度较小，暂不据此改变模型推荐。',
 fit_err_pts:'数据点不足（需 ≥ 10）',fit_err_pv:'PV 变化太小',fit_err_noop:'CSV 未含 OP 列，请输入带符号的 ΔOP (%)：',fit_prompt_stept:'CSV 未含 OP 列，请输入阶跃发生时间 (秒)：',fit_err_fit:'无法拟合（PV 可能未达到稳态）',
@@ -1226,9 +1229,9 @@ casc_sim_unstable:'⚠️ 仿真发散：当前参数组合下串级闭环不稳
 ff_err:'请填入所有参数',ff_box:'前馈补偿器',ff_static:'静态前馈增益',ff_dyn:'动态前馈 (Lead-Lag)',ff_lead:'Lead time',ff_lag:'Lag time',ff_extra:'额外滞后',
 ff_td_small:'<strong>⚠️ Td 过小：</strong>Td={v}s &lt; 0.01s，lead-lag 滤波器截止频率过高，可能不稳定。建议 Td ≥ 0.01s。',
 ff_tp_small:'<strong>⚠️ Tp 过小：</strong>Tp={v}s &lt; 0.01s，动态补偿能力受限。',
-ff_feas:'🔍 可行性评估：',ff_feas_ok:'✅ 完全补偿可行（τd &gt; τp）。扰动在主通道感受到之前先被测到，前馈可完全对消静态与动态部分。',
+ff_feas:'🔍 可行性评估：',ff_feas_ok:'✅ 理想模型下完全补偿可实现（τd ≥ τp）。扰动在主通道感受到之前先被测到，前馈可完全对消静态与动态部分。',
 ff_feas_par:'⚠️ 部分补偿（τd ≈ τp）。可实现静态前馈和部分动态补偿，但对完整消除扰动影响有限。',
-ff_feas_no:'❌ 前馈无法超前（τd &lt; τp）。扰动比主通道快，Lead-Lag 无法完整补偿需要负延迟。建议：① 仅使用静态前馈；② 考虑 MPC 或 Smith Predictor；③ 检查是否有更早的扰动测量点（前置测量）。',
+ff_feas_no:'❌ 前馈无法超前（τd &lt; τp）。扰动比主通道快，Lead-Lag 无法完整补偿需要负延迟。建议：① 仅使用静态前馈；② 有扰动预览时评估预测补偿；③ 检查是否有更早的扰动测量点（前置测量）。',
 ff_impl:'工程实施提示：',ff_impl_txt:'1. 前馈 + 反馈 (PID) 并联：总 OP = PID 输出 + FF 输出；2. 先禁用 FF 做 PID 整定，再开启 FF 验证扰动抑制改善；3. FF 参数现场需按实际扰动阶跃测试微调（±30%）；4. 非线性工况建议使用增益调度（Gain Scheduling）或多段 Lead-Lag。',
 ff_leadlag_ratio:'⚠️ 超前/滞后比 Tlead/Tlag = {ratio}（&gt;10）：Lead-Lag 环节对高频信号呈放大作用，比值过大会显著放大扰动测量通道上的噪声并冲击阀门。建议：① 对扰动测量信号先做低通滤波；② 核实 Tp/Td 是否被极端小的时间常数拉高比值；③ 现场投用前先观察阀位实际抖动，必要时限制比值 ≤10。',
 smith:'Smith Predictor 设计与仿真',
@@ -1835,6 +1838,9 @@ mc_disabled:'Monte Carlo disabled',mc_noexp:'Monte Carlo is currently disabled, 
 hist_del:'Delete',hist_untitled:'Untitled loop',hist_clr_confirm:'Clear all history?',
 prompt_dop:'Enter ΔOP (%)',prompt_opr:'Enter OP span',prompt_dpv:'Enter ΔPV (%) during observation',prompt_pvr:'Enter PV span',prompt_dt:'Observation time Δt (sec)',
 pleasecalc:'Please calculate first',
+sim_incomplete:'Simulation incomplete: computed {actual} of {requested}. Step limit reached; full performance conclusions are unavailable.',
+relay_hysteresis:'A hysteretic relay identifies equivalent gain and phase at this oscillation frequency, not the ultimate Ku/Pu. TL/ZN settings are withheld; use a process model or further identification.',
+relay_equiv:'Equivalent gain 1/|G(jω)| (not Ku)',
 fit_hdr:'identification result (continuous-time least squares, exact zero-order-hold input):',fit_dpv:'ΔPV',fit_measured:'Measured',fit_curve:'{m} fit',fit_resid:'Residual',fit_r2:'R²',fit_rmse:'RMSE',fit_maxres:'Max Residual',fit_q_good:'Fit quality is excellent and suitable as a tuning basis.',fit_q_ok:'Fit quality is usable but the step window and steady-state sections should be reviewed.',fit_q_bad:'Fit quality is weak; re-run the step test or use a more robust identification method.',fit_dw:'Durbin-Watson',fit_dw_ok:'No residual autocorrelation; fit passes.',fit_dw_warn:'Slight residual autocorrelation; review step window and steady-state.',fit_dw_bad:'Strong autocorrelation (possible SOPDT plant or excessive noise); consider SOPDT model or re-run step test.',
 fit_dw_minor:'Residual autocorrelation exists, but its magnitude is small and does not change the model recommendation.',
 fit_err_pts:'Not enough data points (need ≥ 10)',fit_err_pv:'PV change too small',fit_err_noop:'CSV has no OP column, enter signed ΔOP (%):',fit_prompt_stept:'CSV has no OP column, enter step time (sec):',fit_err_fit:'Fit failed (PV may not have reached steady state)',
@@ -1847,9 +1853,9 @@ casc_sim_unstable:'⚠️ Simulation diverged: the cascade closed loop is unstab
 ff_err:'Please fill all parameters',ff_box:'Feedforward Compensator',ff_static:'Static FF Gain',ff_dyn:'Dynamic FF (Lead-Lag)',ff_lead:'Lead time',ff_lag:'Lag time',ff_extra:'Extra delay',
 ff_td_small:'<strong>⚠️ Td too small:</strong> Td={v}s &lt; 0.01s. Lead-lag cutoff may be too high and unstable. Recommend Td ≥ 0.01s.',
 ff_tp_small:'<strong>⚠️ Tp too small:</strong> Tp={v}s &lt; 0.01s. Dynamic compensation capability is limited.',
-ff_feas:'🔍 Feasibility Assessment:',ff_feas_ok:'✅ Full compensation feasible (τd &gt; τp). Disturbance is detected before the process channel sees it; FF can cancel both static and dynamic parts.',
+ff_feas:'🔍 Feasibility Assessment:',ff_feas_ok:'✅ Full compensation realizable for the ideal model (τd ≥ τp). Disturbance is detected before the process channel sees it; FF can cancel both static and dynamic parts.',
 ff_feas_par:'⚠️ Partial compensation (τd ≈ τp). Static FF and partial dynamic compensation achievable; full cancellation limited.',
-ff_feas_no:'❌ FF cannot lead (τd &lt; τp). Disturbance faster than process channel; Lead-Lag cannot provide the required negative delay. Suggestions: ① Use static FF only; ② Consider MPC or Smith Predictor; ③ Seek an earlier disturbance measurement point (upstream sensing).',
+ff_feas_no:'❌ FF cannot lead (τd &lt; τp). Disturbance faster than process channel; Lead-Lag cannot provide the required negative delay. Suggestions: ① Use static FF only; ② Evaluate predictive compensation only with disturbance preview; ③ Seek an earlier disturbance measurement point (upstream sensing).',
 ff_impl:'Implementation Tips:',ff_impl_txt:'1. FF + FB (PID) in parallel: Total OP = PID output + FF output; 2. First tune PID with FF disabled, then enable FF to verify disturbance-rejection improvement; 3. Field-tune FF parameters by actual disturbance step test (±30%); 4. For nonlinear processes, use Gain Scheduling or multi-segment Lead-Lag.',
 ff_leadlag_ratio:'⚠️ Lead/Lag ratio Tlead/Tlag = {ratio} (&gt;10): the lead-lag element amplifies high-frequency content — too large a ratio will significantly amplify noise on the disturbance measurement channel and hammer the valve. Recommend: ① Low-pass filter the disturbance signal first; ② Verify Tp/Td aren’t being pushed apart by an unrealistically small time constant; ③ Watch actual valve movement before commissioning, and cap the ratio at ≤10 if needed.',
 smith:'Smith Predictor Design & Simulation',
@@ -2705,7 +2711,7 @@ function switchModel(modelType){
 function lmChg(){
 var m=document.getElementById('s_lm').value;
 var _obj=document.getElementById('s_obj').value;
-var tau=(_obj==='ipdt'?(pf('i_iptau')||10):(pf('i_tau')||pf('i_iptau')||10));
+var tau=pf(_obj==='ipdt'?'i_iptau':'i_tau');if(!isFinite(tau)||tau<0)tau=10;
 // IPDT has no self-regulating time constant — 'i_T' belongs to the (hidden) FOPDT/SOPDT block
 // and is meaningless here. Without this guard, a λ∝T mode carried over from a prior FOPDT/SOPDT
 // selection (dropdown, saved history, or a shared-link state) would silently size λ off that
@@ -3038,12 +3044,12 @@ var inp=document.getElementById('i_mc_pct');if(inp&&String(inp.value)!==String(p
  high-frequency gain (≈ Kc·(1+Td/(Tf+h)) per sample): on the heat-exchanger template with PID it was
  17.8× low against the simulated chatter; this estimate is within 0.9–1.2× on the review cases. */
 function noiseExecStep(r){
-  var known=isFinite(r.tauProc)&&r.tauProc>0;
+  var known=isFinite(r.tauProc)&&r.tauProc>=0;
   if(known&&r.scanTs>0)return r.scanTs;
   return Math.max(1e-3,Math.min((r.tau||1)/30,(r.T||60)/30));
 }
 function noiseOpGain(Kc,Ti,Td,r,nPts){
-  var known=isFinite(r.tauProc)&&r.tauProc>0,h=noiseExecStep(r),dN=r.dN||10,Tf=Td>0?Td/dN:0,
+  var known=isFinite(r.tauProc)&&r.tauProc>=0,h=noiseExecStep(r),dN=r.dN||10,Tf=Td>0?Td/dN:0,
       tf=known?Math.max(0,r.pvTf||0):0,phi=tf>0?Math.exp(-h/tf):0,fm=loopFreqModel(r),
       Tp=r.obj==='sopdt'?(r.T_raw||r.T||1):(r.T||1),T2=r.T2_raw||0,n=nPts||1200,s2=0,pk=0;
   for(var k=0;k<n;k++){
@@ -3106,7 +3112,7 @@ function suggestQuietN(r,kc,ti,td,targetPct){
   return lo;
 }
 function suggestQuietTf(r,kc,ti,td,targetPct){
-  if(!(isFinite(r.tauProc)&&r.tauProc>0))return null;
+  if(!(isFinite(r.tauProc)&&r.tauProc>=0))return null;
   var t0=Math.max(0,r.pvTf||0),top=Math.max(t0,5*r.tauProc,1);
   function pp(tf){return opNoiseChatter(kc,ti,td,Object.assign({},r,{pvTf:tf})).pp;}
   if(pp(top)>targetPct)return null;
@@ -3293,7 +3299,7 @@ return seedObj.v/4294967295;
 function scenarioPlant(r,seedObj){
   // The scan period and PV filter are known exactly, so Monte Carlo perturbs only the process part
   // of the dead time (NaN when the pure process dead time is unknown -> simulate() falls back).
-  function mcTauProc(r,sTau,tMin){return(isFinite(r.tauProc)&&r.tauProc>0)?Math.max(tMin,r.tauProc*sTau):NaN;}
+  function mcTauProc(r,sTau,tMin){return(isFinite(r.tauProc)&&r.tauProc>=0)?Math.max(tMin,r.tauProc*sTau):NaN;}
   var span=Math.max(0,Math.min(0.8,MC_SPAN||0.20));
   function scale(){return (1-span)+2*span*mcRand(seedObj)}
   var sK=scale(),sT=scale(),sTau=scale();
@@ -3433,7 +3439,7 @@ if(obj==='fopdt'||obj==='sopdt'){
   if(!isFinite(dPV)||dPV===0){badInput('i_dpv','T_dpv');return}
   if(!isFinite(PVR)||PVR<=0){badInput('i_pvr','T_pvr');return}
   if(!isFinite(T_raw)||T_raw<=0){badInput('i_T','T_tc');return}
-  if(!isFinite(tau_raw)||tau_raw<=0){badInput('i_tau','T_tau');return}
+  if(!isFinite(tau_raw)||tau_raw<0){badInput('i_tau','T_tau');return}
   // Dead-time budget: sampled control adds ≈ Ts/2, a first-order PV filter adds ≈ τf (EnTech/ISA practice)
   var scanTs=pf('i_scan');if(!isFinite(scanTs)||scanTs<0)scanTs=0;
   var pvTf=pf('i_pvfilt');if(!isFinite(pvTf)||pvTf<0)pvTf=0;
@@ -3466,7 +3472,8 @@ if(obj==='fopdt'||obj==='sopdt'){
   // SOPDT+PID uses the raw dead time (no half-rule), so both the λ floor and SIMC's τc=θ refer
   // to tau_raw there.
   var tauChk=(obj==='sopdt'&&usePID&&dMode!=='off')?tau_raw:tau;
-  sTc=simcTauC(tauChk);
+  if(!isFinite(lam)||lam<=0){badInput('i_lam','T_lam');return;}
+  sTc=tauChk===0&&document.getElementById('s_stc_mode').value==='auto'?lam:simcTauC(tauChk);
   setTimeField('i_lam',lam,2);
 
   // Hard enforcement: λ ≥ τ. This is a robustness floor, not a stability condition: for FOPDT
@@ -3480,7 +3487,7 @@ if(obj==='fopdt'||obj==='sopdt'){
 } else if(obj==='ipdt'){
   var Ki=pf('i_ki');tau=pf('i_iptau');T_raw=0;
   if(!isFinite(Ki)||Ki===0){badInput('i_ki','T_ki');return}
-  if(!isFinite(tau)||tau<=0){badInput('i_iptau','T_iptau');return}
+  if(!isFinite(tau)||tau<0){badInput('i_iptau','T_iptau');return}
   // Dead-time budget: sampled control adds ≈ Ts/2, a first-order PV filter adds ≈ τf
   var scanTs=pf('i_scan');if(!isFinite(scanTs)||scanTs<0)scanTs=0;
   var pvTf=pf('i_pvfilt');if(!isFinite(pvTf)||pvTf<0)pvTf=0;
@@ -3490,7 +3497,8 @@ if(obj==='fopdt'||obj==='sopdt'){
   var lm=document.getElementById('s_lm').value;
   // IPDT: the λ=τ preset maps to 2τ (λ=τ gives Ms=3.29 on an integrator; see objChg()/P0-7).
   if(lm==='3tau')lam=3*tau;else if(lm==='1tau')lam=2*tau;else if(lm==='2tau')lam=2*tau;else if(lm==='4tau')lam=4*tau;else lam=pf('i_lam');
-  sTc=simcTauC(tau);
+  if(!isFinite(lam)||lam<=0){badInput('i_lam','T_lam');return;}
+  sTc=tau===0&&document.getElementById('s_stc_mode').value==='auto'?lam:simcTauC(tau);
   setTimeField('i_lam',lam,2);
 
   // Hard enforcement: λ ≥ τ (robustness floor, not a stability condition; for an integrator this
@@ -3782,7 +3790,7 @@ var simCfg=opt.simCfg||R_.simCfg||readSimConfig();
 // step size, so time grids shared with Monte Carlo runs stay identical.
 var tauProc=(plant&&isFinite(plant.tauProc))?plant.tauProc:(!plant&&isFinite(R_.tauProc)?R_.tauProc:NaN);
 var scanTs=0,pvTf=0,tauDelay=tau;
-if(isFinite(tauProc)&&tauProc>0){scanTs=Math.max(0,R_.scanTs||0);pvTf=Math.max(0,R_.pvTf||0);tauDelay=tauProc;}
+if(isFinite(tauProc)&&tauProc>=0){scanTs=Math.max(0,R_.scanTs||0);pvTf=Math.max(0,R_.pvTf||0);tauDelay=tauProc;}
 // Valve model (S3-2): Choudhury et al. (2005) two-parameter stiction — S = deadband + stickband,
 // J = slip jump (J=0: pure deadband/backlash) — then actuator rate limit, then the inherent flow
 // characteristic (equal-percentage, R=50, normalised to unit slope at the operating point so the
@@ -3807,7 +3815,7 @@ var horizon=grid&&isFinite(grid.horizon)?grid.horizon:Math.max(10*(R_.lam+tau),8
 // loop speed entirely, forcing multi-hour furnace/composition loops (T~3600s) to the 200k-step
 // ceiling — dt~0.14s, ~3.4s of blocked UI per calc() with Monte Carlo on. Scaling to the horizon
 // lets slow loops use a proportionally larger dt while fast loops are unaffected (tau/T/30 binds).
-var dt=grid&&isFinite(grid.dt)?grid.dt:Math.min(tau/30,(T||60)/30,horizon/3000);
+var dt=grid&&isFinite(grid.dt)?grid.dt:Math.min(tau>0?tau/30:Infinity,(T||60)/30,horizon/3000);
 if(!grid&&useSOPDT)dt=Math.min(dt,T2/20);
 dt=Math.max(dt,0.0002);
 // Align the grid to the scan period (dt = Ts/n) so controller executions fall on grid points.
@@ -4045,7 +4053,7 @@ return[Kc*re,Kc*im];
 // PV filter is a real first-order lag in the loop; otherwise the budgeted dead time is used.
 function loopFreqModel(r){
 var budget=r.obj==='sopdt'?(r.tau_raw||r.tau):r.tau;
-if(isFinite(r.tauProc)&&r.tauProc>0&&((r.scanTs||0)>0||(r.pvTf||0)>0))return{tau:r.tauProc+(r.scanTs||0)/2,tf:r.pvTf||0};
+if(isFinite(r.tauProc)&&r.tauProc>=0&&((r.scanTs||0)>0||(r.pvTf||0)>0))return{tau:r.tauProc+(r.scanTs||0)/2,tf:r.pvTf||0};
 return{tau:budget,tf:0};
 }
 /* ===== Model cross-validation (v1.5.0, review G7) =====
@@ -7189,7 +7197,9 @@ html+='<div class="nb"><strong>'+t('casc_tips')+'</strong><br>'+t('casc_tips_txt
 var cSim=simulateCascade(ciKp,ciT,ciTau,iKc,iTi,coKp,coT,coTauX,oKc,oTi);
 if(cSim){
   html+='<div class="sub-card"><h4>'+t('casc_sim_title')+'</h4>';
-  if(cSim.unstable){
+  if(!cSim.complete&&!cSim.unstable){
+    html+='<div class="eb">'+t('sim_incomplete').replace('{actual}',fmtTimeIn(cSim.horizon)).replace('{requested}',fmtTimeIn(cSim.requestedHorizon))+'</div>';
+  } else if(cSim.unstable){
     html+='<div class="eb">'+t('casc_sim_unstable')+'</div>';
   } else {
     html+='<div class="kpi" style="margin:6px 0">'
@@ -7213,7 +7223,7 @@ function simulateCascade(iKp,iT,iTau,iKc,iTi,oKp,oT,oTauX,oKc,oTi){
   if(iT<=0||oT<=0||iTi<=0||oTi<=0)return null;
   var horizon=Math.max(8*(oTi+oTauX+iTau),12*oT,60);
   var dt=Math.max(Math.min(iT/20,iTau>0?iTau/10:1e9,oT/60,horizon/6000),0.0005);
-  var N=Math.min(Math.ceil(horizon/dt),120000);
+  var requestedN=Math.ceil(horizon/dt),N=Math.min(requestedN,120000),complete=requestedN<=120000;
   var dlyI=Math.max(1,Math.round(iTau/dt)),dlyO=Math.max(1,Math.round(oTauX/dt));
   var bufI=new Float64Array(dlyI+1),bufO=new Float64Array(dlyO+1),biI=0,biO=0;
   var sp=0.1; // 10% SP step on the outer loop
@@ -7234,10 +7244,10 @@ function simulateCascade(iKp,iT,iTau,iKc,iTi,oKp,oT,oTauX,oKc,oTi){
     var uI=iKc*(eI+intI/iTi);
     if((uI>0.5&&eI*iKc>0)||(uI<-0.5&&eI*iKc<0))intI-=eI*dt;
     uI=Math.max(-0.5,Math.min(0.5,iKc*(eI+intI/iTi)));
-    // plants (Euler)
-    pvIst+=dt*(-pvIst+iKp*uI)/iT;
+    // Exact first-order ZOH plant steps (the controllers still execute on dt).
+    pvIst=iKp*uI+(pvIst-iKp*uI)*Math.exp(-dt/iT);
     bufI[biI]=pvIst;biI=(biI+1)%(dlyI+1);
-    pvOst+=dt*(-pvOst+oKp*pvIm)/oT;
+    pvOst=oKp*pvIm+(pvOst-oKp*pvIm)*Math.exp(-dt/oT);
     bufO[biO]=pvOst;biO=(biO+1)%(dlyO+1);
     spArr[i]=sp*100;pvO[i]=pvOm*100;spI[i]=uO*100;pvI[i]=pvIm*100;
     if(!isFinite(pvOst)||Math.abs(pvOst)>1e4){unstable=true;N=i+1;break;}
@@ -7246,7 +7256,7 @@ function simulateCascade(iKp,iT,iTau,iKc,iTi,oKp,oT,oTauX,oKc,oTi){
   for(var j=0;j<N;j++){var v=pvO[j]/100;if(v>peak)peak=v;if(Math.abs(v-sp)>=band)lastOut=j;}
   var os=Math.max(0,(peak-sp)/sp*100);
   var st=(lastOut>=N-1)?-1:(lastOut+1)*dt;
-  return{N:N,dt:dt,sp:spArr,pvO:pvO,spI:spI,pvI:pvI,os:os,st:st,horizon:horizon,unstable:unstable};
+  return{N:N,dt:dt,sp:spArr,pvO:pvO,spI:spI,pvI:pvI,os:os,st:st,horizon:N*dt,requestedHorizon:horizon,complete:complete&&!unstable,unstable:unstable};
 }
 function drawCascSim(s){
   var cv=document.getElementById('cascCv');if(!cv)return;
@@ -7308,10 +7318,8 @@ var Tlead=Tp,Tlag=Td;
 var extraDelay=taud-taup;
 
 var feasibility,feasColor;
-if(taud>taup*1.05){
+if(taud>=taup){
   feasibility=t('ff_feas_ok');feasColor='sb';
-} else if(Math.abs(taud-taup)<=0.15*Math.max(taup,taud)){
-  feasibility=t('ff_feas_par');feasColor='wb';
 } else {
   feasibility=t('ff_feas_no');feasColor='eb';
 }
@@ -7326,7 +7334,7 @@ if(Math.abs(extraDelay)>0.01){
   if(extraDelay>0){
     html+=' · e^(-'+extraDelay.toFixed(2)+'s)';
   } else {
-    html+=' · e^(+'+(-extraDelay).toFixed(2)+'s)  ['+(L==='zh'?'非因果预测项，需 Smith 结构实现':'non-causal predictor, requires Smith Predictor')+']';
+    html+=' · e^(+'+(-extraDelay).toFixed(2)+'s)  ['+(L==='zh'?'非因果项，需要扰动预览；Smith 不能普遍实现':'non-causal: requires disturbance preview; Smith alone is insufficient')+']';
   }
 }
 html+='\n\n'+t('ff_lead')+' = '+Tlead.toFixed(2)+' s\n'+t('ff_lag')+'  = '+Tlag.toFixed(2)+' s';
@@ -7365,7 +7373,7 @@ function importSmithFromR(){
 function simulateSmithPredictor(Kp_m,T_m,tau_m,Kp_act,T_act,tau_act,Kc,Ti,noPredictor){
   var horizon=Math.max(20*T_m,20*(T_act+tau_act),60);
   var dt=Math.max(Math.min(T_m/60,T_act/60,tau_m>0?tau_m/15:1e9,tau_act>0?tau_act/15:1e9,horizon/3000),0.001);
-  var N=Math.min(Math.ceil(horizon/dt),60000);
+  var requestedN=Math.ceil(horizon/dt),N=Math.min(requestedN,60000),complete=requestedN<=60000;
   var dlyAct=Math.max(1,Math.round(tau_act/dt)),dlyM=Math.max(1,Math.round(tau_m/dt));
   var bufAct=new Float64Array(dlyAct+1),bufM=new Float64Array(dlyM+1),biAct=0,biM=0;
   var pvActSt=0,pvMst=0,integ=0,sp=0.1,unstable=false;
@@ -7381,10 +7389,10 @@ function simulateSmithPredictor(Kp_m,T_m,tau_m,Kp_act,T_act,tau_act,Kc,Ti,noPred
     if((u>0.5&&err*Kc>0)||(u<-0.5&&err*Kc<0))integ-=err*dt;
     u=Math.max(-0.5,Math.min(0.5,Kc*(err+integ/Ti)));
 
-    pvActSt+=dt*(-pvActSt+Kp_act*u)/T_act;
+    pvActSt=Kp_act*u+(pvActSt-Kp_act*u)*Math.exp(-dt/T_act);
     bufAct[biAct]=pvActSt;biAct=(biAct+1)%(dlyAct+1);
     if(!noPredictor){
-      pvMst+=dt*(-pvMst+Kp_m*u)/T_m;
+      pvMst=Kp_m*u+(pvMst-Kp_m*u)*Math.exp(-dt/T_m);
       bufM[biM]=pvMst;biM=(biM+1)%(dlyM+1);
     }
     spArr[i]=sp*100;pvArr[i]=pvActMeasured*100;opArr[i]=u*100;
@@ -7394,7 +7402,7 @@ function simulateSmithPredictor(Kp_m,T_m,tau_m,Kp_act,T_act,tau_act,Kc,Ti,noPred
   for(var j=0;j<N2;j++){var v=pvArr[j]/100;IAE+=Math.abs(sp-v)*dt;if(v>peak)peak=v;if(Math.abs(v-sp)>=band)lastOut=j;}
   var os=Math.max(0,(peak-sp)/sp*100);
   var st=(lastOut>=N2-1)?-1:(lastOut+1)*dt;
-  return{N:N2,dt:dt,sp:spArr,pv:pvArr,op:opArr,os:os,st:st,iae:IAE,unstable:unstable};
+  return{N:N2,dt:dt,sp:spArr,pv:pvArr,op:opArr,os:os,st:st,iae:IAE,horizon:N2*dt,requestedHorizon:horizon,complete:complete&&!unstable,unstable:unstable};
 }
 function calcSmith(){
   var Kp=pf('i_smith_kp'),T=pf('i_smith_T'),tau=pf('i_smith_tau');
@@ -7416,7 +7424,9 @@ function calcSmith(){
   html+='<div class="fm">Kc = <strong>'+fmt(Kc)+'</strong>  Ti = <strong>'+fmt(Ti)+' s</strong>  (λ\' = '+fmt(lamP)+' s)</div>';
   html+='</div>';
 
-  if(simSP.unstable){
+  if((!simSP.complete&&!simSP.unstable)||(!simConv.complete&&!simConv.unstable)){
+    html+='<div class="eb">'+t('sim_incomplete').replace('{actual}',fmtTimeIn(Math.min(simSP.horizon,simConv.horizon))).replace('{requested}',fmtTimeIn(simSP.requestedHorizon))+'</div>';
+  } else if(simSP.unstable){
     html+='<div class="eb">'+t('smith_unstable')+'</div>';
   } else {
     html+='<div class="kpi" style="margin:6px 0">'
@@ -9881,7 +9891,7 @@ function toggleBodeView(){setBodeView({bode:'nyq',nyq:'rob',rob:'sens',sens:'bod
  their (gain, dead-time) factors — their time-constant factor is not shown in this 2-D view. */
 function robustScaledModel(r,d){
   var q=Object.assign({},r);
-  if(isFinite(r.tauProc)&&r.tauProc>0){q.tauProc=r.tauProc*d;}
+  if(isFinite(r.tauProc)&&r.tauProc>=0){q.tauProc=r.tauProc*d;}
   else{q.tau=r.tau*d;q.tau_raw=(r.tau_raw||r.tau)*d;q.tauProc=NaN;}
   return q;
 }
@@ -10394,7 +10404,7 @@ SIMC-PI:    Kc = 1/[Ki·(τc+τ)]，Ti = 4(τc+τ)</div>
 <p><strong>前馈：</strong>静态增益 −Kd/Kp，Lead-Lag (Tp·s+1)/(Td·s+1)，并按 τd 与 τp 判断可实现性。</p>
 <p><strong>比值：</strong>主动量为不可控流量，从动量为受控流量，R = 从动量/主动量；差压信号未开方时比值系数为 K²。</p>
 <p><strong>趋势诊断：</strong>振荡周期、粘滞特征、PV–OP 相图；Harris 指数按 Desborough &amp; Harris（1992）取 b = ⌊θ/Δt⌋ + 1，对去均值序列计算。</p>
-<p><strong>继电自整定：</strong>Åström–Hägglund 描述函数法（含磁滞修正），回填默认采用 Tyreus–Luyben。</p>
+<p><strong>继电自整定：</strong>Åström–Hägglund 描述函数近似。带磁滞时只报告振荡频率处的等效增益和相位，不直接生成临界 Ku/Pu 或 TL/ZN 参数；无磁滞时才允许回填近似的 Tyreus–Luyben 参数。</p>
 
 <h3>九、下装与记录</h3>
 <p>1. 下装前做小阶跃确认作用方向；2. 核对单位、控制块形式与微分位置；3. 启用抗积分饱和（建议 Tt ≈ √(Ti·Td) 或 Ti/3）；4. 记录原参数作为回退值；5. 用“⑤ 报告”生成一页式报告，回路库保存在本浏览器（IndexedDB），可导出项目 JSON。企业内网可使用无统计脚本、禁止网络访问的离线版（dist/index-offline.html，附 SHA-256）。</p>
@@ -10498,7 +10508,7 @@ SIMC-PI:    Kc = 1/[Ki·(τc+τ)], Ti = 4(τc+τ)</div>
 <p><strong>Feedforward:</strong> static gain −Kd/Kp, lead-lag (Tp·s+1)/(Td·s+1), feasibility from τd versus τp.</p>
 <p><strong>Ratio:</strong> the wild flow is uncontrolled, the controlled flow follows it, R = controlled/wild; with DP signals not square-rooted the ratio factor becomes K².</p>
 <p><strong>Trend diagnostics:</strong> oscillation period, stiction signatures, PV–OP phase plot; the Harris index follows Desborough &amp; Harris (1992) with b = ⌊θ/Δt⌋ + 1 on the mean-centred series.</p>
-<p><strong>Relay auto-tuning:</strong> Åström–Hägglund describing function with hysteresis correction; the feedback to the as-found comparison uses Tyreus–Luyben.</p>
+<p><strong>Relay auto-tuning:</strong> Åström–Hägglund describing-function estimate. With hysteresis, gain/phase are reported at the measured oscillation frequency; ultimate Ku/Pu and TL/ZN settings are withheld. Without hysteresis, the approximate ultimate estimate can populate Tyreus–Luyben settings.</p>
 
 <h3>9. Download and records</h3>
 <p>1. Confirm the action with a small step before download; 2. check units, block form and derivative placement; 3. enable anti-windup (Tt ≈ √(Ti·Td) or Ti/3); 4. record the as-found settings as the rollback; 5. build the one-page report in "⑤ Report". The loop library is stored in this browser (IndexedDB) and can be exported as a project JSON. For plant networks, an offline copy without analytics and with no network access is available (dist/index-offline.html with its SHA-256).</p>
@@ -10564,7 +10574,7 @@ function renderRelayResult(a,Pu,d,h){
     RELAY_RESULT=null;
     return;
   }
-  // Describing function with hysteresis: relay switches at ±h/2, so Ku = 4d/(π·√(a²−ε²)), ε=h/2
+  // Hysteresis changes the describing-function phase, not its magnitude. The relay switches at ±h/2.
   var eps=h/2;
   // a<=ε is physically inconsistent (the PV can't oscillate with an amplitude smaller than the
   // relay's own dead zone) — most likely a data-entry mismatch in field mode (measured amplitude
@@ -10578,14 +10588,16 @@ function renderRelayResult(a,Pu,d,h){
     RELAY_RESULT=null;
     return;
   }
-  var Ku=(eps>0&&a>eps)?4*d/(Math.PI*Math.sqrt(a*a-eps*eps)):4*d/(Math.PI*a);
+  var Ku=4*d/(Math.PI*a);
+  var relayPhase=eps>0?(-180+Math.asin(eps/a)*180/Math.PI):-180;
   var rows=[
     {n:'Tyreus-Luyben PI',tp:'PI',Kc:Ku/3.2,Ti:2.2*Pu,Td:0},
     {n:'Tyreus-Luyben PID',tp:'PID',Kc:Ku/2.2,Ti:2.2*Pu,Td:Pu/6.3},
     {n:'ZN (from ultimate)',tp:'PID',Kc:0.6*Ku,Ti:0.5*Pu,Td:0.125*Pu}
   ];
+  if(eps>0)rows=[];
   var kDiv=document.getElementById('relayKpi');
-  kDiv.innerHTML='<div class="kpi-item"><div class="v">'+Ku.toFixed(3)+'</div><div class="k">'+t('relay_ku')+'</div></div>'+
+  kDiv.innerHTML='<div class="kpi-item"><div class="v">'+Ku.toFixed(3)+'</div><div class="k">'+t(eps>0?'relay_equiv':'relay_ku')+'</div></div>'+
     '<div class="kpi-item"><div class="v">'+Pu.toFixed(2)+'s</div><div class="k">'+t('relay_pu')+'</div></div>'+
     '<div class="kpi-item"><div class="v">'+(a*100).toFixed(2)+'%</div><div class="k">'+t('relay_amp')+'</div></div>';
   document.getElementById('relayHead').innerHTML='<th>'+t('relay_rule')+'</th><th>'+t('comp_type')+'</th><th>Kc</th><th>Ti (s)</th><th>Td (s)</th>';
@@ -10595,7 +10607,8 @@ function renderRelayResult(a,Pu,d,h){
     tr.innerHTML='<td><strong>'+row.n+'</strong></td><td>'+row.tp+'</td><td>'+fmt(row.Kc)+'</td><td>'+fmt(row.Ti)+'</td><td>'+(row.Td>0?fmt(row.Td):'—')+'</td>';
     tbody.appendChild(tr);
   });
-  msg.innerHTML=t('relay_warn');
+  msg.innerHTML=t(eps>0?'relay_hysteresis':'relay_warn')+(eps>0?' · ∠G ≈ '+relayPhase.toFixed(1)+'°':'');
+  if(eps>0){RELAY_RESULT=null;document.getElementById('relayFeedbackBox').style.display='none';return;}
   RELAY_RESULT={Ku:Ku,Pu:Pu,a:a,rows:rows};
   document.getElementById('relayFeedbackBox').style.display='';
 }
