@@ -6,7 +6,7 @@
 |---|---|---|
 | A | 结果失效、有限值校验、项目状态往返 / result validity, finite inputs, state round trip | 已完成 / completed |
 | B | 仿真完成状态、前馈因果性、继电估计、零死时间 / simulation completion, causality, relay estimates, zero delay | 已完成 / completed |
-| C | 完整双语帮助、逐字段解释、机理及限制 / full bilingual help and field semantics | 待实施 / pending |
+| C | 完整双语帮助、逐字段解释、机理及限制 / full bilingual help and field semantics | 已完成 / completed |
 | D | 12 个双语场景及可复现实例 / 12 bilingual reproducible cases | 待实施 / pending |
 | E | 独立数值/统计验证、适用边界及证据记录 / independent numerical and statistical validation | 待实施 / pending |
 
@@ -29,3 +29,10 @@ A 验证结果：Node 21/21；普通版浏览器 10/11 首轮通过（目标 Ms 
 - 继电磁滞改变识别频率处相位，不能由振幅/周期直接外推临界点。带磁滞只显示等效增益与相位，不生成 TL/ZN 设置；无磁滞仍为描述函数近似。
 - 接受零过程死时间。所有附加滞后也为零时须选择正 λ（自定义或 T 模式）；自动 SIMC 此时使用该 λ，不伪造过程死时间。
 - 验证：Node 22/22；普通版全模板 smoke；普通/离线版因果性回归；独立解析 Smith 阶跃参考与截断边界。
+
+## C
+
+- 保留中文 14 章与算例，英文由摘要扩展为完整 14 章，包含物理分类、公式、操作、辨识、验证、DCS、工具箱、故障排查和证据边界。
+- 36 个关键字段提供中英文可展开说明，手册提供同一字段表。量程、符号、噪声、时间基准和输入信号位置明确区分。
+- 修正 λ 稳定性、历史采样与控制执行周期、置信区间、前馈可实现性的表述；移除无依据的模型覆盖比例。
+- 验证：双语章节/锚点/字段覆盖、英文无中文、离线文档同步；普通/离线字段帮助回归和移动版回归通过。
