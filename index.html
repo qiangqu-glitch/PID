@@ -214,6 +214,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
   footer,.print-hdr,.sumbar,.stepnav,.step-hint{display:none!important}
   .report h4,.report .rep-figs,.report .rep-sign,.report table{page-break-inside:avoid}
 }
+.simulation-invalid #cv,.simulation-invalid #legBox{display:none}
 </style>
 </head>
 <body>
@@ -436,6 +437,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </select><div id="csvSampleInterval" style="font-size:.8em;color:#90a4ae;margin-top:2px"></div></div>
 <div class="fg"><label class="chk" for="c_csv_pvfiltered"><input type="checkbox" id="c_csv_pvfiltered" checked> <span id="T_csvpvfilt">历史 PV 为 DCS 滤波后数值（应用结果时 τf 置零，Ts 保留）</span></label></div>
 </div>
+<div id="csvQuality" class="nb" role="status" hidden></div>
 <div class="trend-box" id="csvTrendBox" hidden>
 <div class="trend-bar">
 <span class="small-note" id="T_trend_hint">在趋势图上按住拖动选择辨识窗口；按住 Shift 拖动（或切换到“排除区间”）设置排除区间；双击恢复整段。</span>
@@ -663,6 +665,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </select></div>
 <div class="fg"><label id="T_mcspan" for="i_mc_pct">K/T/τ 扰动范围 (±%)</label><input type="number" id="i_mc_pct" value="20" step="1" min="0" max="80" onchange="mcChg()"></div>
 </div>
+<div id="simConfigError" class="eb" role="alert" hidden></div>
 <canvas id="cv"></canvas>
 <div class="leg" id="legBox"></div>
 <div class="small-note" id="simNote"></div>
@@ -2424,6 +2427,8 @@ function toggleLang(){
 Object.assign(TX.zh,{"field_help": "怎么填 / 机理与限制", "fh_i_dop": "ΔOP 是测试前后输出的有符号变化量，不是最终阀位。50→60 填 +10；50→40 填 −10。与 OP 量程使用同一单位。", "fh_i_opr": "填 OP 上限减下限。0–100% 输出填 100；若输入实际流量 20→24 t/h，且量程 0–40 t/h，则 ΔOP=4、量程=40。不要把阀位指令与实际流量混用。", "fh_i_dpv": "填稳态 PV 的变化，不是最终 PV。40→52 ℃填 +12。积分对象没有最终稳态，须改用 IPDT 并根据斜率变化估计 Ki。", "fh_i_pvr": "填 URV−LRV，与 ΔPV 同一工程单位。量程 50–250 ℃填 200，不是 250。Kp=(ΔPV/PV量程)/(ΔOP/OP量程)。", "fh_i_T": "从 PV 开始响应算起，到达到最终变化的 63.2% 的时间，不包含纯滞后。只适用于单主导一阶近似；二阶或漂移数据应用辨识。", "fh_i_T2": "第二个一阶滞后时间。两个时间常数均须正值；工具内部按大小排序。PI 用半规则，PID 保留二阶模型；不要把第二时间常数同时加进纯滞后。", "fh_i_tau": "过程输入变化到测量开始响应的纯滞后。允许 0。不要把控制周期、记录周期或滤波时间直接当作纯滞后。若总滞后为 0，须选正 λ（自定义或 T 档位）。", "fh_i_ki": "Ki=（测试后的PV斜率−测试前斜率）/ΔOP；PV 与 OP 都先换成量程百分数。秒模式单位 s⁻¹，分钟模式 min⁻¹。出口阀开大液位下降通常为负。", "fh_i_iptau": "积分过程的纯滞后。应从斜率变化开始时刻辨认，不能用液位偏移达到某个阈值的时刻替代。允许为 0。", "fh_i_avgki": "缓冲液位对象的积分速率，来自容积/流量关系或斜率测试。用有符号值；不要与控制器积分增益 Kc/Ti 混淆。", "fh_i_avgdpv": "允许液位相对工作点的单侧偏离，单位为液位量程百分点。先确认工作点到高低边界都有相应余量；不是报警上下限之差。", "fh_i_avgdop": "最大预期入流扰动，须按当地出流增益折算为等效 OP 百分点。不是允许的阀门行程。解析公式忽略限幅/死时间，出流峰值约为扰动的 1.135 倍，仍须检查实际能力。", "fh_i_lam": "λ 是设计快慢参数，不是测得的过程时间常数。越大通常越稳健。工具保守限制 λ≥有效死时间；这不是所有 PI 的稳定性定理。自定义值必须为正。", "fh_i_stc": "SIMC 的 τc，与 Lambda 的 λ 独立。自动档使用有效死时间；当有效死时间为零时使用正 λ。自定义值须为正；比较方法时记录两者设计目标。", "fh_i_scan": "实际 PID 控制块执行周期，不是趋势记录间隔。整定预算近似加 Ts/2，时域按周期执行；历史 OP→PV 辨识通常不包含未来控制器的保持效应。", "fh_i_pvfilt": "测量路径一阶滤波时间常数，不是滑动平均点数。若被辨识的 PV 已经过该滤波，不能再次添加；确认趋势采集点。滤波有相位代价，不能代替修阀或正确整定。", "fh_i_pvnoise": "稳定工况下去掉明显趋势后的 PV 峰峰噪声，单位为量程百分点，不是标准差。观察窗口长度会影响峰峰值；不要把真实负荷扰动全算成测量噪声。", "fh_i_dfilt": "N=Td/微分滤波时间常数；N 越大，高频放大越强。只对启用微分的方案生效。厂商可能用 1/N、固定滤波或不同算法，不能只按名字照抄。", "fh_i_stepamp": "仿真 SP 阶跃幅度，单位为 PV 量程百分点；不是现场试验许可。大阶跃可能触及 OP 限幅，结果不能再按线性小信号解释。", "fh_i_opbias": "当前输出工作点。仿真模型使用相对此工作点的变化量，而图上 OP 显示绝对百分数。工作点应在上下限之间。", "fh_i_oplo": "实际可用的 OP 下限；不能仅因默认是 0 就假定阀门/变频器可到 0。与工作点和上限一并检查。", "fh_i_ophi": "实际可用 OP 上限，必须大于下限。压差不足、设备能力不足等限制，不能靠提高 Kc 消除。", "fh_i_spbeta": "β=0 时比例作用于 PV，β=1 时比例作用于偏差。改变 β 主要改变 SP 跟踪，不改变线性反馈特征方程；D on Error 仍会产生微分踢出。", "fh_i_vs": "死区+粘滞带 S，单位 OP 百分点。它是阀门模型参数，不是过程死时间。优先从阀位反馈和阀门测试辨认，不能只凭 OP/PV 波形确诊。", "fh_i_vj": "滑跳 J，应满足 0≤J≤S。J=0 表示此模型中的纯死区/回差近似，不代表实际阀门无其他动态。", "fh_i_vrate": "最大行程速率，单位始终为 %/s；0 表示未启用限制。OP 指令能跳变并不代表阀杆或流量能立即到位。", "fh_i_mc_pct": "Monte Carlo 中模型参数的扰动范围 ±%，不是经过认证的现场置信区间。不能把随机样本未发散解释为所有可能工况都稳定。", "fh_i_target_ms": "期望灵敏度峰值 Ms；越接近 1 通常越保守。求解依赖模型与频域近似，不能替代模型验证、执行周期核对或物理约束校核。", "fh_ci_Kp": "副回路从其 OP 到副 PV 的归一化增益。先把副回路调好，再辨识主回路；两个回路必须使用一致的量程基准。", "fh_co_Kp": "主回路增益基准为 Δ主PV/Δ副SP，不能填 Δ主PV/Δ阀位。应确认副回路处于有效串级控制而非限幅、手动或跟踪。", "fh_ff_Kp": "操纵通道 OP→PV 的增益，与扰动通道必须使用同一个 PV 基准。前馈增益 −Kd/Kp 的单位由两种输入基准决定。", "fh_ff_Kd": "扰动→PV 的增益。扰动必须可测，并明确测点位置、单位和时间戳；扰动和 OP 使用不同量程时先换算。", "fh_i_relay_d": "继电半幅 d，±d 的总行程为 2d。PV 峰峰值需先除 2 得 a；非线性、限幅和磁滞会改变临界点估计，不能把继电试验当作无风险的自动操作。", "fh_i_relay_h": "磁滞全宽 h，阈值为 ±h/2。带磁滞试验报告频率处的等效增益和相位，不直接生成 Ku/Pu 或 TL/ZN。", "fh_i_diag_tau": "用于 Harris 指数的死时间。指数依赖死时间、噪声结构和近似平稳性；低分不证明重新整定一定能获得相应改善。", "fh_i_val_dt": "整定前后数据共用的记录采样间隔，不是控制周期。应先统一时基；负荷、SP、模式或数据长度差异会使直接比较产生偏差。"});
 Object.assign(TX.en,{"field_help": "How to fill / principles and limits", "fh_i_dop": "Enter the signed output change, not the final valve position: 50 to 60 means +10; 50 to 40 means -10. Use the same units as OP span.", "fh_i_opr": "Enter OP upper minus lower range. Use 100 for a 0–100% command. For a measured flow change 20 to 24 t/h on 0–40 t/h, use delta=4, span=40. Command, valve position and flow are different model inputs.", "fh_i_dpv": "Enter the steady PV change, not the final value: 40 to 52 degC means +12. An integrator has no final steady PV; select IPDT and estimate Ki from the slope change instead.", "fh_i_pvr": "Use URV minus LRV, in the same engineering units as delta PV. A 50–250 degC range has span 200, not 250. Kp=(delta PV/PV span)/(delta OP/OP span).", "fh_i_T": "Time from the start of PV response to 63.2% of its final change; exclude transport dead time. This reading is a first-order approximation, not a universal fit for two lags or drifting data.", "fh_i_T2": "Second positive lag time; the tool sorts the two lags. PI uses the half-rule; PID retains two lags. Do not also add this time constant to pure dead time.", "fh_i_tau": "Pure delay from process input movement to measured response; zero is valid. Do not substitute historian interval, controller period or filter time. With zero total delay choose a positive lambda using custom or T-based mode.", "fh_i_ki": "Ki=(PV slope after minus PV slope before)/delta OP, with both signals expressed as percent of span. Units are s^-1 in seconds mode and min^-1 in minutes mode. An outlet valve commonly gives negative Ki.", "fh_i_iptau": "Integrator pure delay: identify the onset of the slope change, not the time the accumulated level shift crosses an arbitrary threshold. Zero is allowed.", "fh_i_avgki": "Signed integrating process gain from volume/flow physics or a slope test. This is not the controller integral gain Kc/Ti.", "fh_i_avgdpv": "Allowed one-sided level deviation from the operating point, in percentage points of level span. Check headroom to both physical limits. It is not the distance between high and low alarms.", "fh_i_avgdop": "Largest expected inflow change, converted to equivalent OP percentage points using local outflow gain. It is not allowed valve travel. The ideal calculation omits saturation/delay; peak outflow change is about 1.135 times the disturbance and requires physical headroom.", "fh_i_lam": "Lambda is a response-speed design parameter, not a measured process time constant. Larger usually means more robustness. The tool enforces lambda >= effective delay as a conservative policy, not a universal PI stability theorem. Custom lambda must be positive.", "fh_i_stc": "SIMC tau-c is independent of Lambda lambda. Auto uses effective delay, or positive lambda when that delay is zero. Custom values must be positive. Record both design settings when comparing methods.", "fh_i_scan": "Actual PID block execution period, not trend logging interval. Tuning adds approximately Ts/2; time simulation executes at this period. An OP-to-PV open-loop model usually does not already include the future controller hold effect.", "fh_i_pvfilt": "First-order measurement filter time constant, not a moving-average point count. If the fitted PV already includes this filter, do not add it again: locate the historian tap. Filtering costs phase and does not replace valve repair or tuning.", "fh_i_pvnoise": "Peak-to-peak PV noise during a steady operating segment, in percentage points of span, not standard deviation. Window length affects peak-to-peak values; do not classify genuine load changes as measurement noise.", "fh_i_dfilt": "N=Td/derivative filter time. Larger N increases high-frequency amplification. Relevant to derivative-enabled settings. Vendors may use 1/N, fixed filters or different algorithms; match the equation, not just the parameter name.", "fh_i_stepamp": "Simulated SP step in percentage points of PV span; this is not authorization for a plant test. Large moves can saturate OP, so linear small-signal interpretations may no longer apply.", "fh_i_opbias": "Absolute OP operating point. The plant model uses deviations around it; the plotted OP is absolute percent. Bias must lie within the configured limits.", "fh_i_oplo": "Actual usable OP lower limit; a default of 0 does not prove a valve or drive can reach it. Check against bias and upper limit.", "fh_i_ophi": "Actual usable upper OP limit, greater than the lower limit. Increasing Kc cannot overcome insufficient pressure drop or equipment capacity.", "fh_i_spbeta": "Beta=0 gives proportional-on-PV; beta=1 gives proportional-on-error. Beta shapes SP tracking without changing the linear feedback characteristic equation. Derivative-on-error can still cause a derivative kick.", "fh_i_vs": "Deadband plus stickband S, in OP percentage points: a valve-model parameter, not transport delay. Use valve feedback and valve testing; OP/PV shape alone is not conclusive.", "fh_i_vj": "Slip jump J, with 0 <= J <= S. J=0 represents the model deadband/backlash case, not proof that the real valve has no other dynamics.", "fh_i_vrate": "Maximum stroke rate, always in %/s; zero disables the limit. A command step does not mean the stem or flow moves instantly.", "fh_i_mc_pct": "Monte Carlo parameter variation +/- percent, not a certified plant confidence interval. No divergence in random samples is not a guarantee over all possible operating conditions.", "fh_i_target_ms": "Requested sensitivity peak Ms; values nearer 1 usually imply more conservative tuning. The solver relies on the model and frequency approximation, not a substitute for model validation, execution-period checks or physical limits.", "fh_ci_Kp": "Normalized inner-loop gain from its OP to inner PV. Tune the inner loop before identifying the outer process; keep span bases consistent.", "fh_co_Kp": "Outer gain is delta outer PV/delta inner SP, not delta outer PV/delta valve position. Confirm that the inner loop has authority, rather than being manual, saturated or tracking.", "fh_ff_Kp": "Manipulated path OP-to-PV gain; use the same PV basis as the disturbance path. Units of -Kd/Kp depend on the two input bases.", "fh_ff_Kd": "Disturbance-to-PV gain. The disturbance must be measured, with sensor location, units and timestamps known. Convert bases if disturbance and OP spans differ.", "fh_i_relay_d": "Relay half-amplitude d; +/-d has total travel 2d. Divide measured PV peak-to-peak by 2 to obtain a. Nonlinearity, saturation and hysteresis affect ultimate-point estimation; this is not a risk-free automatic plant operation.", "fh_i_relay_h": "Full hysteresis width h, thresholds +/-h/2. Hysteretic tests report equivalent gain and phase at the oscillation frequency, without directly generating Ku/Pu or TL/ZN settings.", "fh_i_diag_tau": "Dead time for the Harris index. Interpretation depends on delay, noise structure and approximate stationarity; a low score does not prove retuning can deliver a corresponding improvement.", "fh_i_val_dt": "Common logging interval for before/after records, not controller period. Align time bases first; different loads, SPs, modes or record lengths can bias a direct comparison."});
 var FIELD_HELP_IDS=["i_dop", "i_opr", "i_dpv", "i_pvr", "i_T", "i_T2", "i_tau", "i_ki", "i_iptau", "i_avgki", "i_avgdpv", "i_avgdop", "i_lam", "i_stc", "i_scan", "i_pvfilt", "i_pvnoise", "i_dfilt", "i_stepamp", "i_opbias", "i_oplo", "i_ophi", "i_spbeta", "i_vs", "i_vj", "i_vrate", "i_mc_pct", "i_target_ms", "ci_Kp", "co_Kp", "ff_Kp", "ff_Kd", "i_relay_d", "i_relay_h", "i_diag_tau", "i_val_dt"];
+Object.assign(TX.zh,{"sim_invalid": "仿真输入无效：{field}。{reason}", "sim_finite": "请输入有限数值；阶跃幅度必须大于零。", "sim_limits": "上限必须大于下限，工作点必须位于两者之间。", "sim_beta": "β 必须在 0–1 之间。", "sim_valve": "阀门参数必须非负，且滑跳 J 不能大于粘滞带 S。", "sim_valve_range": "启用阀门模型时，行程上下限必须位于 0–100%。", "csv_quality": "导入数据质量检查", "csv_q_counts": "原始 {raw} 行；使用 {used} 行；无效丢弃 {invalid}；模式筛除 {filtered}；重复时间 {duplicates}；补 SP {sp}、阀位 {valve} 个值。", "csv_q_mapping": "停止辨识：时间、PV、OP、SP、模式、阀位不能映射到同一列。请重新选择列。", "csv_q_conflict": "停止辨识：同一时间戳存在冲突数值或模式，不能擅自保留其中一行。请在数据源中核实。", "csv_q_gap": "采样间隔中位数 {median} s；最大间隔 {max} s。大间隔、补值与丢行可能掩盖动态，须核对历史压缩及质量码。", "csv_q_sorted": "原时间顺序包含回退，已按时间排序；请核实是否混入不同批次或时区。", "val_time_error": "前后记录各需至少 5 行有效 PV；有时间列时，时间必须有限且严格递增。", "val_duration_mismatch": "前后记录实际时长不同（{before} / {after} s）；动作率已按实际时长归一，但不能据此认定工况可比。"});
+Object.assign(TX.en,{"sim_invalid": "Invalid simulation input: {field}. {reason}", "sim_finite": "Enter finite values; the step amplitude must be positive.", "sim_limits": "The upper limit must exceed the lower limit, with the bias between them.", "sim_beta": "Beta must be between 0 and 1.", "sim_valve": "Valve parameters must be nonnegative, with slip jump J no greater than stickband S.", "sim_valve_range": "With a valve model enabled, stroke limits must remain within 0–100%.", "csv_quality": "Imported data quality", "csv_q_counts": "Raw {raw} rows; used {used}; invalid dropped {invalid}; mode filtered {filtered}; duplicate times {duplicates}; filled SP {sp}, valve {valve} values.", "csv_q_mapping": "Identification stopped: time, PV, OP, SP, mode and valve must use distinct columns. Correct the mappings.", "csv_q_conflict": "Identification stopped: conflicting values or modes share a timestamp. Resolve them at the source; selecting one arbitrarily is unsafe.", "csv_q_gap": "Median interval {median} s; largest gap {max} s. Gaps, filled values and dropped rows can hide dynamics; check historian compression and quality codes.", "csv_q_sorted": "Time moved backwards and the rows were sorted; check for mixed batches or time zones.", "val_time_error": "Each record needs at least five valid PV rows. If a time column exists, times must be finite and strictly increasing.", "val_duration_mismatch": "Actual record durations differ ({before} / {after} s). Travel rates use actual duration; this does not establish comparable operating conditions."});
 function applyFieldHelp(){
 FIELD_HELP_IDS.forEach(function(id){var input=document.getElementById(id);if(!input)return;var parent=input.closest('.fg');if(!parent)return;
 var box=document.getElementById('fh_'+id);if(!box){box=document.createElement('details');box.id='fh_'+id;box.className='small-note';var title=document.createElement('summary'),text=document.createElement('p');box.appendChild(title);box.appendChild(text);parent.appendChild(box);}
@@ -2613,6 +2618,8 @@ sT('T_time_unit','time_unit');sT('T_tu_s','tu_s');sT('T_tu_min','tu_min');sT('T_
 applyTimeUnitLabels();
 updateStepHint();renderSummaryBar();
 var rv=document.getElementById('reportView');if(rv&&rv.innerHTML&&R)buildReport();
+if(document.getElementById('chtCard').classList.contains('simulation-invalid'))checkSimulationInputs();
+
 }
 
 /* ===== TEMPLATE TABLE ===== */
@@ -2914,6 +2921,31 @@ return out;
 }
 function modelSignature(r){return[r.obj,r.Kp,r.T,r.T_raw,r.T2_raw,r.tau,r.tau_raw].map(function(v){return isFinite(v)?Number(v).toPrecision(10):String(v||'')}).join('|');}
 function controllerAction(kc){return kc>=0?t('reverse_action'):t('direct_action')}
+// Validate physical inputs before readSimConfig's defensive fallback is used.
+function simulationInputError(){
+var ids=['i_stepamp','i_opbias','i_oplo','i_ophi','i_spbeta','i_vs','i_vj','i_vrate'],v={};
+for(var i=0;i<ids.length;i++){var id=ids[i],el=document.getElementById(id);v[id]=pf(id);
+  if(i>=5&&el&&el.value==='')v[id]=0;
+  if(!isFinite(v[id])||(id==='i_stepamp'&&v[id]<=0))return{id:id,key:'sim_finite'};
+}
+if(v.i_ophi<=v.i_oplo)return{id:'i_ophi',key:'sim_limits'};
+if(v.i_opbias<v.i_oplo||v.i_opbias>v.i_ophi)return{id:'i_opbias',key:'sim_limits'};
+if(v.i_spbeta<0||v.i_spbeta>1)return{id:'i_spbeta',key:'sim_beta'};
+for(var j=5;j<ids.length;j++)if(v[ids[j]]<0)return{id:ids[j],key:'sim_valve'};
+if(v.i_vj>v.i_vs)return{id:'i_vj',key:'sim_valve'};
+var on=v.i_vs>0||v.i_vrate>0||document.getElementById('s_vchar').value==='eq';
+if(on&&(v.i_oplo<0||v.i_ophi>100))return{id:'i_ophi',key:'sim_valve_range'};
+return null;
+}
+function checkSimulationInputs(){
+var err=simulationInputError(),card=document.getElementById('chtCard'),box=document.getElementById('simConfigError');
+if(!err){card.classList.remove('simulation-invalid');box.hidden=true;box.textContent='';return true;}
+invalidateResult();
+var lab=document.querySelector('label[for="'+err.id+'"]');
+var msg=t('sim_invalid').replace('{field}',lab?lab.textContent:err.id).replace('{reason}',t(err.key));
+document.getElementById('errMsg').textContent=msg;box.textContent=msg;box.hidden=false;
+card.style.display='';card.classList.add('simulation-invalid');return false;
+}
 function readSimConfig(){
 var step=pf('i_stepamp');if(!isFinite(step)||step===0)step=10;step=Math.abs(step);
 var bias=pf('i_opbias');if(!isFinite(bias))bias=50;
@@ -3304,6 +3336,8 @@ function checkSopdtPoles(r){
 }
 
 function simCfgChg(){
+if(!checkSimulationInputs())return;
+if(!R){calc();return;}
 readMcConfig();
 if(R&&R.obj!=='avg'){
   R.simCfg=readSimConfig();
@@ -3463,6 +3497,7 @@ for(var ci=0;ci<checks.length;ci++){
 }
 if(obj!=='avg'&&document.getElementById('s_lm').value==='custom'&&(!isFinite(pf('i_lam'))||pf('i_lam')<=0)){badInput('i_lam','T_lam');return;}
 if(obj!=='avg'&&document.getElementById('s_stc_mode').value==='custom'&&(!isFinite(pf('i_stc'))||pf('i_stc')<=0)){badInput('i_stc','T_stc');return;}
+if(obj!=='avg'&&!checkSimulationInputs())return;
 if(obj==='fopdt'||obj==='sopdt'){
   var dOP=pf('i_dop'),OPR=pf('i_opr'),dPV=pf('i_dpv'),PVR=pf('i_pvr');
   T_raw=pf('i_T');tau_raw=pf('i_tau');
@@ -4984,30 +5019,48 @@ if(filter==='all')return true;
 var c=rtModeCode(v);
 return filter==='manual'?c===0:c===1;
 }
+function showCSVQuality(q){
+var box=document.getElementById('csvQuality');if(!box)return;box.hidden=false;
+var text=t('csv_quality')+': '+t('csv_q_counts').replace('{raw}',q.raw).replace('{used}',q.used).replace('{invalid}',q.invalid).replace('{filtered}',q.filtered).replace('{duplicates}',q.duplicates).replace('{sp}',q.sp).replace('{valve}',q.valve);
+if(q.mapping)text+=' '+t('csv_q_mapping');
+if(q.conflicts)text+=' '+t('csv_q_conflict');
+if(q.sorted)text+=' '+t('csv_q_sorted');
+if(q.maxGap>3*q.medianDt)text+=' '+t('csv_q_gap').replace('{median}',fmtSig(q.medianDt,4)).replace('{max}',fmtSig(q.maxGap,4));
+box.textContent=text;box.className=q.blocked?'eb':(q.invalid||q.duplicates||q.sp||q.valve||q.sorted||q.maxGap>3*q.medianDt?'wb':'nb');
+}
 function mappedCSVData(){
 if(!CSV_RAW)return[];
 var ti=parseInt(document.getElementById('s_csv_time').value,10);
 var pi=parseInt(document.getElementById('s_csv_pv').value,10);
 var oi=parseInt(document.getElementById('s_csv_op').value,10);
 var si=parseInt(document.getElementById('s_csv_sp').value,10),mi=parseInt(document.getElementById('s_csv_mode').value,10),vi=parseInt(document.getElementById('s_csv_valve').value,10);
-if(ti===pi||ti<0||pi<0)return[];
+var q={raw:CSV_RAW.rows.length,used:0,invalid:0,filtered:0,duplicates:0,sp:0,valve:0,conflicts:0,mapping:false,sorted:false,medianDt:NaN,maxGap:0,blocked:false};
+var roles=[ti,pi,oi,si,mi,vi].filter(function(x){return x>=0;});
+if(ti<0||pi<0||new Set(roles).size!==roles.length){q.mapping=true;q.blocked=true;var empty=[];empty.quality=q;showCSVQuality(q);return empty;}
 var tuEl=document.getElementById('s_csv_timeunit'),timeUnit=tuEl?parseFloat(tuEl.value)||1:1;
 var times=normalizeTimeValues(CSV_RAW.rows.map(function(r){return r[ti]}),CSV_RAW.delimiter,timeUnit),filter=document.getElementById('s_csv_modefilter').value;
 var d=CSV_RAW.delimiter,out=[],lastSp=NaN,lastV=NaN;
 for(var i=0;i<CSV_RAW.rows.length;i++){
-  var raw=CSV_RAW.rows[i];if(mi>=0&&!modeMatches(raw[mi],filter))continue;
+  var raw=CSV_RAW.rows[i];if(mi>=0&&!modeMatches(raw[mi],filter)){q.filtered++;continue;}
   // Fixed column layout [t, pv, op, sp, valve] (NaN = not mapped). The old layout appended only the
   // mapped columns, so index 3 was SP or the valve depending on what happened to be mapped.
   // SP / valve gaps (historian compression) are forward-filled instead of dropping the PV sample.
   var sp=si>=0?parseCSVNumber(raw[si],d):NaN,vv=vi>=0?parseCSVNumber(raw[vi],d):NaN;
-  if(si>=0){if(isFinite(sp))lastSp=sp;else sp=lastSp;}
-  if(vi>=0){if(isFinite(vv))lastV=vv;else vv=lastV;}
+  if(si>=0){if(isFinite(sp))lastSp=sp;else{sp=lastSp;if(isFinite(sp))q.sp++;}}
+  if(vi>=0){if(isFinite(vv))lastV=vv;else{vv=lastV;if(isFinite(vv))q.valve++;}}
   var row=[times[i],parseCSVNumber(raw[pi],d),oi>=0?parseCSVNumber(raw[oi],d):NaN,sp,vv];
   if(mi>=0)row.push(rtModeCode(raw[mi])); // [5]: controller mode (mixed MAN/AUTO identification)
-  if(isFinite(row[0])&&isFinite(row[1])&&(oi<0||isFinite(row[2]))&&(si<0||isFinite(row[3]))&&(vi<0||isFinite(row[4])))out.push(row);
+  if(isFinite(row[0])&&isFinite(row[1])&&(oi<0||isFinite(row[2]))&&(si<0||isFinite(row[3]))&&(vi<0||isFinite(row[4])))out.push(row);else q.invalid++;
 }
+q.sorted=out.some(function(r,i){return i>0&&r[0]<out[i-1][0];});
 out.sort(function(a,b){return a[0]-b[0]});
+for(var k=1;k<out.length;k++)if(out[k][0]===out[k-1][0]){
+  if(out[k].some(function(v,j){return j>0&&((isFinite(v)||isFinite(out[k-1][j]))?v!==out[k-1][j]:false);}))q.conflicts++;
+}
 var res=out.filter(function(r,i){return i===0||r[0]>out[i-1][0]});
+q.duplicates=out.length-res.length;q.used=res.length;q.blocked=q.conflicts>0;
+var gaps=[];for(var k=1;k<res.length;k++)gaps.push(res[k][0]-res[k-1][0]);
+q.medianDt=median(gaps);q.maxGap=gaps.length?arrMax(gaps):0;res.quality=q;showCSVQuality(q);
 showCsvSampleInterval(times,out.length-res.length); // rows sharing a time stamp are dropped: say how many
 res.cols={op:oi>=0,sp:si>=0,valve:vi>=0,mode:mi>=0};
 return res;
@@ -5042,12 +5095,14 @@ CSV_WINDOW_READY=false;
 // reuse: {dOP, stepT} for data without an OP column; {exhaustive:true} = wider multi-start search;
 // {forceModel:'fopdt'|'ipdt'|'sopdt'} = report that candidate as the selected model.
 function runCSVFit(reuse){
+rtCancel();FIT=null;FIT_BINDING=null;document.getElementById('identResult').style.display='none';
 var tmodeR=document.getElementById('s_csv_test').value;
 if((tmodeR==='closed'||tmodeR==='routine')&&(parseInt(document.getElementById('s_csv_sp').value,10)<0||parseInt(document.getElementById('s_csv_op').value,10)<0)){uiAlert(t(tmodeR==='routine'?'fit_routine_need':'fit_closed_need'));return}
 if(document.getElementById('s_csv_modefilter').value!=='all'&&parseInt(document.getElementById('s_csv_mode').value,10)<0){uiAlert(t('fit_mode_need'));return}
 var mappingKey=csvMappingKey();
 if(mappingKey!==CSV_MAPPING_KEY){CSV_WINDOW_READY=false;CSV_MAPPING_KEY=mappingKey;}
 var data=mappedCSVData();
+if(data.quality&&data.quality.blocked)return;
 if(data.length<10){uiAlert(t('fit_err_pts'));return}
 var opts=fitWindowOptions();
 opts.cols=data.cols;
@@ -8203,12 +8258,15 @@ body.forEach(function(r){var a=num(r[pvCol]);if(!isFinite(a))return;out.pv.push(
 if(!out.op.every(isFinite))out.op=[];
 var dts=[];for(k=1;k<tt.length;k++)if(tt[k]>tt[k-1])dts.push(tt[k]-tt[k-1]);
 if(dts.length)out.dt=median(dts);
-if(tt.length===out.pv.length&&dts.length)out.t=tt.map(function(v){return v-tt[0];});
+if(tCol>=0){
+  out.timeInvalid=!tt.every(function(v,i){return isFinite(v)&&(i===0||v>tt[i-1]);});
+  if(!out.timeInvalid&&tt.length===out.pv.length)out.t=tt.map(function(v){return v-tt[0];});
+}
 out.cols={pv:pvCol,op:opCol,t:tCol};
 return out;
 }
 function evidenceStats(raw,dt){
-var d=parseEvidenceSeries(raw),n=d.pv.length;if(n<5)return null;
+var d=parseEvidenceSeries(raw),n=d.pv.length;if(n<5||d.timeInvalid)return null;
 if(isFinite(d.dt)&&d.dt>0)dt=d.dt; // a time column gives this record's own sample interval
 var mean=d.pv.reduce(function(s,v){return s+v},0)/n;
 var std=Math.sqrt(d.pv.reduce(function(s,v){return s+(v-mean)*(v-mean)},0)/n);
@@ -8217,8 +8275,9 @@ var opm=d.op.length===n?outputTravelMetrics(d.op,dt>0?dt:1):null;
 // (a longer "after" record than "before", or a finer sample rate) inflates opTravel purely from
 // record length/duration, with nothing to do with whether the loop actually got calmer. See
 // P2-23, 2026-08-15 review.
-var durationHr=Math.max(1e-9,n*(dt>0?dt:1)/3600);
-return{n:n,mean:mean,std:std,pvRange:arrMax(d.pv)-arrMin(d.pv),opTravel:opm?opm.travel/durationHr:NaN,opReversals:opm?opm.reversals:NaN,dt:dt};
+var durationSeconds=d.t?d.t[n-1]-d.t[0]:(n-1)*(dt>0?dt:1);
+var durationHr=Math.max(1e-9,durationSeconds/3600);
+return{n:n,durationSeconds:durationSeconds,mean:mean,std:std,pvRange:arrMax(d.pv)-arrMin(d.pv),opTravel:opm?opm.travel/durationHr:NaN,opReversals:opm?opm.reversals:NaN,dt:dt};
 }
 var VAL_IMPORT_TO='before';
 function valImport(which){VAL_IMPORT_TO=which==='after'?'after':'before';var f=document.getElementById('valFile');if(f)f.click();}
@@ -8252,7 +8311,7 @@ function valImportFile(f){
 function compareValidationEvidence(){
 var dt=pf('i_val_dt');if(!isFinite(dt)||dt<=0)dt=1;
 var before=evidenceStats(document.getElementById('i_val_before').value,dt),after=evidenceStats(document.getElementById('i_val_after').value,dt),box=document.getElementById('validationCompare');
-if(!before||!after){VALIDATION_METRICS=null;box.innerHTML='<div class="wb">'+(L==='zh'?'前后数据均至少需要 5 行。':'Both datasets need at least five rows.')+'</div>';return;}
+if(!before||!after){VALIDATION_METRICS=null;box.innerHTML='<div class="wb">'+t('val_time_error')+'</div>';return;}
 VALIDATION_METRICS={before:before,after:after};
 function imp(a,b){return isFinite(a)&&a>1e-12?((a-b)/a*100):NaN}
 var html='<div class="nb"><strong>'+t('valcompare_result')+'</strong><table><thead><tr><th>KPI</th><th>'+t('valbefore')+'</th><th>'+t('valafter')+'</th><th>%</th></tr></thead><tbody>'+
@@ -8262,6 +8321,7 @@ var html='<div class="nb"><strong>'+t('valcompare_result')+'</strong><table><the
 if(Math.abs(before.n-after.n)/Math.max(before.n,after.n)>0.3){
   html+='<div class="wb">'+t('val_n_mismatch').replace('{nb}',before.n).replace('{na}',after.n)+'</div>';
 }
+if(Math.max(before.durationSeconds,after.durationSeconds)>1.3*Math.min(before.durationSeconds,after.durationSeconds))html+='<div class="wb">'+t('val_duration_mismatch').replace('{before}',fmtSig(before.durationSeconds,4)).replace('{after}',fmtSig(after.durationSeconds,4))+'</div>';
 box.innerHTML=html;
 }
 function validationRecord(){
