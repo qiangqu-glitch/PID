@@ -1,0 +1,1132 @@
+[
+  {
+    "id": "01-flow",
+    "title": {
+      "zh": "合成气流量 PI",
+      "en": "Syngas flow PI"
+    },
+    "state": {
+      "o": "fopdt",
+      "str": "isa",
+      "prof": "normal",
+      "act": "auto",
+      "lm": "custom",
+      "lam": 2,
+      "stcm": "auto",
+      "stc": 10,
+      "pid": "no",
+      "dm": "pv",
+      "df": 10,
+      "sa": 2,
+      "ob": 50,
+      "ol": 0,
+      "oh": 100,
+      "b": 1,
+      "obj2": "smooth",
+      "tu": "s",
+      "vs": 0,
+      "vj": 0,
+      "vr": 0,
+      "vc": "lin",
+      "eu": "",
+      "e0": 50,
+      "es": 100,
+      "dcs": "isa",
+      "valStatus": "pending",
+      "mce": "off",
+      "mcn": "100",
+      "mcp": 20,
+      "dop": 10,
+      "opr": 100,
+      "dpv": 8.0,
+      "pvr": 100,
+      "T": 4,
+      "T2": 20,
+      "tau": 0.5,
+      "ki": 0.8,
+      "iptau": 0.5,
+      "avgki": -0.005,
+      "avgdpv": 20,
+      "avgdop": 10,
+      "scan": 0.1,
+      "pvf": 0,
+      "pvn": 0,
+      "mm": [],
+      "mms": 1.4,
+      "n": "SYN-01 Syngas flow PI",
+      "opl": "Synthetic teaching case"
+    },
+    "truth": {
+      "model": "fopdt",
+      "K": 0.8,
+      "T": 4,
+      "T2": 0,
+      "theta": 0.5
+    },
+    "data": {
+      "samples": 1001,
+      "dt": 0.048,
+      "stepAt": 7.199999999999999,
+      "returnAt": null,
+      "amplitude": 5
+    },
+    "expected": {
+      "lKc": 1.9607843137254901,
+      "lTi": 4,
+      "lTd": 0
+    },
+    "mechanism": {
+      "zh": "流量通常有较快的一阶响应，但调节阀、压差与测量滤波会限制可用带宽。本例是局部稳定工况模型，所有数据均以量程百分数表示。",
+      "en": "Flow often has a fast first-order response, but valve dynamics, pressure drop and filtering limit usable bandwidth. This is a local stable model; every data signal is in percent of span."
+    },
+    "action": {
+      "zh": "先核对控制周期 0.1 s，再比较 Lambda/SIMC 的噪声与 OP 动作。将执行周期改为 1 s 重算，解释为什么需要更保守的设置。",
+      "en": "Confirm the 0.1 s execution period, then compare noise and OP movement for Lambda/SIMC. Change the period to 1 s, recalculate and explain the slower usable bandwidth."
+    },
+    "mistake": {
+      "zh": "不要把合成 CSV 的记录间隔当作 PID 执行周期。",
+      "en": "Do not replace the PID execution period with the synthetic CSV logging interval."
+    },
+    "evidence": "synthetic"
+  },
+  {
+    "id": "02-pressure",
+    "title": {
+      "zh": "无自衡气相压力",
+      "en": "Non-self-regulating gas pressure"
+    },
+    "state": {
+      "o": "ipdt",
+      "str": "isa",
+      "prof": "normal",
+      "act": "auto",
+      "lm": "custom",
+      "lam": 9,
+      "stcm": "auto",
+      "stc": 10,
+      "pid": "no",
+      "dm": "pv",
+      "df": 10,
+      "sa": 2,
+      "ob": 50,
+      "ol": 0,
+      "oh": 100,
+      "b": 1,
+      "obj2": "balanced",
+      "tu": "s",
+      "vs": 0,
+      "vj": 0,
+      "vr": 0,
+      "vc": "lin",
+      "eu": "",
+      "e0": 50,
+      "es": 100,
+      "dcs": "isa",
+      "valStatus": "pending",
+      "mce": "off",
+      "mcn": "100",
+      "mcp": 20,
+      "dop": 10,
+      "opr": 100,
+      "dpv": 0.03,
+      "pvr": 100,
+      "T": 0,
+      "T2": 20,
+      "tau": 2,
+      "ki": 0.003,
+      "iptau": 2,
+      "avgki": -0.005,
+      "avgdpv": 20,
+      "avgdop": 10,
+      "scan": 1,
+      "pvf": 0,
+      "pvn": 0,
+      "mm": [],
+      "mms": 1.4,
+      "n": "SYN-02 Non-self-regulating gas pressure",
+      "opl": "Synthetic teaching case"
+    },
+    "truth": {
+      "model": "ipdt",
+      "K": 0.003,
+      "T": 0,
+      "T2": 0,
+      "theta": 2
+    },
+    "data": {
+      "samples": 1001,
+      "dt": 1.2,
+      "stepAt": 180.0,
+      "returnAt": 600.0,
+      "amplitude": 2
+    },
+    "expected": {
+      "lKc": 51.66981726528041,
+      "lTi": 20.5,
+      "lTd": 0
+    },
+    "mechanism": {
+      "zh": "物料不平衡累积为压力变化；本例假定出口没有足够的压力自调节。Ki 必须来自压力斜率的变化，不能用最后一个 PV 点算稳态增益。",
+      "en": "Inventory imbalance accumulates into pressure; this case assumes insufficient outlet pressure self-regulation. Derive Ki from a change in pressure slope, not from the last PV point."
+    },
+    "action": {
+      "zh": "导入压力脉冲数据，选择 IPDT，检查扰动后压力保持偏移的现象。再比较不同 λ 下的恢复速度与输出余量。",
+      "en": "Import the pressure pulse, select IPDT and observe the retained pressure offset after the pulse. Compare recovery and output headroom for different lambda values."
+    },
+    "mistake": {
+      "zh": "气化炉压力不一定是积分对象；如果出流随压力明显增加，应重新比较 FOPDT。",
+      "en": "Gasifier pressure is not always integrating: if outflow rises with pressure, compare a self-regulating model."
+    },
+    "evidence": "synthetic"
+  },
+  {
+    "id": "03-outlet-level",
+    "title": {
+      "zh": "出口阀液位负增益",
+      "en": "Negative-gain outlet level"
+    },
+    "state": {
+      "o": "ipdt",
+      "str": "isa",
+      "prof": "normal",
+      "act": "auto",
+      "lm": "custom",
+      "lam": 12,
+      "stcm": "auto",
+      "stc": 10,
+      "pid": "no",
+      "dm": "pv",
+      "df": 10,
+      "sa": 2,
+      "ob": 50,
+      "ol": 0,
+      "oh": 100,
+      "b": 1,
+      "obj2": "balanced",
+      "tu": "s",
+      "vs": 0,
+      "vj": 0,
+      "vr": 0,
+      "vc": "lin",
+      "eu": "",
+      "e0": 50,
+      "es": 100,
+      "dcs": "isa",
+      "valStatus": "pending",
+      "mce": "off",
+      "mcn": "100",
+      "mcp": 20,
+      "dop": 10,
+      "opr": 100,
+      "dpv": -0.04,
+      "pvr": 100,
+      "T": 0,
+      "T2": 20,
+      "tau": 3,
+      "ki": -0.004,
+      "iptau": 3,
+      "avgki": -0.005,
+      "avgdpv": 20,
+      "avgdop": 10,
+      "scan": 1,
+      "pvf": 0,
+      "pvn": 0,
+      "mm": [],
+      "mms": 1.4,
+      "n": "SYN-03 Negative-gain outlet level",
+      "opl": "Synthetic teaching case"
+    },
+    "truth": {
+      "model": "ipdt",
+      "K": -0.004,
+      "T": 0,
+      "T2": 0,
+      "theta": 3
+    },
+    "data": {
+      "samples": 1001,
+      "dt": 1.2,
+      "stepAt": 180.0,
+      "returnAt": 600.0,
+      "amplitude": 2
+    },
+    "expected": {
+      "lKc": -28.616024973985432,
+      "lTi": 27.5,
+      "lTd": 0
+    },
+    "mechanism": {
+      "zh": "出口阀开大增加出流，液位斜率变负。这决定闭环总方向，不能通过取绝对值抹掉。",
+      "en": "Opening the outlet valve increases outflow and drives a negative level slope. This determines the loop sign; taking an absolute value loses essential physics."
+    },
+    "action": {
+      "zh": "确认 Ki<0、Kc<0 和正作用含义一致；在报告中记录出口阀到液位的方向链。",
+      "en": "Confirm Ki<0, Kc<0 and direct action; record the complete outlet-command-to-level sign chain in the report."
+    },
+    "mistake": {
+      "zh": "气开/气关和控制器正反作用不是同一个概念。",
+      "en": "Air action/fail position and controller direct/reverse action are different facts."
+    },
+    "evidence": "synthetic"
+  },
+  {
+    "id": "04-surge-level",
+    "title": {
+      "zh": "灰水缓冲罐平均液位",
+      "en": "Grey-water surge inventory"
+    },
+    "state": {
+      "o": "avg",
+      "str": "isa",
+      "prof": "normal",
+      "act": "auto",
+      "lm": "custom",
+      "lam": 20,
+      "stcm": "auto",
+      "stc": 10,
+      "pid": "no",
+      "dm": "pv",
+      "df": 10,
+      "sa": 2,
+      "ob": 50,
+      "ol": 0,
+      "oh": 100,
+      "b": 1,
+      "obj2": "balanced",
+      "tu": "s",
+      "vs": 0,
+      "vj": 0,
+      "vr": 0,
+      "vc": "lin",
+      "eu": "",
+      "e0": 50,
+      "es": 100,
+      "dcs": "isa",
+      "valStatus": "pending",
+      "mce": "off",
+      "mcn": "100",
+      "mcp": 20,
+      "dop": 10,
+      "opr": 100,
+      "dpv": -0.05,
+      "pvr": 100,
+      "T": 0,
+      "T2": 20,
+      "tau": 0,
+      "ki": -0.005,
+      "iptau": 0,
+      "avgki": -0.005,
+      "avgdpv": 20,
+      "avgdop": 10,
+      "scan": 0,
+      "pvf": 0,
+      "pvn": 0,
+      "mm": [],
+      "mms": 1.4,
+      "n": "SYN-04 Grey-water surge inventory",
+      "opl": "Synthetic teaching case"
+    },
+    "truth": {
+      "model": "ipdt",
+      "K": -0.005,
+      "T": 0,
+      "T2": 0,
+      "theta": 0
+    },
+    "data": {
+      "samples": 1001,
+      "dt": 1.2,
+      "stepAt": 180.0,
+      "returnAt": 600.0,
+      "amplitude": 2
+    },
+    "expected": {
+      "lKc": -0.5,
+      "lTi": 1600.0,
+      "lTd": 0
+    },
+    "mechanism": {
+      "zh": "缓冲罐利用库存吸收入流变化，目标是平稳出流而非紧跟液位 SP。允许偏离 20 点、等效入流变化 10 OP 点。",
+      "en": "A surge vessel absorbs inflow changes through inventory; smooth outflow matters more than tight SP tracking. Allow 20 level points for a 10-OP-point equivalent inflow change."
+    },
+    "action": {
+      "zh": "查看动态校核：理想液位峰值约 14.715 点，出流峰值变化约 11.353 点；再核对实际液位和阀门余量。CSV 是积分物理演示，不是平均液位闭环验证。",
+      "en": "Inspect the ideal check: level peak about 14.715 points and peak outflow change about 11.353 points; verify physical headroom. The CSV illustrates integrating inventory, not closed-loop averaging validation."
+    },
+    "mistake": {
+      "zh": "d_max 是折算入流变化，不是允许阀门行程；不能忽略初始液位和限幅。",
+      "en": "d_max is equivalent inflow change, not allowed valve travel; initial level and saturation still matter."
+    },
+    "evidence": "synthetic"
+  },
+  {
+    "id": "05-temperature",
+    "title": {
+      "zh": "换热温度双滞后 PID",
+      "en": "Two-lag heat-exchanger PID"
+    },
+    "state": {
+      "o": "sopdt",
+      "str": "isa",
+      "prof": "normal",
+      "act": "auto",
+      "lm": "custom",
+      "lam": 60,
+      "stcm": "auto",
+      "stc": 10,
+      "pid": "yes",
+      "dm": "pv",
+      "df": 10,
+      "sa": 2,
+      "ob": 50,
+      "ol": 0,
+      "oh": 100,
+      "b": 1,
+      "obj2": "balanced",
+      "tu": "s",
+      "vs": 0,
+      "vj": 0,
+      "vr": 0,
+      "vc": "lin",
+      "eu": "",
+      "e0": 50,
+      "es": 100,
+      "dcs": "isa",
+      "valStatus": "pending",
+      "mce": "off",
+      "mcn": "100",
+      "mcp": 20,
+      "dop": 10,
+      "opr": 100,
+      "dpv": 6.0,
+      "pvr": 100,
+      "T": 120,
+      "T2": 20,
+      "tau": 10,
+      "ki": 0.6,
+      "iptau": 10,
+      "avgki": -0.005,
+      "avgdpv": 20,
+      "avgdop": 10,
+      "scan": 1,
+      "pvf": 0,
+      "pvn": 0,
+      "mm": [],
+      "mms": 1.4,
+      "n": "SYN-05 Two-lag heat-exchanger PID",
+      "opl": "Synthetic teaching case"
+    },
+    "truth": {
+      "model": "sopdt",
+      "K": 0.6,
+      "T": 120,
+      "T2": 20,
+      "theta": 10
+    },
+    "data": {
+      "samples": 1001,
+      "dt": 1.44,
+      "stepAt": 216.0,
+      "returnAt": null,
+      "amplitude": 5
+    },
+    "expected": {
+      "lKc": 3.3096926713947994,
+      "lTi": 140,
+      "lTd": 17.142857142857142
+    },
+    "mechanism": {
+      "zh": "热容量和测温套管各提供一个滞后。PID 保留两个时间常数；PI 半规则简化与 PID 路径不可重复叠加。",
+      "en": "Thermal mass and thermowell each contribute a lag. PID retains both constants; do not add the PI half-rule delay again on the PID path."
+    },
+    "action": {
+      "zh": "启用 D on PV 与 N=10，比较纯 PI；随后输入真实测量噪声，检查微分是否值得保留。",
+      "en": "Use derivative-on-PV and N=10, compare PI, then enter measured noise to decide whether derivative remains useful."
+    },
+    "mistake": {
+      "zh": "低噪声合成数据并不证明现场温度信号适合微分。",
+      "en": "Quiet synthetic data do not establish that the real temperature measurement supports derivative."
+    },
+    "evidence": "synthetic"
+  },
+  {
+    "id": "06-cascade",
+    "title": {
+      "zh": "温度—流量串级",
+      "en": "Temperature-flow cascade"
+    },
+    "state": {
+      "o": "fopdt",
+      "str": "isa",
+      "prof": "normal",
+      "act": "auto",
+      "lm": "custom",
+      "lam": 39,
+      "stcm": "auto",
+      "stc": 10,
+      "pid": "no",
+      "dm": "pv",
+      "df": 10,
+      "sa": 2,
+      "ob": 50,
+      "ol": 0,
+      "oh": 100,
+      "b": 1,
+      "obj2": "balanced",
+      "tu": "s",
+      "vs": 0,
+      "vj": 0,
+      "vr": 0,
+      "vc": "lin",
+      "eu": "",
+      "e0": 50,
+      "es": 100,
+      "dcs": "isa",
+      "valStatus": "pending",
+      "mce": "off",
+      "mcn": "100",
+      "mcp": 20,
+      "dop": 10,
+      "opr": 100,
+      "dpv": 10,
+      "pvr": 100,
+      "T": 200,
+      "T2": 20,
+      "tau": 13,
+      "ki": 1,
+      "iptau": 13,
+      "avgki": -0.005,
+      "avgdpv": 20,
+      "avgdop": 10,
+      "scan": 0,
+      "pvf": 0,
+      "pvn": 0,
+      "mm": [],
+      "mms": 1.4,
+      "n": "SYN-06 Temperature-flow cascade",
+      "opl": "Synthetic teaching case"
+    },
+    "truth": {
+      "model": "fopdt",
+      "K": 1,
+      "T": 200,
+      "T2": 0,
+      "theta": 13
+    },
+    "data": {
+      "samples": 1001,
+      "dt": 2.4,
+      "stepAt": 360.0,
+      "returnAt": null,
+      "amplitude": 5
+    },
+    "expected": {
+      "lKc": 3.8461538461538463,
+      "lTi": 200,
+      "lTd": 0
+    },
+    "mechanism": {
+      "zh": "副回路 T=20 s、θ=2 s、K=.5；Lambda λ_i=6 s。副闭环约 8 s 与主额外死时间 5 s 合成为主回路设计延迟 13 s。",
+      "en": "Inner T=20 s, theta=2 s, K=.5 and lambda_i=6 s. Its approximate 8 s closed-loop response plus 5 s outer extra delay gives 13 s outer design delay."
+    },
+    "action": {
+      "zh": "项目只加载主回路约简模型。到工具箱另填下表串级参数并运行双环仿真；预期副 Kc=5、Ti=20 s，主 Kc=3.84615、Ti=200 s，分离比 25。",
+      "en": "The project loads only the reduced outer model. Enter the cascade table separately and run both loops: inner Kc=5, Ti=20 s; outer Kc=3.84615, Ti=200 s; separation ratio 25."
+    },
+    "mistake": {
+      "zh": "主 Kp 是主 PV/副 SP 的增益，不能从阀位→主 PV 的模型直接照抄。",
+      "en": "Outer Kp is outer PV/inner SP, not the valve-to-outer-PV gain."
+    },
+    "evidence": "synthetic",
+    "toolkit": {
+      "ci_Kp": 0.5,
+      "ci_T": 20,
+      "ci_tau": 2,
+      "co_Kp": 1,
+      "co_T": 200,
+      "co_tau": 5,
+      "ci_meth": "lambda",
+      "co_meth": "lambda"
+    }
+  },
+  {
+    "id": "07-feedforward",
+    "title": {
+      "zh": "蒸汽负荷前馈",
+      "en": "Steam-load feedforward"
+    },
+    "state": {
+      "o": "fopdt",
+      "str": "isa",
+      "prof": "normal",
+      "act": "auto",
+      "lm": "custom",
+      "lam": 30,
+      "stcm": "auto",
+      "stc": 10,
+      "pid": "no",
+      "dm": "pv",
+      "df": 10,
+      "sa": 2,
+      "ob": 50,
+      "ol": 0,
+      "oh": 100,
+      "b": 1,
+      "obj2": "balanced",
+      "tu": "s",
+      "vs": 0,
+      "vj": 0,
+      "vr": 0,
+      "vc": "lin",
+      "eu": "",
+      "e0": 50,
+      "es": 100,
+      "dcs": "isa",
+      "valStatus": "pending",
+      "mce": "off",
+      "mcn": "100",
+      "mcp": 20,
+      "dop": 10,
+      "opr": 100,
+      "dpv": 12.0,
+      "pvr": 100,
+      "T": 60,
+      "T2": 20,
+      "tau": 10,
+      "ki": 1.2,
+      "iptau": 10,
+      "avgki": -0.005,
+      "avgdpv": 20,
+      "avgdop": 10,
+      "scan": 1,
+      "pvf": 0,
+      "pvn": 0,
+      "mm": [],
+      "mms": 1.4,
+      "n": "SYN-07 Steam-load feedforward",
+      "opl": "Synthetic teaching case"
+    },
+    "truth": {
+      "model": "fopdt",
+      "K": 1.2,
+      "T": 60,
+      "T2": 0,
+      "theta": 10
+    },
+    "data": {
+      "samples": 1001,
+      "dt": 0.72,
+      "stepAt": 108.0,
+      "returnAt": null,
+      "amplitude": 5
+    },
+    "expected": {
+      "lKc": 1.2345679012345678,
+      "lTi": 60,
+      "lTd": 0
+    },
+    "mechanism": {
+      "zh": "操纵通道 1.2/(60s+1)、延迟10 s；扰动通道 .6/(30s+1)、延迟20 s。比值给出前馈 −.5·(60s+1)/(30s+1)·exp(−10s)。",
+      "en": "Manipulated path is 1.2/(60s+1) with 10 s delay; disturbance path .6/(30s+1) with 20 s delay. Their ratio gives feedforward -.5*(60s+1)/(30s+1)*exp(-10s)."
+    },
+    "action": {
+      "zh": "项目与 CSV 只对应操纵通道。工具箱分别填两个通道；把扰动延迟依次改为10和5 s，观察可实现与需要预览的区别。",
+      "en": "Project/CSV represent the manipulated path only. Enter both channels in the toolbox, then change disturbance delay to 10 and 5 s to distinguish causal cancellation from required preview."
+    },
+    "mistake": {
+      "zh": "未知未来扰动不能靠 Smith 普遍变成已知；前馈测量位置和单位必须明确。",
+      "en": "Smith cannot universally reveal future unknown disturbances; establish the disturbance sensor location and units."
+    },
+    "evidence": "synthetic",
+    "toolkit": {
+      "ff_Kp": 1.2,
+      "ff_Tp": 60,
+      "ff_taup": 10,
+      "ff_Kd": 0.6,
+      "ff_Td": 30,
+      "ff_taud": 20
+    }
+  },
+  {
+    "id": "08-ratio",
+    "title": {
+      "zh": "氧量—给料比值的单位基准",
+      "en": "Oxygen-feed ratio bases"
+    },
+    "state": {
+      "o": "fopdt",
+      "str": "isa",
+      "prof": "normal",
+      "act": "auto",
+      "lm": "custom",
+      "lam": 2,
+      "stcm": "auto",
+      "stc": 10,
+      "pid": "no",
+      "dm": "pv",
+      "df": 10,
+      "sa": 2,
+      "ob": 50,
+      "ol": 0,
+      "oh": 100,
+      "b": 1,
+      "obj2": "balanced",
+      "tu": "s",
+      "vs": 0,
+      "vj": 0,
+      "vr": 0,
+      "vc": "lin",
+      "eu": "",
+      "e0": 50,
+      "es": 100,
+      "dcs": "isa",
+      "valStatus": "pending",
+      "mce": "off",
+      "mcn": "100",
+      "mcp": 20,
+      "dop": 10,
+      "opr": 100,
+      "dpv": 8.0,
+      "pvr": 100,
+      "T": 4,
+      "T2": 20,
+      "tau": 0.5,
+      "ki": 0.8,
+      "iptau": 0.5,
+      "avgki": -0.005,
+      "avgdpv": 20,
+      "avgdop": 10,
+      "scan": 0.1,
+      "pvf": 0,
+      "pvn": 0,
+      "mm": [],
+      "mms": 1.4,
+      "n": "SYN-08 Oxygen-feed ratio bases",
+      "opl": "Synthetic teaching case"
+    },
+    "truth": {
+      "model": "fopdt",
+      "K": 0.8,
+      "T": 4,
+      "T2": 0,
+      "theta": 0.5
+    },
+    "data": {
+      "samples": 1001,
+      "dt": 0.048,
+      "stepAt": 7.199999999999999,
+      "returnAt": null,
+      "amplitude": 5
+    },
+    "expected": {
+      "lKc": 1.9607843137254901,
+      "lTi": 4,
+      "lTd": 0
+    },
+    "mechanism": {
+      "zh": "本例 R=.8 仅演示任意教学物料的单位换算，不是推荐氧煤比。主动量量程100、从动量量程80，归一化比值增益为1。",
+      "en": "R=.8 is an arbitrary teaching ratio, not a recommended oxygen/coal ratio. Wild-flow span 100 and controlled-flow span 80 give normalized ratio gain 1."
+    },
+    "action": {
+      "zh": "工具箱填 R=.8、主动量程100、从动量程80、主动测量60%，预期从动 SP=60%。项目仅是从动流量 PI。另核对干/湿基、质量/摩尔及标况/工况。",
+      "en": "Enter R=.8, wild span 100, controlled span 80 and wild reading 60%; expect controlled SP=60%. The project is only the secondary flow PI. Check wet/dry, mass/molar and actual/standard bases."
+    },
+    "mistake": {
+      "zh": "氧燃协调、交叉限幅和联锁不属于比值乘法的自动保证。",
+      "en": "Ratio multiplication does not implement oxygen/fuel coordination, cross-limits or interlocks."
+    },
+    "evidence": "synthetic",
+    "toolkit": {
+      "i_ratio_r": 0.8,
+      "i_ratio_wild": 100,
+      "i_ratio_ctrl": 80,
+      "i_ratio_pv": 60
+    }
+  },
+  {
+    "id": "09-analyzer",
+    "title": {
+      "zh": "合成气组分分析滞后",
+      "en": "Delayed syngas analyzer"
+    },
+    "state": {
+      "o": "fopdt",
+      "str": "isa",
+      "prof": "normal",
+      "act": "auto",
+      "lm": "custom",
+      "lam": 360,
+      "stcm": "auto",
+      "stc": 10,
+      "pid": "no",
+      "dm": "pv",
+      "df": 10,
+      "sa": 2,
+      "ob": 50,
+      "ol": 0,
+      "oh": 100,
+      "b": 1,
+      "obj2": "balanced",
+      "tu": "s",
+      "vs": 0,
+      "vj": 0,
+      "vr": 0,
+      "vc": "lin",
+      "eu": "",
+      "e0": 50,
+      "es": 100,
+      "dcs": "isa",
+      "valStatus": "pending",
+      "mce": "off",
+      "mcn": "100",
+      "mcp": 20,
+      "dop": 10,
+      "opr": 100,
+      "dpv": 5.0,
+      "pvr": 100,
+      "T": 300,
+      "T2": 20,
+      "tau": 120,
+      "ki": 0.5,
+      "iptau": 120,
+      "avgki": -0.005,
+      "avgdpv": 20,
+      "avgdop": 10,
+      "scan": 5,
+      "pvf": 0,
+      "pvn": 0,
+      "mm": [],
+      "mms": 1.4,
+      "n": "SYN-09 Delayed syngas analyzer",
+      "opl": "Synthetic teaching case"
+    },
+    "truth": {
+      "model": "fopdt",
+      "K": 0.5,
+      "T": 300,
+      "T2": 0,
+      "theta": 120
+    },
+    "data": {
+      "samples": 1001,
+      "dt": 3.6,
+      "stepAt": 540.0,
+      "returnAt": null,
+      "amplitude": 5
+    },
+    "expected": {
+      "lKc": 1.2435233160621761,
+      "lTi": 300,
+      "lTd": 0
+    },
+    "mechanism": {
+      "zh": "取样输送与分析更新会造成长滞后。此 CSV 为连续模型教学响应，没有模拟分析仪保持、坏质量码或更新不规则。",
+      "en": "Sample transport and analyzer updates can cause long delay. This CSV is a continuous-model teaching response; it does not simulate held readings, bad quality or irregular updates."
+    },
+    "action": {
+      "zh": "先核对120 s纯滞后、5 s控制周期和实际分析更新周期。比较减小 λ 的收益与失配风险；只有足够的实测时序证据才考虑预测结构。",
+      "en": "Distinguish 120 s pure delay, 5 s control period and actual analyzer update period. Compare faster lambda against mismatch risk; consider prediction only with adequate timing evidence."
+    },
+    "mistake": {
+      "zh": "不能将CSV的稠密采样误认为现场分析仪能提供相同带宽。",
+      "en": "Dense synthetic logging does not establish real analyzer bandwidth."
+    },
+    "evidence": "synthetic"
+  },
+  {
+    "id": "10-multi-load",
+    "title": {
+      "zh": "不同负荷的共同鲁棒参数",
+      "en": "Common tuning across loads"
+    },
+    "state": {
+      "o": "fopdt",
+      "str": "isa",
+      "prof": "normal",
+      "act": "auto",
+      "lm": "custom",
+      "lam": 42,
+      "stcm": "auto",
+      "stc": 10,
+      "pid": "no",
+      "dm": "pv",
+      "df": 10,
+      "sa": 2,
+      "ob": 50,
+      "ol": 0,
+      "oh": 100,
+      "b": 1,
+      "obj2": "balanced",
+      "tu": "s",
+      "vs": 0,
+      "vj": 0,
+      "vr": 0,
+      "vc": "lin",
+      "eu": "",
+      "e0": 50,
+      "es": 100,
+      "dcs": "isa",
+      "valStatus": "pending",
+      "mce": "off",
+      "mcn": "100",
+      "mcp": 20,
+      "dop": 10,
+      "opr": 100,
+      "dpv": 10,
+      "pvr": 100,
+      "T": 60,
+      "T2": 20,
+      "tau": 10,
+      "ki": 1,
+      "iptau": 10,
+      "avgki": -0.005,
+      "avgdpv": 20,
+      "avgdop": 10,
+      "scan": 1,
+      "pvf": 0,
+      "pvn": 0,
+      "mm": [
+        {
+          "l": "low synthetic",
+          "o": "fopdt",
+          "K": 0.6,
+          "T1": 80,
+          "T2": 0,
+          "tau": 8
+        },
+        {
+          "l": "normal synthetic",
+          "o": "fopdt",
+          "K": 1,
+          "T1": 60,
+          "T2": 0,
+          "tau": 10
+        },
+        {
+          "l": "high synthetic",
+          "o": "fopdt",
+          "K": 1.6,
+          "T1": 45,
+          "T2": 0,
+          "tau": 15
+        }
+      ],
+      "mms": 1.4,
+      "n": "SYN-10 Common tuning across loads",
+      "opl": "Synthetic teaching case"
+    },
+    "truth": {
+      "model": "fopdt",
+      "K": 1,
+      "T": 60,
+      "T2": 0,
+      "theta": 10
+    },
+    "data": {
+      "samples": 1001,
+      "dt": 0.72,
+      "stepAt": 108.0,
+      "returnAt": null,
+      "amplitude": 5
+    },
+    "expected": {
+      "lKc": 1.1428571428571428,
+      "lTi": 60,
+      "lTd": 0
+    },
+    "mechanism": {
+      "zh": "低中高负荷 K 分别 .6、1、1.6，T 与 θ 也改变。一组常规工况参数不代表覆盖所有负荷。",
+      "en": "Low/normal/high loads have K=.6,1,1.6 and different lag/delay. Nominal tuning does not cover every load."
+    },
+    "action": {
+      "zh": "项目含三个工况模型。运行多工况鲁棒 PI，目标 Ms/Mt=1.4，逐行检查约束和时间响应；CSV只表示正常工况。",
+      "en": "The project includes three operating models. Run robust PI at Ms/Mt target 1.4; inspect every constraint and response. CSV represents nominal load only."
+    },
+    "mistake": {
+      "zh": "只看平均性能、忽略最差工况，或把模型增益符号变化当成普通增益调度。",
+      "en": "Do not average away the worst case or treat a gain-sign reversal as ordinary scheduling."
+    },
+    "evidence": "synthetic"
+  },
+  {
+    "id": "11-valve-diagnosis",
+    "title": {
+      "zh": "阀门粘滞与外部周期扰动",
+      "en": "Valve stiction versus periodic load"
+    },
+    "state": {
+      "o": "fopdt",
+      "str": "isa",
+      "prof": "normal",
+      "act": "auto",
+      "lm": "custom",
+      "lam": 10,
+      "stcm": "auto",
+      "stc": 10,
+      "pid": "no",
+      "dm": "pv",
+      "df": 10,
+      "sa": 2,
+      "ob": 50,
+      "ol": 0,
+      "oh": 100,
+      "b": 1,
+      "obj2": "balanced",
+      "tu": "s",
+      "vs": 3,
+      "vj": 1,
+      "vr": 0,
+      "vc": "lin",
+      "eu": "",
+      "e0": 50,
+      "es": 100,
+      "dcs": "isa",
+      "valStatus": "pending",
+      "mce": "off",
+      "mcn": "100",
+      "mcp": 20,
+      "dop": 10,
+      "opr": 100,
+      "dpv": 8.0,
+      "pvr": 100,
+      "T": 20,
+      "T2": 20,
+      "tau": 2,
+      "ki": 0.8,
+      "iptau": 2,
+      "avgki": -0.005,
+      "avgdpv": 20,
+      "avgdop": 10,
+      "scan": 1,
+      "pvf": 0,
+      "pvn": 0,
+      "mm": [],
+      "mms": 1.4,
+      "n": "SYN-11 Valve stiction versus periodic load",
+      "opl": "Synthetic teaching case"
+    },
+    "truth": {
+      "model": "fopdt",
+      "K": 0.8,
+      "T": 20,
+      "T2": 0,
+      "theta": 2
+    },
+    "data": {
+      "samples": 1001,
+      "dt": 0.24,
+      "stepAt": 36.0,
+      "returnAt": null,
+      "amplitude": 5,
+      "diagnosis": true
+    },
+    "expected": {
+      "lKc": 2.0,
+      "lTi": 20,
+      "lTd": 0
+    },
+    "mechanism": {
+      "zh": "主 CSV 的 OP 正弦变化经过简化死区阀门再作用于对象。另一个CSV让阀位跟随OP，但加入独立周期负荷，用来演示相似波形可能有不同成因。",
+      "en": "The main CSV passes sinusoidal OP through a simplified deadband valve. A companion CSV tracks OP at the valve but adds a periodic load, demonstrating that similar-looking PV can have different causes."
+    },
+    "action": {
+      "zh": "映射阀位列，比较OP与实测阀位。先做趋势诊断，再讨论整定。项目的S=3、J=1只演示仿真配置，不宣称已从CSV唯一辨识该粘滞模型。",
+      "en": "Map measured valve position and compare it with command before retuning. Project S=3,J=1 demonstrates simulator configuration; it is not claimed to be uniquely identified from this CSV."
+    },
+    "mistake": {
+      "zh": "仅凭PV三角波或OP方波就确诊粘滞；忽略上游周期性负荷。",
+      "en": "Do not diagnose stiction from PV/OP shape alone while ignoring periodic upstream load."
+    },
+    "evidence": "synthetic"
+  },
+  {
+    "id": "12-dcs-delivery",
+    "title": {
+      "zh": "DCS 换算、报告与回退",
+      "en": "DCS conversion, report and rollback"
+    },
+    "state": {
+      "o": "fopdt",
+      "str": "isa",
+      "prof": "normal",
+      "act": "auto",
+      "lm": "custom",
+      "lam": 41,
+      "stcm": "auto",
+      "stc": 10,
+      "pid": "no",
+      "dm": "pv",
+      "df": 10,
+      "sa": 2,
+      "ob": 50,
+      "ol": 0,
+      "oh": 100,
+      "b": 1,
+      "obj2": "balanced",
+      "tu": "s",
+      "vs": 0,
+      "vj": 0,
+      "vr": 0,
+      "vc": "lin",
+      "eu": "",
+      "e0": 50,
+      "es": 100,
+      "dcs": "pbmin",
+      "valStatus": "pending",
+      "mce": "off",
+      "mcn": "100",
+      "mcp": 20,
+      "dop": 10,
+      "opr": 100,
+      "dpv": 6.0,
+      "pvr": 100,
+      "T": 120,
+      "T2": 20,
+      "tau": 20,
+      "ki": 0.6,
+      "iptau": 20,
+      "avgki": -0.005,
+      "avgdpv": 20,
+      "avgdop": 10,
+      "scan": 1,
+      "pvf": 0,
+      "pvn": 0,
+      "mm": [],
+      "mms": 1.4,
+      "n": "SYN-12 DCS conversion, report and rollback",
+      "opl": "Synthetic teaching case"
+    },
+    "truth": {
+      "model": "fopdt",
+      "K": 0.6,
+      "T": 120,
+      "T2": 0,
+      "theta": 20
+    },
+    "data": {
+      "samples": 1001,
+      "dt": 1.44,
+      "stepAt": 216.0,
+      "returnAt": null,
+      "amplitude": 5
+    },
+    "expected": {
+      "lKc": 3.252032520325203,
+      "lTi": 120,
+      "lTd": 0
+    },
+    "mechanism": {
+      "zh": "本例归一化 K=.6；纯延迟20 s、周期1 s，λ=41 s。ISA Kc=3.25203252、Ti=120 s；通用PB分钟模式为30.75%、2 min。",
+      "en": "Normalized K=.6, pure delay 20 s, period 1 s, lambda 41 s give ISA Kc=3.25203252, Ti=120 s. Generic PB/min form gives 30.75% and 2 min."
+    },
+    "action": {
+      "zh": "记录原参数；分别核对通用PB/min与重复次数/分模式，后者 Reset=.5 rep/min。生成双语报告，写明仍需核对实际厂家控制块。",
+      "en": "Record as-found settings; compare generic PB/min and repeats/min forms. Reset is .5 rep/min in the latter. Build reports and record that the actual vendor block still requires verification."
+    },
+    "mistake": {
+      "zh": "把2 min误填成2 rep/min会相差4倍积分速率；品牌名称不能代替算法手册。",
+      "en": "Entering 2 rep/min instead of 2 min multiplies integral rate by four. A brand name is not an algorithm manual."
+    },
+    "evidence": "synthetic"
+  }
+]
