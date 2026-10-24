@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>PID 参数整定 v1.6.2</title>
+<title>PID 参数整定 v1.7.0</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--pri:#0d47a1;--acc:#1976d2;--suc:#2e7d32;--wrn:#ef6c00;--err:#c62828;--bg:#f4f6f8;--card:#fff;--txt:#263238;--brd:#cfd8dc;--r:10px}
@@ -210,7 +210,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v1.6.2</h1>
+<h1 id="T_title">PID 参数整定 v1.7.0</h1>
 <div class="hdr-actions" role="toolbar">
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">深色</button>
@@ -234,6 +234,23 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="print-hdr" id="printHdr"></div>
 
 <div class="sbox" id="T_sym"></div>
+
+<!-- QUICK MODE (v1.7.0) -->
+<div class="card" id="quickCard" data-step="1 2">
+<h2 data-tx="qk_title">快速整定（三步）</h2>
+<div class="nb" data-tx="qk_note"></div>
+<div class="g3">
+<div class="fg"><label for="s_quick_tpl" data-tx="qk_s1">① 典型回路</label><select id="s_quick_tpl"></select>
+<button class="btn bp" id="qkLoad" data-tx="qk_load" onclick="quickLoad()">加载并计算</button></div>
+<div class="fg"><label data-tx="qk_s2">② 用现场数据替换</label>
+<button class="btn bn" data-tx="qk_ident" onclick="gotoCard('identCard')">导入阶跃数据辨识</button>
+<button class="btn bn" data-tx="qk_manual" onclick="gotoCard('inpCard')">手工输入模型</button></div>
+<div class="fg"><label data-tx="qk_s3">③ 结果</label>
+<button class="btn bn" data-tx="qk_dl" onclick="gotoCard('sanityCard')">查看下装表与核对</button>
+<button class="btn bn" data-tx="qk_rep" onclick="setStep('5')">生成报告</button></div>
+</div>
+<div id="quickRes"></div>
+</div>
 
 <!-- PROCESS LOOP TEMPLATES -->
 <div class="card" id="tmplCard" data-step="1">
@@ -604,6 +621,11 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- CHART -->
+<div class="card" id="sanityCard" data-step="2 4" style="display:none">
+<h2 data-tx="sc_title">量程与单位一致性检查</h2>
+<div class="nb" data-tx="sc_note"></div>
+<div id="sanityBox"></div>
+</div>
 <div class="card" id="chtCard" data-step="3" style="display:none">
 <h2 id="T_cht">闭环仿真曲线</h2>
 <div class="test-btns" id="testBtns">
@@ -948,9 +970,14 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg"><label id="T_rep_eng" for="i_rep_eng">整定工程师</label><input type="text" id="i_rep_eng" maxlength="40"></div>
 <div class="fg"><label id="T_rep_date" for="i_rep_date">日期</label><input type="date" id="i_rep_date"></div>
 </div>
+<div class="g2">
+<div class="fg"><label for="i_rep_moc" data-tx="rep_moc">变更单号（MOC）</label><input type="text" id="i_rep_moc" maxlength="40"></div>
+<div class="fg"><label for="i_rep_reason" data-tx="rep_reason">变更原因</label><input type="text" id="i_rep_reason" maxlength="300" data-tx-ph="rep_reason_ph"></div>
+</div>
 <div class="bgrp">
 <button class="btn bp" id="T_rep_build" onclick="buildReport()">生成报告预览</button>
 <button class="btn bn" id="T_rep_print" onclick="printReport()">打印 / 保存为 PDF</button>
+<button class="btn bn" id="repDocBtn" data-tx="rep_doc" onclick="exportReportDoc()">导出 Word</button>
 </div>
 <div id="reportView" class="report"></div>
 </div>
@@ -1004,6 +1031,25 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 <!-- DOCUMENTATION -->
+<div class="card" id="valveCard" data-step="tools">
+<h2 data-tx="vt_title">阀门健康小阶跃测试</h2>
+<div class="nb" data-tx="vt_note"></div>
+<p class="small-note" data-tx="vt_proc"></p>
+<div class="g2">
+<div class="fg"><label for="i_vt_kp" data-tx="vt_kp">过程增益 Kp</label><input type="number" id="i_vt_kp" step="any" value="1">
+<button class="btn bn" data-tx="vt_fill" onclick="vtFillKp()">带入当前模型 Kp</button></div>
+<div class="fg"><label for="i_vt_data" data-tx="vt_data">测试数据</label><textarea id="i_vt_data" rows="8" style="width:100%;font-family:monospace">0.5 0.02
+0.5 0.5
+-0.5 0
+-0.5 -0.3
+1 0.3
+1 1
+-1 -0.3
+-1 -1</textarea></div>
+</div>
+<div class="bgrp"><button class="btn bp" data-tx="vt_run" onclick="runValveTest()">分析</button></div>
+<div id="vtRes"></div>
+</div>
 <div class="card" id="docCard" data-step="tools">
 <h2 id="T_doc">工程说明与公式</h2>
 <div class="doc" id="docBox"></div>
@@ -1016,7 +1062,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v1.6.2（更新于 2026-10-12）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v1.7.0（更新于 2026-10-24）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
 
 <!-- Non-blocking dialog used instead of native alert()/prompt()/confirm() -->
 <div id="uiModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="uiModalTitle" hidden>
@@ -1067,7 +1113,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布更新 APP_VER / APP_DATE；详细变更仅写入仓库交接文档，不在页面展示 ===== */
-var APP_VER='v1.6.2',APP_DATE='2026-10-12';
+var APP_VER='v1.7.0',APP_DATE='2026-10-24';
 /* ===== TIME INPUT UNITS =====
  Time inputs are entered in seconds or minutes (selector in the process-input card). Registered
  fields are read through pf(), which converts to seconds ('t') or to a per-second rate ('r', Ki in
@@ -1099,6 +1145,18 @@ function detectLanguage(nav){
 var L=detectLanguage(navigator);
 var TX={
 zh:{title:'PID 参数整定 {ver}',lang:'English',
+qk_title:'快速整定（三步）',qk_note:'偶尔使用时只走这三步：① 选一个最接近的典型回路（或直接在“过程参数输入”中填写模型）；② 用阶跃数据辨识或手工输入替换模板值；③ 读取下面的推荐参数与 DCS 下装值。其余卡片在需要深入分析时再看。',qk_s1:'① 典型回路',qk_tpl_none:'— 选择典型回路 —',qk_load:'加载并计算',qk_s2:'② 用现场数据替换',qk_ident:'导入阶跃数据辨识',qk_manual:'手工输入模型',qk_s3:'③ 结果',qk_need:'尚未计算。加载模板或输入模型后点“计算”。',qk_method:'推荐方法',qk_dl:'查看下装表与核对',qk_rep:'生成报告',
+sc_title:'量程与单位一致性检查',sc_note:'针对现场最常见的 60 倍（分钟/秒）、100 倍（百分比/小数）与工程单位/百分比混用错误。阈值较宽：触发不一定是错，但下装前请逐条确认。',sc_ok:'未发现量程或单位异常。',sc_n_bad:'发现 {n} 项需要确认的量程或单位问题。',
+sc_dpv_range:'ΔPV（{a}）大于 PV 量程（{b}）：ΔPV 与量程单位不一致（例如 ΔPV 用工程单位、量程用 %，或量程填成了上限值以外的数）。',sc_dop_range:'ΔOP（{a}）大于 OP 量程（{b}）：请核对 OP 量程（通常 100 %）。',
+sc_kp_hi:'归一化过程增益 Kp = {a}（%/%）偏大：常见原因是 ΔPV 按工程单位输入而量程按 %，或 PV 量程填得过窄。请核对 ΔPV 与 PV 量程是同一单位。',sc_kp_lo:'归一化过程增益 Kp = {a}（%/%）偏小：常见原因是 PV 量程远大于实际操作范围，或 ΔPV 按 % 输入而量程按工程单位。小增益也可能是阀门在行程端部失去调节能力。',
+sc_t_long:'时间常数 T = {a} h：若时间输入单位为“分钟”，请确认没有把秒数填进分钟字段（会放大 60 倍）。',sc_ts_slow:'控制周期 Ts = {a} s 大于时间常数 T = {b} s 的 20 %：采样过慢，离散化会显著吃掉相位裕度；通常要求 Ts ≤ T/10。',
+sc_ts_tau:'控制周期 Ts = {a} s 大于两倍死时间 τ = {b} s：辨识得到的 τ 可能被采样掩盖，建议核对 DCS 扫描周期与历史数据采样间隔。',
+sc_ki_hi:'积分速率 Ki = {a} s⁻¹ 偏大（OP 100 % 时约 {c} s 即走完全量程）：若该值是 %/min 口径，正确值应为 {b} s⁻¹；也请核对是否按工程单位输入。',sc_ki_lo:'积分速率 Ki = {a} s⁻¹ 很小（OP 1 % 时约 {c} h 才走完全量程）：请核对 s⁻¹ 与 min⁻¹ 的换算；按分钟口径即 {b} min⁻¹。',
+sc_kc_hi:'推荐 |Kc| = {a} 很大：多数化工回路 |Kc| 在 0.1–10 之间，请先排除上面的量程/单位问题与噪声放大风险。',sc_kc_lo:'推荐 |Kc| = {a} 很小：请核对过程增益是否被放大了（量程或单位）。',
+sc_dl_gain:'下装核对：所选控制块用增益口径，填 {a}（无符号）；若现场块实际是比例带，应填 PB = {b} %。',sc_dl_pb:'下装核对：所选控制块用比例带口径，填 PB = {b} %（= 100/|Kc|）；若现场块实际是增益，应填 {a}。',
+sc_dl_sec:'下装核对：积分按“秒/重复”，Ti = {a} s；若现场块按分钟应填 {b} min，按重复/分钟应填 {c}。',sc_dl_min:'下装核对：积分按“分钟/重复”，填 {b} min（= {a} s）；按秒填会慢 60 倍。',sc_dl_rpm:'下装核对：积分按“重复/分钟”，填 {c}（= 60/Ti，Ti = {a} s）；这是速率而不是时间，数值越大积分越强。',sc_dl_act:'下装核对：控制作用方向 = {a}；请与阀门气开/气关及 DCS 正反作用定义一起确认。',
+vt_title:'阀门健康小阶跃测试',vt_note:'整定前先确认阀门能跟上小动作：粘滞、死区大于约 1 % 时，任何整定都会出现极限环，应先修阀。',vt_proc:'步骤：手动模式、工况平稳；按顺序给出 OP 小阶跃，例如 +0.5、+0.5、−0.5、−0.5、+1、+1、−1、−1、+2、−2（%），每步等 PV 稳定后记录 ΔPV（% 量程）。下面每行填“ΔOP ΔPV”。',vt_kp:'过程增益 Kp（%/%，可从当前模型带入）',vt_fill:'带入当前模型 Kp',vt_data:'测试数据（每行：ΔOP ΔPV）',vt_run:'分析',vt_col_frac:'有效动作比例',vt_rev:'换向',vt_db:'死区 + 粘滞（换向损失的行程，中位数）',vt_res:'分辨率（同向小步无响应的最大步长）',vt_res_none:'所有同向步均有响应',vt_gain:'同向步 实测/预期',vt_v_fix:'结论：死区或分辨率 > 1 %，先修阀（定位器、填料、执行机构），再整定。',vt_v_watch:'结论：0.5–1 %，可整定，但宜降低积分强度并在验证时观察极限环。',vt_v_ok:'结论：阀门对小动作响应正常（≤ 0.5 %）。',vt_gain_off:'同向步的实测增益与模型 Kp 相差 30 % 以上：模型增益或 ΔPV 的单位可能有误，或阀门特性在该开度非线性。',vt_err_kp:'请填写非零的过程增益 Kp。',vt_err_rows:'至少需要 4 步数据。',vt_err_rev:'至少需要 2 次换向步，才能估计死区。',vt_db_lower:'有换向后的整段小步都没有让阀门动作：死区至少为该段 OP 行程，实际可能更大，请用更大的步长重测。',
+rep_moc:'变更单号（MOC）',rep_reason:'变更原因',rep_reason_ph:'例如：液位振荡，周期约 6 min；阀门测试正常',rep_doc:'导出 Word',rep_s_moc:'变更记录与回退',rep_rollback:'回退参数（原参数）',rep_rollback_none:'未录入原参数——下装前请在步骤 4 记录现场原值，以便回退。',rep_sanity:'量程与单位检查',
 sym:'<strong>符号约定：</strong> T = 过程时间常数(s) · τ (tau) = 纯滞后(s) · λ (lambda) = 闭环时间常数(s) · Kp = 过程增益 · Ki = 积分速率',
 tmpl:'典型过程回路模板（一键加载）',
 tmplNote:'<strong>使用说明：</strong>选择你要整定的回路，点击"加载"即可自动填入典型参数并计算。这些是工业经验值，现场必须用实际阶跃测试数据修正。模板中的 τ 为纯过程死时间：计算时会另计 DCS 控制周期 Ts/2 与 PV 滤波 τf（对流量等快回路影响显著）。',
@@ -1720,6 +1778,18 @@ trend_aria:'阶跃测试趋势图：PV、SP、OP 与所选辨识窗口',
 /*V120_ZH_END*/_v120:1},
 
 en:{title:'PID Tuning {ver}',lang:'中文',
+qk_title:'Quick Tuning (three steps)',qk_note:'For occasional use, follow only these steps: 1) pick the closest typical loop (or type the model in Process Inputs); 2) replace the template values with a step-test identification or your own model; 3) read the recommended settings and DCS values below. Open the other cards only when you need deeper analysis.',qk_s1:'1) Typical loop',qk_tpl_none:'- choose a typical loop -',qk_load:'Load and calculate',qk_s2:'2) Replace with field data',qk_ident:'Identify from step data',qk_manual:'Enter model by hand',qk_s3:'3) Result',qk_need:'Not calculated yet. Load a template or enter a model, then Calculate.',qk_method:'Recommended method',qk_dl:'Download table and checks',qk_rep:'Build report',
+sc_title:'Range and Unit Consistency Check',sc_note:'Targets the most common field mistakes: 60x (minutes vs seconds), 100x (percent vs fraction) and engineering units mixed with percent. Thresholds are wide: a flag is not always an error, but confirm each item before download.',sc_ok:'No range or unit anomalies found.',sc_n_bad:'{n} range or unit item(s) need confirmation.',
+sc_dpv_range:'dPV ({a}) exceeds the PV range ({b}): dPV and range are in different units (e.g. dPV in engineering units, range in %).',sc_dop_range:'dOP ({a}) exceeds the OP range ({b}): check the OP range (usually 100 %).',
+sc_kp_hi:'Normalized process gain Kp = {a} (%/%) is large: usually dPV was entered in engineering units with the range in %, or the PV range is too narrow. Check that dPV and PV range share one unit.',sc_kp_lo:'Normalized process gain Kp = {a} (%/%) is small: usually the PV range is much wider than the operating span, or dPV is in % while the range is in engineering units. A small gain can also mean the valve is near the end of its travel.',
+sc_t_long:'Time constant T = {a} h: if the time input unit is minutes, make sure seconds were not typed into minute fields (60x too large).',sc_ts_slow:'Scan time Ts = {a} s exceeds 20 % of the time constant T = {b} s: sampling is slow and discretization eats phase margin; Ts <= T/10 is usual.',
+sc_ts_tau:'Scan time Ts = {a} s exceeds twice the dead time = {b} s: the identified dead time may be hidden by sampling; check the DCS scan and the historian sampling interval.',
+sc_ki_hi:'Integrating rate Ki = {a} 1/s is large (at 100 % OP the full range is crossed in about {c} s): if this is a %/min value, the correct value is {b} 1/s; also check for engineering units.',sc_ki_lo:'Integrating rate Ki = {a} 1/s is very small (at 1 % OP the full range takes about {c} h): check the per-second conversion; per minute it is {b} 1/min.',
+sc_kc_hi:'Recommended |Kc| = {a} is large: most process loops have |Kc| between 0.1 and 10; rule out the range/unit items above and noise amplification first.',sc_kc_lo:'Recommended |Kc| = {a} is very small: check whether the process gain was inflated by a range or unit error.',
+sc_dl_gain:'Download check: the selected block uses gain; enter {a} (unsigned). If the field block actually uses proportional band, enter PB = {b} %.',sc_dl_pb:'Download check: the selected block uses proportional band; enter PB = {b} % (= 100/|Kc|). If the field block actually uses gain, enter {a}.',
+sc_dl_sec:'Download check: reset in seconds per repeat, Ti = {a} s; a block in minutes needs {b} min, in repeats per minute {c}.',sc_dl_min:'Download check: reset in minutes per repeat, enter {b} min (= {a} s); entering seconds makes integral action 60x slower.',sc_dl_rpm:'Download check: reset in repeats per minute, enter {c} (= 60/Ti, Ti = {a} s); this is a rate, larger means stronger integral action.',sc_dl_act:'Download check: controller action = {a}; confirm together with valve fail action and the DCS direct/reverse convention.',
+vt_title:'Valve Health Small-Step Test',vt_note:'Before tuning, confirm the valve follows small moves: with stiction or dead band above about 1 %, any tuning will limit-cycle, so repair the valve first.',vt_proc:'Procedure: manual mode, steady operation; apply small OP steps in order, e.g. +0.5, +0.5, -0.5, -0.5, +1, +1, -1, -1, +2, -2 (%), wait for PV to settle after each and record dPV (% of range). Enter one line per step: dOP dPV.',vt_kp:'Process gain Kp (%/%, can be taken from the current model)',vt_fill:'Use current model Kp',vt_data:'Test data (one line per step: dOP dPV)',vt_run:'Analyze',vt_col_frac:'Effective move',vt_rev:'reversal',vt_db:'Dead band + stiction (travel lost on reversals, median)',vt_res:'Resolution (largest same-direction step with no response)',vt_res_none:'All same-direction steps responded',vt_gain:'Same-direction measured/expected',vt_v_fix:'Verdict: dead band or resolution > 1 %; repair the valve (positioner, packing, actuator) before tuning.',vt_v_watch:'Verdict: 0.5-1 %; tuning is possible, but use gentler integral action and watch for a limit cycle during verification.',vt_v_ok:'Verdict: the valve responds normally to small moves (<= 0.5 %).',vt_gain_off:'Measured same-direction gain differs from the model Kp by more than 30 %: the model gain or the dPV unit may be wrong, or the valve characteristic is nonlinear at this opening.',vt_err_kp:'Enter a nonzero process gain Kp.',vt_err_rows:'At least 4 steps are needed.',vt_err_rev:'At least 2 reversal steps are needed to estimate dead band.',vt_db_lower:'After a reversal, a whole run of small steps did not move the valve: the dead band is at least that OP travel and may be larger; repeat with bigger steps.',
+rep_moc:'Change (MOC) No.',rep_reason:'Reason for change',rep_reason_ph:'e.g. level oscillation, period about 6 min; valve test normal',rep_doc:'Export Word',rep_s_moc:'Change Record and Rollback',rep_rollback:'Rollback settings (as found)',rep_rollback_none:'No as-found settings entered: record the field values in step 4 before download so the change can be rolled back.',rep_sanity:'Range and unit check',
 sym:'<strong>Symbols:</strong> T = time constant(s) · τ (tau) = dead time(s) · λ (lambda) = closed-loop time const(s) · Kp = process gain · Ki = integrator rate',
 tmpl:'Typical Process Loop Templates (One-Click Load)',
 tmplNote:'<strong>Usage:</strong> Select the loop you want to tune and click "Load" to auto-fill typical parameters and calculate. These are industry experience values; field must verify with actual step test data. Template τ is the pure process dead time: the DCS scan period Ts/2 and PV filter τf are added on top at calculation time (significant for fast loops such as flow).',
@@ -2574,6 +2644,7 @@ sT('T_hist_filter','hist_filter');sT('T_proj_export','proj_export');sT('T_proj_i
 sT('T_trend_hint','trend_hint');sT('T_drag_win','drag_win');sT('T_drag_ex','drag_ex');sT('T_win_reset','win_reset');
 sT('T_time_unit','time_unit');sT('T_tu_s','tu_s');sT('T_tu_min','tu_min');sT('T_time_unit_note','time_unit_note');
 applyTimeUnitLabels();
+applyDataTx();buildQuickTpl();if(R){renderSanity();}renderQuick();renderValveTest();
 updateStepHint();renderSummaryBar();
 var rv=document.getElementById('reportView');if(rv&&rv.innerHTML&&R)buildReport();
 }
@@ -3519,6 +3590,7 @@ showWarnings();
 showRes();
 renderAvgCard();
 renderMultiModel();
+renderSanity();renderQuick();
 renderSummaryBar();
 updateStepHint();
 if(CUR_STEP==='1')setStep('2');
@@ -9327,9 +9399,165 @@ function renderSummaryBar(){
 }
 
 /* ===== ONE-PAGE TUNING REPORT (S4-1) ===== */
+/* ===== v1.7.0: QUICK MODE, SANITY CHECKS, VALVE TEST, MOC REPORT ===== */
+// Static labels that only need text: <el data-tx="key">. Applied by applyL().
+function applyDataTx(){
+  var els=document.querySelectorAll('[data-tx]');
+  for(var i=0;i<els.length;i++)els[i].textContent=t(els[i].getAttribute('data-tx'));
+  var ph=document.querySelectorAll('[data-tx-ph]');
+  for(var j=0;j<ph.length;j++)ph[j].setAttribute('placeholder',t(ph[j].getAttribute('data-tx-ph')));
+}
+// Pure: unit / scaling / range consistency of the entered model and the result. Each item is
+// {lvl:'eb'|'wb'|'nb', k:i18n key, v:{placeholder:value}}. Thresholds are deliberately wide: they
+// flag the typical 60x (min vs s), 100x (% vs fraction) and EU-vs-% mistakes, not unusual loops.
+function sanityChecks(c){
+  var out=[];function add(lvl,k,v){out.push({lvl:lvl,k:k,v:v||{}});}
+  var f=function(x){return fmtSig(x,3);};
+  if(c.obj==='fopdt'||c.obj==='sopdt'){
+    if(Math.abs(c.dPV)>c.PVR)add('eb','sc_dpv_range',{a:f(Math.abs(c.dPV)),b:f(c.PVR)});
+    if(Math.abs(c.dOP)>c.OPR)add('eb','sc_dop_range',{a:f(Math.abs(c.dOP)),b:f(c.OPR)});
+    var kp=(c.dPV/c.PVR)/(c.dOP/c.OPR);
+    if(Math.abs(kp)>10)add('wb','sc_kp_hi',{a:f(kp)});
+    else if(Math.abs(kp)<0.05)add('wb','sc_kp_lo',{a:f(kp)});
+    if(c.T>6*3600)add('wb','sc_t_long',{a:f(c.T/3600)});
+    if(c.Ts>0&&c.Ts>0.2*c.T)add('wb','sc_ts_slow',{a:f(c.Ts),b:f(c.T)});
+  }else if(c.obj==='ipdt'||c.obj==='avg'){
+    var ak=Math.abs(c.Ki);
+    if(ak>0.05)add('wb','sc_ki_hi',{a:f(c.Ki),b:f(c.Ki/60),c:f(ak>0?1/ak:Infinity)});
+    else if(ak>0&&ak<1e-5)add('wb','sc_ki_lo',{a:f(c.Ki),b:f(c.Ki*60),c:f(1/ak/3600)});
+  }
+  if(c.obj!=='avg'&&c.tau>0&&c.Ts>c.tau*2)add('wb','sc_ts_tau',{a:f(c.Ts),b:f(c.tau)});
+  if(isFinite(c.Kc)){
+    var ac=Math.abs(c.Kc);
+    if(ac>20)add('wb','sc_kc_hi',{a:f(c.Kc)});
+    else if(ac>0&&ac<0.05)add('wb','sc_kc_lo',{a:f(c.Kc)});
+  }
+  if(c.prof&&isFinite(c.Kc)&&isFinite(c.Ti)){
+    var p=c.prof;
+    add('nb',p.gain==='pb'?'sc_dl_pb':'sc_dl_gain',{a:f(Math.abs(c.Kc)),b:f(Math.abs(c.Kc)>0?100/Math.abs(c.Kc):Infinity)});
+    add('nb',p.iu==='rpm'?'sc_dl_rpm':(p.iu==='min'?'sc_dl_min':'sc_dl_sec'),{a:f(c.Ti),b:f(c.Ti/60),c:f(c.Ti>0?60/c.Ti:0)});
+    add('nb','sc_dl_act',{a:c.Kc>=0?t('actionreverse'):t('actiondirect')});
+  }
+  return out;
+}
+function sanityInputFromR(r){
+  var sel=selectedTuning(),prof=dcsCurrentProfile();
+  var c={obj:r.obj,Ts:r.scanTs||0,tau:isFinite(r.tauProc)?r.tauProc:r.tau,Kc:sel?sel.kc:NaN,Ti:sel?sel.ti:NaN,prof:prof};
+  if(r.obj==='fopdt'||r.obj==='sopdt'){c.dOP=pf('i_dop');c.OPR=pf('i_opr');c.dPV=pf('i_dpv');c.PVR=pf('i_pvr');c.T=r.T_raw;}
+  else c.Ki=r.Kp;
+  return c;
+}
+function sanityFill(s,v){Object.keys(v).forEach(function(k){s=s.split('{'+k+'}').join(v[k]);});return s;}
+var SANITY_LAST=null;
+function renderSanity(){
+  var card=document.getElementById('sanityCard'),box=document.getElementById('sanityBox');if(!card||!box)return;
+  if(!R){card.style.display='none';SANITY_LAST=null;return;}
+  card.style.display='';
+  var items=sanityChecks(sanityInputFromR(R));SANITY_LAST=items;
+  var bad=items.filter(function(x){return x.lvl!=='nb';});
+  var h='<div class="'+(bad.length?'wb':'sb')+'">'+(bad.length?t('sc_n_bad').replace('{n}',bad.length):t('sc_ok'))+'</div>';
+  items.forEach(function(x){h+='<div class="'+x.lvl+'">'+escHtml(sanityFill(t(x.k),x.v))+'</div>';});
+  box.innerHTML=h;
+}
+// ---- Quick mode ----
+function buildQuickTpl(){
+  var s=document.getElementById('s_quick_tpl');if(!s)return;
+  var cur=s.value;s.innerHTML='';
+  var o0=document.createElement('option');o0.value='';o0.textContent=t('qk_tpl_none');s.appendChild(o0);
+  TEMPLATES.forEach(function(r,i){var o=document.createElement('option');o.value=String(i);o.textContent=(L==='zh'?r.nz:r.ne)+' ('+r.o.toUpperCase()+')';s.appendChild(o);});
+  s.value=cur;
+}
+function quickLoad(){
+  var s=document.getElementById('s_quick_tpl');if(!s||s.value==='')return;
+  loadTpl(+s.value);
+}
+function renderQuick(){
+  var box=document.getElementById('quickRes');if(!box)return;
+  if(!R){box.innerHTML='<div class="nb">'+t('qk_need')+'</div>';return;}
+  var sel=selectedTuning(),prof=dcsCurrentProfile(),blk=dcsCells(prof,sel.kc,sel.ti,sel.td);
+  var ms=R.obj==='avg'?NaN:(sel.key==='simc'?R.sMs:R.lMs);
+  var bad=(SANITY_LAST||[]).filter(function(x){return x.lvl!=='nb';}).length;
+  var h='<table class="qk-tbl"><tr><th>'+t('qk_method')+'</th><td>'+escHtml(sel.rec.method)+'</td></tr>'+
+    '<tr><th>'+escHtml(t('dcsp_'+prof.id))+'</th><td>'+blk.cells.map(escHtml).join(' · ')+'</td></tr>'+
+    '<tr><th>'+t('cact')+'</th><td>'+escHtml(dcsActionText(sel.kc))+'</td></tr>'+
+    (isFinite(ms)?'<tr><th>Ms</th><td>'+ms.toFixed(2)+'</td></tr>':'')+'</table>';
+  h+='<div class="'+(bad?'wb':'sb')+'">'+(bad?t('sc_n_bad').replace('{n}',bad):t('sc_ok'))+'</div>';
+  box.innerHTML=h;
+}
+// ---- Valve health from small reversing steps ----
+// rows: [{dop, dpv}] in test order, both in % of range, dpv the settled PV change of each step;
+// kp the normalized process gain (%PV/%OP). Effective valve travel of a step = dpv/kp. On a
+// direction reversal the lost travel |dop| − moved estimates dead band (+ stiction); a same-direction
+// step that moves < 50 % of the expected amount is below the valve resolution.
+function valveTestAnalyze(rows,kp){
+  if(!isFinite(kp)||kp===0)return{err:'vt_err_kp'};
+  rows=(rows||[]).filter(function(r){return isFinite(r.dop)&&isFinite(r.dpv)&&r.dop!==0;});
+  if(rows.length<4)return{err:'vt_err_rows'};
+  // Lost travel is counted per run of same-direction steps that follows a reversal: OP travel of the
+  // run minus valve travel of the run. A reversal step smaller than the dead band moves nothing and
+  // the next step absorbs the rest, so a per-step count would under-read it.
+  var prev=0,runs=[],cur=null,stuck=0,moveMin=Infinity,gains=[],per=[];
+  rows.forEach(function(r){
+    var dir=r.dop>0?1:-1,rev=prev!==0&&dir!==prev,moved=Math.max(0,r.dpv/kp*dir),frac=moved/Math.abs(r.dop);
+    if(prev===0||rev){cur={rev:rev,op:0,mv:0};runs.push(cur);}
+    var wasMoving=cur.mv>0||!cur.rev;
+    cur.op+=Math.abs(r.dop);cur.mv+=moved;
+    if(wasMoving&&!(prev===0)){
+      if(frac<0.5)stuck=Math.max(stuck,Math.abs(r.dop));
+      else{moveMin=Math.min(moveMin,Math.abs(r.dop));gains.push(frac);}
+    }
+    per.push({dop:r.dop,dpv:r.dpv,rev:rev,frac:frac});
+    prev=dir;
+  });
+  var lost=[],lower=false;
+  runs.forEach(function(q){if(!q.rev)return;if(q.mv<=0)lower=true;lost.push(Math.max(0,q.op-q.mv));});
+  if(lost.length<2)return{err:'vt_err_rev'};
+  lost.sort(function(a,b){return a-b;});
+  var m=lost.length,db=m%2?lost[(m-1)/2]:(lost[m/2-1]+lost[m/2])/2;
+  var gr=gains.length?gains.reduce(function(a,b){return a+b;},0)/gains.length:NaN;
+  var worst=Math.max(db,stuck),lvl=worst>1?'eb':(worst>0.5?'wb':'sb');
+  return{db:db,dbLower:lower,res:stuck,moveMin:moveMin,gainRatio:gr,nRev:m,per:per,lvl:lvl};
+}
+function parseValveRows(txt){
+  return String(txt||'').split(/\r?\n/).map(function(l){var p=l.trim().split(/[\s,;\t]+/).map(Number);return p.length>=2?{dop:p[0],dpv:p[1]}:null;}).filter(Boolean);
+}
+var VT_LAST=null;
+function vtFillKp(){
+  var e=document.getElementById('i_vt_kp');if(!e)return;
+  if(R&&(R.obj==='fopdt'||R.obj==='sopdt'))e.value=fmtSig(R.Kp,4);
+}
+function runValveTest(){
+  var kp=parseFloat(document.getElementById('i_vt_kp').value);
+  VT_LAST=valveTestAnalyze(parseValveRows(document.getElementById('i_vt_data').value),kp);
+  renderValveTest();
+}
+function renderValveTest(){
+  var box=document.getElementById('vtRes');if(!box||!VT_LAST)return;
+  var r=VT_LAST;
+  if(r.err){box.innerHTML='<div class="eb">'+t(r.err)+'</div>';return;}
+  var f=function(x){return isFinite(x)?fmtSig(x,3):'—';};
+  var h='<table><tr><th>#</th><th>ΔOP %</th><th>ΔPV %</th><th>'+t('vt_col_frac')+'</th><th></th></tr>';
+  r.per.forEach(function(p,i){h+='<tr><td>'+(i+1)+'</td><td>'+f(p.dop)+'</td><td>'+f(p.dpv)+'</td><td>'+Math.round(p.frac*100)+'%</td><td>'+(p.rev?t('vt_rev'):'')+'</td></tr>';});
+  h+='</table><table><tr><th>'+t('vt_db')+'</th><td>'+f(r.db)+' %</td></tr><tr><th>'+t('vt_res')+'</th><td>'+(r.res>0?'≥ '+f(r.res)+' %':t('vt_res_none'))+'</td></tr>'+
+    '<tr><th>'+t('vt_gain')+'</th><td>'+(isFinite(r.gainRatio)?Math.round(r.gainRatio*100)+'%':'—')+'</td></tr></table>';
+  h+='<div class="'+r.lvl+'">'+t(r.lvl==='eb'?'vt_v_fix':(r.lvl==='wb'?'vt_v_watch':'vt_v_ok'))+'</div>';
+  if(r.dbLower)h+='<div class="wb">'+t('vt_db_lower')+'</div>';
+  if(isFinite(r.gainRatio)&&Math.abs(r.gainRatio-1)>0.3)h+='<div class="wb">'+t('vt_gain_off')+'</div>';
+  box.innerHTML=h;
+}
+// ---- Word export of the report ----
+function exportReportDoc(){
+  if(!R){uiAlert(t('rep_need_calc'));return;}
+  ensureMcForReport();buildReport();
+  var v=document.getElementById('reportView');
+  var css='body{font-family:"Microsoft YaHei",SimSun,Arial,sans-serif;font-size:10.5pt}table{border-collapse:collapse;margin:4px 0 10px}td,th{border:1px solid #888;padding:3px 6px;text-align:left}h3{font-size:14pt}h4{font-size:12pt;margin:12px 0 4px}.rep-sign div{display:inline-block;width:30%;border-top:1px solid #000;margin:30px 1% 0;padding-top:4px}.muted{color:#555}';
+  var doc='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+escHtml(t('rep_h'))+'</title><style>'+css+'</style></head><body>'+v.innerHTML+'</body></html>';
+  var f=reportFields();
+  dl_file('PID_Report_'+safeFileName(f.tag||R.name||'loop')+'.doc',doc,'application/msword');
+}
 function reportFields(){
   function v(id){var e=document.getElementById(id);return e?String(e.value||'').trim():'';}
-  return{plant:v('i_rep_plant'),tag:v('i_rep_tag'),eng:v('i_rep_eng'),date:v('i_rep_date')};
+  return{plant:v('i_rep_plant'),tag:v('i_rep_tag'),eng:v('i_rep_eng'),date:v('i_rep_date'),moc:v('i_rep_moc'),reason:v('i_rep_reason')};
 }
 function canvasImage(id){
   try{var c=document.getElementById(id);if(!c||!c.width||!c.height)return'';return c.toDataURL('image/png');}catch(_e){return'';}
@@ -9403,6 +9631,15 @@ function buildReport(){
   if(fitImg)figs.push('<figure><img alt="" src="'+fitImg+'"><figcaption class="muted">'+t('rep_fig_fit')+'</figcaption></figure>');
   if(simImg)figs.push('<figure><img alt="" src="'+simImg+'"><figcaption class="muted">'+t('rep_fig_sim')+'</figcaption></figure>');
   if(figs.length)h.push(sec(t('rep_s_figs'))+'<div class="rep-figs">'+figs.join('')+'</div>');
+  // Change record: MOC number, reason, rollback values (as found) and the range/unit check
+  var mc=[];
+  if(f.moc)mc.push(row([t('rep_moc'),escHtml(f.moc)]));
+  if(f.reason)mc.push(row([t('rep_reason'),escHtml(f.reason)]));
+  if(AS_FOUND&&AS_FOUND.isa){var rb0=dcsCells(prof,AS_FOUND.isa.kc,AS_FOUND.isa.ti,AS_FOUND.isa.td);mc.push(row([t('rep_rollback'),rb0.cells.map(escHtml).join(' · ')]));}
+  else mc.push(row([t('rep_rollback'),t('rep_rollback_none')]));
+  var scBad=(SANITY_LAST||[]).filter(function(x){return x.lvl!=='nb';});
+  mc.push(row([t('rep_sanity'),scBad.length?scBad.map(function(x){return escHtml(sanityFill(t(x.k),x.v));}).join('<br>'):t('sc_ok')]));
+  h.push(sec(t('rep_s_moc'))+'<table>'+mc.join('')+'</table>');
   // 6. Sign-off
   h.push('<div class="rep-sign"><div>'+t('rep_prepared')+'</div><div>'+t('rep_reviewed')+'</div><div>'+t('rep_approved')+'</div></div>');
   h.push('<div class="rep-foot">'+escHtml(t('title'))+' · '+t('rep_disclaimer')+'</div>');
@@ -9447,7 +9684,7 @@ function importProjectFile(file){
     writeHist(merged);renderHist();renderBadActorRanking();renderMultiModel();
     var added=merged.length-before;
     if(proj.report&&typeof proj.report==='object'){
-      [['plant','i_rep_plant'],['tag','i_rep_tag'],['eng','i_rep_eng'],['date','i_rep_date']].forEach(function(p){var el=document.getElementById(p[1]);if(el&&typeof proj.report[p[0]]==='string')el.value=proj.report[p[0]].slice(0,60);});
+      [['plant','i_rep_plant',60],['tag','i_rep_tag',60],['eng','i_rep_eng',60],['date','i_rep_date',60],['moc','i_rep_moc',60],['reason','i_rep_reason',300]].forEach(function(p){var el=document.getElementById(p[1]);if(el&&typeof proj.report[p[0]]==='string')el.value=proj.report[p[0]].slice(0,p[2]);});
     }
     var msg=t('proj_imported').replace('{n}',added).replace('{m}',incoming.length);
     if(proj.current&&typeof proj.current==='object'){

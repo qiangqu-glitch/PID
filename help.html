@@ -77,6 +77,7 @@ a{color:var(--pri)}
 <li><b>步骤 ④ 下装</b>：在页面顶部选择你的 <b>DCS 控制块</b>（如 DeltaV PID、CENTUM PID、PIDE），按表中的<b>参数名与单位</b>录入；确认作用方向。</li>
 <li><b>步骤 ⑤ 报告</b>：打印一页式报告留档，保存到回路库。</li>
 </ol>
+<p><b>只偶尔使用？</b>步骤 ① 顶部的“快速整定（三步）”卡片：选典型回路 → 用现场数据或手工模型替换 → 直接读推荐方法、DCS 控制块里的参数值、作用方向和 Ms，并显示量程与单位检查的结果。</p>
 <div class="wb"><b>最重要的三条：</b>① 模型的单位必须是<b>归一化的 %PV/%OP</b>（见 2.2）；② 先确认<b>作用方向</b>（正/反作用）再下装；③ 新参数先在现场做<b>小幅 SP 阶跃</b>验证，再长期投用。</div>
 </div>
 
@@ -401,7 +402,8 @@ a{color:var(--pri)}
 <li>确认<b>作用方向</b>：正作用 = PV 升高时 OP 增大。错方向会立刻失控。</li>
 <li>确认 PV/OP 量程与工具中输入一致；OP 是否经过分程或特性块。</li>
 <li>设置抗积分饱和跟踪时间 Tt（工具给出建议值）；有超驰/选择器时确认外部复位已组态。</li>
-<li>下装前记录原参数（as-found），以便回退。</li>
+<li>看步骤 ②/④ 的“量程与单位一致性检查”卡片：它会指出 ΔPV/量程单位不一致、Kp 或 Ki 量级异常（常见的 60 倍、100 倍错误）、采样周期过慢，并按所选控制块写出应填的增益/比例带、积分单位换算值与作用方向。</li>
+<li>下装前记录原参数（as-found），以便回退；报告的“变更记录与回退”一节会写入 MOC 单号、变更原因和原参数，可打印为 PDF 或导出 Word。</li>
 <li>小幅 SP 阶跃（1–2% 量程）验证，观察 2–3 个 Ti，再做负载观察；把整定前后数据导入“现场验证”对比。</li>
 </ol>
 <div class="eb">本工具不替代安全仪表系统（SIS）、联锁设计与工艺安全审查。安全相关回路的参数变更须按企业变更管理（MOC）流程执行。</div>
@@ -420,6 +422,7 @@ a{color:var(--pri)}
 <tr><td>超驰</td><td>低选/高选结构</td><td>配置说明与抗积分饱和要点</td></tr>
 <tr><td>继电自整定</td><td>继电幅值 d、磁滞、实测振幅与周期</td><td>Ku、Pu，TL/ZN 参数；可回填原参数对比</td></tr>
 <tr><td>趋势诊断</td><td>正常运行的 PV/OP 记录</td><td>振荡周期、阀门粘滞特征、Harris 性能指数、PV–OP 相图；先诊断后整定</td></tr>
+<tr><td>阀门健康小阶跃测试</td><td>手动模式下按顺序做的小 OP 阶跃（如 ±0.5、±1、±2 %）与每步稳定后的 ΔPV，过程增益 Kp</td><td>死区 + 粘滞 = 换向后整段同向步的 OP 行程减去阀门实际行程（取中位数）；分辨率 = 同向小步无响应的最大步长；&gt; 1 % 先修阀，0.5–1 % 可整定但宜放缓积分；同向实测增益与模型相差 &gt; 30 % 时提示</td></tr>
 <tr><td>测试设计助手</td><td>模型估计、噪声带、允许偏离</td><td>阶跃幅度、采样间隔、基线时长、单阶跃/双脉冲/PRBS 方案</td></tr>
 </table>
 </div>
@@ -499,6 +502,7 @@ a{color:var(--pri)}
 <p><b>Choosing.</b> Lambda/IMC is the default for self-regulating loops (λ = 2τ default, 3τ for uncertain models, λ ≈ T for fast flow/pressure loops); SIMC for lag-dominant loops needing fast load rejection and for integrators; PI by default, PID for clean temperature/SOPDT loops; averaging level for surge tanks. Target Ms 1.2–1.4 robust, 1.4–1.7 normal, &gt; 2 aggressive.</p>
 <p><b>Worked example.</b> FOPDT Kp 0.6, T 120 s, τ 20 s, Ts 1 s → τ_eff 20.5 s. Lambda PI with λ = 41 s: Kc 3.252, Ti 120 s (Ms ≈ 1.35; PB 30.75 %, 0.5 repeats/min). SIMC (τc = τ): Kc 4.878, Ti 120 s (Ms ≈ 1.59). IPDT Ki 0.002 s⁻¹, τ 10 s, λ = 3τ: Kc 20.83, Ti 73.5 s. Averaging level Ki −0.005 s⁻¹, ΔPV_max 20 %, d_max 50 %: Kc −2.5, Ti 320 s, level peak 14.7 %.</p>
 <p><b>Identification.</b> Columns time, PV, OP, optional SP, controller mode and valve position. Test types: open-loop step (also doublet/PRBS), closed-loop SP step, routine data (two-stage, needs SP changes), and mixed MAN/AUTO records with a mode column. Results come with 95 % confidence intervals; one-click use is blocked when they are too wide.</p>
+<p><b>Quick tuning and checks (v1.7.0).</b> A three-step quick card at the top of step 1; a range and unit consistency check in steps 2 and 4 (unit mismatches, 60x/100x gain errors, slow scan, block-specific gain/PB, reset units and action); a valve small-step test in the toolbox (dead band from reversals, resolution, verdict); an MOC change record with rollback values in the report and a Word export.</p>
 <p><b>Before download.</b> Correct block, gain vs proportional band, time units, algorithm form, action, anti-windup tracking, as-found values recorded, small SP step in the field. The tool does not replace SIS or process-safety review.</p>
 <p>References: see section 14 (Åström &amp; Hägglund; Seborg et al.; Shinskey; Ljung; Skogestad; Rivera et al.; and others).</p>
 </div>

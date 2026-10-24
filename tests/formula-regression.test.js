@@ -172,7 +172,7 @@ assert.match(html, /valrollback/, 'Field validation rollback record must exist')
 assert.match(html, /var selected=selectedTuning\(\);\s*var Kc=selected\.kc/, 'DCS conversion must use selected tuning');
 assert.doesNotMatch(html, /var Kc=R\.lKc,Ti=R\.lTi,Td=R\.lTd/, 'DCS conversion must not be fixed to Lambda');
 assert.doesNotMatch(html, /changelog card as the release-version source of truth/i, 'About must not reference hidden changelog');
-assert.match(html, /var APP_VER='v1\.6\.2',APP_DATE='2026-10-12'/, 'release version must stay synchronized');
+assert.match(html, /var APP_VER='v1\.7\.0',APP_DATE='2026-10-24'/, 'release version must stay synchronized');
 assert.doesNotMatch(html, /id="T_chlog_title"|id="chlogBox"/, 'page changelog must remain hidden');
 
 console.log('formula regression tests passed');
