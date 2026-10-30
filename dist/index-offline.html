@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>PID 参数整定 v1.7.0</title>
+<title>PID 参数整定 v1.7.1</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--pri:#0d47a1;--acc:#1976d2;--suc:#2e7d32;--wrn:#ef6c00;--err:#c62828;--bg:#f4f6f8;--card:#fff;--txt:#263238;--brd:#cfd8dc;--r:10px}
@@ -211,7 +211,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v1.7.0</h1>
+<h1 id="T_title">PID 参数整定 v1.7.1</h1>
 <div class="hdr-actions" role="toolbar">
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">深色</button>
@@ -538,7 +538,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </table></div>
 <div id="spwBox" class="nb" style="margin-top:8px;display:none"></div>
 
-<h3 id="T_strconv">PID 结构转换（当前选择：<span id="T_strname">ISA</span>）</h3>
+<h3 id="T_strconv">PID 结构转换（当前选择：<span id="T_strname">ISA</span><span id="T_strclose">）</span></h3>
 <div id="strMethodNote" class="nb" style="margin:0 0 6px"></div>
 <div style="overflow-x:auto"><table>
 <thead><tr><th id="T_strp">结构</th><th id="T_strkc">Kc / 比例带 PB</th><th>Ti</th><th>Td</th><th id="T_strnote">备注</th></tr></thead>
@@ -1067,7 +1067,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v1.7.0（更新于 2026-10-24）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v1.7.1（更新于 2026-10-30）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
 
 <!-- Non-blocking dialog used instead of native alert()/prompt()/confirm() -->
 <div id="uiModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="uiModalTitle" hidden>
@@ -1118,7 +1118,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布更新 APP_VER / APP_DATE；详细变更仅写入仓库交接文档，不在页面展示 ===== */
-var APP_VER='v1.7.0',APP_DATE='2026-10-24';
+var APP_VER='v1.7.1',APP_DATE='2026-10-30';
 /* ===== TIME INPUT UNITS =====
  Time inputs are entered in seconds or minutes (selector in the process-input card). Registered
  fields are read through pf(), which converts to seconds ('t') or to a per-second rate ('r', Ki in
@@ -2061,7 +2061,7 @@ diag_cpm_ok:'0.4 ≤ η &lt; 0.8: some room for improvement — re-tuning may he
 diag_cpm_poor:'η &lt; 0.4: well below the minimum-variance benchmark — significant re-tuning potential. Consider redesigning parameters using this tool\'s CSV identification and tuning features.',
 diag_cpm_skip:'ℹ Skipped CPM/Harris (insufficient data or an unreasonable dead-time estimate — needs ≥50 points and a dead time spanning several sample intervals).',
 print_name:'Loop: ',print_date:'Date: ',
-sat_warn:'<strong>⚠️ OP Saturation Risk：</strong>Based on simulation, the integral saturation rate is {pct}%. Recommend: ① check valve availability; ② increase λ (slower response); ③ enable anti-windup in DCS.',
+sat_warn:'<strong>⚠️ OP Saturation Risk:</strong> Based on simulation, the integral saturation rate is {pct}%. Recommend: ① check valve availability; ② increase λ (slower response); ③ enable anti-windup in DCS.',
 rec_title:'Engineering Recommendation & Field Summary',
 rec_method:'Recommended method',
 rec_reason:'Reason',
@@ -2194,12 +2194,12 @@ fit_note_short:'Post-step observation is shorter than 5T. Extend the test.',
 fit_note_step_small:'Step amplitude is small. Increase the step or improve range resolution.',
 fit_used:'Data Actually Used',fit_columns:'Column Mapping',fit_ranges:'Spans / Units',fit_selected_window:'Selected Windows',fit_ipdt_trend:'The response continues with a linear end trend and was assessed as an integrating process.',
 
-robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0：</strong>Sensitivity peak too high (over-aggressive). Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings Ms under 1.8 (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
-robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2：</strong>Gain margin marginal. Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings GM above 2.5 (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
-robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°：</strong>Phase margin marginal. Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings PM above 37.5° (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
+robust_ms_high:'<strong>⚠️ Ms = {val} &gt; 2.0:</strong> Sensitivity peak too high (over-aggressive). Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings Ms under 1.8 (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
+robust_gm_low:'<strong>⚠️ GM = {val} &lt; 2:</strong> Gain margin marginal. Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings GM above 2.5 (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
+robust_pm_low:'<strong>⚠️ PM = {val}° &lt; 30°:</strong> Phase margin marginal. Recommend increasing λ/τc of the selected method to ≥{sug}s, which brings PM above 37.5° (solved numerically against the real tuning formula and Ms/GM/PM frequency response, not a rough estimate; recalculate to confirm after adjusting).',
 robust_apply_btn:'Apply suggestion',
 sopdt_pole_extreme:'<strong>ℹ️ SOPDT Pole Ratio T1/T2 = {ratio}:</strong> weak second-order character (T1 much larger than T2) — the process is close to first-order, and the half-rule is typically accurate at this ratio; this by itself is not a problem. If T2 mostly reflects identification noise rather than real dynamics, consider treating the process as FOPDT directly to simplify tuning. Still worth verifying the Td\'=T2 → ISA conversion in simulation for PID mode.',
-sopdt_pole_moderate:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}：</strong>Moderate asymmetry. Verify Skogestad half-rule effectiveness in simulation.',
+sopdt_pole_moderate:'<strong>⚠️ SOPDT Pole Ratio T1/T2 = {ratio}:</strong> Moderate asymmetry. Verify Skogestad half-rule effectiveness in simulation.',
 // ===== v1.2.0 additions =====
 csvpvfilt:'Historian PV is the DCS-filtered value (τf reset to 0 on apply; Ts kept)',
 target_ms_avg:'Averaging-level tuning does not use an Ms design target (its goal is smooth outflow); adjust the allowed level deviation and OP change instead.',
@@ -3125,6 +3125,7 @@ function setStructureHeader(str){
 var hdr=document.getElementById('T_strconv');
 var nm=document.getElementById('T_strname');
 if(nm)nm.textContent=structureName(str);
+var cl=document.getElementById('T_strclose');if(cl)cl.textContent=L==='zh'?'）':')';
 if(hdr&&hdr.childNodes[0])hdr.childNodes[0].textContent=t('strconv');
 }
 function syncStructureView(){
@@ -9163,7 +9164,7 @@ Z.rows.forEach(function(r,ri){
 });
 h+='</tbody></table></div><small>'+t('mm_table_note')+'</small>';
 h+='<div class="'+(maxRatio>2?'wb':'nb')+'" style="margin-top:8px">'+(maxRatio>2?t('mm_sched_yes').replace('{v}',maxRatio.toFixed(1)):t('mm_sched_no').replace('{v}',maxRatio.toFixed(1)))+'</div>';
-if(curBad.length)h+='<div class="eb" style="margin-top:8px">'+t('mm_cur_bad').replace('{m}',escHtml(selName)).replace('{list}',curBad.map(escHtml).join('、'))+'</div>';
+if(curBad.length)h+='<div class="eb" style="margin-top:8px">'+t('mm_cur_bad').replace('{m}',escHtml(selName)).replace('{list}',curBad.map(escHtml).join(L==='zh'?'、':', '))+'</div>';
 h+='<div class="bgrp" style="margin-top:6px">'+(R&&R.obj!=='avg'?'<button class="btn bo" onclick="mmLoadAsFound()">'+t('mm_load_af')+'</button>':'')+
   (bw&&R&&R.obj!=='avg'?'<button class="btn bo" onclick="mmApplyB()">'+t('mm_apply_b')+'</button>':'')+'</div>';
 box.innerHTML=h;

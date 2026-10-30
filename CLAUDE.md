@@ -7,7 +7,7 @@
 单文件纯客户端 Web 应用：`index.html` (~10,700 行)。无依赖、无包管理；浏览器直接打开。唯一的构建步骤是可选的离线版：`npm run build:offline` 由 `tools/build-offline.js` 生成 `dist/index-offline.html`（去统计脚本 + 禁网 CSP）及 `.sha256`，`tests/offline-build.test.js` 校验其与 index.html 同步——**每次修改 index.html 后都要重新生成**。
 
 **工具名称：** PID 参数整定 / PID Tuning  
-**版本：** v1.7.0
+**版本：** v1.7.1
 **最后更新：** 2026-09-28（v1.6.0：`CODE_REVIEW_V1.4.0.md` 阶段 D——多工况鲁棒 PID（精确二次根 + 外层 kp/Td 搜索、串联形 Td ≤ Ti/4）、手动/自动段混合辨识（控制模式列、手动 OP 动作作开环激励、切回自动的自由电平/瞬态与剔除窗口、两段分别辨识按诚实区间合并）；v1.5.0：`CODE_REVIEW_V1.4.0.md` 阶段 A–C——界面止血、离散回路噪声增益、仿真精确离散化与后向欧拉微分滤波、平均液位语义与动态校核、单回路设定值权重 b、稳健↔快速滑块、|S|/|T| 视图、测试设计助手与设计型输入辨识、模型交叉验证、iSIMC 行、现场验证数据导入；v1.4.0：Excel .xlsx/粘贴导入、长记录 SP 事件分段辨识、常规运行数据辨识移入 Web Worker、增益一致性 χ² 检验、多工况鲁棒 PI 的设定值权重 b、仓库内浏览器回归测试与 GitHub Actions CI、旧文档归档与指南页修正；v1.3.0：非稳态基线（NSS）辨识、常规运行数据闭环辨识（两阶段法）、多工况鲁棒整定（多模型 MIGO）；v1.2.1 为分钟制时间输入与拖选辨识窗口；v1.2.0 为 `CODE_REVIEW_V1.1.9_FIRST_PRINCIPLES.md` 第 0–4 阶段，见下方"变更日志"）
 **目标可用性：** 面向化工工程师的离线、单回路高频 PID 工作流达到约 85–90%；不与厂级在线监控平台的 OPC、连续自学习和全厂数据库能力等同
 
@@ -423,6 +423,7 @@ H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网�
 
 | 版本 | 日期 | 修改 |
 |-----|------|------|
+| v1.7.1 | 2026-10-30 | 中英文混入清查：英文界面残留的全角冒号“：”（OP 饱和、Ms/GM/PM、SOPDT 极点比警告）、结构转换标题的全角“）”、多工况超限列表的“、”分隔符改为英文标点；新增回归测试 `tests/browser/17-english-no-cjk.spec.js`（英文模式下遍历模板/DCS 块/向导/导出文件/画布文字/弹窗，不得出现中文）与 `tests/language-purity.test.js`（帮助页与示例页英文区块）。允许的例外：语言按钮“中文”与页脚 ICP 备案号。四个指南页仅有中文，界面不链接 |
 | v1.7.0 | 2026-10-24 | ROI 计划第 3、4、5、8 项：①量程与单位一致性检查 `sanityChecks()`（纯函数）/`renderSanity()`，卡片 `sanityCard`（步骤 2、4）：ΔPV/ΔOP 超量程、归一化 Kp > 10 或 < 0.05、T > 6 h、Ts > 0.2T、Ts > 2τ、IPDT |Ki| > 0.05 或 < 1e-5 s⁻¹、|Kc| > 20 或 < 0.05，并按所选控制块给增益/PB、积分单位换算与作用方向；②快速整定卡片 `quickCard`（步骤 1、2；`buildQuickTpl()/quickLoad()/renderQuick()`）；③阀门健康小阶跃测试 `valveTestAnalyze()`（换向后整段同向步的行程损失中位数 = 死区 + 粘滞，整段未动作时给下限；同向小步无响应 = 分辨率；> 1 % 先修阀）卡片 `valveCard`（工具箱），独立间隙阀门模型验证；④报告“变更记录与回退”（MOC 单号、原因、原参数、单位检查）与 Word 导出 `exportReportDoc()`。静态文本用 `data-tx`/`data-tx-ph` 属性，由 `applyDataTx()` 在 `applyL()` 中设置。测试 21→22 个 Node 文件（`review-2026-10-24-v170.test.js`）、10→11 个浏览器 spec（`11-v170.spec.js`）|
 | v1.6.2 | 2026-10-12 | 参考文献逐条联网核对（帮助页、工程说明、复审文档）：Rivera 等 1986 题名按 ACS 著录更正为 “Internal model control: PID controller design”；删去未能核实的 Ljung 1999 章节号（§14.3、第 14 章）；帮助页文献说明改为核对声明 |
 | v1.6.1 | 2026-10-12 | 新增 `help.html` 使用帮助（概念、选择决策表、公式原理、五步工作流输入/输出、5 个完整算例、数据格式、结果解读、多工况、DCS 下装清单、工具箱、FAQ、术语、参考文献、英文摘要）；页头“帮助/Help”按钮（`help_btn`/`help_title`，英文指向 `#en`）；`build-offline.js` 同时生成 `dist/help.html`（链接指向离线版）。修改帮助内容时同步数值算例与公式 |
