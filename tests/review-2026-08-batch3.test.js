@@ -177,7 +177,7 @@ function extractArray(varName) {
   const loadTplSrc = extractFunction('loadTpl');
   assert.match(
     loadTplSrc,
-    /document\.getElementById\('i_scan'\)\.value=1;/,
+    /document\.getElementById\('i_scan'\)\.value=(1|isFinite\(r\.ts\)\?r\.ts:1);/,
     "loadTpl() must reset i_scan to the field's documented default (1s)"
   );
   assert.match(

@@ -159,3 +159,112 @@ test('a PI loop keeps the familiar margins when Ts is small (no regression of th
   const tool = mg.computeMs_GM_PM(m.T1 / (m.K * (lam + tb)), m.T1, 0, r);
   assert.ok(Math.abs(tool.Ms - 1.35) < 0.03, `Lambda 2tau Ms ${tool.Ms.toFixed(3)} (documented 1.35)`);
 });
+
+// ---- item 8: integrator + lag is recognised and reported -------------------------------------------
+test('integrator plus lag: IPDT is kept, the lag is reported separately, and the PI stays robust on the true process', () => {
+  const lag = { Ki: 0.004, T: 40, delay: 4 };
+  const rnd = lcg(11), rows = [], sub = 50, h = 1 / sub; let x1 = 0, y = 0; const buf = [];
+  for (let k = 0; k < 600; k++) {
+    const u = k >= 60 ? 5 : 0;
+    for (let j = 0; j < sub; j++) { buf.push(u); const ud = buf.length > lag.delay / h ? buf.shift() : 0; x1 += h * (ud - x1) / lag.T; y += h * lag.Ki * x1; }
+    rows.push([k, 50 + y + 0.05 * rnd(), 50 + u, NaN, NaN]);
+  }
+  rows.cols = { op: true, sp: false, valve: false };
+  const f = fitOf(rows);
+  assert.equal(f.modelKey, 'ipdt');
+  assert.ok(f.iplag, 'integrator + lag reported');
+  assert.ok(Math.abs(f.iplag.Ki / lag.Ki - 1) < 0.1 && Math.abs(f.iplag.T2 / lag.T - 1) < 0.2, `separated values ${JSON.stringify(f.iplag)}`);
+  const tb = f.ipdtTau, lam = 3 * tb, c = { Kc: (2 * lam + tb) / (f.ipdtKi * (lam + tb) ** 2), Ti: 2 * lam + tb };
+  const Ms = peakS((w) => { const s = C(0, w); return mul(piCtrl(c, w), mul(div(C(lag.Ki), mul(s, add(C(1), mul(C(lag.T), s)))), expj(-lag.delay * w))); }, 1e-6, 10);
+  assert.ok(Ms < 1.7, `true Ms ${Ms.toFixed(2)}`);
+});
+
+// ---- item 9: feedforward -----------------------------------------------------------------------------
+const ffLib = load(['ffSimulate', 'ffDesign'], '{ffSimulate, ffDesign}');
+function eulerFF(P, f, T, h) { // independent fine-step Euler of the same open-loop system
+  let xd = 0, xp = 0, iae = 0, last = 0; const nu = Math.ceil(P.taup / h) + 2, ub = new Array(nu).fill(0); const ratio = f.Tlead / f.Tlag;
+  for (let t = 0; t < T; t += h) {
+    const dIn = t >= P.taud ? 1 : 0; xd += h * (P.Kd * dIn - xd) / P.Td;
+    const u = t >= f.delay ? f.K * (1 + (ratio - 1) * Math.exp(-(t - f.delay) / f.Tlag)) : 0;
+    ub.push(u); const uin = ub.shift(); xp += h * (P.Kp * uin - xp) / P.Tp;
+    last = xd + xp; iae += Math.abs(last) * h;
+  }
+  return { iae, last };
+}
+test('feedforward: causal case cancels the disturbance, non-causal case gets the best realisable lead-lag', () => {
+  const base = { Kp: 1.2, Tp: 60, taup: 10, Kd: 0.6, Td: 30 };
+  const c = ffLib.ffDesign(Object.assign({ taud: 20 }, base));
+  assert.ok(c.causal && c.f.K === -0.5 && c.f.Tlead === 60 && c.f.Tlag === 30 && c.f.delay === 10);
+  assert.ok(c.iaeFF < 0.02 * c.iaeNo, `ideal FF removes the disturbance: IAE ${c.iaeFF} vs ${c.iaeNo}`);
+  const P = Object.assign({ taud: 4 }, base), n = ffLib.ffDesign(P);
+  assert.ok(!n.causal && n.f.delay === 0 && n.f.Tlead / n.f.Tlag <= 10 + 1e-9, 'no predictor, lead/lag ratio capped');
+  assert.ok(Math.abs(n.f.K - (-0.5)) < 1e-12, 'exact static gain: no steady-state offset');
+  assert.ok(Math.abs(n.ff[n.N - 1]) < 1e-3 * Math.abs(P.Kd), `final deviation ${n.ff[n.N - 1]}`);
+  assert.ok(n.iaeFF < 0.8 * n.iaeNo, `partial compensation still helps: ${(n.iaeFF / n.iaeNo).toFixed(2)}`);
+  // independent integration of the tool's compensator agrees, and it beats nearby alternatives
+  const T = n.N * n.dt, e = eulerFF(P, n.f, T, 0.01), tool = n.iaeFF;
+  assert.ok(Math.abs(e.iae / tool - 1) < 0.02, `IAE ${e.iae.toFixed(3)} vs tool ${tool.toFixed(3)}`);
+  for (const [a, b] of [[1.4, 1], [0.7, 1], [1, 1.4], [1, 0.7]]) {
+    const alt = { K: n.f.K, Tlead: Math.min(n.f.Tlead * a, 10 * n.f.Tlag * b), Tlag: n.f.Tlag * b, delay: 0 };
+    assert.ok(eulerFF(P, alt, T, 0.01).iae >= e.iae * 0.99, `alternative (${a},${b}) is not better`);
+  }
+});
+
+// ---- item 15: relative gain array ------------------------------------------------------------------
+const rgaLib = load(['rga2'], '{rga2}');
+test('RGA of a 2x2 plant matches the hand calculation', () => {
+  let r = rgaLib.rga2(2, 1.5, 1.5, 2);                       // λ11 = 4 / (4 - 2.25)
+  assert.ok(Math.abs(r.l11 - 4 / 1.75) < 1e-12 && Math.abs(r.l12 - (1 - 4 / 1.75)) < 1e-12 && r.best === 'diag' && r.clsDiag === 'high');
+  assert.ok(Math.abs(r.ni - 1.75 / 4) < 1e-12 && Math.abs(r.k1c - 1.75 / 2) < 1e-12, 'Niederlinski index and the closed gain det/K22');
+  r = rgaLib.rga2(1, 2, 3, 4);                               // λ11 = 4 / (4 - 6) = -2: negative, pair across
+  assert.ok(Math.abs(r.l11 + 2) < 1e-12 && r.best === 'off' && r.clsDiag === 'neg' && r.ni < 0);
+  r = rgaLib.rga2(1, 0.1, 0.1, 1);                           // nearly decoupled
+  assert.ok(r.clsDiag === 'low' && r.best === 'diag');
+  assert.equal(rgaLib.rga2(1, 2, 2, 4).err, 'rga_err_singular');
+  assert.equal(rgaLib.rga2(NaN, 1, 1, 1).err, 'rga_err_input');
+});
+
+// ---- item 10: characterizer -------------------------------------------------------------------------
+const charLib = load(['charTable'], '{charTable}');
+test('characterizer inverts the integrated local gains (equal-percentage valve)', () => {
+  const a = Math.log(50) / 100, pts = [];
+  for (let u = 0; u <= 100; u += 10) pts.push([u, 0.01 * Math.exp(a * u)]);
+  const r = charLib.charTable(pts, 11);
+  assert.ok(Math.abs(r.ratio - 50) < 1e-9, 'gain varies 50:1 before linearisation');
+  r.table.forEach((q) => {
+    const exact = Math.log(1 + 49 * q.x / 100) / a;            // closed form of g^-1 for K = A·e^{au}
+    assert.ok(Math.abs(q.u - exact) < 0.6, `x=${q.x}: u ${q.u.toFixed(2)} vs ${exact.toFixed(2)}`);
+  });
+  // linearised: every segment of the table has the same PV change per % of x
+  const g = (u) => (0.01 / a) * (Math.exp(a * u) - 1), steps = r.table.slice(1).map((q, i) => g(q.u) - g(r.table[i].u));
+  steps.forEach((d) => assert.ok(Math.abs(d / steps[0] - 1) < 0.02, `equal PV steps: ${steps.map((v) => v.toFixed(3))}`));
+  // negative gains (reverse-acting valve) work the same way; sign change is refused
+  const neg = charLib.charTable(pts.map((p) => [p[0], -p[1]]), 11);
+  neg.table.forEach((q, i) => assert.ok(Math.abs(q.u - r.table[i].u) < 1e-9));
+  assert.equal(charLib.charTable([[0, 1], [50, -1], [100, 1]], 11).err, 'char_err_gain');
+  assert.equal(charLib.charTable([[0, 1], [0, 2], [100, 1]], 11).err, 'char_err_dup');
+});
+
+// ---- item 11: spectrum and cross-correlation --------------------------------------------------------
+const specLib = load(['fftInPlace', 'welchSpectra', 'spectrumPeaks', 'crossLag', 'analyzeSpectrum'], '{analyzeSpectrum, fftInPlace}');
+test('power spectrum finds the period, the shared source and the lag; Parseval holds', () => {
+  const rnd = lcg(5), n = 1024, per = 50, lag = 7, x = [], y = [], z = [];
+  for (let i = 0; i < n; i++) { x.push(3 * Math.sin(2 * Math.PI * i / per) + 0.3 * rnd()); y.push(1.5 * Math.sin(2 * Math.PI * (i - lag) / per) + 0.3 * rnd()); z.push(0.8 * rnd()); }
+  const r = specLib.analyzeSpectrum([x, y], 1);
+  assert.ok(Math.abs(r.peaks1[0].period / per - 1) < 0.04, `period ${r.peaks1[0].period}`);
+  assert.ok(Math.abs(r.peaks2[0].period / per - 1) < 0.04);
+  assert.ok(r.coh > 0.95, `coherence ${r.coh}`);
+  assert.ok(Math.abs(r.cc.lag - lag) <= 1.01 && r.cc.r > 0.8, `lag ${r.cc.lag}, r ${r.cc.r}`);
+  // independent noise has low coherence
+  const q = specLib.analyzeSpectrum([x, z], 1);
+  assert.ok(q.coh < 0.5, `unrelated record coherence ${q.coh}`);
+  // Parseval: one-sided density integrates to the variance of the sine (A²/2) plus noise
+  const df = r.sp.f[1] - r.sp.f[0]; let tot = 0; for (let k = 1; k < r.sp.f.length; k++) tot += r.sp.pxx[k] * df;
+  const variance = x.reduce((s, v) => s + v * v, 0) / n - Math.pow(x.reduce((s, v) => s + v, 0) / n, 2);
+  assert.ok(Math.abs(tot / variance - 1) < 0.08, `spectral power ${tot.toFixed(3)} vs variance ${variance.toFixed(3)}`);
+  // FFT against a direct DFT
+  const re = Array.from({ length: 16 }, (_, i) => Math.sin(i) + 0.2 * i), im = new Array(16).fill(0), re0 = re.slice();
+  specLib.fftInPlace(re, im);
+  for (let k = 0; k < 16; k++) { let sr = 0, si = 0; for (let j = 0; j < 16; j++) { sr += re0[j] * Math.cos(2 * Math.PI * j * k / 16); si -= re0[j] * Math.sin(2 * Math.PI * j * k / 16); } assert.ok(Math.abs(re[k] - sr) < 1e-9 && Math.abs(im[k] - si) < 1e-9); }
+  assert.equal(specLib.analyzeSpectrum([[1, 2, 3]], 1).err, 'spec_err_short');
+});

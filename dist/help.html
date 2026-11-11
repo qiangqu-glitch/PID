@@ -42,7 +42,7 @@ a{color:var(--pri)}
 <div class="wrap">
 <header>
 <h1>PID 参数整定 · 使用帮助</h1>
-<p>从基本概念到熟练使用：原理、选择方法、完整算例（输入与输出）、数据格式、结果解读、下装检查与参考文献。适用版本 v1.6.x。<a href="index-offline.html">← 返回工具</a> · <a href="#en">Complete English manual</a></p>
+<p>从基本概念到熟练使用：原理、选择方法、完整算例（输入与输出）、数据格式、结果解读、下装检查与参考文献。适用版本 v1.7.x。<a href="index-offline.html">← 返回工具</a> · <a href="#en">Complete English manual</a></p>
 </header>
 
 <div class="card">
@@ -119,7 +119,7 @@ a{color:var(--pri)}
 <tr><th>形式</th><th>公式</th><th>谁在用</th></tr>
 <tr><td><b>ISA 标准型</b>（理想型）</td><td class="f">u = Kc·[ e + (1/Ti)∫e dt + Td·de/dt ]</td><td>工具内部基准；DeltaV Standard、CENTUM、PIDE Dependent 等</td></tr>
 <tr><td><b>串联型</b>（交互型）</td><td class="f">C = Kc′(1 + 1/(Ti′s))(1 + Td′s)</td><td>DeltaV Series、Honeywell 交互型、Foxboro PIDA 等</td></tr>
-<tr><td><b>并联型</b></td><td class="f">u = Kp·e + Ki∫e + Kd·de/dt</td><td>PLC（如 PIDE Independent、部分 PID_Compact 设置）</td></tr>
+<tr><td><b>并联型</b></td><td class="f">u = Kp·e + Ki∫e + Kd·de/dt</td><td>PLC（如 PIDE Independent）。Siemens PID_Compact 是带 SP 权重的理想型，不是并联型；其增益按工程量输入时须乘以 OP 量程/PV 量程（见 10）</td></tr>
 </table>
 <p>三种形式数值不同，不能直接照抄。PI（Td = 0）时 ISA 与串联型相同。串联型要求 <span class="f">Td ≤ Ti/4</span>，否则 ISA 参数没有对应的实数串联参数。工具在步骤 ④ 自动换算，并处理增益/比例带（PB = 100/Kc）、秒/分钟、“重复次数/分”（= 1/Ti[min]）等单位。</p>
 
@@ -133,9 +133,10 @@ a{color:var(--pri)}
 <tr><td><b>IAE</b></td><td>偏差绝对值积分，单位 %·s</td><td>越小越好（同一测试下比较）</td></tr>
 <tr><td><b>超调、整定时间</b></td><td>SP 阶跃响应特征；整定时间按 ±2%·ΔSP 带</td><td>依工艺而定</td></tr>
 </table>
-<p class="small">经验：模型误差 ±30% 时，Ms ≈ 1.4 的回路基本不会振荡；Ms ≈ 2 时，增益增加一倍就会临界振荡。</p>
+<p class="small">经验：模型误差 ±30% 时，Ms ≈ 1.4 的回路基本不会振荡；Ms = 2 只保证增益裕度 ≥ 2：最坏情况下增益放大一倍就到临界（实际裕度见 GM 列）。</p>
 
 <h3>2.5 死时间预算</h3>
+<p>分析仪等<b>离散更新的测量</b>每 Ta 秒才有一个新值，保持相当于再增加约 <b>Ta/2</b> 的滞后：在步骤 ① 的“分析仪/离散测量更新周期 Ta”中填入，已计入死时间预算和仿真；控制器应只在新值到达时执行。若历史记录取自分析仪输出，辨识出的 τ 已含这一项，应用辨识结果时会自动清零 Ta。</p>
 <p>DCS 每 Ts 秒执行一次控制器，相当于额外增加约 <b>Ts/2</b> 的死时间；PV 一阶滤波 τf 也近似增加 τf 的滞后。工具在整定公式中使用 <span class="f">τ_有效 = τ + Ts/2 + τf</span>，仿真中则按真实周期离散执行。<b>历史采样周期不等于控制执行周期</b>。开环 OP→PV 辨识通常不包含未来控制器的零阶保持效应，因此保留 Ts。若历史 PV 已经过测量滤波，则该动态可能已包含在模型中；“PV 已滤波”选项默认清除额外 τf，避免重复计入。需确认历史测点和滤波位置。</p>
 </div>
 
@@ -367,6 +368,8 @@ a{color:var(--pri)}
 <tr><td>SP 基本没有变化（常规数据）</td><td>闭环中没有外部激励时，数据只反映控制器本身（−1/C）；需选含 SP 变化或手动 OP 动作的时段</td></tr>
 <tr><td>模型外推（T &gt; 3 倍记录长度）</td><td>记录未到稳态；延长记录或考虑 IPDT</td></tr>
 <tr><td>互相关验证失败</td><td>模型结构不足或 SP 与扰动相关（如串级副回路 SP 由主控器算出，不能作为独立激励）</td></tr>
+<tr><td>逆响应（汽包虚假液位、右半平面零点）</td><td>阶跃后 PV 先反向、再回到起点以后才朝最终方向走。工具剔除“阶跃到 PV 回到起点”这一段，拟合带不小于该时间的等效死时间（积分对象取渐近线截距），并持续显示警告。这是近似：必须用稳健档位（λ ≥ 3τ）、不用快速滑块与微分，投用前做小幅 SP 阶跃验证；汽包水位应使用三冲量。基线漂移修正（NSS）不会再把逆响应当作漂移吸收掉：漂移必须在阶跃前的数据里也看得到。</td></tr>
+<tr><td>积分对象带明显滞后（积分 + 一阶）</td><td>按 IPDT 处理时滞后已并入等效死时间，整定偏保守；结果区会单独给出 Ki、T2、τ。要用微分抵消滞后，可在 SOPDT 中取 T1 远大于记录长度、Kp = Ki·T1。</td></tr>
 <tr><td>手动段与自动段增益不一致</td><td>非线性、工况不同或手动期间负载漂移大；可分工况辨识并用多工况鲁棒整定</td></tr>
 </table>
 </div>
@@ -374,6 +377,7 @@ a{color:var(--pri)}
 <!-- ============================================================ -->
 <div class="card" id="s8">
 <h2>8. 验证：仿真与鲁棒性指标怎么读</h2>
+<p><b>采样回路指标（v1.7.2）：</b>设了控制周期 Ts 之后，Ms/GM/PM、Bode、Nyquist 和 |S|/|T| 都按<b>精确的采样数据回路</b>计算：连续对象（含死时间和 PV 滤波）接在零阶保持之后，PID 按实际执行的离散算法（积分后向欧拉、微分带滤波后向欧拉）。此前“连续 PID + 死时间 Ts/2”的近似在 Ts 与死时间同量级时对带微分的 PID 偏乐观（Ts 等于死时间时曾显示 Ms 1.8，实际 5.1）。多工况鲁棒整定先在连续模型上搜索，再修正目标，直到最差工况的采样 Ms 等于所要求的 M。
 <p>仿真输入须满足上限大于下限、工作点在限内、0≤β≤1、0≤J≤S、阀门参数非负；启用阀门模型时行程限值须在0–100%。非法输入不再静默截断，旧结果失效；修正后重算。整定前后动作率采用实际首末时间之差；无时间列时用(n−1)Δt，不用nΔt。时间列须严格递增，不等间隔记录按实际时长归一。</p>
 <ul>
 <li><b>SP 阶跃</b>：看超调与整定时间；若工艺不允许超调，用设定值权重 b &lt; 1 或 SP 斜坡，而不是减小 Kc。</li>
@@ -402,7 +406,7 @@ a{color:var(--pri)}
 <li>在步骤 ④ 顶部选择<b>实际使用的控制块</b>（标“待核实”的块请对照厂家手册）。</li>
 <li>核对增益是 Kc 还是比例带 PB（PB = 100/Kc）；积分是秒、分钟还是“重复次数/分”。</li>
 <li>核对算法形式（ISA/串联/并联）；串联形若提示 Td &gt; Ti/4，需减小 Td。</li>
-<li>确认<b>作用方向</b>：正作用 = PV 升高时 OP 增大。错方向会立刻失控。</li>
+<li>确认<b>作用方向</b>：正作用 = PV 升高时 OP 增大。错方向会立刻失控。<b>阀门气开/气关（失气位置）与控制器正/反作用是两件事</b>：要按整条 OP→PV 链的符号来定。例如开阀使 PV 上升（加热蒸汽）：气开阀配反作用，气关阀则配正作用；Kp 的符号已经包含了阀门的作用。</li>
 <li>确认 PV/OP 量程与工具中输入一致；OP 是否经过分程或特性块。</li>
 <li>设置抗积分饱和跟踪时间 Tt（工具给出建议值）；有超驰/选择器时确认外部复位已组态。</li>
 <li>看步骤 ②/④ 的“量程与单位一致性检查”卡片：它会指出 ΔPV/量程单位不一致、Kp 或 Ki 量级异常（常见的 60 倍、100 倍错误）、采样周期过慢，并按所选控制块写出应填的增益/比例带、积分单位换算值与作用方向。</li>
@@ -417,8 +421,11 @@ a{color:var(--pri)}
 <h2>11. 工具箱</h2>
 <table>
 <tr><th>工具</th><th>输入</th><th>输出与要点</th></tr>
-<tr><td>串级</td><td>副回路与主回路模型（主回路 Kp 的基准是副回路 SP，而非阀位）</td><td>副回路先整定、尽量快；时间尺度分离判据 T_主/(λ+τ)_副 ≥ 3；双环仿真</td></tr>
-<tr><td>前馈</td><td>扰动通道与控制通道模型</td><td>静态增益与超前/滞后补偿；τd ≥ τp 时理想模型可因果实现；τd &lt; τp 时需要扰动预览才能完全补偿；超前/滞后比 &gt; 10 预警</td></tr>
+<tr><td>串级</td><td>副回路与主回路模型（主回路 Kp 的基准是副回路 SP，而非阀位）；主回路可选 IPDT（液位—流量串级，此时增益填 Ki，单位 1/s）</td><td>副回路先整定、尽量快；时间尺度分离判据 T_主/(λ+τ)_副 ≥ 3；双环仿真</td></tr>
+<tr><td>前馈</td><td>扰动通道与控制通道模型</td><td>给出有无前馈的扰动响应对比（反馈断开）；τd &lt; τp 时不预测，改搜静态增益不变、IAE 最小的超前/滞后补偿器并给出改善百分比；静态增益与超前/滞后补偿；τd ≥ τp 时理想模型可因果实现；τd &lt; τp 时需要扰动预览才能完全补偿；超前/滞后比 &gt; 10 预警</td></tr>
+<tr><td>特性化器</td><td>不同输出点测得的局部增益（OP% 增益）</td><td>由稳态曲线反算 11 点折线，放在控制器输出与阀位之间，使 PID 看到恒定增益；抗饱和与输出跟踪要取特性化器之后的信号；增益变号的回路不能用</td></tr>
+<tr><td>功率谱与双回路互相关</td><td>一列或两列等间隔记录和采样间隔</td><td>振荡周期及占比；两列时给出相干度与互相关滞后——同一周期且高相干说明振荡同源，超前的回路更可能是源头</td></tr>
+<tr><td>2×2 相对增益（RGA）</td><td>四个归一化稳态增益</td><td>λ11、Niederlinski 指数与配对建议；λ &lt; 0 不要用该配对；仅稳态判据，不做解耦</td></tr>
 <tr><td>Smith 预估器</td><td>模型与失配百分比</td><td>τ/T &gt; 1 时考虑；模型失配合计 ≥ 30% 时风险大，与常规 PI 对比</td></tr>
 <tr><td>比值</td><td>比值 R、两侧量程</td><td>K = R × 量程比；差压未开方时注意 K²</td></tr>
 <tr><td>分程</td><td>两阀方向与增益</td><td>默认顺序交接、无重叠；增益比 &gt; 2 预警</td></tr>
@@ -436,6 +443,8 @@ a{color:var(--pri)}
 <h4>算出来的 Kc 大得离谱（如 50 以上）？</h4><p>多半是 Kp 没有归一化（用了工程单位），或 IPDT 的 Ki 用了 %/min 而不是 %/s。检查量程输入与时间单位。</p>
 <h4>“λ 必须 ≥ τ” 报错？</h4><p>这是工具采用的保守设计下限，不是普适稳定性定理。对理想 FOPDT 的 Lambda PI，λ 小于死时间也可能稳定，但鲁棒性降低；实际约束与失配仍须校核。</p>
 <h4>投用后振荡？</h4><p>先看 OP 是否方波、PV 是否三角波——那是阀门粘滞，不是整定问题；再看振荡周期：接近 Pu 说明增益过大，远大于 Ti 说明积分过强。</p>
+<h4>液位/压力（积分对象）慢振荡、超调很大？</h4><p>PI 回路的阻尼比 ζ = ½√(Kc·|Ki|·Ti)（“原参数对比”里会显示）。ζ &lt; 0.7 说明积分太强或增益太小：增大 Kc 或 Ti，使 Kc·|Ki|·Ti 接近 4 以上；缩短 Ti 只会更糟。</p>
+<h4>汽包液位阶跃后先反向？</h4><p>这是虚假液位（逆响应）。工具会给出保守的等效模型并持续警告；用稳健档位、不用微分，水位应配三冲量。</p>
 <h4>响应太慢？</h4><p>逐步减小 λ（如 3τ → 2τ），同时看 Ms 不超过 1.6–1.7；滞后主导回路改用 SIMC。</p>
 <h4>流量回路 OP 抖动？</h4><p>流量测量噪声大，用 PI、λ ≈ T 或更大，不要加微分。</p>
 <h4>常规数据辨识结果与阶跃测试不一致？</h4><p>以阶跃测试为准；常规数据的置信区间较宽属正常。查看“逐次 SP 变化”的稳态增益是否一致。</p>
@@ -560,8 +569,10 @@ a{color:var(--pri)}
 <p>Routine identification projects OP onto SP excitation before estimating the plant. This helps with feedback correlation only under suitable assumptions. SP moves caused by the same disturbance, an upstream loop's CAS action or poor excitation can defeat those assumptions. Without sufficient independent movement, collecting more nearly constant rows does not create identifiability.</p>
 <p>Mixed MAN/AUTO records require a correctly mapped mode column. AUTO/AUT/CAS/RCAS are treated as automatic; MAN as manual; tracking/out-of-service modes are not equivalent to either. An automatic mode label does not prove the controller had authority; inspect selectors and saturation separately. Compare manual and automatic estimates before combining them.</p>
 <p>Use AICc, residuals, confidence intervals and held-out prediction together. High R-squared alone can reward drift or feedback-driven correlation. The current cross-validation fits only the offset in the validation segment and is not implemented for routine mode. Approximate 95% intervals have nominal repeated-experiment coverage only under their statistical assumptions. They exclude unmodelled plant changes and are not safety guarantees.</p>
-<p>Locate the PV historian tap before declaring the PV already filtered. A fitted filtered measurement may already contain filter dynamics; the tool then clears the additional filter budget. It retains Ts because the future controller hold effect is generally not in an open-loop OP-to-PV fit.</p></div>
+<p>Locate the PV historian tap before declaring the PV already filtered. A fitted filtered measurement may already contain filter dynamics; the tool then clears the additional filter budget. It retains Ts because the future controller hold effect is generally not in an open-loop OP-to-PV fit.</p>
+<p><b>Inverse response and integrator plus lag.</b> If the PV first moves the wrong way (boiler-drum swell and shrink, a right-half-plane zero), the tool leaves out the stretch from the step until the PV crosses back through its starting level and fits a monotone equivalent whose dead time is not shorter than that crossing time (for an integrating process, the asymptote intercept). This is an approximation and the warning stays: use a robust setting (lambda >= 3 tau), no fast slider and no derivative, verify with a small SP step, and use three-element control for drum level. The slow-baseline option (NSS) no longer absorbs an inverse response as drift: a drift must also be visible in the data before the step. An integrator with a clear first-order lag is treated as IPDT with the lag folded into the dead time (conservative); the separated Ki, T2 and delay are listed, and SOPDT with T1 far longer than the record and Kp=Ki*T1 reproduces the lag-cancelling series-form derivative.</p></div>
 <div class="card" id="en-8"><h2>8. Read verification results correctly</h2>
+<p><b>Sampled-loop margins (v1.7.2).</b> With a scan period Ts the Ms, GM, PM, Bode, Nyquist and sensitivity plots use the exact sampled-data loop: the continuous plant with its dead time and PV filter behind a zero-order hold, and the PID as executed (backward-Euler integral and filtered derivative). The earlier continuous model with dead time plus Ts/2 was optimistic for a PID once Ts was not small against the dead time (at Ts equal to the dead time it showed Ms 1.8 where the sampled loop has 5.1). The multi-point robust design searches the continuous model and then corrects its target until the worst sampled Ms equals the requested value. An analyzer or other discretely updated measurement (field Ta) adds about Ta/2 of delay.</p>
 <p>SP tests measure tracking. Load tests hold SP fixed and inject an input-equivalent disturbance. Combined tests include both. The noise option uses the entered peak-to-peak measurement band, with a default band when it is not supplied. This is a noise scenario, not a spectrum estimated from your instrument.</p>
 <p>IAE integrates absolute error; compare it only for the same excitation, horizon and scaling. Overshoot is relative to the step. Settling time depends on a tolerance band and may be unavailable when the response has not settled. Invalid simulation settings are rejected rather than silently clamped: upper limit must exceed lower, bias must be in range, beta in [0,1], and valve parameters nonnegative with J <= S. Valve models require limits within 0–100%. Correct the fields to recalculate. Check the OP bias, upper/lower limits, saturation fraction and valve travel; a fast PV trace obtained with impossible output movement is not a useful tuning result.</p>
 <p>S=1/(1+L) and T=L/(1+L); Ms and Mt are their peak magnitudes. GM is a multiplicative gain margin and PM a phase margin in degrees. The primary frequency analysis uses a continuous controller and sample/hold delay approximation; it is not an exact sampled-data stability certificate near the sampling limit. Saturation, stiction and nonlinear flow characteristic are time-domain effects and are not contained in linear Ms/GM/PM.</p>
@@ -573,18 +584,23 @@ a{color:var(--pri)}
 <div class="card" id="en-10"><h2>10. Translate to the actual DCS block</h2>
 <p>A brand name is insufficient. Record product version, block name, positional or incremental form, dependent or independent gains, scaling, execution period, derivative placement, filter equation, reset/tracking configuration and controller action. Profiles marked unverified are comparison aids, not verified vendor instructions.</p>
 <table><tr><th>Quantity</th><th>Conversion</th><th>Common error</th></tr><tr><td>Proportional band</td><td>PB=100/|Kc| for normalized signals</td><td>Copying signed Kc into unsigned PB</td></tr><tr><td>Reset time</td><td>Ti_min=Ti_s/60</td><td>Confusing minutes with repeats/min</td></tr><tr><td>Reset rate</td><td>rep/min=60/Ti_s</td><td>Dividing instead of taking reciprocal</td></tr><tr><td>Parallel integral gain</td><td>Ki=Kc/Ti_s; multiply by 60 for per minute</td><td>Confusing plant Ki with controller Ki</td></tr><tr><td>Derivative filter</td><td>Tf=Td/N, where that is the block equation</td><td>Copying N into a 1/N field</td></tr></table>
-<p>Reverse action means PV rise reduces OP under the tool's positive-Kc convention; direct action does the opposite. Air-to-open/close and fail position are separate actuator facts. Confirm the entire OP-to-PV sign. Record original parameters and a rollback condition before a controlled field change. Anti-windup, external reset through selectors and tracking during mode changes cannot be inferred solely from Kc/Ti/Td.</p>
+<p>Reverse action means PV rise reduces OP under the tool's positive-Kc convention; direct action does the opposite. Air-to-open/close and fail position are separate actuator facts: the sign of Kp already includes the valve action. For example, if opening the valve raises the PV (heating steam), an air-to-open valve needs reverse action and an air-to-close valve needs direct action. Confirm the entire OP-to-PV sign. Siemens PID_Compact is an ideal-form block with set-point weights, not a parallel block; where a block takes its gain in engineering units, Gain is Kc times the OP span over the PV span (verify in the manual). Record original parameters and a rollback condition before a controlled field change. Anti-windup, external reset through selectors and tracking during mode changes cannot be inferred solely from Kc/Ti/Td.</p>
 <p>Before/after comparison requires comparable load, SP movement, mode, sampling, record length and disturbance intensity. A lower PV standard deviation during a quiet operating period does not demonstrate improved tuning. Travel-per-hour uses the actual first-to-last timestamp duration, or (n-1)*dt without timestamps. Timestamped records must be strictly increasing; nonuniform records use their real duration, not a median-step estimate.</p></div>
 <div class="card" id="en-11"><h2>11. Toolbox mechanisms and limitations</h2>
 <p><b>Cascade:</b> the inner loop controls a measured intermediate variable; tune it first. Outer process gain uses inner SP, not valve command. T_outer/(lambda+theta)_inner is a useful separation heuristic, not a guarantee. Saturation and tracking can remove the inner loop's authority. Step-limited simulations are marked incomplete.</p>
 <p><b>Feedforward:</b> for Gp=Kp exp(-theta_p s)/(Tp s+1) and Gd=Kd exp(-theta_d s)/(Td s+1), ideal F=-Gd/Gp. Thus gain=-Kd/Kp, lead=Tp, lag=Td and added delay=theta_d-theta_p. Equal delays cancel; nonnegative added delay is causal for these models. Negative delay needs disturbance preview or prediction assumptions, not a generic Smith replacement. Large lead/lag ratio amplifies measurement noise.</p>
+<p><b>Cascade with an integrating outer process (v1.7.2).</b> Choose IPDT for the outer process (level-to-flow); the gain field is then Ki in 1/s and the time constant is not used. The outer loop is tuned with the IPDT rules on the dead time plus the inner closed-loop response, and separation is judged by lambda_outer / (lambda+theta)_inner.</p>
+<p><b>Feedforward simulation (v1.7.2).</b> The panel plots the PV deviation after a unit disturbance step with and without the compensator (feedback open). When the disturbance path is faster than the manipulated path no predictor can be built; a lead-lag with the exact static gain is then searched that minimises the IAE of the deviation (lead/lag ratio capped at 10), and the reduction of the peak and IAE is stated. It is feedforward alone; feedback improves it further, and model errors reduce it.</p>
+<p><b>Characterizer.</b> From local gains measured at several output points an 11-point piecewise-linear curve is derived (inverse of the integrated gain) that makes the PV linear in the controller output, so the PID sees a constant gain. Anti-windup and tracking use the signal after the characterizer; a loop whose gain changes sign cannot be linearised this way.</p>
+<p><b>Power spectrum and cross-correlation.</b> Welch estimate (Hann window, 50% overlap). For two records it also gives the coherence at the main peak and the lag of the largest cross-correlation: the same period in both loops with high coherence points to one source, and the leading loop is the likelier origin. Coherence shows linear dependence, not causality.</p>
+<p><b>Relative gain array.</b> For a 2x2 plant lambda11=K11*K22/(K11*K22-K12*K21); the Niederlinski index det K/(K11*K22) must be positive for a diagonal pairing under integral action. A steady-state criterion only; no decoupler is designed.</p>
 <p><b>Smith:</b> uses a process model to predict an undelayed feedback component. It does not know future unknown loads. Test gain, lag and delay mismatch, output limits and long-horizon behaviour. The imported reduced SOPDT model is an approximation.</p>
 <p><b>Quick tuning and checks (v1.7.0).</b> A three-step quick card at the top of step 1; a range and unit consistency check in steps 2 and 4 (unit mismatches, 60x/100x gain errors, slow scan, block-specific gain/PB, reset units and action); a valve small-step test in the toolbox (dead band from reversals, resolution, verdict); an MOC change record with rollback values in the report and a Word export.</p>
 <p><b>Ratio and override:</b> distinguish mass, molar and actual/standard volumetric flow; wet/dry basis; square-rooted or raw differential-pressure signals. Oxygen/fuel coordination and cross-limits are a separate control/safeguarding design. Override selectors require correct tracking/external reset on deselected controllers. Split-range transitions require gain and direction checks at handover.</p>
 <p><b>Relay:</b> d is OP half-amplitude, a is PV half-amplitude, hysteresis thresholds are +/-epsilon with epsilon=h/2. The describing-function magnitude gives 1/|G| approximately 4d/(pi a). With hysteresis, plant phase is approximately -180 degrees+asin(epsilon/a); the period is generally not the ultimate period. Consequently the tool withholds Ku/Pu-derived settings for hysteretic tests. Zero-hysteresis ultimate estimates remain approximate, especially for nonlinear or nonsinusoidal responses.</p>
 <p><b>Diagnosis:</b> phase plots, oscillation period, stiction signatures and Harris index are evidence, not a unique fault diagnosis. Inspect measured stem feedback, common upstream disturbances and mode/limit records. A poor performance index does not quantify achievable benefit from retuning. Diagnosis stays separate until you explicitly confirm that the trends belong to the current loop and operating point; changing the model or diagnostic data invalidates the association.</p></div>
 <div class="card" id="en-12"><h2>12. Troubleshooting by observable evidence</h2>
-<table><tr><th>Observation</th><th>Check first</th><th>Next action</th></tr><tr><td>Very large Kc</td><td>Span normalization, seconds/minutes, very small process gain</td><td>Recalculate units by hand before slowing the design.</td></tr><tr><td>Oscillation after tuning</td><td>Action, valve limits, stiction, external periodic load, model mismatch</td><td>Separate causes; a square OP and triangular PV are clues, not proof of stiction.</td></tr><tr><td>Slow recovery at output limit</td><td>Equipment capacity, bias/headroom, reset tracking</td><td>Fix feasibility/tracking before increasing gain.</td></tr><tr><td>Routine fit disagrees with step fit</td><td>Operating point, independent excitation, modes and disturbance correlation</td><td>Compare held-out predictions; neither record is automatically correct.</td></tr><tr><td>Fast noisy output</td><td>PV noise, derivative filter and actual scan period</td><td>Consider PI/slower bandwidth; filtering adds phase delay.</td></tr><tr><td>Invalidated result</td><td>Changed input, blank/custom time, nonfinite value</td><td>Correct inputs and recalculate; an old report is not current.</td></tr><tr><td>Simulation incomplete</td><td>Extreme time-scale ratio, long delay, resource ceiling</td><td>Do not accept full performance claims from the truncated prefix.</td></tr></table>
+<table><tr><th>Observation</th><th>Check first</th><th>Next action</th></tr><tr><td>Level or pressure on an integrating process cycles slowly with large overshoot</td><td>Damping zeta=0.5*sqrt(Kc*|Ki|*Ti) of the PI loop (shown in the as-found comparison)</td><td>Raise Kc or Ti so that Kc*|Ki|*Ti approaches 4 or more; do not shorten Ti.</td></tr><tr><td>Very large Kc</td><td>Span normalization, seconds/minutes, very small process gain</td><td>Recalculate units by hand before slowing the design.</td></tr><tr><td>Oscillation after tuning</td><td>Action, valve limits, stiction, external periodic load, model mismatch</td><td>Separate causes; a square OP and triangular PV are clues, not proof of stiction.</td></tr><tr><td>Slow recovery at output limit</td><td>Equipment capacity, bias/headroom, reset tracking</td><td>Fix feasibility/tracking before increasing gain.</td></tr><tr><td>Routine fit disagrees with step fit</td><td>Operating point, independent excitation, modes and disturbance correlation</td><td>Compare held-out predictions; neither record is automatically correct.</td></tr><tr><td>Fast noisy output</td><td>PV noise, derivative filter and actual scan period</td><td>Consider PI/slower bandwidth; filtering adds phase delay.</td></tr><tr><td>Invalidated result</td><td>Changed input, blank/custom time, nonfinite value</td><td>Correct inputs and recalculate; an old report is not current.</td></tr><tr><td>Simulation incomplete</td><td>Extreme time-scale ratio, long delay, resource ceiling</td><td>Do not accept full performance claims from the truncated prefix.</td></tr></table>
 <p>If pressure, oxygen and feed rate move together, identify coupling and actual control authority before tuning one loop in isolation. A controller cannot remove variability caused by an actuator that is already fully open or a measurement that arrives after the relevant event.</p></div>
 <div class="card" id="en-13"><h2>13. Terminology, uncertainty and records</h2>
 <p><b>Pure delay</b> transports a signal without changing shape; a <b>lag</b> smooths it. <b>Execution period</b> is controller update time; <b>record interval</b> is stored sample spacing. <b>Percentage point</b> is a fraction of span, not a fraction of the current reading. <b>Integrating gain</b> describes accumulation; <b>integral controller gain</b> describes reset action. <b>Model validation</b> means testing predictions on relevant independent evidence, not simply obtaining a high fitting score.</p>

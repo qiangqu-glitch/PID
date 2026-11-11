@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>PID 参数整定 v1.7.1</title>
+<title>PID 参数整定 v1.7.2</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--pri:#0d47a1;--acc:#1976d2;--suc:#2e7d32;--wrn:#ef6c00;--err:#c62828;--bg:#f4f6f8;--card:#fff;--txt:#263238;--brd:#cfd8dc;--r:10px}
@@ -211,7 +211,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="wrap">
 
 <header>
-<h1 id="T_title">PID 参数整定 v1.7.1</h1>
+<h1 id="T_title">PID 参数整定 v1.7.2</h1>
 <div class="hdr-actions" role="toolbar">
 <button class="lbtn" id="langBtn" onclick="toggleLang()">English</button>
 <button class="lbtn" id="themeBtn" onclick="toggleTheme()" title="Dark/Light">深色</button>
@@ -393,6 +393,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg"><label id="T_msslider" for="r_ms">稳健 ↔ 快速（拖动即按目标 Ms 重算）</label><input type="range" id="r_ms" min="1.2" max="2" step="0.01" value="1.6" style="width:100%;padding:0" oninput="msSliderInput(this.value)" onchange="msSliderDone()"><div class="small-note" id="msSliderVal"></div></div>
 <div class="fg"><label id="T_scan" for="i_scan">DCS 控制周期 Ts (秒，0=忽略)</label><input type="number" id="i_scan" value="1" step="any" min="0"></div>
 <div class="fg"><label id="T_pvfilt" for="i_pvfilt">PV 滤波时间常数 τf (秒，0=无)</label><input type="number" id="i_pvfilt" value="0" step="any" min="0"></div>
+<div class="fg"><label id="T_ana" for="i_ana">分析仪/离散测量更新周期 Ta (秒，0=连续测量)</label><input type="number" id="i_ana" value="0" step="any" min="0"></div>
 <div class="fg"><label id="T_pvnoise" for="i_pvnoise">PV 测量噪声带（%量程，峰峰值，0/空=不检查）</label><input type="number" id="i_pvnoise" value="" step="any" min="0"></div>
 <div class="fg"><label id="T_actionconfirm" for="s_action_confirm">现场控制方向确认</label><select id="s_action_confirm"><option value="auto" id="T_actionauto">自动推断</option><option value="reverse" id="T_actionreverse">反作用</option><option value="direct" id="T_actiondirect">正作用</option></select></div>
 </div>
@@ -831,6 +832,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="sub-card">
 <h4 id="T_couter">外环（Master / Primary）</h4>
 <div class="g4">
+<div class="fg"><label id="T_co_obj" for="co_obj">外环对象</label><select id="co_obj"><option value="fopdt">FOPDT</option><option value="ipdt">IPDT</option></select></div>
 <div class="fg"><label id="T_co_Kp" for="co_Kp">过程增益 Kp_o</label><input type="number" id="co_Kp" value="1.0" step="any"></div>
 <div class="fg"><label id="T_co_T" for="co_T">时间常数 T_o (秒)</label><input type="number" id="co_T" value="200" step="any"></div>
 <div class="fg"><label id="T_co_tau" for="co_tau">外环额外滞后 τ_o_extra (秒)</label><input type="number" id="co_tau" value="5" step="any"></div>
@@ -1055,6 +1057,39 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="bgrp"><button class="btn bp" data-tx="vt_run" onclick="runValveTest()">分析</button></div>
 <div id="vtRes"></div>
 </div>
+<div class="card" id="rgaCard" data-step="tools">
+<h2 data-tx="rga_title">2×2 相对增益（RGA）与配对</h2>
+<div class="nb" data-tx="rga_note"></div>
+<div class="g4">
+<div class="fg"><label for="i_rga_k11" data-tx="rga_k11">K11（OP1→PV1）</label><input type="number" id="i_rga_k11" step="any" value="2"></div>
+<div class="fg"><label for="i_rga_k12" data-tx="rga_k12">K12（OP2→PV1）</label><input type="number" id="i_rga_k12" step="any" value="1.5"></div>
+<div class="fg"><label for="i_rga_k21" data-tx="rga_k21">K21（OP1→PV2）</label><input type="number" id="i_rga_k21" step="any" value="1.5"></div>
+<div class="fg"><label for="i_rga_k22" data-tx="rga_k22">K22（OP2→PV2）</label><input type="number" id="i_rga_k22" step="any" value="2"></div>
+</div>
+<div class="bgrp"><button class="btn bp" data-tx="rga_run" onclick="runRGA()">计算</button></div>
+<div id="rgaRes"></div>
+</div>
+<div class="card" id="charCard" data-step="tools">
+<h2 data-tx="char_title">特性化器（线性化曲线）</h2>
+<div class="nb" data-tx="char_note"></div>
+<div class="fg"><label for="i_char_data" data-tx="char_data">不同输出点的局部增益（每行：OP% 增益）</label><textarea id="i_char_data" rows="7" style="width:100%;font-family:monospace">10 0.12
+30 0.25
+50 0.53
+70 1.1
+90 2.3</textarea></div>
+<div class="bgrp"><button class="btn bp" data-tx="char_run" onclick="runCharacterizer()">生成</button></div>
+<div id="charRes"></div>
+</div>
+<div class="card" id="spectrumCard" data-step="tools">
+<h2 data-tx="spec_title">功率谱与双回路互相关</h2>
+<div class="nb" data-tx="spec_note"></div>
+<div class="g2">
+<div class="fg"><label for="i_spec_dt" data-tx="spec_dt">采样间隔 (秒)</label><input type="number" id="i_spec_dt" step="any" value="1" min="0"></div>
+<div class="fg"><label for="i_spec_data" data-tx="spec_data">数据（一列 = 单回路功率谱；两列 = 加上互相关与相干）</label><textarea id="i_spec_data" rows="6" style="width:100%;font-family:monospace" placeholder="PV1 PV2"></textarea></div>
+</div>
+<div class="bgrp"><button class="btn bn" data-tx="spec_demo" onclick="specDemo()">填入示例</button><button class="btn bp" data-tx="spec_run" onclick="runSpectrum()">分析</button></div>
+<div id="specRes"></div><canvas id="specCv" style="width:100%;height:220px" hidden></canvas>
+</div>
 <div class="card" id="docCard" data-step="tools">
 <h2 id="T_doc">工程说明与公式</h2>
 <div class="doc" id="docBox"></div>
@@ -1067,7 +1102,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 
 </div>
-<footer id="T_foot">PID 参数整定 v1.7.1（更新于 2026-10-30）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
+<footer id="T_foot">PID 参数整定 v1.7.2（更新于 2026-11-11）— 仅供工程参考，请结合现场验证 | ICP备案申请已通过审核，备案/许可证编号为：沪ICP备2026016042号 http://beian.miit.gov.cn | © 2026</footer>
 
 <!-- Non-blocking dialog used instead of native alert()/prompt()/confirm() -->
 <div id="uiModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="uiModalTitle" hidden>
@@ -1082,7 +1117,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 /* ===== 典型回路模板数据 ===== */
 var TEMPLATES=[
 // c=类别, nz=中文名, ne=英文名, o=对象类型, dOP,OPR,dPV,PVR=增益计算, T=时间常数, tau=滞后, ki=积分速率, lm=Lambda模式, stc=SIMC τc 倍数, nz2/ne2=备注
-{c:'Flow',nz:'液体流量',ne:'Liquid Flow',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:15,tau:1,lm:'1T',stc:1,noise:2,nz2:'快速回路，τ≪T：λ=T（而非 λ=τ）避免 Kc 过激触发抖动预警；SIMC τc=τ 供对比（更激进）',ne2:'Fast loop, τ≪T: λ=T (not λ=τ) avoids an over-aggressive Kc that trips the chatter warning; SIMC τc=τ shown for contrast (more aggressive)'},
+{c:'Flow',nz:'液体流量',ne:'Liquid Flow',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:5,tau:1,lm:'1T',stc:1,noise:2,nz2:'快速回路，τ≪T：λ=T（而非 λ=τ）避免 Kc 过激触发抖动预警；SIMC τc=τ 供对比（更激进）',ne2:'Fast loop, τ≪T: λ=T (not λ=τ) avoids an over-aggressive Kc that trips the chatter warning; SIMC τc=τ shown for contrast (more aggressive)'},
 {c:'Flow',nz:'气体流量',ne:'Gas Flow',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:8,tau:0.5,lm:'1T',stc:1,noise:1.5,nz2:'响应极快，τ≪T：λ=T 避免 Kc 过激；已预填典型测量噪声带',ne2:'Very fast response, τ≪T: λ=T avoids an over-aggressive Kc; a typical noise band is pre-filled'},
 {c:'Pressure',nz:'管道压力',ne:'Pipeline Pressure',o:'fopdt',dOP:10,OPR:100,dPV:10,PVR:100,T:80,tau:4,lm:'1T',stc:1,noise:1.5,nz2:'快响应压力回路，τ≪T：λ=T 避免 Kc 过激；已预填典型测量噪声带',ne2:'Fast pressure loop, τ≪T: λ=T avoids an over-aggressive Kc; a typical noise band is pre-filled'},
 {c:'Pressure',nz:'容器/反应器压力',ne:'Vessel / Reactor Pressure',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:60,tau:6,lm:'3tau',stc:1,nz2:'稳健整定，λ=3τ',ne2:'Robust tuning, λ=3τ'},
@@ -1093,7 +1128,7 @@ var TEMPLATES=[
 {c:'Level',nz:'缓冲罐液位（平均）',ne:'Buffer Tank Level (Averaging)',o:'avg',dOP:10,OPR:100,dPV:10,PVR:100,T:1,tau:20,lm:'3tau',stc:1,nz2:'平均液位，平抑下游扰动',ne2:'Averaging, buffer downstream flow'},
 {c:'Level',nz:'塔釜液位（平均）',ne:'Column Sump Level (Averaging)',o:'avg',dOP:10,OPR:100,dPV:5,PVR:100,T:1,tau:15,lm:'3tau',stc:1,nz2:'平均液位，缓冲优先',ne2:'Averaging, buffer priority'},
 {c:'Composition',nz:'产品成分/纯度',ne:'Product Composition / Purity',o:'fopdt',dOP:10,OPR:100,dPV:2,PVR:100,T:300,tau:240,lm:'3tau',stc:1,nz2:'dead-time dominant，慎用快速λ；SIMC τc=τ 更激进，供对比',ne2:'Dead-time dominant, avoid fast λ; SIMC τc=τ is more aggressive, shown for contrast'},
-{c:'Machinery',nz:'压缩机防喘振',ne:'Compressor Anti-surge',o:'fopdt',dOP:10,OPR:100,dPV:15,PVR:100,T:8,tau:0.5,lm:'1tau',stc:1,noise:2,nz2:'响应必须快，故意保留 λ=τ（激进）而非 λ=T；预填噪声带下抖动预警临界，属安全权衡后的有意选择；防喘振为安全相关回路，本工具不替代专用防喘振系统',ne2:'Must be fast — deliberately kept at λ=τ (aggressive) rather than λ=T; sits right at the chatter-warning threshold under the pre-filled noise band, a deliberate safety trade-off; anti-surge is safety-related — this tool does not replace a dedicated anti-surge system'},
+{c:'Machinery',nz:'压缩机防喘振',ne:'Compressor Anti-surge',o:'fopdt',dOP:10,OPR:100,dPV:15,PVR:100,T:2,tau:0.3,ts:0.1,lm:'1tau',stc:1,noise:2,nz2:'响应必须快（响应约 1–3 s、控制周期 ≤ 0.1 s，已预设 Ts = 0.1 s），故意保留 λ=τ（激进）而非 λ=T；若预填噪声带下出现抖动预警，应先滤波或降低微分，不要放慢整定；防喘振为安全相关回路，本工具不替代专用防喘振系统',ne2:'Must be fast (response about 1–3 s, execution period 0.1 s or faster; Ts is preset to 0.1 s) — deliberately kept at λ=τ (aggressive) rather than λ=T; if a chatter warning appears under the pre-filled noise band, filter or reduce derivative rather than slowing the tuning; anti-surge is safety-related — this tool does not replace a dedicated anti-surge system'},
 {c:'Machinery',nz:'泵差压控制',ne:'Pump Differential Pressure',o:'fopdt',dOP:10,OPR:100,dPV:8,PVR:100,T:20,tau:1,lm:'1T',stc:1,noise:2,nz2:'差压/流量快速回路，τ≪T：λ=T 避免 Kc 过激；已预填典型测量噪声带',ne2:'dP / flow fast loop, τ≪T: λ=T avoids an over-aggressive Kc; a typical noise band is pre-filled'}
 ];
 
@@ -1118,7 +1153,7 @@ var TEMPLATE_CONFIDENCE=[
 ];
 
 /* ===== 版本单一来源：每次发布更新 APP_VER / APP_DATE；详细变更仅写入仓库交接文档，不在页面展示 ===== */
-var APP_VER='v1.7.1',APP_DATE='2026-10-30';
+var APP_VER='v1.7.2',APP_DATE='2026-11-11';
 /* ===== TIME INPUT UNITS =====
  Time inputs are entered in seconds or minutes (selector in the process-input card). Registered
  fields are read through pf(), which converts to seconds ('t') or to a per-second rate ('r', Ki in
@@ -1160,6 +1195,9 @@ sc_ki_hi:'积分速率 Ki = {a} s⁻¹ 偏大（OP 100 % 时约 {c} s 即走完�
 sc_kc_hi:'推荐 |Kc| = {a} 很大：多数化工回路 |Kc| 在 0.1–10 之间，请先排除上面的量程/单位问题与噪声放大风险。',sc_kc_lo:'推荐 |Kc| = {a} 很小：请核对过程增益是否被放大了（量程或单位）。',
 sc_dl_gain:'下装核对：所选控制块用增益口径，填 {a}（无符号）；若现场块实际是比例带，应填 PB = {b} %。',sc_dl_pb:'下装核对：所选控制块用比例带口径，填 PB = {b} %（= 100/|Kc|）；若现场块实际是增益，应填 {a}。',
 sc_dl_sec:'下装核对：积分按“秒/重复”，Ti = {a} s；若现场块按分钟应填 {b} min，按重复/分钟应填 {c}。',sc_dl_min:'下装核对：积分按“分钟/重复”，填 {b} min（= {a} s）；按秒填会慢 60 倍。',sc_dl_rpm:'下装核对：积分按“重复/分钟”，填 {c}（= 60/Ti，Ti = {a} s）；这是速率而不是时间，数值越大积分越强。',sc_dl_act:'下装核对：控制作用方向 = {a}；请与阀门气开/气关及 DCS 正反作用定义一起确认。',
+rga_title:'2×2 相对增益（RGA）与配对',rga_note:'两个回路共用一套装置时，先看稳态相对增益再决定配对：λ11 是回路 1 的开环增益与“回路 2 紧密控制时”的增益之比。填入归一化稳态增益（%PV/%OP），Kij 的第一个下标是被控量，第二个是操纵量。',rga_k11:'K11（OP1→PV1）',rga_k12:'K12（OP2→PV1）',rga_k21:'K21（OP1→PV2）',rga_k22:'K22（OP2→PV2）',rga_run:'计算',rga_err_input:'请填入四个有限的增益值。',rga_err_singular:'增益矩阵奇异（det K ≈ 0）：两个操纵量对两个被控量的作用线性相关，不能独立控制两个量。',rga_closed:'另一回路闭合后',rga_diag:'对角配对（OP1-PV1，OP2-PV2）',rga_low:'相互作用小（λ 在 0.8–1.25）：两个回路可独立整定。',rga_mid:'中等相互作用：整定时让一个回路明显慢于另一个（时间尺度错开），并逐个验证。',rga_high:'相互作用强：分散式 PID 难以兼顾，应考虑解耦、换配对或改用多变量控制。',rga_neg:'λ < 0：另一回路闭合后本回路增益反号，积分作用下可能整体失稳（Niederlinski 判据 NI < 0）。不要用这个配对。',rga_pair:'建议配对：',rga_pair_diag:'OP1-PV1，OP2-PV2（对角）。',rga_pair_off:'OP1-PV2，OP2-PV1（交叉）。',rga_pair_none:'两种配对的 λ 都不为正：分散式 PID 不可行，需要解耦或多变量控制。',rga_limit:'仅为稳态判据：回路速度相差很大、或增益在不同工况下变号时，结论需要结合动态再判断；不做解耦设计。',
+char_title:'特性化器（线性化曲线）',char_note:'阀门或过程的增益随负荷变化 2 倍以上时，一组 PID 参数无法同时适合各点。填入不同输出点测得的局部增益（阶跃测试得到的 Kp），按稳态曲线反算一条 11 点折线，放在控制器输出与阀位之间，使 PID 看到恒定增益。',char_data:'不同输出点的局部增益（每行：OP% 增益）',char_run:'生成',char_err_points:'至少需要 3 个不同输出点的增益。',char_err_gain:'增益必须为同号的有限非零数（增益变号的回路不能用特性化器线性化）。',char_err_dup:'输出点 OP% 不能重复。',char_ratio:'输入数据中局部增益的变化：最大/最小 = {r}（{a} … {b}）。线性化后在测量范围内为常数。',char_x:'控制器输出 x (%)',char_u:'特性化器输出到阀位 u (%)',char_use:'用法：控制器输出 0–100% 对应阀位 {u0}–{u1}%；线性化后 PID 看到的增益 K = {k}（%PV/%x），按它整定。抗积分饱和和输出跟踪要取特性化器之后的信号；超出测量范围的外推没有依据。',
+spec_title:'功率谱与双回路互相关',spec_note:'找振荡的根源：功率谱给出振荡周期及其占比；填入两个回路的记录时，再给出相干度和互相关滞后——两回路有同一周期且相干度高，说明振荡来自同一个源，超前的那个回路更可能是源头。',spec_dt:'采样间隔 (秒)',spec_data:'数据（一列 = 单回路功率谱；两列 = 加上互相关与相干）',spec_demo:'填入示例',spec_run:'分析',spec_err_short:'数据太短或采样间隔无效：至少需要约 128 个等间隔样本。',spec_period:'峰值周期',spec_share:'占谱功率',spec_cross:'双回路：',spec_cross_txt:'主峰处相干度 {c}；互相关系数 {r}，滞后 {l}（{who}）。',spec_lead1:'回路 2 滞后于回路 1',spec_lead2:'回路 1 滞后于回路 2',spec_common:'两个回路含有同一周期的振荡且相干度高：很可能是同一个源（先查超前的回路及其阀门、共同的扰动）。',spec_indep:'没有明确的共同周期/高相干度：两个回路的振荡不一定同源。',spec_limit:'Welch 估计（Hann 窗、50% 重叠）；记录至少应覆盖主振荡周期的 10 倍以上，等间隔采样，趋势要先去除。相干只说明线性相关，不证明因果。',
 vt_title:'阀门健康小阶跃测试',vt_note:'整定前先确认阀门能跟上小动作：粘滞、死区大于约 1 % 时，任何整定都会出现极限环，应先修阀。',vt_proc:'步骤：手动模式、工况平稳；按顺序给出 OP 小阶跃，例如 +0.5、+0.5、−0.5、−0.5、+1、+1、−1、−1、+2、−2（%），每步等 PV 稳定后记录 ΔPV（% 量程）。下面每行填“ΔOP ΔPV”。',vt_kp:'过程增益 Kp（%/%，可从当前模型带入）',vt_fill:'带入当前模型 Kp',vt_data:'测试数据（每行：ΔOP ΔPV）',vt_run:'分析',vt_col_frac:'有效动作比例',vt_rev:'换向',vt_db:'死区 + 粘滞（换向损失的行程，中位数）',vt_res:'分辨率（同向小步无响应的最大步长）',vt_res_none:'所有同向步均有响应',vt_gain:'同向步 实测/预期',vt_v_fix:'结论：死区或分辨率 > 1 %，先修阀（定位器、填料、执行机构），再整定。',vt_v_watch:'结论：0.5–1 %，可整定，但宜降低积分强度并在验证时观察极限环。',vt_v_ok:'结论：阀门对小动作响应正常（≤ 0.5 %）。',vt_gain_off:'同向步的实测增益与模型 Kp 相差 30 % 以上：模型增益或 ΔPV 的单位可能有误，或阀门特性在该开度非线性。',vt_err_kp:'请填写非零的过程增益 Kp。',vt_err_rows:'至少需要 4 步数据。',vt_err_rev:'至少需要 2 次换向步，才能估计死区。',vt_db_lower:'有换向后的整段小步都没有让阀门动作：死区至少为该段 OP 行程，实际可能更大，请用更大的步长重测。',
 rep_moc:'变更单号（MOC）',rep_reason:'变更原因',rep_reason_ph:'例如：液位振荡，周期约 6 min；阀门测试正常',rep_doc:'导出 Word',rep_s_moc:'变更记录与回退',rep_rollback:'回退参数（原参数）',rep_rollback_none:'未录入原参数——下装前请在步骤 4 记录现场原值，以便回退。',rep_sanity:'量程与单位检查',
 sym:'<strong>符号约定：</strong> T = 过程时间常数(s) · τ (tau) = 纯滞后(s) · λ (lambda) = 闭环时间常数(s) · Kp = 过程增益 · Ki = 积分速率',
@@ -1186,7 +1224,7 @@ lv:'Lambda λ (秒)',stc:'SIMC τc (秒)',targetms:'目标 Ms 直接设计（可
 scan:'DCS 控制周期 Ts (秒，0=忽略)',
 pvfilt:'PV 滤波时间常数 τf (秒，0=无)',
 pvnoise:'PV 测量噪声带（%量程，峰峰值，0/空=不检查）',
-w_inv_eq_title:'逆响应（等效模型）：',w_inv_eq:'当前模型来自逆响应记录的单调等效（等效死时间 ≥ {v}），真实过程含右半平面零点。保持稳健档位（λ ≥ 3τ），不要用“快速”滑块或微分；先做小幅 SP 阶跃验证；汽包水位应使用三冲量（汽包液位 + 蒸汽流量 + 给水流量）。',w_scan_note:'ℹ <strong>死时间预算：</strong>已计入控制周期与 PV 滤波补偿，整定用死时间 τ = τ_过程 + Ts/2 + τf = <strong>{v} s</strong>（EnTech/ISA 惯例；快速回路尤其重要）。',
+w_inv_eq_title:'逆响应（等效模型）：',w_inv_eq:'当前模型来自逆响应记录的单调等效（等效死时间 ≥ {v}），真实过程含右半平面零点。保持稳健档位（λ ≥ 3τ），不要用“快速”滑块或微分；先做小幅 SP 阶跃验证；汽包水位应使用三冲量（汽包液位 + 蒸汽流量 + 给水流量）。',w_ana_note:'ℹ <strong>分析仪/离散测量：</strong>测量值每 {v} 更新一次，保持相当于再增加约 Ta/2 的滞后，已计入死时间预算和仿真；控制器应只在新值到达时执行（否则积分在旧值上累积）。更新周期远大于死时间时，改用 Smith 预估器或降低带宽。',ana:'分析仪/离散测量更新周期 Ta (秒，0=连续测量)',w_scan_note:'ℹ <strong>死时间预算：</strong>已计入控制周期与 PV 滤波补偿，整定用死时间 τ = τ_过程 + Ts/2 + τf = <strong>{v} s</strong>（EnTech/ISA 惯例；快速回路尤其重要）。',
 stepamp:'SP 阶跃幅度 ΔSP (%)',opbias:'OP 工作点 (%)',oplo:'OP 下限 (%)',ophi:'OP 上限 (%)',
 calc:'计 算',save:'保存到历史',
 warn:'工程提示与预警',
@@ -1238,7 +1276,7 @@ csv_dup_time:'{n} 行的时间戳与前一行相同，已被忽略——时间�
 identres:'辨识结果',usefit:'使用辨识结果',
 csvcfg:'CSV 字段与量程确认',csvtime:'时间列',csvpv:'PV 列',csvop:'OP 列（可选）',csvsp:'SP 列（闭环测试可选）',csvmode:'控制模式列（可选）',csvvalve:'阀位反馈列（可选）',csvtest:'测试类型',csvtestopen:'开环 OP 阶跃',csvtestclosed:'闭环 SP 阶跃',csvmodefilter:'模式筛选',csvmodeall:'不筛选',csvmodeman:'仅手动',csvmodeauto:'仅自动/串级',csvnone:'不使用',csvpvunit:'PV 单位',csvpvr:'PV 量程',csvopunit:'OP 单位',csvopr:'OP 量程',
 csvtimeunit:'时间列单位（纯数字时间戳）',csvtu_s:'秒 (s)',csvtu_min:'分钟 (min)',csvtu_h:'小时 (h)',csvtu_ms:'毫秒 (ms)',csv_dt_hint:'检测到的采样间隔中位数 ≈ {v}s（若与预期数量级不符，请检查上方时间单位选择）',
-fit_note_time:'时间轴包含重复、倒序或明显长缺口，已清理重复点；请确认采样质量。',fit_note_snr:'响应信噪比不足：|ΔPV| 应至少达到阶跃前噪声标准差的 4 倍。',fit_note_inverse_eq:'检测到逆响应（初始 PV 方向与最终响应相反，如汽包虚假液位）。已剔除“阶跃到 PV 回到起点”这段并按单调等效模型拟合，等效死时间不小于 {v}。这是近似：真实过程含右半平面零点，带宽必须压低——请用稳健档位（λ ≥ 3τ），投用前做小幅 SP 阶跃验证；汽包水位应配合三冲量。',fit_note_inverse:'检测到逆响应：初始 PV 运动方向与最终响应相反。普通 FOPDT/IPDT 一键应用已阻止，请人工复核对象结构。',fit_ci_unreliable:'参数置信区间不可靠（残差、信噪比、模型边界或可辨识性未通过），不会自动设置 Monte Carlo 范围。',fit_closed:'闭环 SP 阶跃：使用实测 OP 驱动模型拟合过程动态。',fit_closed_need:'闭环辨识必须同时映射 SP 和 OP 列。',fit_mode_need:'选择模式筛选时必须映射控制模式列。',
+fit_note_time:'时间轴包含重复、倒序或明显长缺口，已清理重复点；请确认采样质量。',fit_note_snr:'响应信噪比不足：|ΔPV| 应至少达到阶跃前噪声标准差的 4 倍。',fit_note_iplag:'积分对象带有一个明显的一阶滞后（{v}）。按 IPDT 处理时该滞后已并入等效死时间，整定偏保守但可用；若要用微分抵消滞后，可在对象类型选 SOPDT，T1 取远大于记录长度的值（如 1e6 s）、Kp = Ki·T1，SIMC 的串联形 Td′ 即等于 T2。',fit_note_inverse_eq:'检测到逆响应（初始 PV 方向与最终响应相反，如汽包虚假液位）。已剔除“阶跃到 PV 回到起点”这段并按单调等效模型拟合，等效死时间不小于 {v}。这是近似：真实过程含右半平面零点，带宽必须压低——请用稳健档位（λ ≥ 3τ），投用前做小幅 SP 阶跃验证；汽包水位应配合三冲量。',fit_note_inverse:'检测到逆响应：初始 PV 运动方向与最终响应相反。普通 FOPDT/IPDT 一键应用已阻止，请人工复核对象结构。',fit_ci_unreliable:'参数置信区间不可靠（残差、信噪比、模型边界或可辨识性未通过），不会自动设置 Monte Carlo 范围。',fit_closed:'闭环 SP 阶跃：使用实测 OP 驱动模型拟合过程动态。',fit_closed_need:'闭环辨识必须同时映射 SP 和 OP 列。',fit_mode_need:'选择模式筛选时必须映射控制模式列。',
 fitwindow:'辨识窗口（时间）',fitprestart:'阶跃前起点',fitpreend:'阶跃前终点',fitrespend:'响应终点',fitfinalstart:'末端稳态起点',fitfinalend:'末端稳态终点',fitexstart:'排除区间起点（可空）',fitexend:'排除区间终点（可空）',fitrun:'按确认设置辨识',
 mcen:'Monte Carlo 包络',mcon:'开启（推荐）',mcoff:'关闭',mcn:'Monte Carlo 样本数',mcspan:'K/T/τ 扰动范围 (±%)',emc:'导出 Monte Carlo CSV',
 tsp:'SP 阶跃',tld:'负载扰动',tns:'测量噪声',
@@ -1254,7 +1292,7 @@ cascnote:'<strong>使用说明：</strong>先填入内外环各自的 FOPDT 参�
 cascshow:'展开串级向导',
 cinner:'内环（Slave / Secondary）',couter:'外环（Master / Primary）',
 ci_Kp:'过程增益 Kp_i',ci_T:'时间常数 T_i (秒)',ci_tau:'纯滞后 τ_i (秒)',ci_meth:'整定方法',
-co_Kp:'外环过程增益 Kp_o = Δ外环PV / Δ内环SP',co_T:'时间常数 T_o (秒)',co_tau:'外环额外滞后 τ_o_extra (秒)',co_meth:'整定方法',
+co_obj:'外环对象类型（自衡 FOPDT / 积分 IPDT：液位—流量串级选 IPDT，此时下面的“增益”填 Ki，单位 1/s，时间常数不用）',casc_ipdt_sep:'λ_o / (λ+τ)_内环',casc_ipdt_note:'外环为积分对象（如液位）：增益栏按 Ki（%PV/s 每 %内环SP）计，Ki 的符号随阀门作用而定；外环 λ（或 τc）至少取内环响应时间的 3 倍。汽包水位的虚假液位不在此范围，应改用三冲量。',co_Kp:'外环过程增益 Kp_o = Δ外环PV / Δ内环SP（IPDT 时为 Ki，1/s）',co_T:'时间常数 T_o (秒)',co_tau:'外环额外滞后 τ_o_extra (秒)',co_meth:'整定方法',
 cascalc:'计算串级参数',
 ff:'前馈补偿分析',
 ffnote:'<strong>使用说明：</strong>前馈基于扰动通道与主控通道的传递函数。工具给出静态前馈增益 K_ff 与动态前馈 (Lead-Lag) 补偿器，并根据 τd vs τp 判断可行性。',
@@ -1291,7 +1329,7 @@ casc_tips:'工程实施提示：',casc_tips_txt:'1. 先整定内环（手动→�
 casc_sim_title:'串级闭环仿真（外环 SP 阶跃 10%）',
 casc_sim_note:'蓝=外环 PV，灰虚线=外环 SP，橙=内环 SP（外环输出），绿=内环 PV。仿真含两环死时间与抗积分饱和。若外环明显振铃，增大外环 λ 或核查时间尺度分离比。',
 casc_sim_unstable:'⚠️ 仿真发散：当前参数组合下串级闭环不稳定。请增大外环 λ、复核内外环模型参数与分离比。',
-ff_err:'请填入所有参数',ff_box:'前馈补偿器',ff_static:'静态前馈增益',ff_dyn:'动态前馈 (Lead-Lag)',ff_lead:'Lead time',ff_lag:'Lag time',ff_extra:'额外滞后',
+ff_sim_title:'扰动响应：有无前馈（反馈断开，单位扰动阶跃）',ff_leg_noff:'无前馈',ff_leg_ff:'有前馈',ff_approx_txt:'扰动通道比操纵通道快（τd < τp）：理想补偿需要预测，无法实现。上面是不预测、静态增益不变（无稳态偏差）、使扰动阶跃后 PV 偏差 IAE 最小的超前/滞后补偿器：最大偏差由无前馈的 {p0}% 降到 {p1}%（占 |Kd| 的百分比），IAE 降低 {r}%。这只是前馈单独作用的效果，反馈会进一步改善。',ff_ideal_txt:'扰动通道不快于操纵通道（τd ≥ τp）：理想补偿可因果实现，模型准确时 IAE 可降低约 {r}%。实际受模型误差限制，通常取理想超前量的 70–80%，现场逐步加大。',ff_sim_note:'曲线按线性模型计算，不含阀门限幅、测量噪声和模型失配；超前/滞后比 > 10 时前馈会放大扰动测量噪声。',ff_err:'请填入所有参数',ff_box:'前馈补偿器',ff_static:'静态前馈增益',ff_dyn:'动态前馈 (Lead-Lag)',ff_lead:'Lead time',ff_lag:'Lag time',ff_extra:'额外滞后',
 ff_td_small:'<strong>⚠️ Td 过小：</strong>Td={v}s &lt; 0.01s，lead-lag 滤波器截止频率过高，可能不稳定。建议 Td ≥ 0.01s。',
 ff_tp_small:'<strong>⚠️ Tp 过小：</strong>Tp={v}s &lt; 0.01s，动态补偿能力受限。',
 ff_feas:'🔍 可行性评估：',ff_feas_ok:'✅ 理想模型下完全补偿可实现（τd ≥ τp）。扰动在主通道感受到之前先被测到，前馈可完全对消静态与动态部分。',
@@ -1798,6 +1836,9 @@ sc_ki_hi:'Integrating rate Ki = {a} 1/s is large (at 100 % OP the full range is 
 sc_kc_hi:'Recommended |Kc| = {a} is large: most process loops have |Kc| between 0.1 and 10; rule out the range/unit items above and noise amplification first.',sc_kc_lo:'Recommended |Kc| = {a} is very small: check whether the process gain was inflated by a range or unit error.',
 sc_dl_gain:'Download check: the selected block uses gain; enter {a} (unsigned). If the field block actually uses proportional band, enter PB = {b} %.',sc_dl_pb:'Download check: the selected block uses proportional band; enter PB = {b} % (= 100/|Kc|). If the field block actually uses gain, enter {a}.',
 sc_dl_sec:'Download check: reset in seconds per repeat, Ti = {a} s; a block in minutes needs {b} min, in repeats per minute {c}.',sc_dl_min:'Download check: reset in minutes per repeat, enter {b} min (= {a} s); entering seconds makes integral action 60x slower.',sc_dl_rpm:'Download check: reset in repeats per minute, enter {c} (= 60/Ti, Ti = {a} s); this is a rate, larger means stronger integral action.',sc_dl_act:'Download check: controller action = {a}; confirm together with valve fail action and the DCS direct/reverse convention.',
+rga_title:'2x2 relative gain array (RGA) and pairing',rga_note:'When two loops share one process, look at the steady-state relative gain before choosing the pairing: lambda11 is the open-loop gain of loop 1 divided by its gain when loop 2 is under tight control. Enter the normalised steady-state gains (%PV per %OP); the first index of Kij is the controlled variable, the second the manipulated variable.',rga_k11:'K11 (OP1 to PV1)',rga_k12:'K12 (OP2 to PV1)',rga_k21:'K21 (OP1 to PV2)',rga_k22:'K22 (OP2 to PV2)',rga_run:'Calculate',rga_err_input:'Enter four finite gain values.',rga_err_singular:'The gain matrix is singular (det K close to 0): the two manipulated variables act on the two controlled variables in a linearly dependent way, so both cannot be controlled independently.',rga_closed:'with the other loop closed',rga_diag:'Diagonal pairing (OP1-PV1, OP2-PV2)',rga_low:'Little interaction (lambda between 0.8 and 1.25): the two loops can be tuned independently.',rga_mid:'Moderate interaction: make one loop clearly slower than the other (separate the time scales) and verify them one at a time.',rga_high:'Strong interaction: decentralised PID will struggle; consider decoupling, another pairing or multivariable control.',rga_neg:'lambda < 0: the gain of this loop changes sign when the other loop is closed, so integral action can destabilise the whole system (Niederlinski index NI < 0). Do not use this pairing.',rga_pair:'Suggested pairing:',rga_pair_diag:'OP1-PV1, OP2-PV2 (diagonal).',rga_pair_off:'OP1-PV2, OP2-PV1 (crossed).',rga_pair_none:'Neither pairing has a positive lambda: decentralised PID is not feasible, decoupling or multivariable control is needed.',rga_limit:'A steady-state criterion only: when the loops differ greatly in speed or the gains change sign between operating points, the dynamics must be considered too; no decoupler is designed.',
+char_title:'Characterizer (linearising curve)',char_note:'When the gain of a valve or process changes by more than a factor of two with load, one set of PID parameters cannot suit every point. Enter the local gains measured at several output points (Kp from step tests); an 11-point curve is derived from the steady-state curve and placed between the controller output and the valve so that the PID sees a constant gain.',char_data:'Local gain at several output points (one per line: OP% gain)',char_run:'Generate',char_err_points:'At least 3 output points with their gains are needed.',char_err_gain:'Gains must be finite, non-zero and of the same sign (a loop whose gain changes sign cannot be linearised by a characterizer).',char_err_dup:'OP% values must not repeat.',char_ratio:'Variation of the local gain in the data: maximum / minimum = {r} ({a} ... {b}). After linearisation it is constant over the measured range.',char_x:'Controller output x (%)',char_u:'Characterizer output to the valve u (%)',char_use:'Use: controller output 0-100% maps to valve {u0}-{u1}%; the PID then sees a gain K = {k} (%PV per %x) and is tuned on that. Anti-windup and output tracking must use the signal after the characterizer; there is no basis for extrapolating outside the measured range.',
+spec_title:'Power spectrum and two-loop cross-correlation',spec_note:'Find the source of an oscillation: the power spectrum gives the oscillation period and its share; with two records it also gives the coherence and the cross-correlation lag. The same period in both loops with high coherence means one common source, and the loop that leads is the likelier origin.',spec_dt:'Sampling interval (s)',spec_data:'Data (one column = spectrum of one loop; two columns = adds cross-correlation and coherence)',spec_demo:'Fill example',spec_run:'Analyze',spec_err_short:'The record is too short or the sampling interval invalid: at least about 128 evenly spaced samples are needed.',spec_period:'Peak period',spec_share:'Share of spectral power',spec_cross:'Two loops:',spec_cross_txt:'Coherence at the main peak {c}; cross-correlation {r} with lag {l} ({who}).',spec_lead1:'loop 2 lags loop 1',spec_lead2:'loop 1 lags loop 2',spec_common:'Both loops contain an oscillation of the same period with high coherence: very likely one source (check the leading loop and its valve, and common disturbances first).',spec_indep:'No clear common period or high coherence: the oscillations of the two loops do not necessarily share a source.',spec_limit:'Welch estimate (Hann window, 50% overlap); the record should cover the main period at least 10 times, evenly sampled, with trends removed. Coherence shows linear dependence, not causality.',
 vt_title:'Valve Health Small-Step Test',vt_note:'Before tuning, confirm the valve follows small moves: with stiction or dead band above about 1 %, any tuning will limit-cycle, so repair the valve first.',vt_proc:'Procedure: manual mode, steady operation; apply small OP steps in order, e.g. +0.5, +0.5, -0.5, -0.5, +1, +1, -1, -1, +2, -2 (%), wait for PV to settle after each and record dPV (% of range). Enter one line per step: dOP dPV.',vt_kp:'Process gain Kp (%/%, can be taken from the current model)',vt_fill:'Use current model Kp',vt_data:'Test data (one line per step: dOP dPV)',vt_run:'Analyze',vt_col_frac:'Effective move',vt_rev:'reversal',vt_db:'Dead band + stiction (travel lost on reversals, median)',vt_res:'Resolution (largest same-direction step with no response)',vt_res_none:'All same-direction steps responded',vt_gain:'Same-direction measured/expected',vt_v_fix:'Verdict: dead band or resolution > 1 %; repair the valve (positioner, packing, actuator) before tuning.',vt_v_watch:'Verdict: 0.5-1 %; tuning is possible, but use gentler integral action and watch for a limit cycle during verification.',vt_v_ok:'Verdict: the valve responds normally to small moves (<= 0.5 %).',vt_gain_off:'Measured same-direction gain differs from the model Kp by more than 30 %: the model gain or the dPV unit may be wrong, or the valve characteristic is nonlinear at this opening.',vt_err_kp:'Enter a nonzero process gain Kp.',vt_err_rows:'At least 4 steps are needed.',vt_err_rev:'At least 2 reversal steps are needed to estimate dead band.',vt_db_lower:'After a reversal, a whole run of small steps did not move the valve: the dead band is at least that OP travel and may be larger; repeat with bigger steps.',
 rep_moc:'Change (MOC) No.',rep_reason:'Reason for change',rep_reason_ph:'e.g. level oscillation, period about 6 min; valve test normal',rep_doc:'Export Word',rep_s_moc:'Change Record and Rollback',rep_rollback:'Rollback settings (as found)',rep_rollback_none:'No as-found settings entered: record the field values in step 4 before download so the change can be rolled back.',rep_sanity:'Range and unit check',
 sym:'<strong>Symbols:</strong> T = time constant(s) · τ (tau) = dead time(s) · λ (lambda) = closed-loop time const(s) · Kp = process gain · Ki = integrator rate',
@@ -1824,7 +1865,7 @@ lv:'Lambda λ (sec)',stc:'SIMC τc (sec)',targetms:'Target-Ms direct design (opt
 scan:'DCS scan period Ts (sec, 0=ignore)',
 pvfilt:'PV filter time constant τf (sec, 0=none)',
 pvnoise:'PV measurement noise band (% of span, peak-to-peak; 0/blank = skip check)',
-w_inv_eq_title:'Inverse response (equivalent model):',w_inv_eq:'The current model is a monotone equivalent of an inverse-response record (effective dead time >= {v}); the real process has a right-half-plane zero. Keep a robust setting (lambda >= 3 tau), do not use the fast slider or derivative, verify with a small SP step first, and use three-element control (drum level + steam flow + feedwater flow) for boiler drums.',w_scan_note:'ℹ <strong>Dead-time budget:</strong> scan-period and PV-filter compensation included; tuning dead time τ = τ_process + Ts/2 + τf = <strong>{v} s</strong> (EnTech/ISA practice; critical for fast loops).',
+w_inv_eq_title:'Inverse response (equivalent model):',w_inv_eq:'The current model is a monotone equivalent of an inverse-response record (effective dead time >= {v}); the real process has a right-half-plane zero. Keep a robust setting (lambda >= 3 tau), do not use the fast slider or derivative, verify with a small SP step first, and use three-element control (drum level + steam flow + feedwater flow) for boiler drums.',w_ana_note:'ℹ <strong>Analyzer / discrete measurement:</strong> the measurement updates every {v}; its hold adds about Ta/2 of lag, which is included in the dead-time budget and in the simulation. The controller should execute only when a new value arrives (otherwise the integral winds up on stale values). If the update period is much longer than the dead time, use a Smith predictor or lower the bandwidth.',ana:'Analyzer / discrete measurement update period Ta (s, 0 = continuous)',w_scan_note:'ℹ <strong>Dead-time budget:</strong> scan-period and PV-filter compensation included; tuning dead time τ = τ_process + Ts/2 + τf = <strong>{v} s</strong> (EnTech/ISA practice; critical for fast loops).',
 stepamp:'SP Step Size ΔSP (%)',opbias:'OP Working Point (%)',oplo:'OP Lower Limit (%)',ophi:'OP Upper Limit (%)',
 calc:'Calculate',save:'Save to History',
 warn:'Engineering Alerts',
@@ -1876,7 +1917,7 @@ csv_dup_time:'{n} rows repeat the previous time stamp and were skipped — the t
 identres:'Identification Result',usefit:'Use Fit Results',
 csvcfg:'CSV Columns and Span Confirmation',csvtime:'Time Column',csvpv:'PV Column',csvop:'OP Column (Optional)',csvsp:'SP Column (Optional for Closed Loop)',csvmode:'Controller Mode Column (Optional)',csvvalve:'Valve Feedback Column (Optional)',csvtest:'Test Type',csvtestopen:'Open-Loop OP Step',csvtestclosed:'Closed-Loop SP Step',csvmodefilter:'Mode Filter',csvmodeall:'No Filter',csvmodeman:'Manual Only',csvmodeauto:'Auto/Cascade Only',csvnone:'Not Used',csvpvunit:'PV Unit',csvpvr:'PV Span',csvopunit:'OP Unit',csvopr:'OP Span',
 csvtimeunit:'Time column unit (bare numeric timestamp)',csvtu_s:'Seconds (s)',csvtu_min:'Minutes (min)',csvtu_h:'Hours (h)',csvtu_ms:'Milliseconds (ms)',csv_dt_hint:'Detected median sample interval ≈ {v}s (if this looks off by an order of magnitude, check the time unit above)',
-fit_note_time:'The time axis contains duplicate, reversed, or long-gap samples. Duplicate points were removed; verify sampling quality.',fit_note_snr:'Response signal-to-noise is insufficient: |ΔPV| should be at least four times the pre-step noise standard deviation.',fit_note_inverse_eq:'Inverse response detected (the initial PV movement is opposite to the final response, e.g. boiler-drum swell). The segment from the step until the PV crosses back through its starting level was left out and a monotone equivalent model was fitted with an effective dead time of at least {v}. This is an approximation: the real process has a right-half-plane zero, so the bandwidth must stay low — use a robust setting (lambda >= 3 tau), verify with a small SP step before service, and use three-element control for drum level.',fit_note_inverse:'Inverse response detected: the initial PV movement is opposite to the final response. One-click FOPDT/IPDT use is blocked; review the process structure.',fit_ci_unreliable:'Parameter confidence intervals are not reliable because residual, SNR, boundary, or identifiability checks failed; they will not set the Monte Carlo span.',fit_closed:'Closed-loop SP step: the process model was fitted using measured OP as the model input.',fit_closed_need:'Closed-loop identification requires both SP and OP columns.',fit_mode_need:'A controller mode column is required when mode filtering is enabled.',
+fit_note_time:'The time axis contains duplicate, reversed, or long-gap samples. Duplicate points were removed; verify sampling quality.',fit_note_snr:'Response signal-to-noise is insufficient: |ΔPV| should be at least four times the pre-step noise standard deviation.',fit_note_iplag:'The integrating process carries a clear first-order lag ({v}). Treated as IPDT the lag is folded into the effective dead time: conservative but usable. To cancel the lag with derivative action, choose SOPDT with T1 far longer than the record (e.g. 1e6 s) and Kp = Ki·T1; SIMC\'s series-form Td\' then equals T2.',fit_note_inverse_eq:'Inverse response detected (the initial PV movement is opposite to the final response, e.g. boiler-drum swell). The segment from the step until the PV crosses back through its starting level was left out and a monotone equivalent model was fitted with an effective dead time of at least {v}. This is an approximation: the real process has a right-half-plane zero, so the bandwidth must stay low — use a robust setting (lambda >= 3 tau), verify with a small SP step before service, and use three-element control for drum level.',fit_note_inverse:'Inverse response detected: the initial PV movement is opposite to the final response. One-click FOPDT/IPDT use is blocked; review the process structure.',fit_ci_unreliable:'Parameter confidence intervals are not reliable because residual, SNR, boundary, or identifiability checks failed; they will not set the Monte Carlo span.',fit_closed:'Closed-loop SP step: the process model was fitted using measured OP as the model input.',fit_closed_need:'Closed-loop identification requires both SP and OP columns.',fit_mode_need:'A controller mode column is required when mode filtering is enabled.',
 fitwindow:'Identification Windows (Time)',fitprestart:'Pre-step Start',fitpreend:'Pre-step End',fitrespend:'Response End',fitfinalstart:'Final Segment Start',fitfinalend:'Final Segment End',fitexstart:'Exclude Start (Optional)',fitexend:'Exclude End (Optional)',fitrun:'Identify with Confirmed Settings',
 mcen:'Monte Carlo Envelope',mcon:'On (Recommended)',mcoff:'Off',mcn:'Monte Carlo Samples',mcspan:'K/T/τ Perturbation Range (±%)',emc:'Export Monte Carlo CSV',
 tsp:'SP Step',tld:'Load Disturbance',tns:'Measurement Noise',
@@ -1892,7 +1933,7 @@ cascnote:'<strong>Usage:</strong> Enter each loop\'s FOPDT model. The tool tunes
 cascshow:'Expand Cascade Wizard',
 cinner:'Inner Loop (Slave / Secondary)',couter:'Outer Loop (Master / Primary)',
 ci_Kp:'Process Gain Kp_i',ci_T:'Time Constant T_i (sec)',ci_tau:'Dead Time τ_i (sec)',ci_meth:'Tuning Method',
-co_Kp:'Outer Process Gain Kp_o = ΔOuter PV / ΔInner SP',co_T:'Time Constant T_o (sec)',co_tau:'Outer Extra Dead Time τ_o_extra (sec)',co_meth:'Tuning Method',
+co_obj:'Outer process type (self-regulating FOPDT / integrating IPDT: choose IPDT for level-to-flow cascades; then the gain below is Ki in 1/s and the time constant is not used)',casc_ipdt_sep:'λ_o / (λ+τ)_inner',casc_ipdt_note:'The outer process is integrating (e.g. a level): the gain field is Ki (%PV/s per % inner SP), its sign follows the valve action; take the outer λ (or τc) at least three times the inner response time. The false level of a boiler drum is not covered here — use three-element control.',co_Kp:'Outer Process Gain Kp_o = ΔOuter PV / ΔInner SP (Ki in 1/s for IPDT)',co_T:'Time Constant T_o (sec)',co_tau:'Outer Extra Dead Time τ_o_extra (sec)',co_meth:'Tuning Method',
 cascalc:'Calculate Cascade',
 ff:'Feedforward Compensation Analysis',
 ffnote:'<strong>Usage:</strong> FF based on disturbance and process channel transfer functions. Tool gives static FF gain K_ff and dynamic FF (Lead-Lag) compensator, assesses feasibility based on τd vs τp.',
@@ -1929,7 +1970,7 @@ casc_tips:'Engineering Implementation Tips:',casc_tips_txt:'1. Tune inner first 
 casc_sim_title:'Cascade Closed-Loop Simulation (10% outer SP step)',
 casc_sim_note:'Blue = outer PV, gray dashed = outer SP, orange = inner SP (outer output), green = inner PV. Simulation includes both dead times and anti-windup. If the outer loop rings, increase the outer λ or re-check the time-scale separation.',
 casc_sim_unstable:'⚠️ Simulation diverged: the cascade closed loop is unstable with these parameters. Increase the outer λ and re-check both models and the separation ratio.',
-ff_err:'Please fill all parameters',ff_box:'Feedforward Compensator',ff_static:'Static FF Gain',ff_dyn:'Dynamic FF (Lead-Lag)',ff_lead:'Lead time',ff_lag:'Lag time',ff_extra:'Extra delay',
+ff_sim_title:'Disturbance response with and without feedforward (feedback open, unit disturbance step)',ff_leg_noff:'No FF',ff_leg_ff:'With FF',ff_approx_txt:'The disturbance path is faster than the manipulated path (taud < taup): the ideal compensator needs prediction and cannot be built. Shown above is the lead-lag without prediction, with the exact static gain (no steady-state offset), that minimises the IAE of the PV deviation after a disturbance step: peak deviation falls from {p0}% (no FF) to {p1}% of |Kd|, IAE is reduced by {r}%. This is feedforward alone; feedback improves it further.',ff_ideal_txt:'The disturbance path is not faster than the manipulated path (taud >= taup): the ideal compensator is causal; with an accurate model the IAE falls by about {r}%. Model errors limit this in practice — start at 70-80% of the ideal lead and increase step by step on site.',ff_sim_note:'Curves come from the linear model without valve limits, measurement noise or model mismatch; a lead/lag ratio above 10 amplifies the noise of the disturbance measurement.',ff_err:'Please fill all parameters',ff_box:'Feedforward Compensator',ff_static:'Static FF Gain',ff_dyn:'Dynamic FF (Lead-Lag)',ff_lead:'Lead time',ff_lag:'Lag time',ff_extra:'Extra delay',
 ff_td_small:'<strong>⚠️ Td too small:</strong> Td={v}s &lt; 0.01s. Lead-lag cutoff may be too high and unstable. Recommend Td ≥ 0.01s.',
 ff_tp_small:'<strong>⚠️ Tp too small:</strong> Tp={v}s &lt; 0.01s. Dynamic compensation capability is limited.',
 ff_feas:'🔍 Feasibility Assessment:',ff_feas_ok:'✅ Full compensation realizable for the ideal model (τd ≥ τp). Disturbance is detected before the process channel sees it; FF can cancel both static and dynamic parts.',
@@ -2583,7 +2624,7 @@ sT('T_oplabel','oplabel');sT('T_actionconfirm','actionconfirm');sT('T_actionauto
 document.getElementById('i_op_label').placeholder=t('oplabel_ph');
 document.getElementById('i_name').placeholder=t('cname_ph');
 var _dpv=document.getElementById('i_diag_pv');if(_dpv)_dpv.placeholder=t('diag_pv_ph');
-sT('T_o4','o4');sT('T_tc2','tc2');sT('T_sopdtnote','sopdtnote');sT('T_scan','scan');sT('T_pvfilt','pvfilt');sT('T_pvnoise','pvnoise');updateSopdtNote();
+sT('T_o4','o4');sT('T_tc2','tc2');sT('T_sopdtnote','sopdtnote');sT('T_scan','scan');sT('T_pvfilt','pvfilt');sT('T_ana','ana');sT('T_pvnoise','pvnoise');updateSopdtNote();
 sT('T_dmode','dmode');sT('T_dpv1','dpv1');sT('T_derr','derr');sT('T_doff','doff');
 sT('T_usepid','usepid');sT('T_pid_no','pid_no');sT('T_pid_yes','pid_yes');sT('T_dfilt','dfilt');
 sT('T_stepamp','stepamp');sT('T_opbias','opbias');sT('T_oplo','oplo');sT('T_ophi','ophi');
@@ -2604,7 +2645,7 @@ sT('T_mclab','mclab');sT('T_mcsim','mcsim');
 sT('T_casc','casc');sT('T_cascnote','cascnote',true);sT('T_cascshow','cascshow');
 sT('T_cinner','cinner');sT('T_couter','couter');
 sT('T_ci_Kp','ci_Kp');sT('T_ci_T','ci_T');sT('T_ci_tau','ci_tau');sT('T_ci_meth','ci_meth');
-sT('T_co_Kp','co_Kp');sT('T_co_T','co_T');sT('T_co_tau','co_tau');sT('T_co_meth','co_meth');
+sT('T_co_obj','co_obj');sT('T_co_Kp','co_Kp');sT('T_co_T','co_T');sT('T_co_tau','co_tau');sT('T_co_meth','co_meth');
 sT('T_cascalc','cascalc');
 sT('T_ff','ff');sT('T_ffnote','ffnote',true);sT('T_ffshow','ffshow');
 sT('T_ffmain','ffmain');sT('T_ffdist','ffdist');
@@ -2751,8 +2792,9 @@ document.getElementById('i_pvnoise').value=isFinite(r.noise)?r.noise:'';
 // CLAUDE.md documents as "pure process dead time," silently gets a stale scan/filter addition
 // (or none at all, e.g. right after clearScanBudgetAfterFit() zeroed it) baked in underneath it.
 // See P1-20, 2026-08-15 review.
-document.getElementById('i_scan').value=1;
+document.getElementById('i_scan').value=isFinite(r.ts)?r.ts:1;   // anti-surge loops execute at 0.1 s or faster
 document.getElementById('i_pvfilt').value=0;
+var anaEl=document.getElementById('i_ana');if(anaEl)anaEl.value=0;
 
 calc();
 gotoCard('warnCard');
@@ -3550,7 +3592,7 @@ function badInput(id,labelId){
 }
 
 if(!isFinite(dN)||dN<=0){badInput('i_dfilt','T_dfilt');return;}
-var checks=[['i_scan','T_scan'],['i_pvfilt','T_pvfilt'],['i_pvnoise','T_pvnoise']];
+var checks=[['i_scan','T_scan'],['i_pvfilt','T_pvfilt'],['i_ana','T_ana'],['i_pvnoise','T_pvnoise']];
 for(var ci=0;ci<checks.length;ci++){
   var ce=document.getElementById(checks[ci][0]),cv=pf(checks[ci][0]);
   if(ce&&ce.value!==''&&(!isFinite(cv)||cv<0)){badInput(checks[ci][0],checks[ci][1]);return;}
@@ -3570,8 +3612,9 @@ if(obj==='fopdt'||obj==='sopdt'){
   // Dead-time budget: sampled control adds ≈ Ts/2, a first-order PV filter adds ≈ τf (EnTech/ISA practice)
   var scanTs=pf('i_scan');if(!isFinite(scanTs)||scanTs<0)scanTs=0;
   var pvTf=pf('i_pvfilt');if(!isFinite(pvTf)||pvTf<0)pvTf=0;
+  var anaTs=pf('i_ana');if(!isFinite(anaTs)||anaTs<0)anaTs=0;   // analyzer update period: its hold adds ≈ Ta/2 of delay
   var tauProc=tau_raw;
-  tau_raw+=scanTs/2+pvTf;
+  tau_raw+=scanTs/2+pvTf+anaTs/2;
   Kp=(dPV/PVR)/(dOP/OPR);
 
   // SOPDT: Skogestad half-rule reduction
@@ -3621,8 +3664,9 @@ if(obj==='fopdt'||obj==='sopdt'){
   // Dead-time budget: sampled control adds ≈ Ts/2, a first-order PV filter adds ≈ τf
   var scanTs=pf('i_scan');if(!isFinite(scanTs)||scanTs<0)scanTs=0;
   var pvTf=pf('i_pvfilt');if(!isFinite(pvTf)||pvTf<0)pvTf=0;
+  var anaTs=pf('i_ana');if(!isFinite(anaTs)||anaTs<0)anaTs=0;
   var tauProc=tau;
-  tau+=scanTs/2+pvTf;tau_raw=tau;
+  tau+=scanTs/2+pvTf+anaTs/2;tau_raw=tau;
   Kp=Ki;T=0;
   var lm=document.getElementById('s_lm').value;
   // IPDT: the λ=τ preset maps to 2τ (λ=τ gives Ms=3.29 on an integrator; see objChg()/P0-7).
@@ -3666,7 +3710,7 @@ if(![Kp,T,tau,lam,sTc,lKc,lTi,lTd,sKc,sTi,sTd].every(isFinite)){e.textContent=t(
 R={obj:obj,str:str,name:name,opLabel:document.getElementById('i_op_label').value||'',Kp:Kp,T:T,tau:tau,lam:lam,sTc:sTc,
    lKc:lKc,lTi:lTi,lTd:lTd,sKc:sKc,sTi:sTi,sTd:sTd,
    T_raw:T_raw,T2_raw:T2_raw,tau_raw:tau_raw,tauProc:(obj!=='avg'&&isFinite(tauProc))?tauProc:NaN,
-   scanTs:(isFinite(scanTs)?scanTs:0),pvTf:(isFinite(pvTf)?pvTf:0),sopdtSwapped:!!sopdtSwapped,
+   scanTs:(isFinite(scanTs)?scanTs:0),pvTf:(isFinite(pvTf)?pvTf:0),anaTs:(typeof anaTs!=='undefined'&&isFinite(anaTs)?anaTs:0),sopdtSwapped:!!sopdtSwapped,
    usePID:usePID,dMode:dMode,dN:dN,pvNoisePct:pvNoisePct,actionConfirm:actionConfirm,simCfg:readSimConfig(),
    avg:obj==='avg'?{dpv:dPVmax,dop:dOPmax}:null};
 
@@ -3691,9 +3735,10 @@ var html='',selWarn=selectedTuning(),designWarn=selWarn&&selWarn.key==='simc'?r.
 var invFit=currentFit();
 if(invFit&&invFit.invEq)html+='<div class="eb"><strong>'+t('w_inv_eq_title')+'</strong> '+t('w_inv_eq').replace('{v}',fmtTimeIn(invFit.invEq.tCross))+'</div>';
 
-if((r.scanTs>0||r.pvTf>0)&&r.obj!=='avg'){
+if((r.scanTs>0||r.pvTf>0||r.anaTs>0)&&r.obj!=='avg'){
   html+='<div class="nb">'+t('w_scan_note').replace('{v}',fmt(r.tau_raw))+'</div>';
 }
+if(r.anaTs>0&&r.obj!=='avg')html+='<div class="'+(r.anaTs>r.tauProc?'wb':'nb')+'">'+t('w_ana_note').replace('{v}',fmtTimeIn(r.anaTs))+'</div>';
 
 if(r.obj==='fopdt'||r.obj==='sopdt'){
   var ratio=r.tau/r.T;
@@ -3924,7 +3969,7 @@ var simCfg=opt.simCfg||R_.simCfg||readSimConfig();
 // step size, so time grids shared with Monte Carlo runs stay identical.
 var tauProc=(plant&&isFinite(plant.tauProc))?plant.tauProc:(!plant&&isFinite(R_.tauProc)?R_.tauProc:NaN);
 var scanTs=0,pvTf=0,tauDelay=tau;
-if(isFinite(tauProc)&&tauProc>=0){scanTs=Math.max(0,R_.scanTs||0);pvTf=Math.max(0,R_.pvTf||0);tauDelay=tauProc;}
+if(isFinite(tauProc)&&tauProc>=0){scanTs=Math.max(0,R_.scanTs||0);pvTf=Math.max(0,R_.pvTf||0);tauDelay=tauProc+Math.max(0,R_.anaTs||0)/2;}
 // Valve model (S3-2): Choudhury et al. (2005) two-parameter stiction — S = deadband + stickband,
 // J = slip jump (J=0: pure deadband/backlash) — then actuator rate limit, then the inherent flow
 // characteristic (equal-percentage, R=50, normalised to unit slope at the operating point so the
@@ -4187,7 +4232,7 @@ return[Kc*re,Kc*im];
 // PV filter is a real first-order lag in the loop; otherwise the budgeted dead time is used.
 function loopFreqModel(r){
 var budget=r.obj==='sopdt'?(r.tau_raw||r.tau):r.tau;
-if(isFinite(r.tauProc)&&r.tauProc>=0&&((r.scanTs||0)>0||(r.pvTf||0)>0))return{tau:r.tauProc+(r.scanTs||0)/2,tf:r.pvTf||0,h:(r.scanTs||0)>0?r.scanTs:0};
+if(isFinite(r.tauProc)&&r.tauProc>=0&&((r.scanTs||0)>0||(r.pvTf||0)>0||(r.anaTs||0)>0))return{tau:r.tauProc+(r.scanTs||0)/2+(r.anaTs||0)/2,tf:r.pvTf||0,h:(r.scanTs||0)>0?r.scanTs:0};
 return{tau:budget,tf:0,h:0};
 }
 /* ===== Sampled-data loop response (v1.7.2) =====
@@ -4203,7 +4248,7 @@ return{tau:budget,tf:0,h:0};
  1.8 was shown. It is exact up to the Nyquist frequency π/h (checked against a brute-force stability
  limit in tests/studies/audit-2026-11). */
 function sampledPlantModel(r){
-  var fm=loopFreqModel(r),h=fm.h,theta=r.tauProc,tf=r.pvTf||0;
+  var fm=loopFreqModel(r),h=fm.h,theta=r.tauProc+(r.anaTs||0)/2,tf=r.pvTf||0;
   var key=[r.obj,r.Kp,r.T,r.T_raw,r.T2_raw||0,theta,h,tf].join('|');
   var c0=sampledPlantModel.cache;if(c0&&c0.key===key)return c0;
   var lags=[];
@@ -5284,14 +5329,14 @@ if(tsel)tsel.value='open'; // the other examples are open-loop OP steps
 // tau/T>1 teaching case with no single named template counterpart). See CLAUDE.md's former
 // "示例/模板数值对齐" backlog note.
 var cfg={
-  flow:{pv0:20,op0:50,dop:10,kp:0.8,T:15,tau:1,stepT:20,n:180,noise:0.03},
+  flow:{pv0:20,op0:50,dop:10,kp:0.8,T:5,tau:1,stepT:20,n:120,noise:0.03},
   temp:{pv0:80,op0:40,dop:10,kp:0.6,T:120,tau:20,stepT:60,n:900,noise:0.08},
   // n reduced from 420 (which ramped the level to exactly 100% of span by the end — a real level
   // test would be stopped by the operator or a high-level alarm well before that) so the example
   // stops around 68% instead. See P1-18, 2026-08-15 review.
   level:{pv0:45,op0:55,dop:-8,kp:-0.018,T:9999,tau:8,stepT:30,n:200,noise:0.04,integrating:true},
   deadtime:{pv0:30,op0:45,dop:12,kp:0.5,T:45,tau:55,stepT:30,n:360,noise:0.03},
-  noisy:{pv0:20,op0:50,dop:10,kp:0.8,T:15,tau:1,stepT:20,n:180,noise:0.80},
+  noisy:{pv0:20,op0:50,dop:10,kp:0.8,T:5,tau:1,stepT:20,n:120,noise:0.80},
   // Heat-exchanger template process (Kp 0.6, T 120 s, τ 20 s) recorded while the outlet was still
   // settling from an earlier move (−1.5 %, decaying with T) and a slow load drift (+0.004 %/s)
   // was under way — the case the non-steady-state (NSS) baseline is for.
@@ -5828,6 +5873,15 @@ if(opts.forceModel&&(opts.forceModel==='fopdt'&&fo||opts.forceModel==='ipdt'&&ip
 var chosen=modelKey==='ipdt'?ip:(modelKey==='sopdt'?so:fo);
 if(!chosen)return{err:'fit_err_fit'};
 if(ipRamping&&modelKey==='ipdt')notes.push(['fit_ipdt_trend']);
+// v1.7.2: integrator + lag. A second-order candidate whose slow pole lies far beyond the record is an
+// integrator with one lag: K/((T1 s+1)(T2 s+1)) ≈ (K/T1)/(s(T2 s+1)). The IPDT fit has folded that lag
+// into its dead time (conservative: the loop is tuned as if the lag were delay); say so, and give the
+// separated values for a PID that cancels the lag (SIMC: Td' = T2 on the series form).
+var iplag=null;
+if(modelKey==='ipdt'&&ip&&so&&!isFinite(excAmp)&&so.T1>3*obsWin&&so.T2>=Math.max(2*dtMed,0.05*so.tau)&&aS<aI-10&&so.T1>0&&Math.abs(so.K)>0){
+  iplag={Ki:so.K/so.T1,T2:so.T2,tau:so.tau};
+  notes.push(['fit_note_iplag','Ki = '+(+iplag.Ki.toPrecision(3))+' s⁻¹, T2 = '+(+iplag.T2.toPrecision(3))+' s, τ = '+(+iplag.tau.toPrecision(3))+' s']);
+}
 // Gates and the reported ΔPV use the step-driven part of the response: with an NSS baseline the
 // drift / initial transient (and bias) are removed first. Without NSS these are the raw values.
 var pvEval=pv,dPVe=dPV,pvInfE=pvInf,tailSdE=tailSd,preSdE=preSd,nssRep=null,nssBase=null;
@@ -5992,7 +6046,7 @@ var ipdtKi=ip?ip.K:(tailReg.slope/pvRange)/(dOP/opRange),ipdtTau=ip?Math.max(0.0
 var fit={Kp:fo?fo.K:Kss,T:fo?fo.T1:T0,tau:fo?fo.tau:tau0,dOP:dOP,dPV:dPVe,opRange:opRange,pvRange:pvRange,pv0:pv0,pvInf:pvInfE,data:data,stepIdx:stepIdx,stepT:stepT,
      fitPv:fitPv,residuals:residuals,r2:r2,rmse:rmse,maxAbsRes:maxAbsRes,dw:dw,
      win:{preStart:w.preStart,preEnd:w.preEnd,respEnd:w.respEnd,finalStart:w.finalStart,finalEnd:w.finalEnd,exStart:w.exStart,exEnd:w.exEnd},
-     score:score,steadyPct:steadyPct,stepOk:stepOk,spanStepOk:spanStepOk,snrOk:snrOk,snrRatio:snrRatio,inverseResponse:inverseResponse,invEq:invEq,ciReliable:ciReliable,ciTooWide:ciTooWide,modelKey:modelKey,notes:notes,useAllowed:useAllowed,testMode:isClosed?'closed':'open',
+     score:score,steadyPct:steadyPct,stepOk:stepOk,spanStepOk:spanStepOk,snrOk:snrOk,snrRatio:snrRatio,inverseResponse:inverseResponse,invEq:invEq,iplag:iplag,ciReliable:ciReliable,ciTooWide:ciTooWide,modelKey:modelKey,notes:notes,useAllowed:useAllowed,testMode:isClosed?'closed':'open',
      ipdtKi:ipdtKi,ipdtTau:ipdtTau,linearR2:tailReg.r2,window:w,
      sopdtKp:so?so.K:NaN,sopdtT1:so?so.T1:NaN,sopdtT2:so?so.T2:NaN,sopdtTau:so?so.tau:NaN,
      ciPct:ciInfo?ciInfo.pct:null,ciNames:ciNames,mcSuggest:mcSuggest,pvNoiseSuggestPct:pvNoiseSuggestPct,
@@ -7175,7 +7229,7 @@ if(F.notes.length){
     if(k==='rt_note_segments'){var sv=nt[1];return escHtml(s.replace('{n}',sv.n).replace('{c}',sv.cover).replace('{h}',fmtTimeIn(sv.h)));}
     if(k==='rt_note_mixed'){var mv=nt[1];return escHtml(s.replace('{man}',mv.man).replace('{sp}',mv.sp).replace('{sw}',mv.sw).replace('{excl}',fmtTimeIn(mv.excl))+(mv.auto?'':' '+t('rt_note_mixed_noauto')));}
     if(k==='rt_note_mix_disagree'){var dv=nt[1];return escHtml(s.replace('{m}',fmt(dv.m)).replace('{a}',fmt(dv.a)));}
-    if(k==='fit_note_decim'||k==='fit_unsteady_note'||k==='fit_note_extrap'||k==='fit_note_inverse_eq'||k==='fit_note_prestep_drift'||k==='fit_note_prestep_trend_ns'||k==='rt_note_weak'||k==='rt_note_direct_bias')return escHtml(s.replace('{v}',nt[1]));
+    if(k==='fit_note_decim'||k==='fit_unsteady_note'||k==='fit_note_extrap'||k==='fit_note_inverse_eq'||k==='fit_note_iplag'||k==='fit_note_prestep_drift'||k==='fit_note_prestep_trend_ns'||k==='rt_note_weak'||k==='rt_note_direct_bias')return escHtml(s.replace('{v}',nt[1]));
     return escHtml(s);
   }).join('<br>')+'</div>';
 }
@@ -7336,8 +7390,9 @@ function clearScanBudgetAfterFit(){
 // scan instants, OP a clean step) does not contain it — Skogestad (2003) adds Ts/2 to the
 // effective delay for exactly this reason. Clearing i_scan made fast flow/pressure loops
 // 25–50% too aggressive in τ terms. See P1-6, 2026-09-25 first-principles review.
-var cb=document.getElementById('c_csv_pvfiltered'),fe=document.getElementById('i_pvfilt');
+var cb=document.getElementById('c_csv_pvfiltered'),fe=document.getElementById('i_pvfilt'),ae=document.getElementById('i_ana');
 if(fe&&(!cb||cb.checked))fe.value=0;
+if(ae&&(!cb||cb.checked))ae.value=0;   // a logged analyzer value already contains its own hold delay
 }
 // The main calculator derives Kp from ΔPV/ΔOP; write ΔPV from the FITTED gain so the applied
 // model is exactly the identified one (the least-squares Kp can differ from the steady-window
@@ -7406,12 +7461,14 @@ gotoCard('resCard');
 function calcCasc(){
 var ciKp=pf('ci_Kp'),ciT=pf('ci_T'),ciTau=pf('ci_tau');
 var coKp=pf('co_Kp'),coT=pf('co_T'),coTauX=pf('co_tau');
+var coInt=document.getElementById('co_obj').value==='ipdt';
+if(coInt)coT=1;   // not used for an integrating outer process
 var ciMeth=document.getElementById('ci_meth').value;
 var coMeth=document.getElementById('co_meth').value;
 var box=document.getElementById('cascResult');
 
 if([ciKp,ciT,ciTau,coKp,coT,coTauX].some(function(v){return isNaN(v)})||
-   ciKp===0||coKp===0||ciT<=0||ciTau<=0||coT<=0||coTauX<=0){
+   ciKp===0||coKp===0||ciT<=0||ciTau<=0||coT<=0||(coInt?coTauX<0:coTauX<=0)){
   box.innerHTML='<div class="eb">'+t('casc_err')+'</div>';
   return;
 }
@@ -7434,7 +7491,11 @@ var tauClosedInner=iLam+ciTau;
 // Outer loop: effective dead time = τ_o_extra + inner closed-loop response time
 var oTauEff=coTauX+tauClosedInner;
 var oLam,oKc,oTi;
-if(coMeth==='simc'){
+if(coInt){
+  // integrating outer process (v1.7.2): Ki·e^{-τs}/s, the same rules as the single-loop IPDT path
+  if(coMeth==='simc'){oLam=oTauEff;oKc=1/(coKp*(oLam+oTauEff));oTi=4*(oLam+oTauEff);}
+  else{oLam=3*oTauEff;oKc=(2*oLam+oTauEff)/(coKp*Math.pow(oLam+oTauEff,2));oTi=2*oLam+oTauEff;}
+} else if(coMeth==='simc'){
   oLam=oTauEff;  // SIMC τc = τ (fastest aggressive)
   oKc=(1/coKp)*coT/(oLam+oTauEff);
   oTi=Math.min(coT,4*(oLam+oTauEff));
@@ -7455,7 +7516,8 @@ if(coMeth==='simc'){
 // method was picked (Lambda vs SIMC), which a physical separation check must not do.
 // See P0-5, 2026-08-15 review.
 var innerResp=iLam+ciTau;
-var ratio=coT/innerResp;
+// an integrating outer process has no time constant of its own: its achievable speed is the outer λ (τc)
+var ratio=(coInt?oLam:coT)/innerResp;
 var sepClass, sepMsg;
 if(ratio>=3){
   sepClass='sb';
@@ -7481,14 +7543,14 @@ html+='</tbody></table></div>';
 
 html+='<div class="'+sepClass+'">';
 html+='<strong>'+t('casc_ts')+'</strong><br>';
-html+='T_o / (λ+τ)_inner = '+coT.toFixed(2)+' / '+innerResp.toFixed(2)+' = <strong>'+ratio.toFixed(2)+'</strong> ';
+html+=(coInt?t('casc_ipdt_sep')+' = '+oLam.toFixed(2):'T_o / (λ+τ)_inner = '+coT.toFixed(2))+' / '+innerResp.toFixed(2)+' = <strong>'+ratio.toFixed(2)+'</strong> ';
 html+=sepMsg;
 html+='</div>';
 
-html+='<div class="nb"><strong>'+t('casc_tips')+'</strong><br>'+t('casc_tips_txt')+'</div>';
+html+='<div class="nb"><strong>'+t('casc_tips')+'</strong><br>'+t('casc_tips_txt')+(coInt?'<br>'+t('casc_ipdt_note'):'')+'</div>';
 
 // Two-loop closed-loop simulation to verify the cascade design end-to-end
-var cSim=simulateCascade(ciKp,ciT,ciTau,iKc,iTi,coKp,coT,coTauX,oKc,oTi);
+var cSim=simulateCascade(ciKp,ciT,ciTau,iKc,iTi,coKp,coT,coTauX,oKc,oTi,coInt);
 if(cSim){
   html+='<div class="sub-card"><h4>'+t('casc_sim_title')+'</h4>';
   if(!cSim.complete&&!cSim.unstable){
@@ -7512,11 +7574,11 @@ if(cSim)drawCascSim(cSim);
 
 /* Cascade two-loop simulation: outer PI output = inner SP; inner PI drives the inner plant,
    whose (delayed) PV feeds the outer plant. Both loops use clamping anti-windup. */
-function simulateCascade(iKp,iT,iTau,iKc,iTi,oKp,oT,oTauX,oKc,oTi){
+function simulateCascade(iKp,iT,iTau,iKc,iTi,oKp,oT,oTauX,oKc,oTi,oInt){
   if([iKp,iT,iTau,iKc,iTi,oKp,oT,oTauX,oKc,oTi].some(function(v){return !isFinite(v)}))return null;
-  if(iT<=0||oT<=0||iTi<=0||oTi<=0)return null;
-  var horizon=Math.max(8*(oTi+oTauX+iTau),12*oT,60);
-  var dt=Math.max(Math.min(iT/20,iTau>0?iTau/10:1e9,oT/60,horizon/6000),0.0005);
+  if(iT<=0||(!oInt&&oT<=0)||iTi<=0||oTi<=0)return null;
+  var horizon=Math.max(8*(oTi+oTauX+iTau),oInt?0:12*oT,60);
+  var dt=Math.max(Math.min(iT/20,iTau>0?iTau/10:1e9,oInt?1e9:oT/60,horizon/6000),0.0005);
   var requestedN=Math.ceil(horizon/dt),N=Math.min(requestedN,120000),complete=requestedN<=120000;
   var dlyI=Math.max(1,Math.round(iTau/dt)),dlyO=Math.max(1,Math.round(oTauX/dt));
   var bufI=new Float64Array(dlyI+1),bufO=new Float64Array(dlyO+1),biI=0,biO=0;
@@ -7541,7 +7603,8 @@ function simulateCascade(iKp,iT,iTau,iKc,iTi,oKp,oT,oTauX,oKc,oTi){
     // Exact first-order ZOH plant steps (the controllers still execute on dt).
     pvIst=iKp*uI+(pvIst-iKp*uI)*Math.exp(-dt/iT);
     bufI[biI]=pvIst;biI=(biI+1)%(dlyI+1);
-    pvOst=oKp*pvIm+(pvOst-oKp*pvIm)*Math.exp(-dt/oT);
+    if(oInt)pvOst+=dt*oKp*pvIm;            // integrating outer process driven by the inner PV (ZOH over dt)
+    else pvOst=oKp*pvIm+(pvOst-oKp*pvIm)*Math.exp(-dt/oT);
     bufO[biO]=pvOst;biO=(biO+1)%(dlyO+1);
     spArr[i]=sp*100;pvO[i]=pvOm*100;spI[i]=uO*100;pvI[i]=pvIm*100;
     if(!isFinite(pvOst)||Math.abs(pvOst)>1e4){unstable=true;N=i+1;break;}
@@ -7586,6 +7649,73 @@ function drawCascSim(s){
   ctx.fillStyle='#2e7d32';ctx.fillText('PV_in',lx,mt+10);
 }
 
+/* ===== FEEDFORWARD DESIGN AND OPEN-LOOP SIMULATION (v1.7.2) =====
+ Gff = −Gd/Gp = −(Kd/Kp)·(Tp·s+1)/(Td·s+1)·e^{−(τd−τp)s}. When τd ≥ τp the exact compensator is causal. When
+ τd < τp the disturbance reaches the PV before the manipulated variable can act: the predictor e^{+...} cannot
+ be built, so a lead-lag with the exact static gain (no steady-state offset) is searched that minimises the
+ IAE of the PV deviation after a unit disturbance step (feedforward acting alone, feedback open). The
+ simulation is exact for the piecewise-constant input over a small step. */
+function ffSimulate(P,f,N,dt){
+  var nd=Math.round(P.taud/dt),np=Math.round(P.taup/dt),nf=f?Math.round(f.delay/dt):0;
+  var aD=Math.exp(-dt/P.Td),aP=Math.exp(-dt/P.Tp),pv=new Float64Array(N),u=new Float64Array(N),xd=0,xp=0,i;
+  var ratio=f?f.Tlead/f.Tlag:0;
+  for(i=0;i<N;i++){
+    var dIn=i>=nd?1:0;xd=P.Kd*dIn+(xd-P.Kd*dIn)*aD;
+    var k=i-nf;u[i]=(f&&k>=0)?f.K*(1+(ratio-1)*Math.exp(-k*dt/f.Tlag)):0;
+    var kk=i-np,uin=kk>=0?u[kk]:0;xp=P.Kp*uin+(xp-P.Kp*uin)*aP;
+    pv[i]=xd+xp;
+  }
+  return pv;
+}
+function ffDesign(P){
+  var K=-P.Kd/P.Kp,Tmax=Math.max(P.Tp,P.Td),horizon=P.taud+P.taup+6*Tmax+10*Math.min(P.Tp,P.Td);
+  var dt=Math.min(P.Tp,P.Td)/40;if(P.taud>0)dt=Math.min(dt,P.taud/10);if(P.taup>0)dt=Math.min(dt,P.taup/10);
+  dt=Math.max(dt,horizon/6000);var N=Math.min(6000,Math.ceil(horizon/dt));
+  var causal=P.taud>=P.taup-1e-12,none=ffSimulate(P,null,N,dt);
+  function metrics(pv){var iae=0,pk=0;for(var i=0;i<pv.length;i++){var a=Math.abs(pv[i]);iae+=a*dt;if(a>pk)pk=a;}return{iae:iae,peak:pk};}
+  var mNo=metrics(none),f;
+  if(causal){f={K:K,Tlead:P.Tp,Tlag:P.Td,delay:P.taud-P.taup,ideal:true};}
+  else{
+    // two-stage search over (Tlead, Tlag): lead ratio capped at 10 (noise amplification)
+    var best=null;
+    function tryF(Tlead,Tlag){
+      if(!(Tlag>0)||Tlead<0||Tlead/Tlag>10)return Infinity;
+      var g={K:K,Tlead:Tlead,Tlag:Tlag,delay:0},m=metrics(ffSimulate(P,g,N,dt));
+      if(!best||m.iae<best.m.iae)best={f:g,m:m};return m.iae;
+    }
+    var i,j,lagGrid=[],leadGrid=[0];
+    for(i=0;i<=16;i++)lagGrid.push(Tmax*0.02*Math.pow(250,i/16));
+    for(i=0;i<=16;i++)leadGrid.push(Tmax*0.02*Math.pow(250,i/16));
+    for(i=0;i<lagGrid.length;i++)for(j=0;j<leadGrid.length;j++)tryF(leadGrid[j],lagGrid[i]);
+    for(var pass=0;pass<2;pass++){
+      var b0=best.f,sx=pass?0.05:0.15;
+      for(i=-6;i<=6;i++)for(j=-6;j<=6;j++)tryF(Math.max(0,b0.Tlead*(1+sx*j/3)),b0.Tlag*(1+sx*i/3));
+    }
+    f=best.f;
+  }
+  var pvF=ffSimulate(P,f,N,dt),mF=metrics(pvF);
+  return{f:f,causal:causal,N:N,dt:dt,none:none,ff:pvF,iaeNo:mNo.iae,iaeFF:mF.iae,peakNo:mNo.peak,peakFF:mF.peak};
+}
+var FF_SIM_CACHE=null;
+function drawFFSim(d){
+  var cv=document.getElementById('ffCv');if(!cv||!d)return;
+  var W=canvasCssWidth(cv,600),H=220;cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';
+  var ctx=cv.getContext('2d');ctx.scale(2,2);ctx.clearRect(0,0,W,H);
+  var ml=42,mr=8,mt=14,mb=22,pw=W-ml-mr,ph=H-mt-mb,n=d.N,vMin=0,vMax=0,i;
+  for(i=0;i<n;i++){vMin=Math.min(vMin,d.none[i],d.ff[i]);vMax=Math.max(vMax,d.none[i],d.ff[i]);}
+  if(vMax-vMin<1e-12){vMax=vMin+1;}
+  var pad=(vMax-vMin)*0.08;vMin-=pad;vMax+=pad;
+  var scX=function(k){return ml+k/n*pw;},scY=function(v){return mt+ph*(1-(v-vMin)/(vMax-vMin));};
+  ctx.strokeStyle='#ccc';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ml,mt);ctx.lineTo(ml,mt+ph);ctx.lineTo(ml+pw,mt+ph);ctx.stroke();
+  ctx.fillStyle='#546e7a';ctx.font='10px sans-serif';ctx.textAlign='right';
+  ctx.fillText(fmtSig(vMax,3),ml-3,mt+6);ctx.fillText(fmtSig(vMin,3),ml-3,mt+ph);
+  ctx.textAlign='center';ctx.fillText(formatTime(0),ml,mt+ph+13);ctx.fillText(formatTime(n*d.dt),ml+pw,mt+ph+13);
+  ctx.strokeStyle='#90a4ae';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(ml,scY(0));ctx.lineTo(ml+pw,scY(0));ctx.stroke();ctx.setLineDash([]);
+  function line(arr,color,wd){ctx.strokeStyle=color;ctx.lineWidth=wd;ctx.beginPath();for(var k=0;k<n;k++){var x=scX(k),y=scY(arr[k]);if(k===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();}
+  line(d.none,'#c62828',1.5);line(d.ff,'#1565c0',2);
+  ctx.font='10px sans-serif';ctx.textAlign='left';
+  ctx.fillStyle='#c62828';ctx.fillText(t('ff_leg_noff'),ml+6,mt+10);ctx.fillStyle='#1565c0';ctx.fillText(t('ff_leg_ff'),ml+90,mt+10);
+}
 /* ===== FEEDFORWARD ANALYSIS ===== */
 function calcFF(){
 var Kp=pf('ff_Kp'),Tp=pf('ff_Tp'),taup=pf('ff_taup');
@@ -7647,7 +7777,20 @@ if(leadLagRatio>10){
 
 html+='<div class="nb"><strong>'+t('ff_impl')+'</strong><br>'+t('ff_impl_txt')+'</div>';
 
+// v1.7.2: realisable compensator and open-loop disturbance response (feedforward alone, feedback open)
+var fd=ffDesign({Kp:Kp,Tp:Tp,taup:taup,Kd:Kd,Td:Td,taud:taud});
+FF_SIM_CACHE=fd;
+html+='<div class="sub-card"><h4>'+t('ff_sim_title')+'</h4>';
+if(!fd.causal){
+  html+='<div class="fm">G_ff ≈ '+fmt(fd.f.K)+' · ('+fmt(fd.f.Tlead)+'s + 1) / ('+fmt(fd.f.Tlag)+'s + 1)</div>';
+  html+='<div class="wb">'+t('ff_approx_txt').replace('{p0}',fmtSig(fd.peakNo/Math.abs(Kd)*100,3)).replace('{p1}',fmtSig(fd.peakFF/Math.abs(Kd)*100,3)).replace('{r}',fmtSig((1-fd.iaeFF/fd.iaeNo)*100,3))+'</div>';
+}else{
+  html+='<div class="nb">'+t('ff_ideal_txt').replace('{r}',fmtSig(Math.min(100,(1-fd.iaeFF/fd.iaeNo)*100),4))+'</div>';
+}
+html+='<canvas id="ffCv" style="width:100%;height:220px"></canvas><div class="nb" style="font-size:.85em;margin-top:6px">'+t('ff_sim_note')+'</div></div>';
+
 box.innerHTML=html;
+drawFFSim(fd);
 }
 
 /* ===== SMITH PREDICTOR: DESIGN + CLOSED-LOOP SIMULATION =====
@@ -8852,7 +8995,7 @@ var e={
     mc_enable:document.getElementById('s_mc_enable').value,
     mc_n:document.getElementById('s_mc_n').value,
     mc_pct:pf('i_mc_pct'),
-    scan:pf('i_scan'),pvfilt:pf('i_pvfilt'),pvnoise:pf('i_pvnoise'),action:document.getElementById('s_action_confirm').value,oplabel:document.getElementById('i_op_label').value
+    scan:pf('i_scan'),pvfilt:pf('i_pvfilt'),ana:pf('i_ana'),pvnoise:pf('i_pvnoise'),action:document.getElementById('s_action_confirm').value,oplabel:document.getElementById('i_op_label').value
   }
 };
 h.unshift(e);
@@ -9193,10 +9336,10 @@ function mmSpWeight(models,loop,kp,ki,Td,N){
 }
 // Model object in the form computeMs_GM_PM()/simulate() expect (pure dead time + Ts/2 + PV filter).
 function mmRobj(m,loop,dN){
-  var sc=loop.scanTs||0,tf=loop.pvTf||0,b=m.tau+sc/2+tf;
-  if(m.obj==='ipdt')return{obj:'ipdt',Kp:m.K,T:0,tau:b,tau_raw:b,T_raw:0,T2_raw:0,tauProc:m.tau,scanTs:sc,pvTf:tf,dN:dN,dMode:'pv'};
-  if(m.obj==='sopdt')return{obj:'sopdt',Kp:m.K,T:m.T1+m.T2/2,tau:b+m.T2/2,tau_raw:b,T_raw:m.T1,T2_raw:m.T2,tauProc:m.tau,scanTs:sc,pvTf:tf,dN:dN,dMode:'pv'};
-  return{obj:'fopdt',Kp:m.K,T:m.T1,tau:b,tau_raw:b,T_raw:m.T1,T2_raw:0,tauProc:m.tau,scanTs:sc,pvTf:tf,dN:dN,dMode:'pv'};
+  var sc=loop.scanTs||0,tf=loop.pvTf||0,an=loop.anaTs||0,b=m.tau+sc/2+tf+an/2;
+  if(m.obj==='ipdt')return{obj:'ipdt',Kp:m.K,T:0,tau:b,tau_raw:b,T_raw:0,T2_raw:0,tauProc:m.tau,scanTs:sc,pvTf:tf,anaTs:an,dN:dN,dMode:'pv'};
+  if(m.obj==='sopdt')return{obj:'sopdt',Kp:m.K,T:m.T1+m.T2/2,tau:b+m.T2/2,tau_raw:b,T_raw:m.T1,T2_raw:m.T2,tauProc:m.tau,scanTs:sc,pvTf:tf,anaTs:an,dN:dN,dMode:'pv'};
+  return{obj:'fopdt',Kp:m.K,T:m.T1,tau:b,tau_raw:b,T_raw:m.T1,T2_raw:0,tauProc:m.tau,scanTs:sc,pvTf:tf,anaTs:an,dN:dN,dMode:'pv'};
 }
 // --- multi-operating-point model set: the current model, the loop-library entries with the same
 // loop name (one per operating point, labelled), and models added by hand. Each model carries the
@@ -9231,7 +9374,7 @@ function mmModelText(m){
 if(m.obj==='ipdt')return'IPDT · Ki '+(TIME_UNIT==='min'?fmt(m.K*60)+' min⁻¹':fmt(m.K)+' s⁻¹')+' · τ '+fmtTimeIn(m.tau);
 return m.obj.toUpperCase()+' · Kp '+fmtSig(m.K,3)+' · T'+(m.obj==='sopdt'?'1':'')+' '+fmtTimeIn(m.T1)+(m.obj==='sopdt'?' · T2 '+fmtTimeIn(m.T2):'')+' · τ '+fmtTimeIn(m.tau);
 }
-function mmLoop(){return{scanTs:R?(R.scanTs||0):Math.max(0,pf('i_scan')||0),pvTf:R?(R.pvTf||0):Math.max(0,pf('i_pvfilt')||0)};}
+function mmLoop(){return{scanTs:R?(R.scanTs||0):Math.max(0,pf('i_scan')||0),pvTf:R?(R.pvTf||0):Math.max(0,pf('i_pvfilt')||0),anaTs:R?(R.anaTs||0):Math.max(0,pf('i_ana')||0)};}
 function renderMultiModel(){
 var box=document.getElementById('multiModelBox');if(!box)return;
 var list=mmCollect();
@@ -9473,6 +9616,7 @@ if(e.raw){
   if(isFinite(e.raw.spbeta))document.getElementById('i_spbeta').value=e.raw.spbeta;
   if(isFinite(e.raw.scan))document.getElementById('i_scan').value=e.raw.scan;
   if(isFinite(e.raw.pvfilt))document.getElementById('i_pvfilt').value=e.raw.pvfilt;
+  document.getElementById('i_ana').value=isFinite(e.raw.ana)?e.raw.ana:0;
   if(isFinite(e.raw.pvnoise))document.getElementById('i_pvnoise').value=e.raw.pvnoise;
   if(e.raw.action)document.getElementById('s_action_confirm').value=e.raw.action;
   ['vs','vj','vrate'].forEach(function(k){var el=document.getElementById('i_'+k);if(el)el.value=isFinite(e.raw[k])?e.raw[k]:0;});
@@ -9551,7 +9695,7 @@ function stateObject(){
     T:pf('i_T'),T2:pf('i_T2'),tau:pf('i_tau'),
     ki:pf('i_ki'),iptau:pf('i_iptau'),
     avgki:pf('i_avgki'),avgdpv:pf('i_avgdpv'),avgdop:pf('i_avgdop'),
-    scan:pf('i_scan'),pvf:pf('i_pvfilt'),pvn:pf('i_pvnoise')
+    scan:pf('i_scan'),pvf:pf('i_pvfilt'),ana:pf('i_ana'),pvn:pf('i_pvnoise')
   };
   if(typeof MM_EXTRA!=='undefined'&&MM_EXTRA.length)s.mm=MM_EXTRA.map(function(m){return{l:m.label,o:m.obj,K:m.K,T1:m.T1,T2:m.T2,tau:m.tau};});
   var mmMs=pf('i_mm_ms');if(isFinite(mmMs)&&mmMs!==1.4)s.mms=mmMs;
@@ -9602,6 +9746,7 @@ function applyStateObject(s){
     sv('i_val_rollback',s.vrb);sv('i_val_note',s.vn);
     if(isFinite(s.scan))sv('i_scan',s.scan);
     if(isFinite(s.pvf))sv('i_pvfilt',s.pvf);
+    sv('i_ana',isFinite(s.ana)?s.ana:0);
     if(isFinite(s.pvn))sv('i_pvnoise',s.pvn);
     if(s.mce)sv('s_mc_enable',s.mce);
     if(s.mcn)sv('s_mc_n',s.mcn);
@@ -9783,6 +9928,193 @@ function renderQuick(){
 // kp the normalized process gain (%PV/%OP). Effective valve travel of a step = dpv/kp. On a
 // direction reversal the lost travel |dop| − moved estimates dead band (+ stiction); a same-direction
 // step that moves < 50 % of the expected amount is below the valve resolution.
+/* ===== 2x2 relative gain array (v1.7.2) =====
+ Steady-state gains K (normalised %PV per %OP). λ11 = K11·K22/(K11·K22 − K12·K21): the open-loop gain of loop 1
+ divided by its gain with loop 2 closed under tight control (Bristol 1966). Niederlinski index NI = det K/(K11·K22)
+ = 1/λ11 must be positive for the diagonal pairing to stay stable with integral action. Steady state only: the
+ dynamics (a fast loop beside a slow one) can make a pairing with an unfavourable λ still workable. */
+function rga2(k11,k12,k21,k22){
+  var base=k11*k22,det=base-k12*k21;
+  if(![k11,k12,k21,k22].every(isFinite))return{err:'rga_err_input'};
+  var mx=Math.max(Math.abs(base),Math.abs(k12*k21));
+  if(!(mx>0)||Math.abs(det)<1e-9*mx)return{err:'rga_err_singular'};
+  var l11=base/det,l12=1-l11;
+  var cand=[{pair:'diag',lam:l11},{pair:'off',lam:l12}].filter(function(c){return c.lam>0;});
+  cand.sort(function(a,b){return Math.abs(a.lam-1)-Math.abs(b.lam-1);});
+  function cls(l){return l<0?'neg':(l>=0.8&&l<=1.25?'low':((l>=0.5&&l<0.8)||(l>1.25&&l<=2)?'mid':'high'));}
+  return{l11:l11,l12:l12,det:det,ni:base!==0?det/base:NaN,k1c:det/k22,k2c:det/k11,best:cand.length?cand[0].pair:'none',
+         clsDiag:cls(l11),clsOff:cls(l12)};
+}
+function runRGA(){
+  var box=document.getElementById('rgaRes'),v=['k11','k12','k21','k22'].map(function(k){return pf('i_rga_'+k);});
+  var r=rga2(v[0],v[1],v[2],v[3]);
+  if(r.err){box.innerHTML='<div class="eb">'+t(r.err)+'</div>';return;}
+  function row(a,b){return'<tr><td>'+a+'</td><td>'+fmtSig(b[0],4)+'</td><td>'+fmtSig(b[1],4)+'</td></tr>';}
+  var html='<div class="sub-card"><table><thead><tr><th>λ</th><th>PV1</th><th>PV2</th></tr></thead><tbody>'
+    +row('OP1',[r.l11,r.l12])+row('OP2',[r.l12,r.l11])+'</tbody></table>'
+    +'<div class="fm">NI = det K / (K11·K22) = '+fmtSig(r.ni,4)+'    K11 → '+fmtSig(r.k1c,4)+' (OP1→PV1, '+t('rga_closed')+')    K22 → '+fmtSig(r.k2c,4)+'</div></div>';
+  var msg={low:'rga_low',mid:'rga_mid',high:'rga_high',neg:'rga_neg'};
+  html+='<div class="'+(r.clsDiag==='low'?'sb':(r.clsDiag==='mid'?'wb':'eb'))+'"><strong>'+t('rga_diag')+' λ11 = '+fmtSig(r.l11,4)+'</strong><br>'+t(msg[r.clsDiag])+'</div>';
+  html+='<div class="nb"><strong>'+t('rga_pair')+'</strong> '+t(r.best==='diag'?'rga_pair_diag':(r.best==='off'?'rga_pair_off':'rga_pair_none'))+'<br>'+t('rga_limit')+'</div>';
+  box.innerHTML=html;
+}
+/* ===== Characterizer (v1.7.2) =====
+ Local process gains K_i at operating points u_i (valve or OP, %) give the steady-state curve g(u) = ∫K du
+ (K linear between points). A characterizer u = f(x) placed after the controller makes PV linear in the
+ controller output x: f(x) = g⁻¹( g_lo + x/100·(g_hi − g_lo) ). The loop seen by the PID then has the constant
+ gain K_lin = (g_hi − g_lo)/100 per % of x (inside the measured range). */
+function charTable(pts,nOut){
+  if(!pts||pts.length<3)return{err:'char_err_points'};
+  pts=pts.slice().sort(function(a,b){return a[0]-b[0];});
+  var i,sgn=pts[0][1]<0?-1:1;
+  for(i=0;i<pts.length;i++){if(!isFinite(pts[i][0])||!isFinite(pts[i][1])||pts[i][1]*sgn<=0)return{err:'char_err_gain'};if(i&&pts[i][0]<=pts[i-1][0])return{err:'char_err_dup'};}
+  var g=[0],kmin=Infinity,kmax=0;
+  for(i=1;i<pts.length;i++)g.push(g[i-1]+0.5*(pts[i-1][1]+pts[i][1])*(pts[i][0]-pts[i-1][0]));
+  pts.forEach(function(q){var a=Math.abs(q[1]);if(a<kmin)kmin=a;if(a>kmax)kmax=a;});
+  var n=nOut||11,out=[],gEnd=g[g.length-1];
+  for(var j=0;j<n;j++){
+    var x=100*j/(n-1),y=gEnd*j/(n-1),k=1;
+    while(k<pts.length-1&&(sgn>0?y>g[k]:y<g[k]))k++;
+    var u0=pts[k-1][0],K0=pts[k-1][1],du=pts[k][0]-u0,sl=(pts[k][1]-K0)/du,dy=y-g[k-1],d;
+    d=Math.abs(sl)*du<1e-12*Math.abs(K0)?dy/K0:2*dy/(K0+(K0<0?-1:1)*Math.sqrt(Math.max(0,K0*K0+2*sl*dy)));   // root of ½·sl·d² + K0·d = dy
+    d=Math.max(0,Math.min(du,d));
+    out.push({x:x,u:u0+d});
+  }
+  return{table:out,ratio:kmax/kmin,klin:gEnd/100,u0:pts[0][0],u1:pts[pts.length-1][0],kmin:kmin,kmax:kmax,g:gEnd};
+}
+function runCharacterizer(){
+  var box=document.getElementById('charRes'),pts=[];
+  document.getElementById('i_char_data').value.split(/\n/).forEach(function(l){var m=l.trim().split(/[\s,;\t]+/).map(parseFloat);if(m.length>=2&&isFinite(m[0])&&isFinite(m[1]))pts.push([m[0],m[1]]);});
+  var r=charTable(pts,11);
+  if(r.err){box.innerHTML='<div class="eb">'+t(r.err)+'</div>';return;}
+  var html='<div class="sub-card"><div class="fm">'+t('char_ratio').replace('{r}',fmtSig(r.ratio,3)).replace('{a}',fmtSig(r.kmin,3)).replace('{b}',fmtSig(r.kmax,3))+'</div>'
+    +'<table><thead><tr><th>'+t('char_x')+'</th><th>'+t('char_u')+'</th></tr></thead><tbody>'
+    +r.table.map(function(q){return'<tr><td>'+fmtSig(q.x,4)+'</td><td>'+fmtSig(q.u,4)+'</td></tr>';}).join('')+'</tbody></table></div>'
+    +'<div class="nb">'+t('char_use').replace('{k}',fmtSig(r.klin,4)).replace('{u0}',fmtSig(r.u0,3)).replace('{u1}',fmtSig(r.u1,3))+'</div>';
+  box.innerHTML=html;
+}
+/* ===== Power spectrum and two-loop cross-correlation (v1.7.2) =====
+ Welch estimate (Hann window, 50 % overlap, mean removed per segment). Two records give the cross spectrum,
+ the magnitude-squared coherence and the lag of the largest cross-correlation: a common oscillation period in
+ both loops with high coherence points to one source; the loop that leads is the likelier origin. */
+function fftInPlace(re,im){
+  var n=re.length,i,j=0,k,m;
+  for(i=0;i<n-1;i++){
+    if(i<j){var tr=re[i];re[i]=re[j];re[j]=tr;tr=im[i];im[i]=im[j];im[j]=tr;}
+    m=n>>1;while(m>=1&&j>=m){j-=m;m>>=1;}j+=m;
+  }
+  for(var len=2;len<=n;len<<=1){
+    var ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+    for(i=0;i<n;i+=len){
+      var cr=1,ci=0;
+      for(k=0;k<len/2;k++){
+        var a=i+k,b=a+len/2,xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;
+        re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;
+        var nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr;
+      }
+    }
+  }
+}
+function welchSpectra(x,y,dt,seg){
+  var n=x.length,step=seg/2,nseg=0,i,k,h=new Float64Array(seg),hs=0;
+  for(i=0;i<seg;i++){h[i]=0.5-0.5*Math.cos(2*Math.PI*i/seg);hs+=h[i]*h[i];}
+  var nb=seg/2+1,pxx=new Float64Array(nb),pyy=y?new Float64Array(nb):null,pxr=y?new Float64Array(nb):null,pxi=y?new Float64Array(nb):null;
+  for(var s0=0;s0+seg<=n;s0+=step){
+    var xr=new Float64Array(seg),xi=new Float64Array(seg),mx=0,my=0,yr,yi;
+    for(i=0;i<seg;i++)mx+=x[s0+i];mx/=seg;
+    for(i=0;i<seg;i++)xr[i]=(x[s0+i]-mx)*h[i];
+    fftInPlace(xr,xi);
+    if(y){yr=new Float64Array(seg);yi=new Float64Array(seg);for(i=0;i<seg;i++)my+=y[s0+i];my/=seg;for(i=0;i<seg;i++)yr[i]=(y[s0+i]-my)*h[i];fftInPlace(yr,yi);}
+    for(k=0;k<nb;k++){
+      pxx[k]+=xr[k]*xr[k]+xi[k]*xi[k];
+      if(y){pyy[k]+=yr[k]*yr[k]+yi[k]*yi[k];pxr[k]+=xr[k]*yr[k]+xi[k]*yi[k];pxi[k]+=xi[k]*yr[k]-xr[k]*yi[k];}  // X·conj(Y)
+    }
+    nseg++;
+  }
+  var sc=dt/(hs*Math.max(nseg,1)),f=new Float64Array(nb);
+  for(k=0;k<nb;k++){f[k]=k/(seg*dt);pxx[k]*=sc*(k>0&&k<nb-1?2:1);if(y){pyy[k]*=sc*(k>0&&k<nb-1?2:1);}}
+  var coh=null;
+  if(y){coh=new Float64Array(nb);for(k=0;k<nb;k++){var d=pxx[k]/(sc*(k>0&&k<nb-1?2:1))*pyy[k]/(sc*(k>0&&k<nb-1?2:1));coh[k]=d>0?(pxr[k]*pxr[k]+pxi[k]*pxi[k])/d:0;}}
+  return{f:f,pxx:pxx,pyy:pyy,coh:coh,nseg:nseg,seg:seg};
+}
+function spectrumPeaks(f,p,maxN){
+  var pk=[],k;
+  for(k=2;k<f.length-1;k++)if(p[k]>p[k-1]&&p[k]>=p[k+1])pk.push(k);
+  pk.sort(function(a,b){return p[b]-p[a];});
+  var top=pk.length?p[pk[0]]:0,tot=0;for(k=1;k<f.length;k++)tot+=p[k];
+  return pk.filter(function(q){return p[q]>=0.1*top;}).slice(0,maxN||3).map(function(q){
+    var a=Math.log(p[q-1]+1e-300),b=Math.log(p[q]+1e-300),c=Math.log(p[q+1]+1e-300),den=a-2*b+c,dl=Math.abs(den)>1e-12?0.5*(a-c)/den:0,df=f[1]-f[0];
+    var fq=f[q]+dl*df;return{f:fq,period:1/fq,share:p[q]/tot*100,k:q};});
+}
+function crossLag(x,y,dt,maxLag){
+  var n=x.length,mx=0,my=0,i,sx=0,sy=0;for(i=0;i<n;i++){mx+=x[i];my+=y[i];}mx/=n;my/=n;
+  for(i=0;i<n;i++){sx+=(x[i]-mx)*(x[i]-mx);sy+=(y[i]-my)*(y[i]-my);}
+  var best=0,bl=0,den=Math.sqrt(sx*sy)||1;
+  for(var L=-maxLag;L<=maxLag;L++){
+    var s=0;for(i=Math.max(0,-L);i<Math.min(n,n-L);i++)s+=(x[i]-mx)*(y[i+L]-my);
+    var r=s/den;if(Math.abs(r)>Math.abs(best)){best=r;bl=L;}
+  }
+  return{r:best,lag:bl*dt};     // positive lag: y follows x
+}
+function analyzeSpectrum(cols,dt){
+  var n=cols[0].length;if(n<128||!(dt>0))return{err:'spec_err_short'};
+  var seg=64;while(seg*2<=n/4)seg*=2;
+  var sp=welchSpectra(cols[0],cols[1]||null,dt,seg),out={sp:sp,peaks1:spectrumPeaks(sp.f,sp.pxx,3)};
+  if(cols[1]){
+    out.peaks2=spectrumPeaks(sp.f,sp.pyy,3);
+    var k0=out.peaks1.length?out.peaks1[0].k:1;
+    var kb=k0;for(var q=Math.max(1,k0-1);q<=Math.min(sp.f.length-1,k0+1);q++)if(sp.coh[q]>sp.coh[kb])kb=q;
+    out.coh=sp.coh[kb];
+    var per=out.peaks1.length?out.peaks1[0].period:dt*20;
+    out.cc=crossLag(cols[0],cols[1],dt,Math.max(2,Math.min(Math.floor(n/4),Math.round(2*per/dt))));
+  }
+  return out;
+}
+function parseColumns(text){
+  var rows=text.split(/\n/).map(function(l){return l.trim().split(/[\s,;\t]+/).map(parseFloat).filter(function(v){return isFinite(v);});}).filter(function(r){return r.length>0;});
+  if(!rows.length)return[];
+  var m=Math.min(2,Math.max.apply(null,rows.map(function(r){return r.length;}))),cols=[];
+  for(var c=0;c<m;c++)cols.push(rows.filter(function(r){return r.length>c;}).map(function(r){return r[c];}));
+  return cols;
+}
+function specDemo(){
+  var n=600,dt=1,a=[],b=[],seed=7;
+  function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff-0.5;}
+  for(var i=0;i<n;i++){a.push((50+3*Math.sin(2*Math.PI*i/40)+0.6*rnd()).toFixed(3));b.push((20+1.5*Math.sin(2*Math.PI*(i-6)/40)+0.5*rnd()).toFixed(3));}
+  document.getElementById('i_spec_dt').value=dt;
+  document.getElementById('i_spec_data').value=a.map(function(v,i){return v+' '+b[i];}).join('\n');
+}
+var SPEC_LAST=null;
+function runSpectrum(){
+  var box=document.getElementById('specRes'),cv=document.getElementById('specCv');
+  var cols=parseColumns(document.getElementById('i_spec_data').value),dt=pf('i_spec_dt');
+  if(!cols.length){box.innerHTML='<div class="eb">'+t('spec_err_short')+'</div>';cv.hidden=true;return;}
+  var r=analyzeSpectrum(cols,dt);
+  if(r.err){box.innerHTML='<div class="eb">'+t(r.err)+'</div>';cv.hidden=true;return;}
+  SPEC_LAST=r;
+  function pkRows(name,pk){return pk.map(function(q,i){return'<tr><td>'+(i?'':name)+'</td><td>'+fmtTimeIn(q.period)+'</td><td>'+fmtSig(q.share,3)+'%</td></tr>';}).join('');}
+  var html='<div class="sub-card"><table><thead><tr><th></th><th>'+t('spec_period')+'</th><th>'+t('spec_share')+'</th></tr></thead><tbody>'+pkRows(cols[1]?'1':'',r.peaks1)+(r.peaks2?pkRows('2',r.peaks2):'')+'</tbody></table></div>';
+  if(r.cc){
+    var same=r.peaks1.length&&r.peaks2.length&&Math.abs(r.peaks1[0].period/r.peaks2[0].period-1)<0.1;
+    html+='<div class="'+(same&&r.coh>0.7?'wb':'nb')+'"><strong>'+t('spec_cross')+'</strong> '+t('spec_cross_txt').replace('{c}',fmtSig(r.coh,3)).replace('{r}',fmtSig(r.cc.r,3)).replace('{l}',fmtTimeIn(Math.abs(r.cc.lag))).replace('{who}',t(r.cc.lag>=0?'spec_lead1':'spec_lead2'))+'<br>'+t(same&&r.coh>0.7?'spec_common':'spec_indep')+'</div>';
+  }
+  html+='<div class="nb small-note">'+t('spec_limit')+'</div>';
+  box.innerHTML=html;cv.hidden=false;drawSpectrum(r);
+}
+function drawSpectrum(r){
+  var cv=document.getElementById('specCv');if(!cv||!r)return;
+  var W=canvasCssWidth(cv,600),H=220;cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';
+  var ctx=cv.getContext('2d');ctx.scale(2,2);ctx.clearRect(0,0,W,H);
+  var ml=40,mr=8,mt=14,mb=22,pw=W-ml-mr,ph=H-mt-mb,f=r.sp.f,nb=f.length,k;
+  var m1=0,m2=0;for(k=1;k<nb;k++){m1=Math.max(m1,r.sp.pxx[k]);if(r.sp.pyy)m2=Math.max(m2,r.sp.pyy[k]);}
+  var scX=function(i){return ml+(i-1)/(nb-2)*pw;},scY=function(v,m){return mt+ph*(1-v/(m||1));};
+  ctx.strokeStyle='#ccc';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ml,mt);ctx.lineTo(ml,mt+ph);ctx.lineTo(ml+pw,mt+ph);ctx.stroke();
+  ctx.fillStyle='#546e7a';ctx.font='10px sans-serif';ctx.textAlign='center';
+  ctx.fillText('0',ml,mt+ph+13);ctx.fillText(fmtSig(f[nb-1],3)+' Hz',ml+pw-18,mt+ph+13);
+  function line(arr,m,col){ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();for(var i=1;i<nb;i++){var x=scX(i),y=scY(arr[i],m);if(i===1)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();}
+  line(r.sp.pxx,m1,'#1565c0');if(r.sp.pyy)line(r.sp.pyy,m2,'#ef6c00');
+  ctx.textAlign='left';ctx.fillStyle='#1565c0';ctx.fillText('1',ml+6,mt+10);if(r.sp.pyy){ctx.fillStyle='#ef6c00';ctx.fillText('2',ml+20,mt+10);}
+}
 function valveTestAnalyze(rows,kp){
   if(!isFinite(kp)||kp===0)return{err:'vt_err_kp'};
   rows=(rows||[]).filter(function(r){return isFinite(r.dop)&&isFinite(r.dpv)&&r.dop!==0;});

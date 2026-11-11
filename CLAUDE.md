@@ -7,7 +7,7 @@
 单文件纯客户端 Web 应用：`index.html` (~10,700 行)。无依赖、无包管理；浏览器直接打开。唯一的构建步骤是可选的离线版：`npm run build:offline` 由 `tools/build-offline.js` 生成 `dist/index-offline.html`（去统计脚本 + 禁网 CSP）及 `.sha256`，`tests/offline-build.test.js` 校验其与 index.html 同步——**每次修改 index.html 后都要重新生成**。
 
 **工具名称：** PID 参数整定 / PID Tuning  
-**版本：** v1.7.1
+**版本：** v1.7.2
 **最后更新：** 2026-09-28（v1.6.0：`CODE_REVIEW_V1.4.0.md` 阶段 D——多工况鲁棒 PID（精确二次根 + 外层 kp/Td 搜索、串联形 Td ≤ Ti/4）、手动/自动段混合辨识（控制模式列、手动 OP 动作作开环激励、切回自动的自由电平/瞬态与剔除窗口、两段分别辨识按诚实区间合并）；v1.5.0：`CODE_REVIEW_V1.4.0.md` 阶段 A–C——界面止血、离散回路噪声增益、仿真精确离散化与后向欧拉微分滤波、平均液位语义与动态校核、单回路设定值权重 b、稳健↔快速滑块、|S|/|T| 视图、测试设计助手与设计型输入辨识、模型交叉验证、iSIMC 行、现场验证数据导入；v1.4.0：Excel .xlsx/粘贴导入、长记录 SP 事件分段辨识、常规运行数据辨识移入 Web Worker、增益一致性 χ² 检验、多工况鲁棒 PI 的设定值权重 b、仓库内浏览器回归测试与 GitHub Actions CI、旧文档归档与指南页修正；v1.3.0：非稳态基线（NSS）辨识、常规运行数据闭环辨识（两阶段法）、多工况鲁棒整定（多模型 MIGO）；v1.2.1 为分钟制时间输入与拖选辨识窗口；v1.2.0 为 `CODE_REVIEW_V1.1.9_FIRST_PRINCIPLES.md` 第 0–4 阶段，见下方"变更日志"）
 **目标可用性：** 面向化工工程师的离线、单回路高频 PID 工作流达到约 85–90%；不与厂级在线监控平台的 OPC、连续自学习和全厂数据库能力等同
 
@@ -92,7 +92,7 @@
 - **FOPDT + usePID=yes（v0.5）**: Lambda 列改用 Rivera et al.(1986) IMC-PID（1 阶 Padé）：Kc = (2T+τ)/[Kp·(2λ+τ)]，Ti = T+τ/2，Td = Tτ/(2T+τ)；SIMC 无 FOPDT 标准 Td，保持 PI
 - **SIMC 法**: Kc = (1/Kp)·T/(τc+τ)，Ti = min{T, 4(τc+τ)}；τc 模式 `s_stc_mode`：auto（τc=τ，含死时间预算，Skogestad 推荐）/ 2tau / custom（`simcTauC()`）
 - **约束**: **λ ≥ τ（严格强制）**；违反时 `calc()` 提前返回并显示错误。λ ≥ τ 是鲁棒性下限而非稳定条件：FOPDT Lambda-PI 开环 L=e^{-τs}/((λ+τ)s)，Ms 只取决于 λ/τ（λ=τ/2τ/3τ → 1.59/1.35/1.25）
-- **死时间预算（v0.5/v1.2.0）**: `i_scan` 输入 DCS 控制周期 Ts（默认 1s），`calc()` 入口 tau_raw += Ts/2 + τf 用于**整定公式**；`R.tauProc` 保存纯过程死时间，**仿真**按 Ts 离散执行 PID（零阶保持）+ 真实一阶 PV 滤波，**Ms/GM/PM** 按 τ_proc+Ts/2 加滤波滞后（`loopFreqModel()`）；tauProc 缺失（旧记录）时回退为预算 τ
+- **死时间预算（v0.5/v1.2.0）**: `i_scan` 输入 DCS 控制周期 Ts（默认 1s），`calc()` 入口 tau_raw += Ts/2 + τf 用于**整定公式**；`R.tauProc` 保存纯过程死时间，**仿真**按 Ts 离散执行 PID（零阶保持）+ 真实一阶 PV 滤波，**Ms/GM/PM（v1.7.2 起）**：Ts>0 时用**精确采样数据回路**——连续对象（死时间、PV 滤波）经零阶保持的脉冲传递函数 `sampledPlantResp()`（修正 z 变换，分数死时间）× 实际执行的离散 PID `sampledControllerResp()`，由 `loopResp()` 统一提供给 `computeMs_GM_PM()`、Bode/Nyquist、`sensData()`、`noiseOpGain()`，频率上限为 π/Ts（`loopNyquist()`）；Ts=0 或 tauProc 未知时仍用连续模型（死时间+滤波滞后，`loopFreqModel()`）。旧近似“连续 PID + τ+Ts/2”对带微分的 PID 在 Ts/τ ≥ 0.25 时偏乐观 3–64%（`tests/studies/audit-2026-11/`）；`spWeightSingle()` 与多工况设计仍用连续模型（`runRobustDesign()` 迭代修正目标 M 使最差采样 Ms = M）；tauProc 缺失（旧记录）时回退为预算 τ
 - **SOPDT 特殊处理**:
   - PI 模式：Skogestad 半规则 T_eff = T1 + T2/2，τ_eff = τ + T2/2，按 FOPDT PI 公式
   - **PID 模式（v0.5 重写为标准 SIMC）**：不做半规则，直接在原模型上取串联形 Kc' = (1/Kp)·T1/(τc+τ_raw)，Ti' = min{T1, 4(τc+τ_raw)}，Td' = T2，再转 ISA：Kc = Kc'(1+Td'/Ti')，Ti = Ti'+Td'，Td = Ti'Td'/(Ti'+Td')。Lambda 侧同式以 λ 代 τc。λ 约束此时对 tau_raw 检查（`tauChk`）
@@ -423,6 +423,7 @@ H1（IPDT Ki 量级警告，v0.5 修正其死代码 bug）、H2（CSV Smith+网�
 
 | 版本 | 日期 | 修改 |
 |-----|------|------|
+| v1.7.2 | 2026-11-11 | `CODE_REVIEW_V1.7.1.md` ROI 第 1–5、7–13、15 项：①逆响应：NSS 基线须有阶跃前数据支持（`nssSupported()`），不再吸收逆响应；检出逆响应后剔除“阶跃到 PV 回到起点”并拟合不短于该时间的单调等效模型（`fit.invEq`，积分对象即渐近线截距；汽包例真实 Ms 2.49 → 1.72），持续警告（`w_inv_eq`）；②原参数对比加 Ms/GM/PM、积分对象阻尼比 ζ=½√(Kc·\|Ki\|·Ti)（< 0.7 慢振荡提示）、鲁棒性图上画原参数稳定边界；③SOPDT+PID 的 λ=kτ 档位改用原始 τ；④精确采样数据回路裕度（见上，`tests/studies/audit-2026-11/02-sampled-ms.js` 与闭式/暴力稳定极限互证，误差 ≤ 0.3%）；⑤串级主回路可选 IPDT；⑥积分+滞后辨识报告（`fit.iplag`，按 IPDT 保守处理；SOPDT 取 T1≫记录长度可复现滞后抵消）；⑦前馈可实现近似（τd<τp 时搜 IAE 最小的超前/滞后，上限比 10）与有无前馈扰动响应图（`ffDesign()`）；⑧特性化器 `charTable()`、功率谱与双回路互相关 `analyzeSpectrum()`、2×2 RGA `rga2()` 三张工具箱卡；⑨分析仪/离散测量更新周期 Ta（`i_ana`，计入死时间预算与仿真，随项目保存）；⑩防喘振模板 T=2 s、τ=0.3 s、Ts=0.1 s（模板新字段 `ts`），液体流量模板 T=5 s，帮助页修正（PID_Compact 为理想型、Ms=2 的表述、气开/气关与正反作用、积分对象慢振荡问答）。测试 22→23 个 Node 文件（`review-2026-11-10-v172.test.js`）、18→19 个浏览器 spec（`18-v172.spec.js`） |
 | v1.7.1 | 2026-10-30 | 中英文混入清查：英文界面残留的全角冒号“：”（OP 饱和、Ms/GM/PM、SOPDT 极点比警告）、结构转换标题的全角“）”、多工况超限列表的“、”分隔符改为英文标点；新增回归测试 `tests/browser/17-english-no-cjk.spec.js`（英文模式下遍历模板/DCS 块/向导/导出文件/画布文字/弹窗，不得出现中文）与 `tests/language-purity.test.js`（帮助页与示例页英文区块）。允许的例外：语言按钮“中文”与页脚 ICP 备案号。四个指南页仅有中文，界面不链接 |
 | v1.7.0 | 2026-10-24 | ROI 计划第 3、4、5、8 项：①量程与单位一致性检查 `sanityChecks()`（纯函数）/`renderSanity()`，卡片 `sanityCard`（步骤 2、4）：ΔPV/ΔOP 超量程、归一化 Kp > 10 或 < 0.05、T > 6 h、Ts > 0.2T、Ts > 2τ、IPDT |Ki| > 0.05 或 < 1e-5 s⁻¹、|Kc| > 20 或 < 0.05，并按所选控制块给增益/PB、积分单位换算与作用方向；②快速整定卡片 `quickCard`（步骤 1、2；`buildQuickTpl()/quickLoad()/renderQuick()`）；③阀门健康小阶跃测试 `valveTestAnalyze()`（换向后整段同向步的行程损失中位数 = 死区 + 粘滞，整段未动作时给下限；同向小步无响应 = 分辨率；> 1 % 先修阀）卡片 `valveCard`（工具箱），独立间隙阀门模型验证；④报告“变更记录与回退”（MOC 单号、原因、原参数、单位检查）与 Word 导出 `exportReportDoc()`。静态文本用 `data-tx`/`data-tx-ph` 属性，由 `applyDataTx()` 在 `applyL()` 中设置。测试 21→22 个 Node 文件（`review-2026-10-24-v170.test.js`）、10→11 个浏览器 spec（`11-v170.spec.js`）|
 | v1.6.2 | 2026-10-12 | 参考文献逐条联网核对（帮助页、工程说明、复审文档）：Rivera 等 1986 题名按 ACS 著录更正为 “Internal model control: PID controller design”；删去未能核实的 Ljung 1999 章节号（§14.3、第 14 章）；帮助页文献说明改为核对声明 |

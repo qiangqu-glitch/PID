@@ -36,7 +36,7 @@ function extractFunction(name) {
 // ---------------------------------------------------------------------------
 {
   const cascSrc = extractFunction('calcCasc');
-  assert.match(cascSrc, /var ratio=coT\/innerResp;/, 'P0-5 regressed: ratio must be coT/innerResp');
+  assert.match(cascSrc, /var ratio=\(coInt\?oLam:coT\)\/innerResp;/, 'P0-5 regressed: ratio must be coT/innerResp (an integrating outer process uses its own lambda)');
   assert.doesNotMatch(
     cascSrc,
     /var ratio=outerResp\/innerResp;/,

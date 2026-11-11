@@ -10,7 +10,7 @@ module.exports = async ({ openPage, noErrors, assert }) => {
   try {
     let v = await E(() => ({ out: document.querySelectorAll('body > .card').length }));
     rec('P1-8 nesting', v.out === 0, JSON.stringify(v));
-    const truth = { flow: { T: 15, tau: 1 }, temp: { T: 120, tau: 20 }, deadtime: { T: 45, tau: 55 }, noisy: { T: 15, tau: 1 } };
+    const truth = { flow: { T: 5, tau: 1 }, temp: { T: 120, tau: 20 }, deadtime: { T: 45, tau: 55 }, noisy: { T: 5, tau: 1 } };
     for (const ex of ['flow', 'temp', 'deadtime', 'noisy', 'level']) {
       v = await E((ex) => { document.getElementById('s_example').value = ex; loadExampleCSV(); return { m: FIT.modelKey, T: FIT.T, tau: FIT.tau, Ki: FIT.ipdtKi, itau: FIT.ipdtTau }; }, ex);
       if (ex === 'level') rec('P0-2 level → IPDT', v.m === 'ipdt' && Math.abs(v.Ki + 0.018) < 0.001 && Math.abs(v.itau - 8) <= 1, JSON.stringify(v));

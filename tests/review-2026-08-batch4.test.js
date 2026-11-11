@@ -65,7 +65,7 @@ function makeDocStub(values) {
 // the inner OP instead folds the inner loop's own gain into Kp_o.
 // ---------------------------------------------------------------------------
 {
-  assert.match(html, /co_Kp:'外环过程增益 Kp_o = Δ外环PV \/ Δ内环SP'/, 'co_Kp label must disclose the inner-SP basis');
+  assert.match(html, /co_Kp:'外环过程增益 Kp_o = Δ外环PV \/ Δ内环SP/, 'co_Kp label must disclose the inner-SP basis');
 }
 
 // ---------------------------------------------------------------------------
@@ -74,7 +74,7 @@ function makeDocStub(values) {
 // same concern as an unfiltered derivative term, just on the FF path.
 // ---------------------------------------------------------------------------
 {
-  const helperSource = [extractFunction('pf'), extractFunction('fmt'), extractFunction('calcFF')].join('\n');
+  const helperSource = [extractFunction('pf'), extractFunction('fmt'), extractFunction('fmtSig'), extractFunction('ffSimulate'), extractFunction('ffDesign'), 'var FF_SIM_CACHE=null; function drawFFSim(){}', extractFunction('calcFF')].join('\n');
   let vals = { ff_Kp: '1', ff_Tp: '300', ff_taup: '5', ff_Kd: '1', ff_Td: '5', ff_taud: '20' };
   const docStub = makeDocStub(vals);
   const run = new Function('document', 't', 'L', `${helperSource}; calcFF();`);
