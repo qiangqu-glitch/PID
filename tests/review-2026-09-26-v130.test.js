@@ -159,7 +159,7 @@ function closedLoop(o) {
 }
 // ---- (C) multi-operating-point robust PI (max ki s.t. Ms, Mt ≤ M at every point)
 const mm = new Function(`var ROBUSTNESS_CACHE_FOR=null,MS_CACHED=null,GM_CACHED=null,PM_CACHED=null;
-  ${['processFreqResp', 'controllerFreqResp', 'loopFreqModel', 'applyFilterLag', 'computeMs_GM_PM',
+  ${['processFreqResp', 'controllerFreqResp', 'loopFreqModel','sampledPlantModel','sampledPlantResp','sampledControllerResp','loopResp','loopNyquist', 'applyFilterLag', 'computeMs_GM_PM',
      'mmFreqGrid', 'mmPlantFR', 'mmPeak', 'mmMaxKi', 'mmRobustPI', 'mmRobj'].map(extractFunction).join('\n')}
   return {mmRobustPI, mmRobj, mmPeak, mmFreqGrid, mmPlantFR, computeMs_GM_PM};`)();
 {
@@ -189,7 +189,9 @@ const mm = new Function(`var ROBUSTNESS_CACHE_FOR=null,MS_CACHED=null,GM_CACHED=
   rel(r.kc, hi.kc, 0.01, 'robust Kc = individual optimum of the highest-gain point'); rel(r.ti, hi.ti, 0.02, 'robust Ti');
   pts.forEach((p) => { const ind = mm.mmRobustPI([p], loop, 1.4); rel(ind.ki / r.ki, 2 / p.K, 0.03, `ki ratio at K=${p.K}`); });
   const worst = Math.max(...pts.map((p) => mm.computeMs_GM_PM(r.kc, r.ti, 0, mm.mmRobj(p, loop, 10)).Ms));
-  near(worst, 1.4, 0.01, 'worst-case Ms across the points');
+  // the design searches the continuous model (dead time + Ts/2); the app metric is the exact sampled loop,
+  // so the two agree to the approximation of that model (here +0.7 %); runRobustDesign() closes the gap
+  near(worst, 1.4, 0.02, 'worst-case Ms across the points');
   assert.equal(mm.mmRobustPI([pts[0], { obj: 'fopdt', K: -1, T1: 10, T2: 0, tau: 1 }], loop, 1.4).err, 'mm_err_sign');
   // integrating point: Ms 1.4 is tighter than SIMC (τc = τ) — a smaller gain
   const ip = mm.mmRobustPI([{ obj: 'ipdt', K: 0.01, T1: 0, T2: 0, tau: 8 }], { scanTs: 0, pvTf: 0 }, 1.4);

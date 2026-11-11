@@ -41,7 +41,7 @@ function marginsFromL(Lf, wlo, whi, n = 40000) {
 function sampledMs(m, c, h) {
   const Lf = (w) => {
     let g = C(0);
-    for (let k = -3000; k <= 3000; k++) {
+    for (let k = -(+process.env.ALIAS || 3000); k <= (+process.env.ALIAS || 3000); k++) {
       const wk = w + 2 * Math.PI * k / h; if (Math.abs(wk) < 1e-14) continue;
       const s = C(0, wk), h0 = div(add(C(1), mul(C(-1), expj(-wk * h))), s);
       g = add(g, mul(plant(m, s), h0));
@@ -53,7 +53,7 @@ function sampledMs(m, c, h) {
     if (c.Td > 0) { const Tf = c.Td / c.N; cd = add(cd, div(mul(C(c.Td), add(C(1), mul(C(-1), zi))), add(C(Tf + h), mul(C(-Tf), zi)))); }
     return mul(mul(C(c.Kc), cd), g);
   };
-  let Ms = 0; const n = 3000, wN = Math.PI / h, wlo = wN * 1e-5;
+  let Ms = 0; const n = +process.env.NF || 3000, wN = Math.PI / h, wlo = wN * 1e-5;
   for (let i = 0; i < n; i++) { const w = Math.exp(Math.log(wlo) + (Math.log(wN) - Math.log(wlo)) * i / (n - 1)); const S = 1 / abs(add(C(1), Lf(w))); if (S > Ms) Ms = S; }
   return Ms;
 }
@@ -118,8 +118,9 @@ if (require.main === module) (async () => {
       const cc = { Kc: f[key].Kc, Ti: f[key].Ti, Td: f[key].Td, N: c.N };
       const tmin = Math.min(...[T1, c.tau || T1, cc.Ti, cc.Td || cc.Ti, c.tf || cc.Ti].filter((x) => x > 0)), tmax = Math.max(T1 || 1, cc.Ti, c.tau);
       const M = marginsFromL((w) => mul(ctrlCont(cc, w), plant(m, C(0, w))), 1e-4 / tmax, 1e4 / tmin);
-      chk(key + 'Ms', r[key + 'Ms'], M.Ms, 0.01); if (isFinite(M.GM) || isFinite(r[key + 'GM'])) chk(key + 'GM', r[key + 'GM'], M.GM, 0.02); if (isFinite(M.PM)) chk(key + 'PM', r[key + 'PM'], M.PM, 0.02);
-      if (process.env.AUDIT_SAMPLED && c.Ts > 0) { const ms = sampledMs({ obj: c.obj, K: c.K, T1, T2, tau: c.tau, tf: c.tf }, cc, c.Ts); const e = (ms - r[key + 'Ms']) / r[key + 'Ms']; worstSamp.push({ e, ms, tool: r[key + 'Ms'], Ts: c.Ts, tau: c.tau, T1, obj: c.obj, pid: c.pid && cc.Td > 0, key, tf: c.tf, N: c.N }); }
+      // since v1.7.2 the app uses the exact sampled-data loop whenever Ts > 0, so the continuous reference below only applies to Ts = 0
+      if (c.Ts === 0) { chk(key + 'Ms', r[key + 'Ms'], M.Ms, 0.01); if (isFinite(M.GM) || isFinite(r[key + 'GM'])) chk(key + 'GM', r[key + 'GM'], M.GM, 0.02); if (isFinite(M.PM)) chk(key + 'PM', r[key + 'PM'], M.PM, 0.02); }
+      if (process.env.AUDIT_SAMPLED && c.Ts > 0) { const ms = sampledMs({ obj: c.obj, K: c.K, T1, T2, tau: c.tau, tf: c.tf }, cc, c.Ts); const e = (ms - r[key + 'Ms']) / r[key + 'Ms']; if (Math.abs(e) > 0.01) bad.push([key + 'Ms-sampled', c, r[key + 'Ms'], ms]); worstSamp.push({ e, ms, tool: r[key + 'Ms'], Ts: c.Ts, tau: c.tau, T1, obj: c.obj, pid: c.pid && cc.Td > 0, key, tf: c.tf, N: c.N }); }
     }
   }
   console.log('cases', cases.length, 'mismatches', bad.length); bad.slice(0, 25).forEach((b) => console.log(JSON.stringify(b)));

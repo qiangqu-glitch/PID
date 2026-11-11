@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 function extract(name){const start=html.indexOf('function '+name+'(');assert.ok(start>=0,name);let depth=0;for(let i=html.indexOf('{',start);i<html.length;i++){if(html[i]==='{')depth++;if(html[i]==='}'&&--depth===0)return html.slice(start,i+1)}throw Error(name)}
-const names=['loopFreqModel','processFreqResp','controllerFreqResp','applyFilterLag','computeMs_GM_PM','makeStictionValve','outputTravelMetrics','resampleSeries','simulate'];
+const names=['loopFreqModel','sampledPlantModel','sampledPlantResp','sampledControllerResp','loopResp','loopNyquist','processFreqResp','controllerFreqResp','applyFilterLag','computeMs_GM_PM','makeStictionValve','outputTravelMetrics','resampleSeries','simulate'];
 const lib=new Function('var ROBUSTNESS_CACHE_FOR=null,MS_CACHED=null,GM_CACHED=null,PM_CACHED=null;'+names.map(extract).join('\n')+';return {computeMs_GM_PM,simulate}')();
 function near(a,b,t,msg){assert.ok(Math.abs(a-b)<=t,`${msg}: ${a} vs ${b}, tolerance ${t}`)}
 let worstMs=0;

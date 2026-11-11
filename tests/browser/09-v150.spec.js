@@ -29,7 +29,7 @@ module.exports = async ({ openPage, noErrors, assert, CJK }) => {
     assert.ok(Math.abs(v.s.l.ms / v.lMs - 1) < 0.005 && Math.abs(v.s.s.ms / v.sMs - 1) < 0.005, `sensitivity peaks match Ms: ${JSON.stringify(v)}`);
     await E(() => setBodeView('bode'));
     // set-point weight and iSIMC rows
-    v = await E(() => { loadTpl(4); document.getElementById('s_stc_mode').value = 'auto'; document.getElementById('i_T').value = 120; document.getElementById('i_tau').value = 5; document.getElementById('s_objective').value = 'load'; calc(); setStep('2');
+    v = await E(() => { loadTpl(4); document.getElementById('s_stc_mode').value = 'auto'; document.getElementById('i_T').value = 120; document.getElementById('i_tau').value = 5; document.getElementById('i_scan').value = 0.5; document.getElementById('s_objective').value = 'load'; calc(); setStep('2'); // Ts 0.5 s: SIMC's sampled GM stays clearly above 3
       return { spw: document.getElementById('spwBox').innerText, rows: [...document.querySelectorAll('#compBody tr')].map((r) => r.cells[0].innerText) }; });
     assert.ok(/b = 0\.\d\d/.test(v.spw), `set-point weight shown: ${v.spw.slice(0, 80)}`);
     assert.ok(v.rows.some((r) => /iSIMC PI/.test(r)) && v.rows.some((r) => /iSIMC PID/.test(r)), 'iSIMC rows in the comparison');

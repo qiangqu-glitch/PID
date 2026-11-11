@@ -95,6 +95,7 @@ function extractFunction(name) {
     extractFunction('processFreqResp'),
     extractFunction('controllerFreqResp'),
     extractFunction('loopFreqModel'),
+    extractFunction('sampledPlantModel'), extractFunction('sampledPlantResp'), extractFunction('sampledControllerResp'), extractFunction('loopResp'), extractFunction('loopNyquist'),
     extractFunction('applyFilterLag'),
     extractFunction('computeMs_GM_PM'),
     extractFunction('computeTuningCore'),

@@ -15,7 +15,7 @@ function approxMs(m, c, h) {
 (async () => {
   const { browser, E } = await H.openPage();
   const rows = [];
-  for (const obj of ['fopdt', 'ipdt', 'sopdt']) for (const pid of [false, true]) for (const rT of [0.1, 0.3, 1]) for (const rS of [0.1, 0.25, 0.5, 1, 2]) for (const lm of ['1tau', '3tau']) {
+  for (const obj of ['fopdt', 'ipdt', 'sopdt']) for (const pid of [false, true]) for (const rT of (process.env.FULL ? [0.1, 0.3, 1] : [0.3])) for (const rS of [0.1, 0.25, 0.5, 1, 2]) for (const lm of ['1tau', '3tau']) {
     const tau = 10, T1 = tau / rT, T2 = T1 * 0.3, Ts = rS * tau, N = 10, K = obj === 'ipdt' ? 0.01 : 1;
     const r = await E((c) => {
       const set = (id, v) => { document.getElementById(id).value = String(v); };

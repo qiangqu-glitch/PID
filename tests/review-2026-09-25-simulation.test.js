@@ -17,7 +17,7 @@ function extractFunction(name) {
   throw new Error(`unterminated function ${name}`);
 }
 const names = ['makeStictionValve', 'outputTravelMetrics', 'resampleSeries', 'simulate', 'computeTimeMetrics', 'mcRand',
-  'scenarioPlant', 'buildMonteCarlo', 'processFreqResp', 'controllerFreqResp', 'loopFreqModel', 'applyFilterLag', 'computeMs_GM_PM'];
+  'scenarioPlant', 'buildMonteCarlo', 'processFreqResp', 'controllerFreqResp', 'loopFreqModel','sampledPlantModel','sampledPlantResp','sampledControllerResp','loopResp','loopNyquist', 'applyFilterLag', 'computeMs_GM_PM'];
 const lib = new Function(`var MC_SPAN=0.2,MC_SAMPLES=20,TEST_MODE='sp',ROBUSTNESS_CACHE_FOR=null,MS_CACHED=null,GM_CACHED=null,PM_CACHED=null;
 function readSimConfig(){return {};}
 ${names.map(extractFunction).join('\n')}

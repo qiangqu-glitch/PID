@@ -23,7 +23,7 @@ function extractFunction(name) {
   throw new Error(`unterminated function ${name}`);
 }
 const simNames = ['makeStictionValve', 'outputTravelMetrics', 'resampleSeries', 'simulate', 'processFreqResp', 'controllerFreqResp',
-  'loopFreqModel', 'applyFilterLag', 'noiseExecStep', 'noiseOpGain', 'opNoiseChatter', 'avgLevelResponse', 'fmt', 'fmtCiPct'];
+  'loopFreqModel','sampledPlantModel','sampledPlantResp','sampledControllerResp','loopResp','loopNyquist', 'applyFilterLag', 'noiseExecStep', 'noiseOpGain', 'opNoiseChatter', 'avgLevelResponse', 'fmt', 'fmtCiPct'];
 const lib = new Function(`function readSimConfig(){return {};}
 ${simNames.map(extractFunction).join('\n')}
 return {simulate, opNoiseChatter, avgLevelResponse, fmt, fmtCiPct};`)();

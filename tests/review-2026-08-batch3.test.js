@@ -105,7 +105,7 @@ function extractArray(varName) {
 {
   // v1.5.0: the chatter is the discrete-loop estimate opNoiseChatter() (noise → OP through C·F·S),
   // no longer |Kc|·band
-  const helperSource = ['computeTuningCore', 'suggestQuietDesignParam', 'noiseExecStep', 'noiseOpGain', 'opNoiseChatter', 'loopFreqModel',
+  const helperSource = ['computeTuningCore', 'suggestQuietDesignParam', 'noiseExecStep', 'noiseOpGain', 'opNoiseChatter', 'loopFreqModel','sampledPlantModel','sampledPlantResp','sampledControllerResp','loopResp','loopNyquist',
     'processFreqResp', 'controllerFreqResp', 'applyFilterLag'].map(extractFunction).join('\n');
   const helpers = new Function(`${helperSource}; return {suggestQuietDesignParam, computeTuningCore, opNoiseChatter};`)();
   const chat = (r, out) => helpers.opNoiseChatter(out.lKc, out.lTi, out.lTd, r).pp;
@@ -143,7 +143,7 @@ function extractArray(varName) {
   const templatesSrc = extractArray('TEMPLATES');
   const helperSource = extractFunction('computeTuningCore');
   const TEMPLATES = new Function(`return ${templatesSrc};`)();
-  const noiseSrc = ['noiseExecStep', 'noiseOpGain', 'opNoiseChatter', 'loopFreqModel', 'processFreqResp', 'controllerFreqResp', 'applyFilterLag'].map(extractFunction).join('\n');
+  const noiseSrc = ['noiseExecStep', 'noiseOpGain', 'opNoiseChatter', 'loopFreqModel','sampledPlantModel','sampledPlantResp','sampledControllerResp','loopResp','loopNyquist', 'processFreqResp', 'controllerFreqResp', 'applyFilterLag'].map(extractFunction).join('\n');
   const helpers = new Function(`${helperSource}\n${noiseSrc}; return {computeTuningCore, opNoiseChatter};`)();
 
   const fastFlowNames = ['液体流量', '气体流量', '管道压力', '泵差压控制'];
