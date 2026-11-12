@@ -15,7 +15,7 @@ console.log('Uniform/nonuniform evidence duration and invalid timestamp rejectio
 const fields={i_val_before:{value:'original'},i_val_dt:{value:1},valImportNote:{}};
 const alerts=[];
 const importer=new Function('parseEvidenceSeries','document','uiAlert','t',
-  "var VAL_IMPORT_TO='before',VAL_IMPORT_INFO;function renderValImportNote(){};"+extract('valImportText')+';return valImportText;')(
+  "var VAL_IMPORT_TO='before',VAL_IMPORT_INFO;function renderValImportNote(){};function invalidateValidationMetrics(){};"+extract('valImportText')+';return valImportText;')(
   lib.parseEvidenceSeries,{getElementById:id=>fields[id]},m=>alerts.push(m),k=>k);
 for(const last of ['2','-1','bad']){
   importer('time,pv,op\n0,50,0\n1,50,1\n2,50,2\n3,50,3\n'+last+',50,4','bad.csv');

@@ -34,7 +34,7 @@ async function launch() {
 }
 
 const PAGE = path.resolve(__dirname, '..', '..', process.env.PID_PAGE || 'index.html');
-const FILE_URL = 'file://' + PAGE;
+const FILE_URL = process.env.PID_BASE_URL || 'file://' + PAGE;
 
 async function openPage(opts = {}) {
   const browser = await launch();
@@ -44,7 +44,7 @@ async function openPage(opts = {}) {
   page.on('console', (m) => { if (m.type() === 'error') logs.push('[console.error] ' + m.text()); });
   page.on('pageerror', (e) => logs.push('[pageerror] ' + e.message));
   page.on('dialog', async (d) => { logs.push('[dialog] ' + d.message()); await d.accept(); });
-  await page.route('**/*', (r) => { const u = r.request().url(); if (u.startsWith('file://') || u.startsWith('blob:') || u.startsWith('data:')) return r.continue(); logs.push('[blocked] ' + u); return r.abort(); });
+  await page.route('**/*', (r) => { const u = r.request().url(); if ((process.env.PID_BASE_URL && u.startsWith(new URL(FILE_URL).origin + '/')) || u.startsWith('file://') || u.startsWith('blob:') || u.startsWith('data:')) return r.continue(); logs.push('[blocked] ' + u); return r.abort(); });
   await page.goto(FILE_URL + (opts.hash || ''), { waitUntil: 'load' });
   const E = (fn, arg) => page.evaluate(fn, arg);
   return { browser, page, logs, E };

@@ -8661,6 +8661,7 @@ function valImportText(text,name){
   if(d.timeInvalid){uiAlert(t('val_time_error'));return;}
   if(d.pv.length<5){uiAlert(t('val_imp_err'));return;}
   // Keep explicit time even for PV-only records; the header disambiguates two columns.
+  invalidateValidationMetrics();
   var withT=d.t;
   ta.value=(withT?'time,pv'+(d.op.length?',op':'')+'\n':'')+d.pv.map(function(v,i){return withT?(+d.t[i].toPrecision(10))+','+v+(d.op.length?','+d.op[i]:''):(d.op.length?v+','+d.op[i]:String(v));}).join('\n');
   if(isFinite(d.dt)&&d.dt>0)document.getElementById('i_val_dt').value=+d.dt.toPrecision(6);
@@ -8684,11 +8685,22 @@ function valImportFile(f){
   if(/\.xls$/i.test(f.name)){uiAlert(t('xls_legacy'));return;}
   var rd=new FileReader();rd.onload=function(e){valImportText(e.target.result,f.name);};rd.readAsText(f);
 }
+function validationInputsKey(){
+return JSON.stringify([evidenceSignature(),R&&[R.lKc,R.lTi,R.lTd,R.sKc,R.sTi,R.sTd],['i_val_before','i_val_after','i_val_dt','i_val_kc','i_val_ti','i_val_td','i_val_pre_kc','i_val_pre_ti','i_val_pre_td'].map(function(id){return document.getElementById(id).value;})]);
+}
+function invalidateValidationMetrics(){
+VALIDATION_METRICS=null;
+var box=document.getElementById('validationCompare');if(box)box.innerHTML='';
+}
+function currentValidationMetrics(){
+if(VALIDATION_METRICS&&VALIDATION_METRICS.inputsKey!==validationInputsKey())invalidateValidationMetrics();
+return VALIDATION_METRICS;
+}
 function compareValidationEvidence(){
 var dt=pf('i_val_dt');if(!isFinite(dt)||dt<=0)dt=1;
 var before=evidenceStats(document.getElementById('i_val_before').value,dt),after=evidenceStats(document.getElementById('i_val_after').value,dt),box=document.getElementById('validationCompare');
 if(!before||!after){VALIDATION_METRICS=null;box.innerHTML='<div class="wb">'+t('val_time_error')+'</div>';return;}
-VALIDATION_METRICS={before:before,after:after};
+VALIDATION_METRICS={before:before,after:after,inputsKey:validationInputsKey()};
 function imp(a,b){return isFinite(a)&&a>1e-12?((a-b)/a*100):NaN}
 var html='<div class="nb"><strong>'+t('valcompare_result')+'</strong><table><thead><tr><th>KPI</th><th>'+t('valbefore')+'</th><th>'+t('valafter')+'</th><th>%</th></tr></thead><tbody>'+
 '<tr><td>PV σ</td><td>'+fmt(before.std)+'</td><td>'+fmt(after.std)+'</td><td>'+fmt(imp(before.std,after.std))+'</td></tr><tr><td>PV range</td><td>'+fmt(before.pvRange)+'</td><td>'+fmt(after.pvRange)+'</td><td>'+fmt(imp(before.pvRange,after.pvRange))+'</td></tr><tr><td>'+t('val_optravel_rate')+'</td><td>'+fmt(before.opTravel)+'</td><td>'+fmt(after.opTravel)+'</td><td>'+fmt(imp(before.opTravel,after.opTravel))+'</td></tr></tbody></table></div>';
@@ -8702,7 +8714,7 @@ box.innerHTML=html;
 }
 function validationRecord(){
 var status=document.getElementById('s_val_status').value;
-return{preKc:pf('i_val_pre_kc'),preTi:pf('i_val_pre_ti'),preTd:pf('i_val_pre_td'),kc:pf('i_val_kc'),ti:pf('i_val_ti'),td:pf('i_val_td'),status:status,statusText:t(status==='pass'?'valpass':status==='fail'?'valfail':'valpending'),rollback:document.getElementById('i_val_rollback').value||'-',note:document.getElementById('i_val_note').value||'-',metrics:VALIDATION_METRICS};
+return{preKc:pf('i_val_pre_kc'),preTi:pf('i_val_pre_ti'),preTd:pf('i_val_pre_td'),kc:pf('i_val_kc'),ti:pf('i_val_ti'),td:pf('i_val_td'),status:status,statusText:t(status==='pass'?'valpass':status==='fail'?'valfail':'valpending'),rollback:document.getElementById('i_val_rollback').value||'-',note:document.getElementById('i_val_note').value||'-',metrics:currentValidationMetrics()};
 }
 function buildSummaryText(){
 if(!R)return t('rec_no_calc');
@@ -12010,6 +12022,9 @@ window.addEventListener('load',function(){
       document.getElementById('diagResult').style.display='none';document.getElementById('diagPhaseBox').style.display='none';renderBadActorRanking();
     }
   });
+  ['input','change'].forEach(function(type){document.addEventListener(type,function(ev){
+    if(/^i_val_/.test(ev.target.id))invalidateValidationMetrics();
+  },true);});
   // Capture before inline change handlers: handlers that recalculate may then produce a fresh result.
   ['input','change'].forEach(function(type){document.getElementById('inpCard').addEventListener(type,function(ev){
     if(ev.target.matches('input,select')&&['s_time_unit','s_str','r_ms','i_target_ms'].indexOf(ev.target.id)<0)invalidateResult();
