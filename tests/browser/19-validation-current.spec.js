@@ -14,7 +14,14 @@ module.exports=async({openPage,assert,noErrors})=>{
   const time=!validationRecord().metrics;
   compareValidationEvidence();VALIDATION_METRICS={before:{},after:{}};
   const legacy=!validationRecord().metrics;
-  return {initial,programmatic,edited,imported,time,legacy};
+  const status=document.getElementById('s_val_status');
+  status.value='pass';status.dispatchEvent(new Event('change',{bubbles:true}));
+  const passed=validationRecord().status==='pass';
+  document.getElementById('i_val_kc').value=123;
+  const appliedChanged=validationRecord().status==='historical';
+  status.value='pass';status.dispatchEvent(new Event('change',{bubbles:true}));calc();
+  const recalculated=validationRecord().status==='historical';
+  return {initial,programmatic,edited,imported,time,legacy,passed,appliedChanged,recalculated};
  });
  for(const [k,v] of Object.entries(out))assert.equal(v,true,k);noErrors(logs,'validation metrics');
  }finally{await browser.close()}
