@@ -11,3 +11,17 @@ s=lib.evidenceStats('time,pv,op\n0,50,0\n1,50,1\n2,50,2\n3,50,3\n10,50,10',1);
 assert.equal(s.durationSeconds,10);assert.equal(s.opTravel,3600);
 for(const last of ['2','-1','bad'])assert.equal(lib.evidenceStats('time,pv,op\n0,50,0\n1,50,1\n2,50,2\n3,50,3\n'+last+',50,4',1),null,'invalid time must not become a median-step record');
 console.log('Uniform/nonuniform evidence duration and invalid timestamp rejection passed');
+// File conversion must reject bad time before changing any input (CSV and XLSX share this path).
+const fields={i_val_before:{value:'original'},i_val_dt:{value:1},valImportNote:{}};
+const alerts=[];
+const importer=new Function('parseEvidenceSeries','document','uiAlert','t',
+  "var VAL_IMPORT_TO='before',VAL_IMPORT_INFO;function renderValImportNote(){};"+extract('valImportText')+';return valImportText;')(
+  lib.parseEvidenceSeries,{getElementById:id=>fields[id]},m=>alerts.push(m),k=>k);
+for(const last of ['2','-1','bad']){
+  importer('time,pv,op\n0,50,0\n1,50,1\n2,50,2\n3,50,3\n'+last+',50,4','bad.csv');
+  assert.equal(fields.i_val_before.value,'original');
+}
+assert.equal(alerts.length,3);
+importer('time,pv\n0,0\n1,1\n2,2\n3,3\n10,10','pv.csv');
+assert.deepEqual(lib.parseEvidenceSeries(fields.i_val_before.value).t,[0,1,2,3,10]);
+assert.equal(lib.evidenceStats(fields.i_val_before.value,1).durationSeconds,10);

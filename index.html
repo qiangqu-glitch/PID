@@ -8658,10 +8658,11 @@ var VAL_IMPORT_TO='before';
 function valImport(which){VAL_IMPORT_TO=which==='after'?'after':'before';var f=document.getElementById('valFile');if(f)f.click();}
 function valImportText(text,name){
   var d=parseEvidenceSeries(text),note=document.getElementById('valImportNote'),ta=document.getElementById(VAL_IMPORT_TO==='after'?'i_val_after':'i_val_before');
+  if(d.timeInvalid){uiAlert(t('val_time_error'));return;}
   if(d.pv.length<5){uiAlert(t('val_imp_err'));return;}
-  // keep the record's own time base (seconds from its start) when there is an OP column to go with it
-  var withT=d.op.length&&d.t;
-  ta.value=d.pv.map(function(v,i){return withT?(+d.t[i].toPrecision(10))+','+v+','+d.op[i]:(d.op.length?v+','+d.op[i]:String(v));}).join('\n');
+  // Keep explicit time even for PV-only records; the header disambiguates two columns.
+  var withT=d.t;
+  ta.value=(withT?'time,pv'+(d.op.length?',op':'')+'\n':'')+d.pv.map(function(v,i){return withT?(+d.t[i].toPrecision(10))+','+v+(d.op.length?','+d.op[i]:''):(d.op.length?v+','+d.op[i]:String(v));}).join('\n');
   if(isFinite(d.dt)&&d.dt>0)document.getElementById('i_val_dt').value=+d.dt.toPrecision(6);
   VAL_IMPORT_INFO={which:VAL_IMPORT_TO,file:name||'',n:d.pv.length,op:d.op.length>0,dt:d.dt};renderValImportNote();
 }
