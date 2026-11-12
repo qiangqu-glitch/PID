@@ -25,3 +25,8 @@ assert.equal(alerts.length,3);
 importer('time,pv\n0,0\n1,1\n2,2\n3,3\n10,10','pv.csv');
 assert.deepEqual(lib.parseEvidenceSeries(fields.i_val_before.value).t,[0,1,2,3,10]);
 assert.equal(lib.evidenceStats(fields.i_val_before.value,1).durationSeconds,10);
+const regular=lib.evidenceStats('time,pv\n0,0\n2.5,2.5\n5,5\n7.5,7.5\n10,10',1);
+const irregular=lib.evidenceStats('time,pv\n0,0\n0.1,0.1\n0.2,0.2\n0.3,0.3\n10,10',1);
+assert.equal(regular.uniform,true);assert.equal(irregular.uniform,false);
+assert.ok(Math.abs(regular.std-3.5355339059)<1e-8);
+assert.ok(Math.abs(irregular.std-3.9412688315)<1e-8);

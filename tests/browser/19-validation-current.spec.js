@@ -21,7 +21,12 @@ module.exports=async({openPage,assert,noErrors})=>{
   const appliedChanged=validationRecord().status==='historical';
   status.value='pass';status.dispatchEvent(new Event('change',{bubbles:true}));calc();
   const recalculated=validationRecord().status==='historical';
-  return {initial,programmatic,edited,imported,time,legacy,passed,appliedChanged,recalculated};
+  before.value='time,pv\n0,0\n2.5,2.5\n5,5\n7.5,7.5\n10,10';
+  after.value='time,pv\n0,0\n0.1,0.1\n0.2,0.2\n0.3,0.3\n10,10';
+  L='en';applyL();compareValidationEvidence();
+  const sampling=!VALIDATION_METRICS.samplingComparable&&document.getElementById('validationCompare').textContent.includes('not time-weighted');
+  const suppressed=document.querySelector('#validationCompare tbody tr td:last-child').textContent==='—';
+  return {initial,programmatic,edited,imported,time,legacy,passed,appliedChanged,recalculated,sampling,suppressed};
  });
  for(const [k,v] of Object.entries(out))assert.equal(v,true,k);noErrors(logs,'validation metrics');
  }finally{await browser.close()}
