@@ -2685,7 +2685,7 @@ sT('T_diag_dt','diag_dt');sT('T_diag_run','diag_run');sT('T_diag_pv','diag_pv');
 sT('T_diag_phase_title','diag_phase_title');sT('T_diag_phase_note','diag_phase_note',true);
 sT('T_rec_title','rec_title');sT('T_tcombo','tcombo');sT('T_valve_title','valve_title');sT('T_vs','vs');sT('T_vj','vj');sT('T_vrate','vrate');sT('T_vchar','vchar');sT('T_vchar_lin','vchar_lin');sT('T_vchar_eq','vchar_eq');sT('T_valve_note','valve_note');sT('T_eu_title','eu_title');sT('T_eu_unit','eu_unit');sT('T_eu_pv0','eu_pv0');sT('T_eu_span','eu_span');sT('T_eu_note','eu_note');sT('T_objective','objective');sT('T_obj_bal','obj_bal');sT('T_obj_servo','obj_servo');sT('T_obj_load','obj_load');sT('T_obj_smooth','obj_smooth');sT('T_esum','summary_export');sT('T_emd','summary_md');sT('T_copyrec','copy_summary');sT('T_examplecsv','example_csv');sT('T_pastebtn','pastebtn');sT('T_xlsxsheet','xlsxsheet');sT('T_csvtu_day','csvtu_day');
 sT('T_asfound_title','asfound_title');sT('T_asfound_run','asfound_run');sT('T_asfound_act','asfound_act');sT('T_asfound_act_auto','asfound_act_auto');sT('T_asfound_act_rev','actionreverse');sT('T_asfound_act_dir','actiondirect');buildDcsProfileOptions();updateAsFoundLabels();
-sT('T_validation_title','validation_title');sT('T_valprekc','valprekc');sT('T_valpreti','valpreti');sT('T_valpretd','valpretd');sT('T_valkc','valkc');sT('T_valti','valti');sT('T_valtd','valtd');sT('T_valstatus','valstatus');sT('T_valpending','valpending');sT('T_valpass','valpass');sT('T_valfail','valfail');sT('T_valnote','valnote');sT('T_valrollback','valrollback');
+sT('T_validation_title','validation_title');sT('T_valprekc','valprekc');sT('T_valpreti','valpreti');sT('T_valpretd','valpretd');sT('T_valkc','valkc');sT('T_valti','valti');sT('T_valtd','valtd');sT('T_valstatus','valstatus');sT('T_valhistorical','valhistorical');sT('T_valpending','valpending');sT('T_valpass','valpass');sT('T_valfail','valfail');sT('T_valnote','valnote');sT('T_valrollback','valrollback');
 sT('T_valbefore','valbefore');sT('T_valafter','valafter');sT('T_val_dt','val_dt');sT('T_valcompare','valcompare');
 sT('T_badactor_title','badactor_title');sT('T_badactor_note','badactor_note',true);sT('T_badactor_refresh','badactor_refresh');
 sT('T_multimodel_title','multimodel_title');sT('T_multimodel_note','multimodel_note');sT('T_multimodel_refresh','multimodel_refresh');['mm_add_title','mm_label','mm_obj','mm_kp','mm_add','mm_addcur','mm_ms','mm_run','mm_ctrl','mm_ctrl_pi','mm_ctrl_pid'].forEach(function(k){sT('T_'+k,k);});
@@ -2693,7 +2693,7 @@ if(CSV_RAW)buildCSVSelectors();
 var _tb=document.getElementById('themeBtn');if(_tb)_tb.textContent=t(THEME==='dark'?'theme_light':'theme_dark');
 var _sh=document.getElementById('shareBtn');if(_sh){_sh.title=t('share');_sh.textContent=t('share');}
 var _pr=document.getElementById('printBtn');if(_pr){_pr.title=t('print_pdf');_pr.textContent=t('print_pdf');}
-var _hp=document.getElementById('helpBtn');if(_hp){_hp.title=t('help_title');_hp.textContent=t('help_btn');_hp.href=L==='en'?'help.html#en':'help.html';}
+var _hp=document.getElementById('helpBtn');if(_hp){_hp.title=t('help_title');_hp.textContent=t('help_btn');_hp.href=L==='en'?'help.en.html':'help.html';}
 setStructureHeader(currentStructure());
 readMcConfig();
 updateKpiNote(TEST_MODE);

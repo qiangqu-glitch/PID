@@ -33,10 +33,16 @@ if (require.main === module) {
   fs.writeFileSync(path.join(root, 'dist', 'index-offline.html'), out);
   // the help page links back to index.html; offline copy points to the offline build
   fs.writeFileSync(path.join(root, 'dist', 'help.html'), fs.readFileSync(path.join(root, 'help.html'), 'utf8').replace(/href="index\.html"/g, 'href="index-offline.html"'));
+  const help=fs.readFileSync(path.join(root,'help.html'),'utf8');
+  const enHelp=help.slice(0,help.indexOf('<body>')).replace('lang="zh-CN"','lang="en"').replace(/<title>.*?<\/title>/,'<title>PID Tuning Help</title>')+'<body><div class="wrap"><header><h1>PID Tuning Help</h1><a href="index.html">Return to tool</a></header>'+help.slice(help.indexOf('<section lang="en"'),help.lastIndexOf('<p class="small"'))+'</div></body></html>\n';
+  fs.writeFileSync(path.join(root,'help.en.html'),enHelp);
+  fs.writeFileSync(path.join(root,'dist','help.en.html'),enHelp.replace(/href="index\.html"/g,'href="index-offline.html"'));
   // Include all local teaching assets; rewrite the app entry for the offline package.
   fs.cpSync(path.join(root,'examples'),path.join(root,'dist','examples'),{recursive:true});
-  const casesPage=path.join(root,'dist','examples','index.html');
-  fs.writeFileSync(casesPage,fs.readFileSync(casesPage,'utf8').replace(/\.\.\/index\.html/g,'../index-offline.html'));
+  for(const name of ['index.html','index.en.html']){
+    const casesPage=path.join(root,'dist','examples',name);
+    fs.writeFileSync(casesPage,fs.readFileSync(casesPage,'utf8').replace(/\.\.\/index\.html/g,'../index-offline.html'));
+  }
   const sum = sha256(out);
   fs.writeFileSync(path.join(root, 'dist', 'index-offline.html.sha256'), `${sum}  index-offline.html\n`);
   console.log(`dist/index-offline.html  ${Buffer.byteLength(out)} bytes  sha256 ${sum}`);
