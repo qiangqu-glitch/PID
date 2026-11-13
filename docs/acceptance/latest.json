@@ -1,0 +1,427 @@
+{
+  "started": "2026-11-13T03:22:24.700Z",
+  "finished": "2026-11-13T03:25:07.154Z",
+  "gitHead": "89e5054e4e0b7bd8b1e6049231ea7fa128ea4821",
+  "scope": "约定软件回归任务集；合成数据与独立数学参考，不代表厂商块或现场验证",
+  "sourceUnchangedDuringRun": true,
+  "sourceSha256": {
+    "index.html": "792726813f600da0d8a6a6f9b665727483247e6f3d66dddc0169d12446e0e701",
+    "help.html": "91ba8668b36bedc64192be2ddc5554c5d68788042d59bd68d22d2d2bef160a21",
+    "help.en.html": "92095a37bfcbff8c0df250354d85471aeab0c89e01292312dee92869a17131c4",
+    "tools/build-examples.js": "4f2309cb482bb6d18f865fe5a4eb826d34a90ffcb386995b2dbef9ac852b8c56",
+    "tools/build-offline.js": "f407f16a07f5c18ba760129b7844bfabfc94c3f6b2f2b37535a6e0d251f4d913",
+    "tools/engineering-acceptance.js": "33e39160e5056171523be71ef148907f1a3ed1e202e9ec94313f3dd53771c571",
+    "docs/acceptance/taskset.json": "3ff254366759e201848ed3491345872085c566bc0296dbfee351cbaf3ba3826a",
+    "tests/browser/02-review-fixes.spec.js": "66f0ddaa7c3cdddc117ff23e94e83e958fe71a7b49f0041688675d94df348b76",
+    "tests/browser/03-workflow.spec.js": "83cfb98ec0842fe8394644725ab90714f86ed375467b539f8aa0e3f4f8c21415",
+    "tests/browser/04-import.spec.js": "9a63d5f55e2f8e534367c534dd79e4e80ce22c687f0f71d465d7f8e00dfbe473",
+    "tests/browser/06-robust.spec.js": "42bdfa4c95e3d10e31867e43d9517a8c229958cdf208af125d8b7c63bde03eb8",
+    "tests/browser/08-trend-window.spec.js": "fa8b5a95fc9bb0d96069664a967e42237fa59b0ff97bd1c12284d5ebc71b8f39",
+    "tests/browser/09-v150.spec.js": "c78a63c536e623ecfbc64adbbea527c1a2d63a3662b1a43abe175ad8fa90a932",
+    "tests/browser/10-v160.spec.js": "8ecdb69873b8b1ff5c10555607187b6396b6548801d24b6e99f857aeed83dae7",
+    "tests/browser/12-causality.spec.js": "b05713e014c8888bfab61dc66a4bf3f6264841e671c2183ffe33148ba142ca45",
+    "tests/browser/13-field-help.spec.js": "7e67c5e4b96aeeda5e99934b1f9333a61b9ab0c58440710fba47bf5bdc1c8429",
+    "tests/browser/14-engineering-cases.spec.js": "9044b06fe35868547d918563bb651464d37cecd1f1993b36200e10c4b4d66299",
+    "tests/browser/15-evidence-binding.spec.js": "d437b4554bcc5f95038ed0e7bc1f135646a995ac2ee13ff23e702593e174cfb7",
+    "tests/browser/16-input-quality.spec.js": "e0167421f92f728e8be78489ddc9f22850fd17f048c78f64b293080028a6664c",
+    "tests/browser/17-english-no-cjk.spec.js": "6fd4d36ae7fa992c6ae2c1e1eefec4b5faec95563de1ec9c824ad822a5ffe944",
+    "tests/browser/18-v172.spec.js": "0ea589eb369ef9869545b57d0959a9da6febd6cb433f569998c879ec72b40316",
+    "tests/browser/19-validation-current.spec.js": "1be3159a028e51406dc1a4185ea520499bbc870077be29a0acba052761a112cb",
+    "tests/browser/20-english-delivery.spec.js": "29d519a5dc0d48196e10b812ec49d825e6952c3f0cdf21d7655827d291701cd1",
+    "tests/browser/21-identification-archive.spec.js": "75d2c933506ad633ad8668f95d5baab8b35fc266f9f0ad74da35f0acb54e7144",
+    "tests/engineering-cases.test.js": "5936b9114b099d3cd786fd927472029fb642a0d18564d252c267e2a00d57552a",
+    "tests/evidence-timebase.test.js": "3d45f42d78d7fcf7b59ea7a3a45b3425eb0c580f08f9369e47a6d4cf5080e301",
+    "tests/frequency-crossings.test.js": "ba76addf7e20425bb5684cf636b9a6f15c19877a9f95a9f17307efabf575243b",
+    "tests/review-2026-09-25-tuning-dcs.test.js": "6ad5154f0acee62704ca97fad810f7be53c1ef205b77b2710ec487cc482346b9"
+  },
+  "units": {
+    "status": "passed",
+    "files": 30,
+    "exitCode": 0,
+    "summary": [
+      "ℹ tests 39",
+      "ℹ pass 39",
+      "ℹ fail 0",
+      "ℹ skipped 0",
+      "ℹ duration_ms 45085.40429"
+    ]
+  },
+  "evidence": {
+    "tests/engineering-cases.test.js": {
+      "status": "passed",
+      "method": "full node regression run"
+    },
+    "tests/evidence-timebase.test.js": {
+      "status": "passed",
+      "method": "full node regression run"
+    },
+    "tests/frequency-crossings.test.js": {
+      "status": "passed",
+      "method": "full node regression run"
+    },
+    "tests/review-2026-09-25-tuning-dcs.test.js": {
+      "status": "passed",
+      "method": "full node regression run"
+    },
+    "tests/browser/02-review-fixes.spec.js": {
+      "status": "passed",
+      "seconds": 5.96
+    },
+    "tests/browser/03-workflow.spec.js": {
+      "status": "passed",
+      "seconds": 6.94
+    },
+    "tests/browser/04-import.spec.js": {
+      "status": "passed",
+      "seconds": 3.58
+    },
+    "tests/browser/06-robust.spec.js": {
+      "status": "passed",
+      "seconds": 4.15
+    },
+    "tests/browser/08-trend-window.spec.js": {
+      "status": "passed",
+      "seconds": 2.66
+    },
+    "tests/browser/09-v150.spec.js": {
+      "status": "passed",
+      "seconds": 4.73
+    },
+    "tests/browser/10-v160.spec.js": {
+      "status": "passed",
+      "seconds": 3.61
+    },
+    "tests/browser/12-causality.spec.js": {
+      "status": "passed",
+      "seconds": 1.35
+    },
+    "tests/browser/13-field-help.spec.js": {
+      "status": "passed",
+      "seconds": 2.27
+    },
+    "tests/browser/14-engineering-cases.spec.js": {
+      "status": "passed",
+      "seconds": 7.56
+    },
+    "tests/browser/15-evidence-binding.spec.js": {
+      "status": "passed",
+      "seconds": 1.83
+    },
+    "tests/browser/16-input-quality.spec.js": {
+      "status": "passed",
+      "seconds": 1.64
+    },
+    "tests/browser/17-english-no-cjk.spec.js": {
+      "status": "passed",
+      "seconds": 7.82
+    },
+    "tests/browser/18-v172.spec.js": {
+      "status": "passed",
+      "seconds": 56.78
+    },
+    "tests/browser/19-validation-current.spec.js": {
+      "status": "passed",
+      "seconds": 1.66
+    },
+    "tests/browser/20-english-delivery.spec.js": {
+      "status": "passed",
+      "seconds": 1.84
+    },
+    "tests/browser/21-identification-archive.spec.js": {
+      "status": "passed",
+      "seconds": 2.67
+    }
+  },
+  "tasks": [
+    {
+      "id": "T01",
+      "task": "合成气流量 PI：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T02",
+      "task": "无自衡气相压力：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T03",
+      "task": "出口阀液位负增益：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T04",
+      "task": "灰水缓冲罐平均液位：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T05",
+      "task": "换热温度双滞后 PID：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T06",
+      "task": "温度—流量串级：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T07",
+      "task": "蒸汽负荷前馈：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T08",
+      "task": "氧量—给料比值的单位基准：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T09",
+      "task": "合成气组分分析滞后：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T10",
+      "task": "不同负荷的共同鲁棒参数：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T11",
+      "task": "阀门粘滞与外部周期扰动：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T12",
+      "task": "DCS 换算、报告与回退：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T13",
+      "task": "CSV、Excel、多工作表及粘贴导入",
+      "evidence": [
+        "tests/browser/04-import.spec.js"
+      ],
+      "hardGate": true,
+      "status": "passed"
+    },
+    {
+      "id": "T14",
+      "task": "映射冲突、重复时间与仿真限值检查",
+      "evidence": [
+        "tests/browser/16-input-quality.spec.js"
+      ],
+      "hardGate": true,
+      "status": "passed"
+    },
+    {
+      "id": "T15",
+      "task": "拖选辨识窗口与排除区间",
+      "evidence": [
+        "tests/browser/08-trend-window.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T16",
+      "task": "前馈因果性与滞环继电测试的证据边界",
+      "evidence": [
+        "tests/browser/12-causality.spec.js"
+      ],
+      "hardGate": true,
+      "status": "passed"
+    },
+    {
+      "id": "T17",
+      "task": "MAN/AUTO 混合运行数据辨识",
+      "evidence": [
+        "tests/browser/10-v160.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T18",
+      "task": "独立模型验证及不可达鲁棒目标",
+      "evidence": [
+        "tests/browser/09-v150.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T19",
+      "task": "模型与诊断证据随当前方案失效",
+      "evidence": [
+        "tests/browser/15-evidence-binding.spec.js"
+      ],
+      "hardGate": true,
+      "status": "passed"
+    },
+    {
+      "id": "T20",
+      "task": "鲁棒性与约束交互",
+      "evidence": [
+        "tests/browser/06-robust.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    },
+    {
+      "id": "T21",
+      "task": "精确采样裕度与原参数复核",
+      "evidence": [
+        "tests/browser/18-v172.spec.js"
+      ],
+      "hardGate": true,
+      "status": "passed"
+    },
+    {
+      "id": "T22",
+      "task": "多交越、窄峰与小参数缓存",
+      "evidence": [
+        "tests/frequency-crossings.test.js"
+      ],
+      "hardGate": true,
+      "status": "passed"
+    },
+    {
+      "id": "T23",
+      "task": "控制作用方向、时间单位及 DCS 数学换算",
+      "evidence": [
+        "tests/review-2026-09-25-tuning-dcs.test.js",
+        "tests/browser/02-review-fixes.spec.js"
+      ],
+      "hardGate": true,
+      "status": "passed"
+    },
+    {
+      "id": "T24",
+      "task": "非法时间拒绝与实际时长统计",
+      "evidence": [
+        "tests/evidence-timebase.test.js"
+      ],
+      "hardGate": true,
+      "status": "passed"
+    },
+    {
+      "id": "T25",
+      "task": "前后数据编辑、导入后的比较失效",
+      "evidence": [
+        "tests/browser/19-validation-current.spec.js"
+      ],
+      "hardGate": true,
+      "status": "passed"
+    },
+    {
+      "id": "T26",
+      "task": "现场验证状态与实际参数、模型绑定",
+      "evidence": [
+        "tests/browser/19-validation-current.spec.js"
+      ],
+      "hardGate": true,
+      "status": "passed"
+    },
+    {
+      "id": "T27",
+      "task": "新浏览器归档重算及旧项目兼容",
+      "evidence": [
+        "tests/browser/21-identification-archive.spec.js"
+      ],
+      "hardGate": true,
+      "status": "passed"
+    },
+    {
+      "id": "T28",
+      "task": "五步工作流、回路库和项目报告交付",
+      "evidence": [
+        "tests/browser/03-workflow.spec.js"
+      ],
+      "hardGate": true,
+      "status": "passed"
+    },
+    {
+      "id": "T29",
+      "task": "英文动态正文、帮助及十二份英文报告",
+      "evidence": [
+        "tests/browser/17-english-no-cjk.spec.js",
+        "tests/browser/20-english-delivery.spec.js"
+      ],
+      "hardGate": true,
+      "status": "passed"
+    },
+    {
+      "id": "T30",
+      "task": "字段级帮助与单位说明",
+      "evidence": [
+        "tests/browser/13-field-help.spec.js"
+      ],
+      "hardGate": false,
+      "status": "passed"
+    }
+  ],
+  "passed": 30,
+  "total": 30,
+  "hardGatesPassed": true,
+  "tasksetThresholdMet": true,
+  "vendorBlockVerification": "pending: applicable block/version manuals and traceable review required",
+  "fieldValidation": "pending: actual tag, operating regime, applied parameters, observations and site sign-off required"
+}

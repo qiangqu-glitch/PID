@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "scope": "约定软件回归任务集；合成数据与独立数学参考，不代表厂商块或现场验证",
+  "minimumPassed": 27,
+  "tasks": [
+    {
+      "id": "T01",
+      "task": "合成气流量 PI：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T02",
+      "task": "无自衡气相压力：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T03",
+      "task": "出口阀液位负增益：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T04",
+      "task": "灰水缓冲罐平均液位：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T05",
+      "task": "换热温度双滞后 PID：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T06",
+      "task": "温度—流量串级：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T07",
+      "task": "蒸汽负荷前馈：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T08",
+      "task": "氧量—给料比值的单位基准：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T09",
+      "task": "合成气组分分析滞后：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T10",
+      "task": "不同负荷的共同鲁棒参数：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T11",
+      "task": "阀门粘滞与外部周期扰动：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T12",
+      "task": "DCS 换算、报告与回退：加载项目并核对参数与报告",
+      "evidence": [
+        "tests/engineering-cases.test.js",
+        "tests/browser/14-engineering-cases.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T13",
+      "task": "CSV、Excel、多工作表及粘贴导入",
+      "evidence": [
+        "tests/browser/04-import.spec.js"
+      ],
+      "hardGate": true
+    },
+    {
+      "id": "T14",
+      "task": "映射冲突、重复时间与仿真限值检查",
+      "evidence": [
+        "tests/browser/16-input-quality.spec.js"
+      ],
+      "hardGate": true
+    },
+    {
+      "id": "T15",
+      "task": "拖选辨识窗口与排除区间",
+      "evidence": [
+        "tests/browser/08-trend-window.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T16",
+      "task": "前馈因果性与滞环继电测试的证据边界",
+      "evidence": [
+        "tests/browser/12-causality.spec.js"
+      ],
+      "hardGate": true
+    },
+    {
+      "id": "T17",
+      "task": "MAN/AUTO 混合运行数据辨识",
+      "evidence": [
+        "tests/browser/10-v160.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T18",
+      "task": "独立模型验证及不可达鲁棒目标",
+      "evidence": [
+        "tests/browser/09-v150.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T19",
+      "task": "模型与诊断证据随当前方案失效",
+      "evidence": [
+        "tests/browser/15-evidence-binding.spec.js"
+      ],
+      "hardGate": true
+    },
+    {
+      "id": "T20",
+      "task": "鲁棒性与约束交互",
+      "evidence": [
+        "tests/browser/06-robust.spec.js"
+      ],
+      "hardGate": false
+    },
+    {
+      "id": "T21",
+      "task": "精确采样裕度与原参数复核",
+      "evidence": [
+        "tests/browser/18-v172.spec.js"
+      ],
+      "hardGate": true
+    },
+    {
+      "id": "T22",
+      "task": "多交越、窄峰与小参数缓存",
+      "evidence": [
+        "tests/frequency-crossings.test.js"
+      ],
+      "hardGate": true
+    },
+    {
+      "id": "T23",
+      "task": "控制作用方向、时间单位及 DCS 数学换算",
+      "evidence": [
+        "tests/review-2026-09-25-tuning-dcs.test.js",
+        "tests/browser/02-review-fixes.spec.js"
+      ],
+      "hardGate": true
+    },
+    {
+      "id": "T24",
+      "task": "非法时间拒绝与实际时长统计",
+      "evidence": [
+        "tests/evidence-timebase.test.js"
+      ],
+      "hardGate": true
+    },
+    {
+      "id": "T25",
+      "task": "前后数据编辑、导入后的比较失效",
+      "evidence": [
+        "tests/browser/19-validation-current.spec.js"
+      ],
+      "hardGate": true
+    },
+    {
+      "id": "T26",
+      "task": "现场验证状态与实际参数、模型绑定",
+      "evidence": [
+        "tests/browser/19-validation-current.spec.js"
+      ],
+      "hardGate": true
+    },
+    {
+      "id": "T27",
+      "task": "新浏览器归档重算及旧项目兼容",
+      "evidence": [
+        "tests/browser/21-identification-archive.spec.js"
+      ],
+      "hardGate": true
+    },
+    {
+      "id": "T28",
+      "task": "五步工作流、回路库和项目报告交付",
+      "evidence": [
+        "tests/browser/03-workflow.spec.js"
+      ],
+      "hardGate": true
+    },
+    {
+      "id": "T29",
+      "task": "英文动态正文、帮助及十二份英文报告",
+      "evidence": [
+        "tests/browser/17-english-no-cjk.spec.js",
+        "tests/browser/20-english-delivery.spec.js"
+      ],
+      "hardGate": true
+    },
+    {
+      "id": "T30",
+      "task": "字段级帮助与单位说明",
+      "evidence": [
+        "tests/browser/13-field-help.spec.js"
+      ],
+      "hardGate": false
+    }
+  ]
+}
