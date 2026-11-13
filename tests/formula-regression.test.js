@@ -149,8 +149,7 @@ const bad = helpers.badActorScoreEntry({
 assert.ok(bad.score >= 100, `bad actor score too low: ${bad.score}`);
 assert.ok(bad.reasons.some((r) => /stiction|saturation|Harris/i.test(r)));
 
-assert.match(html, /PM=180\+gcUnwrap\*180\/Math\.PI;/, 'PM must use unwrapped crossover phase');
-assert.match(html, /pcFrac=\(-Math\.PI-prevUnwrap\)\//, 'GM phase crossover must use unwrapped interpolation');
+// Multiple-crossing and narrow-peak behaviour is checked numerically in frequency-crossings.test.js.
 // v1.3.0: dPVe = the step-driven ΔPV (equal to the raw ΔPV unless an NSS drift/transient baseline was
 // fitted, in which case that baseline is removed first).
 // v1.5.0: excE = dPVe for a step; for a designed non-step input (doublet, PRBS) the largest excursion of

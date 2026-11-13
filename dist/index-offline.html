@@ -1317,7 +1317,7 @@ hist_del:'删除',hist_untitled:'未命名回路',hist_clr_confirm:'确定清空
 prompt_dop:'输入 ΔOP (%)',prompt_opr:'输入 OP 量程',prompt_dpv:'输入观测时间内 ΔPV (%)',prompt_pvr:'输入 PV 量程',prompt_dt:'观测时间段 Δt (秒)',
 pleasecalc:'请先计算',
 diag_link:'我确认这些趋势属于当前回路与工况；将诊断附到当前记录',
-freq_approx:'Ms/GM/PM 使用连续控制器及采样保持近似。控制周期接近回路动态时，须另做离散校核；线性裕度不包括阀门粘滞与限幅。',
+freq_scan_limit:'频扫达到相位细分上限，可能漏掉交越或峰值；当前裕度不足以批准下装，需独立核查。',freq_approx:'Ms/GM/PM 扫描全部检出的交越并细化灵敏度峰值；有限频扫不是完整稳定性证明。已知纯滞后与控制周期时使用精确 ZOH + 后向欧拉 PID（至奈奎斯特频率）；分析器周期仅作半周期滞后近似，多速率系统须另做离散校核。不含粘滞与限幅。',
 sim_incomplete:'仿真未完成：实际计算 {actual}，目标 {requested}。已达到步数上限；不提供完整性能结论。',
 relay_hysteresis:'带磁滞试验只确定该振荡频率处的等效增益与相位，不能直接确定临界 Ku/Pu；未生成 TL/ZN 参数。请使用过程模型或进一步辨识。',
 relay_equiv:'等效增益 1/|G(jω)|（不是 Ku）',
@@ -1958,7 +1958,7 @@ hist_del:'Delete',hist_untitled:'Untitled loop',hist_clr_confirm:'Clear all hist
 prompt_dop:'Enter ΔOP (%)',prompt_opr:'Enter OP span',prompt_dpv:'Enter ΔPV (%) during observation',prompt_pvr:'Enter PV span',prompt_dt:'Observation time Δt (sec)',
 pleasecalc:'Please calculate first',
 diag_link:'I confirm these trends belong to the current loop and operating point; attach diagnosis to this record',
-freq_approx:'Ms/GM/PM use a continuous controller and sample/hold approximation. When execution time approaches loop dynamics, perform a separate discrete check. Linear margins exclude stiction and saturation.',
+freq_scan_limit:'Frequency scan reached its phase subdivision limit; crossovers or peaks may be missed. These margins cannot approve a download; independent verification is required.',freq_approx:'Ms/GM/PM use all detected crossovers and refined sensitivity peaks; a finite scan is not a complete stability proof. With known physical delay and scan period, the loop uses exact ZOH and backward-Euler PID up to Nyquist. Analyzer periods use a half-period delay approximation; multirate loops need a separate discrete check. Stiction and saturation are excluded.',
 sim_incomplete:'Simulation incomplete: computed {actual} of {requested}. Step limit reached; full performance conclusions are unavailable.',
 relay_hysteresis:'A hysteretic relay identifies equivalent gain and phase at this oscillation frequency, not the ultimate Ku/Pu. TL/ZN settings are withheld; use a process model or further identification.',
 relay_equiv:'Equivalent gain 1/|G(jω)| (not Ku)',
@@ -3734,6 +3734,7 @@ var r=R,w=document.getElementById('warnBox'),card=document.getElementById('warnC
 w.innerHTML='';card.style.display='';
 var html='',selWarn=selectedTuning(),designWarn=selWarn&&selWarn.key==='simc'?r.sTc:r.lam;
 // v1.7.2: a model taken from an inverse-response record is only an equivalent — keep saying so
+if(r.freqScanLimited)html+='<div class="eb">'+t('freq_scan_limit')+'</div>';
 var invFit=currentFit();
 if(invFit&&invFit.invEq)html+='<div class="eb"><strong>'+t('w_inv_eq_title')+'</strong> '+t('w_inv_eq').replace('{v}',fmtTimeIn(invFit.invEq.tCross))+'</div>';
 
@@ -4571,21 +4572,24 @@ return[re*fr-im*fi,re*fi+im*fr];
 function computeMs_GM_PM(Kc,Ti,Td,r){
 var fm=loopFreqModel(r);
 // Cache check: if same parameters, return cached values
-var cacheKey=Kc.toFixed(8)+','+Ti.toFixed(8)+','+Td.toFixed(8)+','+r.obj+','+r.Kp.toFixed(8)+','+r.T.toFixed(8)+','+r.tau.toFixed(8)+(r.T2_raw?','+r.T2_raw.toFixed(8):'')+',dN='+(r.dN||10)+',fm='+fm.tau.toFixed(8)+'/'+fm.tf.toFixed(8)+'/'+fm.h.toFixed(8)+'/'+(r.tauProc||0).toFixed(8);
+var cacheKey=JSON.stringify([Kc,Ti,Td,r.obj,r.Kp,r.T,r.T_raw,r.T2_raw,r.tau,r.tau_raw,r.dN||10,fm.tau,fm.tf,fm.h,r.tauProc]);
 if(ROBUSTNESS_CACHE_FOR===cacheKey&&MS_CACHED!==null){
-  return{Ms:MS_CACHED,GM:GM_CACHED,PM:PM_CACHED};
+  return computeMs_GM_PM.cached||{Ms:MS_CACHED,GM:GM_CACHED,PM:PM_CACHED};
 }
 var dN=r.dN||10;
 var _Tp=r.obj==='sopdt'?(r.T_raw||r.T||1):(r.T||1);
 var _T2=r.T2_raw||0;
 // For SOPDT the true dead time is used (never the half-rule tau_eff); see loopFreqModel().
 var _tau=fm.tau;
+var evalCache=Object.create(null);
 function evalL(w){
+  if(evalCache[w])return evalCache[w];
   var L0=loopResp(Kc,Ti,Td,r,w),Lre=L0[0],Lim=L0[1];
-  return{re:Lre,im:Lim,mag:Math.sqrt(Lre*Lre+Lim*Lim),ph:Math.atan2(Lim,Lre)};
+  return evalCache[w]={re:Lre,im:Lim,mag:Math.sqrt(Lre*Lre+Lim*Lim),ph:Math.atan2(Lim,Lre)};
 }
 function bisectGC(wlo,whi){ // refine |L|=1 crossover
-  for(var k=0;k<40;k++){var wm=(wlo+whi)/2;if(evalL(wm).mag>1)wlo=wm;else whi=wm;}
+  var above=evalL(wlo).mag>=1;
+  for(var k=0;k<40;k++){var wm=(wlo+whi)/2;if((evalL(wm).mag>=1)===above)wlo=wm;else whi=wm;}
   return(wlo+whi)/2;
 }
 // scan an adaptive frequency range so very slow / very fast loops are covered
@@ -4603,16 +4607,33 @@ var logMin=Math.log10(wMin),logMax=Math.log10(wMax);
 for(var i=0;i<N;i++){
   wList.push(Math.pow(10,logMin+(logMax-logMin)*i/(N-1)));
 }
-var Ms=0,GM=Infinity,PM=Infinity;
-var phase180_w=-1,gain1_w=-1;
+// Resolve delay rotation where the loop can materially affect sensitivity/crossovers.
+// A finite scan remains numerical evidence, not a complete stability proof.
+var phaseGrid=[wList[0]],scanLimited=false;
+for(var j=1;j<wList.length;j++){
+  var a=wList[j-1],b=wList[j],count=1;
+  if(Math.max(evalL(a).mag,evalL(b).mag)>0.01){
+    var needed=Math.max(1,Math.ceil((b-a)*Math.max(_tau,r.tauProc||0)*8/Math.PI));
+    if(needed>64)scanLimited=true;count=Math.min(64,needed);
+  }
+  for(var k=1;k<=count;k++)phaseGrid.push(a+(b-a)*k/count);
+}
+wList=phaseGrid;
+function sensitivity(w){var z=evalL(w);return 1/Math.hypot(1+z.re,z.im);}
+function refinePeak(a,b){
+  var lo=Math.log(a),hi=Math.log(b);
+  for(var k=0;k<42;k++){var x=lo+(hi-lo)/3,y=hi-(hi-lo)/3;if(sensitivity(Math.exp(x))<sensitivity(Math.exp(y)))lo=x;else hi=y;}
+  return sensitivity(Math.exp((lo+hi)/2));
+}
+var Ms=0,GM=Infinity,PM=Infinity,prevS=null,prevPrevS=null,prevPrevW=null;
 var prevW=null,prevMag=null,prevWrap=null,prevUnwrap=null;
-var seenAbove1=false;
+var prevL=null;
 for(var i=0;i<wList.length;i++){
   var w=wList[i];
   var L=evalL(w);
   var Lmag=L.mag;
   var wrapPh=L.ph;
-  var unwrapPh=wrapPh;
+  var unwrapPh=wrapPh>0?wrapPh-2*Math.PI:wrapPh;
   if(prevWrap!==null){
     var dPh=wrapPh-prevWrap;
     if(dPh>Math.PI)dPh-=2*Math.PI;
@@ -4623,32 +4644,34 @@ for(var i=0;i<wList.length;i++){
   var Sre=1+L.re,Sim=L.im;
   var Sinv=1/Math.sqrt(Sre*Sre+Sim*Sim);
   if(Sinv>Ms)Ms=Sinv;
+  if(prevPrevS!==null&&prevS>prevPrevS+1e-12&&prevS>Sinv+1e-12)Ms=Math.max(Ms,refinePeak(prevPrevW,w));
+  prevPrevS=prevS;prevS=Sinv;prevPrevW=prevW;
 
   if(prevMag!==null){
-    if(prevMag>=1||Lmag>=1)seenAbove1=true;
-    if(gain1_w<0&&seenAbove1&&prevMag>=1&&Lmag<=1&&prevMag!==Lmag){
+    if(prevMag!==Lmag&&(prevMag-1)*(Lmag-1)<=0){
       var wEx=bisectGC(prevW,w);
-      gain1_w=wEx;
       var logSpan=Math.log(w)-Math.log(prevW);
       var frac=Math.abs(logSpan)>1e-12?(Math.log(wEx)-Math.log(prevW))/logSpan:0;
       frac=Math.max(0,Math.min(1,frac));
       var gcUnwrap=prevUnwrap+(unwrapPh-prevUnwrap)*frac;
-      PM=180+gcUnwrap*180/Math.PI;
+      var gcPhase=evalL(wEx).ph;gcPhase+=2*Math.PI*Math.round((gcUnwrap-gcPhase)/(2*Math.PI));
+      PM=Math.min(PM,180+gcPhase*180/Math.PI);
     }
-    if(phase180_w<0&&prevUnwrap>-Math.PI&&unwrapPh<=-Math.PI&&prevUnwrap!==unwrapPh){
-      var pcFrac=(-Math.PI-prevUnwrap)/(unwrapPh-prevUnwrap);
-      pcFrac=Math.max(0,Math.min(1,pcFrac));
-      var wEx2=Math.exp(Math.log(prevW)+pcFrac*(Math.log(w)-Math.log(prevW)));
-      phase180_w=wEx2;
-      GM=1/evalL(wEx2).mag;
+    // Every negative-real-axis crossing matters, including higher delay rotations.
+    if(prevL&&prevL.im!==L.im&&prevL.im*L.im<=0){
+      var lo=prevW,hi=w,leftPositive=prevL.im>=0;
+      for(var k=0;k<40;k++){var mid=(lo+hi)/2;if((evalL(mid).im>=0)===leftPositive)lo=mid;else hi=mid;}
+      var pc=evalL((lo+hi)/2);
+      if(pc.re<0)GM=Math.min(GM,1/pc.mag);
     }
   }
-  prevW=w;prevMag=Lmag;prevWrap=wrapPh;prevUnwrap=unwrapPh;
+  prevL=L;prevW=w;prevMag=Lmag;prevWrap=wrapPh;prevUnwrap=unwrapPh;
 }
 // Store in cache for next call with same parameters
 MS_CACHED=Ms;GM_CACHED=GM;PM_CACHED=PM;
 ROBUSTNESS_CACHE_FOR=cacheKey;
-return{Ms:Ms,GM:GM,PM:PM};
+computeMs_GM_PM.cached={Ms:Ms,GM:GM,PM:PM,scanLimited:scanLimited};
+return computeMs_GM_PM.cached;
 }
 function computeTimeMetrics(dat){
 // IAE is reported in %·s (SP and PV are both % of span). 'combo' = SP step at t=0 plus a load
@@ -4688,6 +4711,7 @@ updateKpiNote((SD&&SD.l&&SD.l.testMode)||TEST_MODE);
 var mL=computeMs_GM_PM(r.lKc,r.lTi,r.lTd,r);
 var mS=computeMs_GM_PM(r.sKc,r.sTi,r.sTd,r);
 // Store metrics in R for use in diagnostics
+r.freqScanLimited=!!(mL.scanLimited||mS.scanLimited);
 r.lMs=mL.Ms;r.lGM=mL.GM;r.lPM=mL.PM;
 r.sMs=mS.Ms;r.sGM=mS.GM;r.sPM=mS.PM;
 var tL=computeTimeMetrics(SD.l);
@@ -10269,7 +10293,7 @@ function buildReport(){
     var rb=[row(['',t('lbl'),t('sbl')],true)];
     rb.push(row(['Ms',fmtKpi('Ms',R.lMs),fmtKpi('Ms',R.sMs)]),row(['GM',fmtKpi('GM',R.lGM),fmtKpi('GM',R.sGM)]),row(['PM',fmtKpi('PM',R.lPM)+'°',fmtKpi('PM',R.sPM)+'°']));
     if(MC&&MC.l&&MC.s)rb.push(row([t('rep_mc').replace('{n}',MC.l.n).replace('{p}',Math.round(MC_SPAN*100)),t('mc_wiae')+' '+fmtKpi('IAE',MC.l.worstIAE)+' · '+t('mc_diverge')+' '+(MC.l.divergeCount||0),t('mc_wiae')+' '+fmtKpi('IAE',MC.s.worstIAE)+' · '+t('mc_diverge')+' '+(MC.s.divergeCount||0)]));
-    h.push(sec(t('rep_s_robust'))+'<p class="muted">'+t('freq_approx')+'</p><table>'+rb.join('')+'</table>');
+    h.push(sec(t('rep_s_robust'))+'<p class="muted">'+t('freq_approx')+(R.freqScanLimited?' '+t('freq_scan_limit'):'')+'</p><table>'+rb.join('')+'</table>');
     if(typeof MM_LAST!=='undefined'&&MM_LAST){
       var mr=[row([t('mm_col_label'),t('mm_col_rob'),t('mm_col_ind'),t('mm_col_ratio')],true)];
       MM_LAST.rows.forEach(function(r){mr.push(row([escHtml(r.m.label),'Ms '+r.rob.Ms.toFixed(2)+' · PM '+(isFinite(r.rob.PM)?r.rob.PM.toFixed(0)+'°':'∞'),r.ind.ok?'Kc '+dcsNum(r.ind.kc)+' · Ti '+fmtSec(r.ind.ti)+' s':'—',isFinite(r.ratio)?r.ratio.toFixed(2)+'×':'—']));});
