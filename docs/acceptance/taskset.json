@@ -204,7 +204,8 @@
       "id": "T24",
       "task": "非法时间拒绝与实际时长统计",
       "evidence": [
-        "tests/evidence-timebase.test.js"
+        "tests/evidence-timebase.test.js",
+        "tests/browser/22-validation-time-axis.spec.js"
       ],
       "hardGate": true
     },

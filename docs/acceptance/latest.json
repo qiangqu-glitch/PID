@@ -1,7 +1,7 @@
 {
-  "started": "2026-11-13T03:36:23.092Z",
-  "finished": "2026-11-13T03:39:04.403Z",
-  "gitHead": "fddd4c8cf470774b67cec8e6b6b6d860cebd2d51",
+  "started": "2026-11-13T03:41:05.219Z",
+  "finished": "2026-11-13T03:43:45.946Z",
+  "gitHead": "e55933bdbb89e9ada14f5462e1ba5e367f9e0213",
   "scope": "约定软件回归任务集；合成数据与独立数学参考，不代表厂商块或现场验证",
   "sourceUnchangedDuringRun": true,
   "sourceSha256": {
@@ -69,11 +69,11 @@
     "dist/examples/cases.json": "5a19993a47e73dfb8de9fe711dfb95222004215831d7fe20f1860d936db1cb36",
     "dist/examples/index.en.html": "2d62167f1e118b44cff59e407157075519057955a950800bf1a6cd25cd82b5b9",
     "dist/examples/index.html": "fba43af1e0d6ea519e5a1b38ca2229490aa484ed8b1a82ad71ecfb0b8160e480",
-    "dist/help.en.html": "c7f00af8e89d152f8a205a683ca759c369d81ffe7993a931b6a24407334a4818",
-    "dist/help.html": "94a509a0902d6767f72ab4562aa63b158f529d08f0a1722358b54beeb94d73d5",
-    "dist/index-offline.html": "50f1b4d08d7cf6a15e9f9baf1e8a34655887793348e6fd210ce0580d789fcc26",
-    "dist/index-offline.html.sha256": "05b1da0c507e01deb1e27469b8f042366ec428f7c4fa298c070f1deab0e64e45",
-    "docs/acceptance/taskset.json": "3ff254366759e201848ed3491345872085c566bc0296dbfee351cbaf3ba3826a",
+    "dist/help.en.html": "c7b18299e312abaf7b60dcf4d31b704de1c0eeee2c271784e3ac82f3f603827c",
+    "dist/help.html": "d9c2a5f2f8eea67683cf0ac007491ccda81ec671b7d2c53d7d8fb9d3e8172968",
+    "dist/index-offline.html": "ad3c7947815381769482876c3ffa0b05e23d56bf3d9aa8c19d56476094cdf126",
+    "dist/index-offline.html.sha256": "ec87ee9b6afa508986b6d83bf1e22e1e1d856c8104351ba30610502f136eda05",
+    "docs/acceptance/taskset.json": "4bed0d6bcdb178942d36e5052aed908f6d76e5480432566faa9efabb5cb57fcb",
     "examples/01-flow.csv": "f75f958aaa16da98cb540b2b3f1f85b70203fd55903528f1128268a4debb7bcd",
     "examples/01-flow.project.json": "e573cfe160358223769a1f46c7a094278e581e972de19f0afe7594cb5dd5461d",
     "examples/01-flow.report.en.md": "5b342b3e630ab1a56259eec079c47e67a15794067f1aeb55cc4d59ae3f6ccd8c",
@@ -138,9 +138,9 @@
     "examples/cases.json": "5a19993a47e73dfb8de9fe711dfb95222004215831d7fe20f1860d936db1cb36",
     "examples/index.en.html": "645bf1db21fdcc0c500cd76eb4e9a1972276248ba4a0424aa70a30c06b458114",
     "examples/index.html": "b0c52e6e6f851ab621e71ad76b01dd122984047f21e20c6f51ec234804cbc402",
-    "help.en.html": "92095a37bfcbff8c0df250354d85471aeab0c89e01292312dee92869a17131c4",
-    "help.html": "91ba8668b36bedc64192be2ddc5554c5d68788042d59bd68d22d2d2bef160a21",
-    "index.html": "792726813f600da0d8a6a6f9b665727483247e6f3d66dddc0169d12446e0e701",
+    "help.en.html": "1eeb54d35ccf0ba6e9d4389c5796d542a3baf9a99c673c268f90568b360ddb2a",
+    "help.html": "fda2e12961998d52f92387233d9bf2738ba039cb1f30654b5ddb3281a616b158",
+    "index.html": "f84dd5c20571c0f286ce44b90d85575ff48fa9b12d7764cb3d61c1d4e3e92d73",
     "package.json": "7c232f07d86a8c9645d6521a4bcebe9ae5f86f38f06b4703720c6aedf53af37f",
     "tests/acceptance-evidence.test.js": "f3f99c167578b8477d90fe3d2318b951153c8c5a26c6e6fe7640b0c1c67a67d1",
     "tests/browser/01-smoke.spec.js": "8cf749cb87d5340ba5547808af3e731e4adac4451f969047f569d3030d726009",
@@ -165,11 +165,13 @@
     "tests/browser/19-validation-current.spec.js": "1be3159a028e51406dc1a4185ea520499bbc870077be29a0acba052761a112cb",
     "tests/browser/20-english-delivery.spec.js": "29d519a5dc0d48196e10b812ec49d825e6952c3f0cdf21d7655827d291701cd1",
     "tests/browser/21-identification-archive.spec.js": "75d2c933506ad633ad8668f95d5baab8b35fc266f9f0ad74da35f0acb54e7144",
+    "tests/browser/22-validation-time-axis.spec.js": "cbb66b78e2e9c2b217e31e934a622027d00f255a954628945fd381d8002b96e9",
     "tests/browser/helper.js": "6970da6fbdd9165e291ecbeffdd9a7890311b0690952fb4431ec9d35e5e57af7",
     "tests/browser/run.js": "5af43adcd5446b4bd5878f13147976579f021c3033cc67c379ce0157488f287b",
     "tests/engineering-cases.test.js": "5936b9114b099d3cd786fd927472029fb642a0d18564d252c267e2a00d57552a",
-    "tests/evidence-timebase.test.js": "3d45f42d78d7fcf7b59ea7a3a45b3425eb0c580f08f9369e47a6d4cf5080e301",
+    "tests/evidence-timebase.test.js": "e53a545ce552c819b3edcfde775899247a0dc44cf04fba0802071c85e3f6bee9",
     "tests/fixtures/step-test.xlsx": "fa24098bf2df11f9811d6fce877d91a62b55bc5eac6e815f9b45f1d8351413ef",
+    "tests/fixtures/validation-invalid-time.xlsx": "0448737ade5cc96069c94353e225fe63ff370255588ea59fc94645e670a0fcd7",
     "tests/formula-regression.test.js": "b82f7424e7fad18039f5713ebcbf278f3f3dc3d0c90bfd9dfdda93e82a53214b",
     "tests/frequency-crossings.test.js": "ba76addf7e20425bb5684cf636b9a6f15c19877a9f95a9f17307efabf575243b",
     "tests/help-manual.test.js": "74423d6d44392782686826e6ea656590f5cfa0e57e4f52ba5aebca1440a406e2",
@@ -220,7 +222,7 @@
       "ℹ pass 40",
       "ℹ fail 0",
       "ℹ skipped 0",
-      "ℹ duration_ms 46094.90884"
+      "ℹ duration_ms 42922.440319"
     ]
   },
   "evidence": {
@@ -242,51 +244,51 @@
     },
     "tests/browser/02-review-fixes.spec.js": {
       "status": "passed",
-      "seconds": 5.29
+      "seconds": 5.8
     },
     "tests/browser/03-workflow.spec.js": {
       "status": "passed",
-      "seconds": 6.11
+      "seconds": 6.09
     },
     "tests/browser/04-import.spec.js": {
       "status": "passed",
-      "seconds": 3.34
+      "seconds": 3.4
     },
     "tests/browser/06-robust.spec.js": {
       "status": "passed",
-      "seconds": 4.2
+      "seconds": 4.07
     },
     "tests/browser/08-trend-window.spec.js": {
       "status": "passed",
-      "seconds": 2.62
+      "seconds": 2.57
     },
     "tests/browser/09-v150.spec.js": {
       "status": "passed",
-      "seconds": 3.92
+      "seconds": 4.54
     },
     "tests/browser/10-v160.spec.js": {
       "status": "passed",
-      "seconds": 3.62
+      "seconds": 3.72
     },
     "tests/browser/12-causality.spec.js": {
       "status": "passed",
-      "seconds": 1.19
+      "seconds": 1.54
     },
     "tests/browser/13-field-help.spec.js": {
       "status": "passed",
-      "seconds": 2.23
+      "seconds": 2.59
     },
     "tests/browser/14-engineering-cases.spec.js": {
       "status": "passed",
-      "seconds": 7.11
+      "seconds": 8.05
     },
     "tests/browser/15-evidence-binding.spec.js": {
       "status": "passed",
-      "seconds": 1.7
+      "seconds": 1.65
     },
     "tests/browser/16-input-quality.spec.js": {
       "status": "passed",
-      "seconds": 1.58
+      "seconds": 1.68
     },
     "tests/browser/17-english-no-cjk.spec.js": {
       "status": "passed",
@@ -294,19 +296,23 @@
     },
     "tests/browser/18-v172.spec.js": {
       "status": "passed",
-      "seconds": 58.76
+      "seconds": 57.43
     },
     "tests/browser/19-validation-current.spec.js": {
       "status": "passed",
-      "seconds": 1.48
+      "seconds": 1.41
     },
     "tests/browser/20-english-delivery.spec.js": {
       "status": "passed",
-      "seconds": 1.52
+      "seconds": 1.62
     },
     "tests/browser/21-identification-archive.spec.js": {
       "status": "passed",
-      "seconds": 2.54
+      "seconds": 2.51
+    },
+    "tests/browser/22-validation-time-axis.spec.js": {
+      "status": "passed",
+      "seconds": 1.18
     }
   },
   "tasks": [
@@ -534,7 +540,8 @@
       "id": "T24",
       "task": "非法时间拒绝与实际时长统计",
       "evidence": [
-        "tests/evidence-timebase.test.js"
+        "tests/evidence-timebase.test.js",
+        "tests/browser/22-validation-time-axis.spec.js"
       ],
       "hardGate": true,
       "status": "passed"

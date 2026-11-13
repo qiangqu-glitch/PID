@@ -30,3 +30,17 @@ const irregular=lib.evidenceStats('time,pv\n0,0\n0.1,0.1\n0.2,0.2\n0.3,0.3\n10,1
 assert.equal(regular.uniform,true);assert.equal(irregular.uniform,false);
 assert.ok(Math.abs(regular.std-3.5355339059)<1e-8);
 assert.ok(Math.abs(irregular.std-3.9412688315)<1e-8);
+// Invalid time cannot change a headerless time,PV,OP record into a PV,OP record.
+for(const last of ['2','-1','bad']){
+ const raw='0,50,0\n1,50,1\n2,50,2\n3,50,3\n'+last+',50,4';
+ assert.equal(lib.evidenceStats(raw,1),null);
+ fields.i_val_before.value='original';importer(raw,'headerless.csv');
+ assert.equal(fields.i_val_before.value,'original');
+}
+// A malformed first row is data, not an unrecognized header to silently remove.
+assert.equal(lib.evidenceStats('bad,50,0\n1,50,1\n2,50,2\n3,50,3\n4,50,4\n5,50,5',1),null);
+// A rejected PV row must not hide an invalid or duplicate source timestamp.
+for(const time of ['bad','1'])assert.equal(lib.evidenceStats('time,pv,op\n0,50,0\n1,50,1\n'+time+',bad,2\n3,50,3\n4,50,4\n5,50,5',1),null);
+// Recognized PV/OP headings take precedence over a monotonic first signal.
+assert.deepEqual(lib.parseEvidenceSeries('pv,op,sp\n0,50,60\n1,51,60\n2,52,60\n3,53,60\n4,54,60').cols,{pv:0,op:1,t:-1});
+assert.equal(lib.evidenceStats('0,50,0\n1,50,1\n2,50,2\n3,50,3\n10,50,10',1).durationSeconds,10);

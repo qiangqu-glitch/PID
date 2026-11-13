@@ -1,7 +1,7 @@
 # 约定的 30 项软件任务验收
 
-运行时间：2026-11-13T03:36:23.092Z 至 2026-11-13T03:39:04.403Z
-源代码基准：fddd4c8cf470774b67cec8e6b6b6d860cebd2d51；每个证据文件的 SHA-256 见 latest.json。
+运行时间：2026-11-13T03:41:05.219Z 至 2026-11-13T03:43:45.946Z
+源代码基准：e55933bdbb89e9ada14f5462e1ba5e367f9e0213；每个证据文件的 SHA-256 见 latest.json。
 
 约定软件回归任务集；合成数据与独立数学参考，不代表厂商块或现场验证
 
@@ -34,7 +34,7 @@
 |T21|精确采样裕度与原参数复核|passed|是|[18-v172.spec.js](../../tests/browser/18-v172.spec.js)|
 |T22|多交越、窄峰与小参数缓存|passed|是|[frequency-crossings.test.js](../../tests/frequency-crossings.test.js)|
 |T23|控制作用方向、时间单位及 DCS 数学换算|passed|是|[review-2026-09-25-tuning-dcs.test.js](../../tests/review-2026-09-25-tuning-dcs.test.js)、[02-review-fixes.spec.js](../../tests/browser/02-review-fixes.spec.js)|
-|T24|非法时间拒绝与实际时长统计|passed|是|[evidence-timebase.test.js](../../tests/evidence-timebase.test.js)|
+|T24|非法时间拒绝与实际时长统计|passed|是|[evidence-timebase.test.js](../../tests/evidence-timebase.test.js)、[22-validation-time-axis.spec.js](../../tests/browser/22-validation-time-axis.spec.js)|
 |T25|前后数据编辑、导入后的比较失效|passed|是|[19-validation-current.spec.js](../../tests/browser/19-validation-current.spec.js)|
 |T26|现场验证状态与实际参数、模型绑定|passed|是|[19-validation-current.spec.js](../../tests/browser/19-validation-current.spec.js)|
 |T27|新浏览器归档重算及旧项目兼容|passed|是|[21-identification-archive.spec.js](../../tests/browser/21-identification-archive.spec.js)|

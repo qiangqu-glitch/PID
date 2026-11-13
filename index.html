@@ -8639,16 +8639,19 @@ function parseEvidenceSeries(raw){
 var text=String(raw||'').trim(),out={pv:[],op:[],dt:NaN};if(!text)return out;
 var p=parseCSVRows(text),rows=p.rawRows,d=p.delimiter;if(!rows.length)return out;
 var num=function(c){return parseCSVNumber(c,d);},tim=function(c){return parseTimeValue(c,d);};
-var hdr=rows[0].some(function(c){c=String(c==null?'':c).trim();return c!==''&&!isFinite(num(c))&&!isFinite(tim(c));})?rows[0].map(function(c){return String(c).trim().toLowerCase();}):null;
+var names=rows[0].map(function(c){return String(c==null?'':c).trim().toLowerCase();});
+var hdr=names.some(function(h){return /^(time|timestamp|date|datetime|t|pv|y|op|mv|u|out)\b|process ?value|output|时间|日期|测量|被控|输出|阀位|valve/.test(h);})?names:null;
 var body=hdr?rows.slice(1):rows,nc=body.reduce(function(m,r){return Math.max(m,r.length);},0),tCol=-1,pvCol=-1,opCol=-1,k;
 if(hdr)hdr.forEach(function(h,j){
   if(tCol<0&&/^(time|timestamp|date|datetime|t)\b|时间|日期/.test(h))tCol=j;
   else if(pvCol<0&&/^(pv|y)\b|process ?value|测量|被控/.test(h))pvCol=j;
   else if(opCol<0&&/^(op|mv|u|out)\b|output|输出|阀位|valve/.test(h))opCol=j;
 });
-if(tCol<0&&nc>=2&&body.length>1){
-  var c0=body.map(function(r){return r[0];}),plain=c0.every(function(c){return isFinite(num(c));}),tv=c0.map(tim);
-  if(tv.every(function(v,i){return isFinite(v)&&(i===0||v>tv[i-1]);})&&(!plain||nc>=3))tCol=0;
+if(tCol<0&&pvCol<0&&opCol<0&&nc>=2&&body.length>1){
+  var c0=body.map(function(r){return r[0];}),plain=c0.every(function(c){return isFinite(num(c));});
+  // Headerless three-column evidence is time,PV,OP, even when its time axis is invalid.
+  // Numeric two-column evidence remains PV,OP; timestamped PV-only records need a header.
+  if(nc>=3||(!plain&&c0.some(function(c){return !isFinite(num(c))&&isFinite(tim(c));})))tCol=0;
 }
 var numCols=[];for(k=0;k<nc;k++)if(k!==tCol&&body.some(function(r){return isFinite(num(r[k]));}))numCols.push(k);
 if(pvCol<0)pvCol=numCols.filter(function(j){return j!==opCol;})[0];
@@ -8660,7 +8663,9 @@ if(!out.op.every(isFinite))out.op=[];
 var dts=[];for(k=1;k<tt.length;k++)if(tt[k]>tt[k-1])dts.push(tt[k]-tt[k-1]);
 if(dts.length)out.dt=median(dts);
 if(tCol>=0){
-  out.timeInvalid=!tt.every(function(v,i){return isFinite(v)&&(i===0||v>tt[i-1]);});
+  // Validate every source timestamp, including rows discarded because PV is invalid.
+  var sourceTimes=body.map(function(r){return tim(r[tCol]);});
+  out.timeInvalid=!sourceTimes.every(function(v,i){return isFinite(v)&&(i===0||v>sourceTimes[i-1]);});
   if(!out.timeInvalid&&tt.length===out.pv.length)out.t=tt.map(function(v){return v-tt[0];});
 }
 out.cols={pv:pvCol,op:opCol,t:tCol};
