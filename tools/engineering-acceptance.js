@@ -2,15 +2,23 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),cp=require('node:child_process');
 const root=path.join(__dirname,'..'),dir=path.join(root,'docs/acceptance');
 const manifest=require('../docs/acceptance/taskset.json');
-const sha=file=>crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
+const sha=(file,base=root)=>crypto.createHash('sha256').update(fs.readFileSync(path.join(base,file))).digest('hex');
+function sourceFiles(base=root){
+ const files=cp.execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard','--','index.html','help.html','help.en.html','package.json','tests','tools','examples','dist','docs/acceptance/taskset.json'],{cwd:base,encoding:'utf8'}).split('\0').filter(Boolean);
+ return [...new Set(files)].sort();
+}
+function snapshotMatches(saved,base=root){
+ const entries=Object.entries(saved.sourceSha256||{}),files=sourceFiles(base);
+ return entries.length>0&&files.includes('index.html')&&JSON.stringify(entries.map(([f])=>f).sort())===JSON.stringify(files)&&entries.every(([f,h])=>{
+  const resolved=path.resolve(base,f);
+  return resolved.startsWith(base+path.sep)&&fs.existsSync(resolved)&&sha(f,base)===h;
+ });
+}
+
 async function run(){
  if(process.argv.includes('--verify')){
   const saved=JSON.parse(fs.readFileSync(path.join(dir,'latest.json'),'utf8'));
-  const entries=Object.entries(saved.sourceSha256||{});
-  const current=entries.length>0&&entries.some(([f])=>f==='index.html')&&entries.every(([f,h])=>{
-   const resolved=path.resolve(root,f);
-   return resolved.startsWith(root+path.sep)&&fs.existsSync(resolved)&&sha(f)===h;
-  });
+  const current=snapshotMatches(saved);
   console.log(current?'Recorded sources still match':'Recorded evidence is stale or incomplete');
   if(!current||!saved.tasksetThresholdMet)process.exitCode=1;
   return;
@@ -19,7 +27,7 @@ async function run(){
  if(manifest.tasks.length!==30||new Set(manifest.tasks.map(x=>x.id)).size!==30)throw Error('Expected 30 unique task IDs');
  const evidence=[...new Set(manifest.tasks.flatMap(x=>x.evidence))].sort();
  for(const file of evidence)if(!/^tests\/(?:browser\/)?[\w.-]+\.(?:test|spec)\.js$/.test(file)||!fs.existsSync(path.join(root,file)))throw Error('Invalid evidence path '+file);
- const sources=['index.html','help.html','help.en.html','tools/build-examples.js','tools/build-offline.js','tools/engineering-acceptance.js','docs/acceptance/taskset.json',...evidence];
+ const sources=sourceFiles();
  const hashes=Object.fromEntries(sources.map(f=>[f,sha(f)]));
  const started=new Date().toISOString(),groups={};
  console.log('Running all unit regressions');
@@ -37,7 +45,7 @@ async function run(){
   catch(e){groups[file]={status:'failed',reason:String(e.message).slice(0,1200)};}
   console.log(file+': '+groups[file].status);
  }
- const unchanged=sources.every(file=>sha(file)===hashes[file]);
+ const unchanged=snapshotMatches({sourceSha256:hashes});
  const tasks=manifest.tasks.map(t=>({...t,status:unchanged&&t.evidence.every(file=>groups[file].status==='passed')?'passed':'failed'}));
  const passed=tasks.filter(t=>t.status==='passed').length,hardGatesPassed=tasks.filter(t=>t.hardGate).every(t=>t.status==='passed');
  const result={started,finished:new Date().toISOString(),gitHead:cp.execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),scope:manifest.scope,
@@ -57,4 +65,5 @@ async function run(){
  console.log(`${passed}/30 tasks; hard gates ${hardGatesPassed?'passed':'failed'}`);
  if(!result.tasksetThresholdMet)process.exitCode=1;
 }
-run().catch(e=>{console.error(e.message);process.exitCode=1;});
+module.exports={sourceFiles,snapshotMatches};
+if(require.main===module)run().catch(e=>{console.error(e.message);process.exitCode=1;});

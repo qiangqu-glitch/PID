@@ -1,24 +1,160 @@
 {
-  "started": "2026-11-13T03:22:24.700Z",
-  "finished": "2026-11-13T03:25:07.154Z",
-  "gitHead": "89e5054e4e0b7bd8b1e6049231ea7fa128ea4821",
+  "started": "2026-11-13T03:36:23.092Z",
+  "finished": "2026-11-13T03:39:04.403Z",
+  "gitHead": "fddd4c8cf470774b67cec8e6b6b6d860cebd2d51",
   "scope": "约定软件回归任务集；合成数据与独立数学参考，不代表厂商块或现场验证",
   "sourceUnchangedDuringRun": true,
   "sourceSha256": {
-    "index.html": "792726813f600da0d8a6a6f9b665727483247e6f3d66dddc0169d12446e0e701",
-    "help.html": "91ba8668b36bedc64192be2ddc5554c5d68788042d59bd68d22d2d2bef160a21",
-    "help.en.html": "92095a37bfcbff8c0df250354d85471aeab0c89e01292312dee92869a17131c4",
-    "tools/build-examples.js": "4f2309cb482bb6d18f865fe5a4eb826d34a90ffcb386995b2dbef9ac852b8c56",
-    "tools/build-offline.js": "f407f16a07f5c18ba760129b7844bfabfc94c3f6b2f2b37535a6e0d251f4d913",
-    "tools/engineering-acceptance.js": "33e39160e5056171523be71ef148907f1a3ed1e202e9ec94313f3dd53771c571",
+    "dist/examples/01-flow.csv": "f75f958aaa16da98cb540b2b3f1f85b70203fd55903528f1128268a4debb7bcd",
+    "dist/examples/01-flow.project.json": "e573cfe160358223769a1f46c7a094278e581e972de19f0afe7594cb5dd5461d",
+    "dist/examples/01-flow.report.en.md": "5b342b3e630ab1a56259eec079c47e67a15794067f1aeb55cc4d59ae3f6ccd8c",
+    "dist/examples/01-flow.report.md": "0f9183ae0ec1c54780c61b25a493e0565b33750b010271fba1ae7183de390ae3",
+    "dist/examples/01-flow.report.zh.md": "d0ba006450707bfa01bf7f0b4f219430caeb3623e3c9d9551e3e1128f2ccbc1e",
+    "dist/examples/02-pressure.csv": "55801f7b17c2b98f4c258e0096fba62c8534fe607b7773adb845f9a9345e6fe0",
+    "dist/examples/02-pressure.project.json": "6adbcb8746cf867341c80eef29b2e1a959d494cccc4c3110b6a58006fee012c9",
+    "dist/examples/02-pressure.report.en.md": "f0bc9a8a6ef106d353f87a96fa90d63e80ba17a1964377b81a01e313ab088d3c",
+    "dist/examples/02-pressure.report.md": "b44d2b63f99468098ce9734b0a81498990f4a0356e243c2dd2ff3e18ad4ae1a6",
+    "dist/examples/02-pressure.report.zh.md": "d81e2fd7d6a93229308cda0cf361d1525a74e32ac1e895a9fa177f3650037b84",
+    "dist/examples/03-outlet-level.csv": "7007cec8377f09b7e89f39f2c50c6b04a06f7fb61d7987e4f61793b3f54ae9bd",
+    "dist/examples/03-outlet-level.project.json": "72ebaf81aa2fe4c604d0be3e15a00e16c83272d9b46669a8b82d887f6ccb3aab",
+    "dist/examples/03-outlet-level.report.en.md": "c0bf497845b0f448fc921acbe1b602a67af10bca2d4bae76df06e97ba9e20cb0",
+    "dist/examples/03-outlet-level.report.md": "3e1e5ce6b65411a6823d23e3761c4ff060c6223215fbdf83efbd450f2c2b7f74",
+    "dist/examples/03-outlet-level.report.zh.md": "b8dc7725a47dc59e03c85dd8eb93e76b2dcd8e91a7c8e9d64a8558562f358be9",
+    "dist/examples/04-surge-level.csv": "4ba68220dc5d9fa5cb9b5701eaa0b6fc85bae831066dac2e50ab0dfdedaad5d1",
+    "dist/examples/04-surge-level.project.json": "1e38a187cfde6681fd42587b0535d5c65de49ce2b5df9b084b94ddc1b37b3c4c",
+    "dist/examples/04-surge-level.report.en.md": "aa4a7c4923037da752ec820da824c240f239ff213dcfee4fd48bbb59d9daff45",
+    "dist/examples/04-surge-level.report.md": "cc24460c5a40f612474e9aa380233a452bb9a11c80484031a2b3cd28009c2b7b",
+    "dist/examples/04-surge-level.report.zh.md": "d3b22036f1ebf0abe416a668f5fe05a8203f0c722cba168c81c540181af844d9",
+    "dist/examples/05-temperature.csv": "63ae5b3ea55c6081204c2707ba0d01001a1ed85de66b94c73378bf54da94b579",
+    "dist/examples/05-temperature.project.json": "701c581a5f603e685b39f0f24e83157b0d582728c334dbdd69b6ac0a67693eba",
+    "dist/examples/05-temperature.report.en.md": "8fd3199268afa5b8107b0475720b67cc23fdd47a76ce6d52236ea9f06d44308c",
+    "dist/examples/05-temperature.report.md": "761b9a1e3129e0a0ebbeac4e8ac902b44cd3bf988109770ad57ba9ce2236c2d0",
+    "dist/examples/05-temperature.report.zh.md": "e104df65cf74e0cc299540535abf5aa567ff87b4de9133306a8a1c190b95074f",
+    "dist/examples/06-cascade.csv": "6894d19f658d43ae305827aec4d2d4ccedbc76c7650935ec58014ae1e612bc69",
+    "dist/examples/06-cascade.project.json": "59f70f823f2722f52a759bf00686145dae20c35670bfd44c14376b8b7cb42a50",
+    "dist/examples/06-cascade.report.en.md": "b4661f0523753698614eed0d93373ff8135e3ff5a2b95c69480634c92da6a120",
+    "dist/examples/06-cascade.report.md": "e34d90fba0c6c1d7534a6ea163f98afd4751a54b399383bc8eef4ab501c70341",
+    "dist/examples/06-cascade.report.zh.md": "04971542534f6c699bd7edbf5701b84eb9dd773752ce87f470569ca4930cce79",
+    "dist/examples/07-feedforward.csv": "6907c7d64bb9c6b498637783eef3950c2246195c95eae4ae6c13b1333113fb11",
+    "dist/examples/07-feedforward.project.json": "5042b14ec1a587a7962c9be830476925bde8abb5d7bfc683bc7eda4f3be1d80f",
+    "dist/examples/07-feedforward.report.en.md": "dcd0b15a14830eeca46e178025ed78e8d18f0c73404f03e50450ee42c4e90ca6",
+    "dist/examples/07-feedforward.report.md": "794553cb37ea34609b7b3efd305e4b9b29ab402f4f9bb956e84360c322f5a2de",
+    "dist/examples/07-feedforward.report.zh.md": "2e61c22ece262045efb3a0e9f55f2d76cd97c4b0e515ee884f1d10f8ac709bbb",
+    "dist/examples/08-ratio.csv": "f75f958aaa16da98cb540b2b3f1f85b70203fd55903528f1128268a4debb7bcd",
+    "dist/examples/08-ratio.project.json": "30ae68a45dce2da7d19e87e81b3b8119daa6eaa88650f9c3968b4f8ec23ba5af",
+    "dist/examples/08-ratio.report.en.md": "5c5986b69e011f14bf134311434e7a542922c968d9b9aac9f9551a7bf79035e5",
+    "dist/examples/08-ratio.report.md": "b53a944f1c82a61dec8a0e86f4ea99f3a2b72d4d2f45c826badc5ad5e4aab7b9",
+    "dist/examples/08-ratio.report.zh.md": "ab7dcf214bd9387b17f4c6782daaecf920fdcc5f0cc18992c47e0d6868545021",
+    "dist/examples/09-analyzer.csv": "26aadc6a6a6c518c630f1792e10a22afefb088c5b941d223f84ee56fcaf342db",
+    "dist/examples/09-analyzer.project.json": "f8d284ebb30980e004928f7cfd0127b7169f464292c2474e7187ec97111bf084",
+    "dist/examples/09-analyzer.report.en.md": "833dffcebe15c76c453d4e38b78e0b640280853dc950f8057ea096ddc82f9776",
+    "dist/examples/09-analyzer.report.md": "8c8efe5fb96fa3aee7fdc1a8cede41f200432c5741453ab56fdac3127295d976",
+    "dist/examples/09-analyzer.report.zh.md": "cd95eff5499a80d670a388792411bb8406feac7dd935b8e6d68d5b34c702dadf",
+    "dist/examples/10-multi-load.csv": "9d26139c1a0d00e33f3263ba5881d73938e39e714a5cf508e35fa68dff1ddd53",
+    "dist/examples/10-multi-load.project.json": "cc5b4a8e13a7eaee4c802c44153f7e2d3f77fe19065d2707d005d366f63e5f7c",
+    "dist/examples/10-multi-load.report.en.md": "169521c6eeb09ec2acbd8f5d635ed0b75aca1c2274f3f578471e6cf54cc77fc4",
+    "dist/examples/10-multi-load.report.md": "a727e91e5cd57328d5558834b794d651f2490599cfb252b85ae7508a41e41b4d",
+    "dist/examples/10-multi-load.report.zh.md": "88e8800daa6f2b91dfb88d6f9f2ac45ab6df7736bd2ec85b607f4641ff6c967b",
+    "dist/examples/11-valve-diagnosis-external-load.csv": "7e5698144fc8fb61a07174e0db0a3b61711ae6223155b04eee9d19851aba1613",
+    "dist/examples/11-valve-diagnosis.csv": "6546c1e325b122233f0d6a72234aba9749a24957b2b3ddc475a3dc5caa402753",
+    "dist/examples/11-valve-diagnosis.project.json": "e488675922ba16873541d8dd8b7c1d000bf84158dd5825447a9c36a71b98ff36",
+    "dist/examples/11-valve-diagnosis.report.en.md": "d5c447507bde55a2b3b00b50e98d64e4fcf1a802f4cdcd8bb839f939f7f2bd5b",
+    "dist/examples/11-valve-diagnosis.report.md": "98b1ed3de6623b9af541cda3028a02232fafc10989365cd6c32a3555ddb171c0",
+    "dist/examples/11-valve-diagnosis.report.zh.md": "882d1925fefc1f6c2e65b1007ceeeba51ae4b7ab7517fd7e60343a324bf5f28f",
+    "dist/examples/12-dcs-delivery.csv": "6e06b573472808f3b7b7170f0fdef36e164f5fc26bbe21373329318c5544173b",
+    "dist/examples/12-dcs-delivery.project.json": "f036c81c27c464478d46d49bf6f02d01f07991114edee27074446c923b899663",
+    "dist/examples/12-dcs-delivery.report.en.md": "9848e342764c050aedc6e966618a9997e99d80aae8ae967355b587f54bbd06ef",
+    "dist/examples/12-dcs-delivery.report.md": "0e10d390bdb1557689d4c8dc82de7a9b7b670f7a168bb0d7c4594361b182b9c8",
+    "dist/examples/12-dcs-delivery.report.zh.md": "5c94087e8ba40c213249ff9d862ef831285e8ed78e2db62dc066953586d61637",
+    "dist/examples/cases.json": "5a19993a47e73dfb8de9fe711dfb95222004215831d7fe20f1860d936db1cb36",
+    "dist/examples/index.en.html": "2d62167f1e118b44cff59e407157075519057955a950800bf1a6cd25cd82b5b9",
+    "dist/examples/index.html": "fba43af1e0d6ea519e5a1b38ca2229490aa484ed8b1a82ad71ecfb0b8160e480",
+    "dist/help.en.html": "c7f00af8e89d152f8a205a683ca759c369d81ffe7993a931b6a24407334a4818",
+    "dist/help.html": "94a509a0902d6767f72ab4562aa63b158f529d08f0a1722358b54beeb94d73d5",
+    "dist/index-offline.html": "50f1b4d08d7cf6a15e9f9baf1e8a34655887793348e6fd210ce0580d789fcc26",
+    "dist/index-offline.html.sha256": "05b1da0c507e01deb1e27469b8f042366ec428f7c4fa298c070f1deab0e64e45",
     "docs/acceptance/taskset.json": "3ff254366759e201848ed3491345872085c566bc0296dbfee351cbaf3ba3826a",
+    "examples/01-flow.csv": "f75f958aaa16da98cb540b2b3f1f85b70203fd55903528f1128268a4debb7bcd",
+    "examples/01-flow.project.json": "e573cfe160358223769a1f46c7a094278e581e972de19f0afe7594cb5dd5461d",
+    "examples/01-flow.report.en.md": "5b342b3e630ab1a56259eec079c47e67a15794067f1aeb55cc4d59ae3f6ccd8c",
+    "examples/01-flow.report.md": "0f9183ae0ec1c54780c61b25a493e0565b33750b010271fba1ae7183de390ae3",
+    "examples/01-flow.report.zh.md": "d0ba006450707bfa01bf7f0b4f219430caeb3623e3c9d9551e3e1128f2ccbc1e",
+    "examples/02-pressure.csv": "55801f7b17c2b98f4c258e0096fba62c8534fe607b7773adb845f9a9345e6fe0",
+    "examples/02-pressure.project.json": "6adbcb8746cf867341c80eef29b2e1a959d494cccc4c3110b6a58006fee012c9",
+    "examples/02-pressure.report.en.md": "f0bc9a8a6ef106d353f87a96fa90d63e80ba17a1964377b81a01e313ab088d3c",
+    "examples/02-pressure.report.md": "b44d2b63f99468098ce9734b0a81498990f4a0356e243c2dd2ff3e18ad4ae1a6",
+    "examples/02-pressure.report.zh.md": "d81e2fd7d6a93229308cda0cf361d1525a74e32ac1e895a9fa177f3650037b84",
+    "examples/03-outlet-level.csv": "7007cec8377f09b7e89f39f2c50c6b04a06f7fb61d7987e4f61793b3f54ae9bd",
+    "examples/03-outlet-level.project.json": "72ebaf81aa2fe4c604d0be3e15a00e16c83272d9b46669a8b82d887f6ccb3aab",
+    "examples/03-outlet-level.report.en.md": "c0bf497845b0f448fc921acbe1b602a67af10bca2d4bae76df06e97ba9e20cb0",
+    "examples/03-outlet-level.report.md": "3e1e5ce6b65411a6823d23e3761c4ff060c6223215fbdf83efbd450f2c2b7f74",
+    "examples/03-outlet-level.report.zh.md": "b8dc7725a47dc59e03c85dd8eb93e76b2dcd8e91a7c8e9d64a8558562f358be9",
+    "examples/04-surge-level.csv": "4ba68220dc5d9fa5cb9b5701eaa0b6fc85bae831066dac2e50ab0dfdedaad5d1",
+    "examples/04-surge-level.project.json": "1e38a187cfde6681fd42587b0535d5c65de49ce2b5df9b084b94ddc1b37b3c4c",
+    "examples/04-surge-level.report.en.md": "aa4a7c4923037da752ec820da824c240f239ff213dcfee4fd48bbb59d9daff45",
+    "examples/04-surge-level.report.md": "cc24460c5a40f612474e9aa380233a452bb9a11c80484031a2b3cd28009c2b7b",
+    "examples/04-surge-level.report.zh.md": "d3b22036f1ebf0abe416a668f5fe05a8203f0c722cba168c81c540181af844d9",
+    "examples/05-temperature.csv": "63ae5b3ea55c6081204c2707ba0d01001a1ed85de66b94c73378bf54da94b579",
+    "examples/05-temperature.project.json": "701c581a5f603e685b39f0f24e83157b0d582728c334dbdd69b6ac0a67693eba",
+    "examples/05-temperature.report.en.md": "8fd3199268afa5b8107b0475720b67cc23fdd47a76ce6d52236ea9f06d44308c",
+    "examples/05-temperature.report.md": "761b9a1e3129e0a0ebbeac4e8ac902b44cd3bf988109770ad57ba9ce2236c2d0",
+    "examples/05-temperature.report.zh.md": "e104df65cf74e0cc299540535abf5aa567ff87b4de9133306a8a1c190b95074f",
+    "examples/06-cascade.csv": "6894d19f658d43ae305827aec4d2d4ccedbc76c7650935ec58014ae1e612bc69",
+    "examples/06-cascade.project.json": "59f70f823f2722f52a759bf00686145dae20c35670bfd44c14376b8b7cb42a50",
+    "examples/06-cascade.report.en.md": "b4661f0523753698614eed0d93373ff8135e3ff5a2b95c69480634c92da6a120",
+    "examples/06-cascade.report.md": "e34d90fba0c6c1d7534a6ea163f98afd4751a54b399383bc8eef4ab501c70341",
+    "examples/06-cascade.report.zh.md": "04971542534f6c699bd7edbf5701b84eb9dd773752ce87f470569ca4930cce79",
+    "examples/07-feedforward.csv": "6907c7d64bb9c6b498637783eef3950c2246195c95eae4ae6c13b1333113fb11",
+    "examples/07-feedforward.project.json": "5042b14ec1a587a7962c9be830476925bde8abb5d7bfc683bc7eda4f3be1d80f",
+    "examples/07-feedforward.report.en.md": "dcd0b15a14830eeca46e178025ed78e8d18f0c73404f03e50450ee42c4e90ca6",
+    "examples/07-feedforward.report.md": "794553cb37ea34609b7b3efd305e4b9b29ab402f4f9bb956e84360c322f5a2de",
+    "examples/07-feedforward.report.zh.md": "2e61c22ece262045efb3a0e9f55f2d76cd97c4b0e515ee884f1d10f8ac709bbb",
+    "examples/08-ratio.csv": "f75f958aaa16da98cb540b2b3f1f85b70203fd55903528f1128268a4debb7bcd",
+    "examples/08-ratio.project.json": "30ae68a45dce2da7d19e87e81b3b8119daa6eaa88650f9c3968b4f8ec23ba5af",
+    "examples/08-ratio.report.en.md": "5c5986b69e011f14bf134311434e7a542922c968d9b9aac9f9551a7bf79035e5",
+    "examples/08-ratio.report.md": "b53a944f1c82a61dec8a0e86f4ea99f3a2b72d4d2f45c826badc5ad5e4aab7b9",
+    "examples/08-ratio.report.zh.md": "ab7dcf214bd9387b17f4c6782daaecf920fdcc5f0cc18992c47e0d6868545021",
+    "examples/09-analyzer.csv": "26aadc6a6a6c518c630f1792e10a22afefb088c5b941d223f84ee56fcaf342db",
+    "examples/09-analyzer.project.json": "f8d284ebb30980e004928f7cfd0127b7169f464292c2474e7187ec97111bf084",
+    "examples/09-analyzer.report.en.md": "833dffcebe15c76c453d4e38b78e0b640280853dc950f8057ea096ddc82f9776",
+    "examples/09-analyzer.report.md": "8c8efe5fb96fa3aee7fdc1a8cede41f200432c5741453ab56fdac3127295d976",
+    "examples/09-analyzer.report.zh.md": "cd95eff5499a80d670a388792411bb8406feac7dd935b8e6d68d5b34c702dadf",
+    "examples/10-multi-load.csv": "9d26139c1a0d00e33f3263ba5881d73938e39e714a5cf508e35fa68dff1ddd53",
+    "examples/10-multi-load.project.json": "cc5b4a8e13a7eaee4c802c44153f7e2d3f77fe19065d2707d005d366f63e5f7c",
+    "examples/10-multi-load.report.en.md": "169521c6eeb09ec2acbd8f5d635ed0b75aca1c2274f3f578471e6cf54cc77fc4",
+    "examples/10-multi-load.report.md": "a727e91e5cd57328d5558834b794d651f2490599cfb252b85ae7508a41e41b4d",
+    "examples/10-multi-load.report.zh.md": "88e8800daa6f2b91dfb88d6f9f2ac45ab6df7736bd2ec85b607f4641ff6c967b",
+    "examples/11-valve-diagnosis-external-load.csv": "7e5698144fc8fb61a07174e0db0a3b61711ae6223155b04eee9d19851aba1613",
+    "examples/11-valve-diagnosis.csv": "6546c1e325b122233f0d6a72234aba9749a24957b2b3ddc475a3dc5caa402753",
+    "examples/11-valve-diagnosis.project.json": "e488675922ba16873541d8dd8b7c1d000bf84158dd5825447a9c36a71b98ff36",
+    "examples/11-valve-diagnosis.report.en.md": "d5c447507bde55a2b3b00b50e98d64e4fcf1a802f4cdcd8bb839f939f7f2bd5b",
+    "examples/11-valve-diagnosis.report.md": "98b1ed3de6623b9af541cda3028a02232fafc10989365cd6c32a3555ddb171c0",
+    "examples/11-valve-diagnosis.report.zh.md": "882d1925fefc1f6c2e65b1007ceeeba51ae4b7ab7517fd7e60343a324bf5f28f",
+    "examples/12-dcs-delivery.csv": "6e06b573472808f3b7b7170f0fdef36e164f5fc26bbe21373329318c5544173b",
+    "examples/12-dcs-delivery.project.json": "f036c81c27c464478d46d49bf6f02d01f07991114edee27074446c923b899663",
+    "examples/12-dcs-delivery.report.en.md": "9848e342764c050aedc6e966618a9997e99d80aae8ae967355b587f54bbd06ef",
+    "examples/12-dcs-delivery.report.md": "0e10d390bdb1557689d4c8dc82de7a9b7b670f7a168bb0d7c4594361b182b9c8",
+    "examples/12-dcs-delivery.report.zh.md": "5c94087e8ba40c213249ff9d862ef831285e8ed78e2db62dc066953586d61637",
+    "examples/cases.json": "5a19993a47e73dfb8de9fe711dfb95222004215831d7fe20f1860d936db1cb36",
+    "examples/index.en.html": "645bf1db21fdcc0c500cd76eb4e9a1972276248ba4a0424aa70a30c06b458114",
+    "examples/index.html": "b0c52e6e6f851ab621e71ad76b01dd122984047f21e20c6f51ec234804cbc402",
+    "help.en.html": "92095a37bfcbff8c0df250354d85471aeab0c89e01292312dee92869a17131c4",
+    "help.html": "91ba8668b36bedc64192be2ddc5554c5d68788042d59bd68d22d2d2bef160a21",
+    "index.html": "792726813f600da0d8a6a6f9b665727483247e6f3d66dddc0169d12446e0e701",
+    "package.json": "7c232f07d86a8c9645d6521a4bcebe9ae5f86f38f06b4703720c6aedf53af37f",
+    "tests/acceptance-evidence.test.js": "f3f99c167578b8477d90fe3d2318b951153c8c5a26c6e6fe7640b0c1c67a67d1",
+    "tests/browser/01-smoke.spec.js": "8cf749cb87d5340ba5547808af3e731e4adac4451f969047f569d3030d726009",
     "tests/browser/02-review-fixes.spec.js": "66f0ddaa7c3cdddc117ff23e94e83e958fe71a7b49f0041688675d94df348b76",
     "tests/browser/03-workflow.spec.js": "83cfb98ec0842fe8394644725ab90714f86ed375467b539f8aa0e3f4f8c21415",
     "tests/browser/04-import.spec.js": "9a63d5f55e2f8e534367c534dd79e4e80ce22c687f0f71d465d7f8e00dfbe473",
+    "tests/browser/05-routine.spec.js": "b809d75f9de8d79ce6adbb64dba6321fac28dfb266aefbc6fd358fbe9e04b51a",
     "tests/browser/06-robust.spec.js": "42bdfa4c95e3d10e31867e43d9517a8c229958cdf208af125d8b7c63bde03eb8",
+    "tests/browser/07-mobile.spec.js": "dc95bd382e84cfaec231da683d01d6e597f0c0385e71d98e4828b41733dbfc5f",
     "tests/browser/08-trend-window.spec.js": "fa8b5a95fc9bb0d96069664a967e42237fa59b0ff97bd1c12284d5ebc71b8f39",
     "tests/browser/09-v150.spec.js": "c78a63c536e623ecfbc64adbbea527c1a2d63a3662b1a43abe175ad8fa90a932",
     "tests/browser/10-v160.spec.js": "8ecdb69873b8b1ff5c10555607187b6396b6548801d24b6e99f857aeed83dae7",
+    "tests/browser/11-result-validity.spec.js": "1ebf82391f66435f1fa0b462ca4894dde3e529f10fc95b506e25f7f3cbfe5171",
+    "tests/browser/11-v170.spec.js": "dd4f8038b12d5b960bff0f1eeb98a3579aeb9c781f9d5f9a6cef20444814c077",
     "tests/browser/12-causality.spec.js": "b05713e014c8888bfab61dc66a4bf3f6264841e671c2183ffe33148ba142ca45",
     "tests/browser/13-field-help.spec.js": "7e67c5e4b96aeeda5e99934b1f9333a61b9ab0c58440710fba47bf5bdc1c8429",
     "tests/browser/14-engineering-cases.spec.js": "9044b06fe35868547d918563bb651464d37cecd1f1993b36200e10c4b4d66299",
@@ -29,21 +165,62 @@
     "tests/browser/19-validation-current.spec.js": "1be3159a028e51406dc1a4185ea520499bbc870077be29a0acba052761a112cb",
     "tests/browser/20-english-delivery.spec.js": "29d519a5dc0d48196e10b812ec49d825e6952c3f0cdf21d7655827d291701cd1",
     "tests/browser/21-identification-archive.spec.js": "75d2c933506ad633ad8668f95d5baab8b35fc266f9f0ad74da35f0acb54e7144",
+    "tests/browser/helper.js": "6970da6fbdd9165e291ecbeffdd9a7890311b0690952fb4431ec9d35e5e57af7",
+    "tests/browser/run.js": "5af43adcd5446b4bd5878f13147976579f021c3033cc67c379ce0157488f287b",
     "tests/engineering-cases.test.js": "5936b9114b099d3cd786fd927472029fb642a0d18564d252c267e2a00d57552a",
     "tests/evidence-timebase.test.js": "3d45f42d78d7fcf7b59ea7a3a45b3425eb0c580f08f9369e47a6d4cf5080e301",
+    "tests/fixtures/step-test.xlsx": "fa24098bf2df11f9811d6fce877d91a62b55bc5eac6e815f9b45f1d8351413ef",
+    "tests/formula-regression.test.js": "b82f7424e7fad18039f5713ebcbf278f3f3dc3d0c90bfd9dfdda93e82a53214b",
     "tests/frequency-crossings.test.js": "ba76addf7e20425bb5684cf636b9a6f15c19877a9f95a9f17307efabf575243b",
-    "tests/review-2026-09-25-tuning-dcs.test.js": "6ad5154f0acee62704ca97fad810f7be53c1ef205b77b2710ec487cc482346b9"
+    "tests/help-manual.test.js": "74423d6d44392782686826e6ea656590f5cfa0e57e4f52ba5aebca1440a406e2",
+    "tests/independent-control.test.js": "96c5f0764cc88fcbc70df717cafc6fc807e9b8db8085a5e85822bf5dac96bd57",
+    "tests/language-purity.test.js": "c7e3fe0739efd84072703fa6900d1fbd0540e3a59dcd094d0aa10bce55c1447e",
+    "tests/lib/mixed-sim.js": "679acb2d099319fcd8fd83e32ca1995360a8d77eb43ba12781593e2341affec8",
+    "tests/numerical-boundaries.test.js": "4636c2dca3c9191c0db159b10e7e406ff4a51d54f57f3a2a48fbf79591ad4f4b",
+    "tests/offline-build.test.js": "a0ad799dd2aa175d108a4493b0743fe89df64f007464fd3c2d85607b027ff8da",
+    "tests/release-smoke.test.js": "2fe866d3afa95f8fa9ede247d5d80d5ac3b4ec644c68410df3966922d68e12f2",
+    "tests/review-2026-08-30-followup.test.js": "09e6fde99659e87ef369ef2f2239838738dfc865fea37397a153936751eb627b",
+    "tests/review-2026-08-batch2.test.js": "f7034ca42a6f5f281b6cbd8f0482b5a671c8b8cd5c099bb4ac1709151e26706d",
+    "tests/review-2026-08-batch3.test.js": "4523d7edca18dac53eb49e811c27dbaf7968be0dc3b4e23d9ce04d312e47e6ab",
+    "tests/review-2026-08-batch4.test.js": "fe802da5c891baca9999d386aae0525292ac5dc6f4b16002078b0728e95f71e8",
+    "tests/review-2026-08-batch5.test.js": "be2c49154eb5a30db860534d1e64997b2a3e6281bb055bb26f9a0f1335f72be4",
+    "tests/review-2026-08-batch6.test.js": "4ba9591805f5fa98889da1fffda6e8e0d1ec0df17f4c0ac0bf369e683e2598af",
+    "tests/review-2026-08-csv-template-alignment.test.js": "cb486726358f6923ddb1e7c0d2984c975a2532d05abe416adb89bc8e86ce7f5a",
+    "tests/review-2026-08-p0.test.js": "1a5154b6e9ee4cc3ae8f60b6b780152504f9c1dec990d86b53ae0453c9afc1c3",
+    "tests/review-2026-08-tyreus-luyben.test.js": "3d5ad9043a3dd8226bf6dfb8c34098c0c33556775127e4ce67f49b6a0573ed70",
+    "tests/review-2026-09-25-identification.test.js": "65983de01493096119324af8271bcc9ac006cb987f5a223455e2fe5059c1c8d2",
+    "tests/review-2026-09-25-simulation.test.js": "90b7569cb684bec22832ca2f8edb9833dc22132e7fdcbb0642baac61441fccb7",
+    "tests/review-2026-09-25-tuning-dcs.test.js": "6ad5154f0acee62704ca97fad810f7be53c1ef205b77b2710ec487cc482346b9",
+    "tests/review-2026-09-26-phase5.test.js": "9b0fa850635b0f917585325a7be3e30e006fe65ef67637f3e1f6caf0b2308876",
+    "tests/review-2026-09-26-v130.test.js": "57ef258cf5ac90c2c0e224981d59a8d1ba39e9da93e236919be6ae8d4af5c1ba",
+    "tests/review-2026-09-27-import.test.js": "7b90200c51521536b4efe6fbc72795a6969c3c775b41f3e293081ec15fcfcb0e",
+    "tests/review-2026-09-27-v140.test.js": "e6078d29d2834d6ad8bbec5c51ac9a52f8ea749e6985fa18a2261ace27fa43dc",
+    "tests/review-2026-09-27-v150.test.js": "45c1b6e32d262441e164f64ca53200e7e7512488ee4436d5ceca7fe9fda0ba9f",
+    "tests/review-2026-09-27-v160.test.js": "7eadc9b917942872321706be44dcee6ec1be73592a15898c4551110b8d4c055c",
+    "tests/review-2026-10-24-v170.test.js": "dcfae68c41f8cb7781f9fc5ce1ed96ed43a820f851391258a0d0af1e1172c99b",
+    "tests/review-2026-11-10-v172.test.js": "428aaa44cea79eab323ae492c985d3f5bf53e0576c7127c6db69410f7c0de84d",
+    "tests/studies/audit-2026-11/01-formulas-margins.js": "c246a85591c6ea5d10f0a4d2b20a2176ac8ef788dfc42508f489c789c89ba979",
+    "tests/studies/audit-2026-11/02-sampled-ms.js": "ac3f73a3c5c53362b6bf56eb234ddc32147e818ba0ed9fee3d5e61084df3d4cc",
+    "tests/studies/audit-2026-11/03-sampled-reference-check.js": "be4f4609bccb4041678a6e019e21eb2a22def03aab082c8fa81f4f39f685d2b4",
+    "tests/studies/audit-2026-11/04-dcs-blocks.js": "f4c74c4ff240c7d96bc0e20e3dad873c600b0e42764afa765b16f006dd811083",
+    "tests/studies/audit-2026-11/05-inverse-response-nss.js": "a8aea2381a1478b55e69f112d4fc6ae12fd7e7c485a08c3d5f80b9232b2044e0",
+    "tests/studies/audit-2026-11/06-drum-level-true-margins.js": "48cbf860930d130b650a7e04b4e523728023d68b2438e7aa43d82049acc0e468",
+    "tests/studies/audit-2026-11/07-time-domain.js": "465dce161440c2455727981e55a09286bbb8e88fdfb02babf6cfa98e4af31b29",
+    "tests/studies/mixed-routine-coverage.js": "792fb4a11d480bdc927e864dbe94018d48e45dd11aabcb8d3892418432a9083b",
+    "tools/build-examples.js": "4f2309cb482bb6d18f865fe5a4eb826d34a90ffcb386995b2dbef9ac852b8c56",
+    "tools/build-offline.js": "f407f16a07f5c18ba760129b7844bfabfc94c3f6b2f2b37535a6e0d251f4d913",
+    "tools/engineering-acceptance.js": "c17023920ae489e81342cf5060f89c88b226241735c1d93c69919b5766e30ee0"
   },
   "units": {
     "status": "passed",
-    "files": 30,
+    "files": 31,
     "exitCode": 0,
     "summary": [
-      "ℹ tests 39",
-      "ℹ pass 39",
+      "ℹ tests 40",
+      "ℹ pass 40",
       "ℹ fail 0",
       "ℹ skipped 0",
-      "ℹ duration_ms 45085.40429"
+      "ℹ duration_ms 46094.90884"
     ]
   },
   "evidence": {
@@ -65,71 +242,71 @@
     },
     "tests/browser/02-review-fixes.spec.js": {
       "status": "passed",
-      "seconds": 5.96
+      "seconds": 5.29
     },
     "tests/browser/03-workflow.spec.js": {
       "status": "passed",
-      "seconds": 6.94
+      "seconds": 6.11
     },
     "tests/browser/04-import.spec.js": {
       "status": "passed",
-      "seconds": 3.58
+      "seconds": 3.34
     },
     "tests/browser/06-robust.spec.js": {
       "status": "passed",
-      "seconds": 4.15
+      "seconds": 4.2
     },
     "tests/browser/08-trend-window.spec.js": {
       "status": "passed",
-      "seconds": 2.66
+      "seconds": 2.62
     },
     "tests/browser/09-v150.spec.js": {
       "status": "passed",
-      "seconds": 4.73
+      "seconds": 3.92
     },
     "tests/browser/10-v160.spec.js": {
       "status": "passed",
-      "seconds": 3.61
+      "seconds": 3.62
     },
     "tests/browser/12-causality.spec.js": {
       "status": "passed",
-      "seconds": 1.35
+      "seconds": 1.19
     },
     "tests/browser/13-field-help.spec.js": {
       "status": "passed",
-      "seconds": 2.27
+      "seconds": 2.23
     },
     "tests/browser/14-engineering-cases.spec.js": {
       "status": "passed",
-      "seconds": 7.56
+      "seconds": 7.11
     },
     "tests/browser/15-evidence-binding.spec.js": {
       "status": "passed",
-      "seconds": 1.83
+      "seconds": 1.7
     },
     "tests/browser/16-input-quality.spec.js": {
       "status": "passed",
-      "seconds": 1.64
+      "seconds": 1.58
     },
     "tests/browser/17-english-no-cjk.spec.js": {
       "status": "passed",
-      "seconds": 7.82
+      "seconds": 7.67
     },
     "tests/browser/18-v172.spec.js": {
       "status": "passed",
-      "seconds": 56.78
+      "seconds": 58.76
     },
     "tests/browser/19-validation-current.spec.js": {
       "status": "passed",
-      "seconds": 1.66
+      "seconds": 1.48
     },
     "tests/browser/20-english-delivery.spec.js": {
       "status": "passed",
-      "seconds": 1.84
+      "seconds": 1.52
     },
     "tests/browser/21-identification-archive.spec.js": {
       "status": "passed",
-      "seconds": 2.67
+      "seconds": 2.54
     }
   },
   "tasks": [
