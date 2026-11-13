@@ -994,6 +994,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="g2"><div class="fg"><label id="T_hist_filter" for="i_hist_filter">按回路名称 / 工况筛选</label><input type="search" id="i_hist_filter" oninput="renderHist()"></div><div class="fg small-note" id="histStore"></div></div>
 <div id="histBox"><p style="color:#90a4ae;font-size:.88em" id="T_histempty">暂无历史记录</p></div>
 <div class="bgrp">
+<label class="chk"><input type="checkbox" id="c_proj_data"> <span id="T_proj_data">包含辨识源数据、映射与窗口（增大文件）</span></label>
 <button class="btn bn" id="T_proj_export" onclick="exportProject()">导出项目 JSON</button>
 <button class="btn bn" id="T_proj_import" onclick="document.getElementById('projFile').click()">导入项目 JSON</button>
 <input type="file" id="projFile" accept=".json,application/json" hidden onchange="importProjectFile(this.files[0]);this.value=''">
@@ -1769,7 +1770,7 @@ rep_disclaimer:'仅供工程参考；下装前须核对作用方向、单位与�
 hist_filter:'按回路名称 / 工况筛选',
 hist_store_idb:'共 {n} 条，保存在本浏览器的 IndexedDB 中（不会上传）；换电脑或清除浏览器数据前请导出项目 JSON。',
 hist_store_ls:'共 {n} 条，保存在本浏览器的 localStorage 中（IndexedDB 不可用时的备用存储，最多 200 条）。',
-proj_export:'导出项目 JSON',
+proj_data:'包含辨识源数据、映射与窗口（增大文件）',proj_archive_bad:'项目中的辨识归档无效，未导入。',proj_archive_loaded:'已恢复辨识数据并重新计算；归档结果不是现场验证。',proj_export:'导出项目 JSON',
 proj_import:'导入项目 JSON',
 proj_bad:'无法识别该文件：请选择由本工具导出的项目 JSON。',
 proj_imported:'已导入 {n} 条新记录（文件含 {m} 条有效记录）。',
@@ -2410,7 +2411,7 @@ rep_disclaimer:'For engineering reference only; verify action, units and block c
 hist_filter:'Filter by loop name / operating point',
 hist_store_idb:'{n} entries, stored in this browser\'s IndexedDB (never uploaded); export a project JSON before switching computers or clearing browser data.',
 hist_store_ls:'{n} entries, stored in this browser\'s localStorage (fallback when IndexedDB is unavailable, up to 200 entries).',
-proj_export:'Export project JSON',
+proj_data:'Include identification data, mappings and windows (larger file)',proj_archive_bad:'Invalid identification archive; project not imported.',proj_archive_loaded:'Identification data restored and recalculated. Archived results are not field validation.',proj_export:'Export project JSON',
 proj_import:'Import project JSON',
 proj_bad:'Unrecognised file: choose a project JSON exported by this tool.',
 proj_imported:'Imported {n} new entries ({m} valid entries in the file).',
@@ -2712,7 +2713,7 @@ buildDoc();
 renderHist();
 ['1','2','3','4','5','tools','all'].forEach(function(k){sT('T_step'+k,'step'+k);});
 sT('T_rep_title','rep_title');sT('T_rep_note','rep_note');sT('T_rep_plant','rep_plant');sT('T_rep_tag','rep_tag');sT('T_rep_eng','rep_eng');sT('T_rep_date','rep_date');sT('T_rep_build','rep_build');sT('T_rep_print','rep_print');
-sT('T_hist_filter','hist_filter');sT('T_proj_export','proj_export');sT('T_proj_import','proj_import');
+sT('T_hist_filter','hist_filter');sT('T_proj_data','proj_data');sT('T_proj_export','proj_export');sT('T_proj_import','proj_import');
 sT('T_trend_hint','trend_hint');sT('T_drag_win','drag_win');sT('T_drag_ex','drag_ex');sT('T_win_reset','win_reset');
 sT('T_time_unit','time_unit');sT('T_tu_s','tu_s');sT('T_tu_min','tu_min');sT('T_time_unit_note','time_unit_note');
 applyTimeUnitLabels();
@@ -10307,9 +10308,36 @@ function printReport(){
 window.addEventListener('beforeprint',function(){if(R){ensureMcForReport();buildReport();}});
 
 /* ===== PROJECT FILE (S4-2) ===== */
+function identificationSettingIds(){
+return Array.from(document.querySelectorAll('input[id],select[id]')).map(function(e){return e.id;}).filter(function(id){return /^(?:[isc]_csv_|i_fit_)/.test(id);});
+}
+function identificationArchive(){
+if(!CSV_RAW)return null;
+var settings={};identificationSettingIds().forEach(function(id){var e=document.getElementById(id);settings[id]=e.type==='checkbox'?e.checked:(TIME_FIELDS[id]?(e.value===''?null:pf(id)):e.value);});
+return{version:1,app:APP_VER,raw:CSV_RAW,settings:settings,windowReady:CSV_WINDOW_READY,
+ recipe:FIT?{dOP:FIT.dOP,stepT:FIT.stepT,exhaustive:!!FIT.exhaustive,forceModel:FIT.forced?FIT.modelKey:null}:null,
+ expected:FIT?{model:FIT.modelKey,Kp:FIT.Kp,T:FIT.T,tau:FIT.tau,score:FIT.score}:null};
+}
+function validIdentificationArchive(a){
+if(!a||a.version!==1||!a.raw||!Array.isArray(a.raw.headers)||!a.raw.headers.length||!a.raw.headers.every(function(x){return typeof x==='string';})||!Array.isArray(a.raw.rows)||a.raw.rows.length<10||!a.settings||typeof a.settings!=='object')return false;
+if([',',';','\t','|'].indexOf(a.raw.delimiter)<0)return false;
+if(!a.raw.rows.every(function(r){return Array.isArray(r)&&r.every(function(v){return typeof v==='string'||typeof v==='number'&&isFinite(v);});}))return false;
+var ids=identificationSettingIds();
+if(!Object.keys(a.settings).every(function(id){return ids.indexOf(id)>=0&&(a.settings[id]===null||['string','number','boolean'].indexOf(typeof a.settings[id])>=0);}))return false;
+return !a.recipe||typeof a.recipe==='object'&&typeof a.recipe.dOP==='number'&&isFinite(a.recipe.dOP)&&a.recipe.dOP!==0&&typeof a.recipe.stepT==='number'&&isFinite(a.recipe.stepT)&&typeof a.recipe.exhaustive==='boolean'&&(!a.recipe.forceModel||['fopdt','sopdt','ipdt'].indexOf(a.recipe.forceModel)>=0);
+}
+function restoreIdentificationArchive(a){
+if(!validIdentificationArchive(a))return false;
+rtCancel();FIT=null;FIT_BINDING=null;CSV_RAW=JSON.parse(JSON.stringify(a.raw));CSV_MAP_SIG=null;CSV_TU_AUTO=false;CSV_TIME_NOTE='';
+document.getElementById('csvConfig').style.display='';buildCSVSelectors();
+Object.keys(a.settings).forEach(function(id){var e=document.getElementById(id),v=a.settings[id];if(e.type==='checkbox')e.checked=v===true;else if(TIME_FIELDS[id])setTimeField(id,v===null?NaN:Number(v));else e.value=String(v==null?'':v);});
+CSV_MAPPING_KEY=csvMappingKey();CSV_WINDOW_READY=!!a.windowReady;
+drawCsvTrend();runCSVFit(a.recipe||{});return true;
+}
 function exportProject(){
   var proj={format:'pid-tuning-project',version:1,app:APP_VER,exported:new Date().toISOString(),
     current:R?stateObject():null,report:reportFields(),history:readHist()};
+  if(document.getElementById('c_proj_data').checked)proj.identification=identificationArchive();
   var nm=safeFileName((reportFields().tag||(R&&R.name)||'project'));
   dl_file('PID_Project_'+nm+'.json',JSON.stringify(proj,null,1),'application/json');
 }
@@ -10331,6 +10359,7 @@ function importProjectFile(file){
     var proj=null;
     try{proj=JSON.parse(ev.target.result);}catch(_e){}
     if(!proj||proj.format!=='pid-tuning-project'||!Array.isArray(proj.history)){uiAlert(t('proj_bad'));return;}
+    if(proj.identification&&!validIdentificationArchive(proj.identification)){uiAlert(t('proj_archive_bad'));return;}
     var incoming=proj.history.filter(validHistEntry),before=readHist().length;
     var merged=histMerge(readHist(),incoming);
     writeHist(merged);renderHist();renderBadActorRanking();renderMultiModel();
@@ -10340,8 +10369,8 @@ function importProjectFile(file){
     }
     var msg=t('proj_imported').replace('{n}',added).replace('{m}',incoming.length);
     if(proj.current&&typeof proj.current==='object'){
-      uiConfirm(msg+' '+t('proj_load_current'),function(){if(applyStateObject(proj.current)){lmChg();calc();}});
-    }else uiAlert(msg);
+      uiConfirm(msg+' '+t('proj_load_current'),function(){if(applyStateObject(proj.current)){lmChg();calc();if(proj.identification){restoreIdentificationArchive(proj.identification);uiAlert(t('proj_archive_loaded'));}}});
+    }else{if(proj.identification)restoreIdentificationArchive(proj.identification);uiAlert(msg+(proj.identification?' '+t('proj_archive_loaded'):''));}
   };
   rd.readAsText(file);
 }
