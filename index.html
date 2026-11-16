@@ -4636,6 +4636,7 @@ function refinePeak(a,b){
   for(var k=0;k<42;k++){var x=lo+(hi-lo)/3,y=hi-(hi-lo)/3;if(sensitivity(Math.exp(x))<sensitivity(Math.exp(y)))lo=x;else hi=y;}
   return sensitivity(Math.exp((lo+hi)/2));
 }
+var gainCrossings=[],phaseCrossings=[],pm_w=-1,gm_w=-1;
 var Ms=0,Mt=0,GM=Infinity,PM=Infinity,prevS=null,prevPrevS=null,prevPrevW=null;
 var prevW=null,prevMag=null,prevWrap=null,prevUnwrap=null;
 var prevL=null;
@@ -4667,14 +4668,15 @@ for(var i=0;i<wList.length;i++){
       frac=Math.max(0,Math.min(1,frac));
       var gcUnwrap=prevUnwrap+(unwrapPh-prevUnwrap)*frac;
       var gcPhase=evalL(wEx).ph;gcPhase+=2*Math.PI*Math.round((gcUnwrap-gcPhase)/(2*Math.PI));
-      PM=Math.min(PM,180+gcPhase*180/Math.PI);
+      var margin=180+gcPhase*180/Math.PI;gainCrossings.push({w:wEx,margin:margin});
+      if(margin<PM){PM=margin;pm_w=wEx;}
     }
     // Every negative-real-axis crossing matters, including higher delay rotations.
     if(prevL&&prevL.im!==L.im&&prevL.im*L.im<=0){
       var lo=prevW,hi=w,leftPositive=prevL.im>=0;
       for(var k=0;k<40;k++){var mid=(lo+hi)/2;if((evalL(mid).im>=0)===leftPositive)lo=mid;else hi=mid;}
       var pc=evalL((lo+hi)/2);
-      if(pc.re<0)GM=Math.min(GM,1/pc.mag);
+      if(pc.re<0){var margin=1/pc.mag,wpc=(lo+hi)/2;phaseCrossings.push({w:wpc,margin:margin});if(margin<GM){GM=margin;gm_w=wpc;}}
     }
   }
   prevL=L;prevW=w;prevMag=Lmag;prevWrap=wrapPh;prevUnwrap=unwrapPh;
@@ -4682,7 +4684,7 @@ for(var i=0;i<wList.length;i++){
 // Store in cache for next call with same parameters
 MS_CACHED=Ms;GM_CACHED=GM;PM_CACHED=PM;
 ROBUSTNESS_CACHE_FOR=cacheKey;
-computeMs_GM_PM.cached={Ms:Ms,Mt:Mt,GM:GM,PM:PM,scanLimited:scanLimited};
+computeMs_GM_PM.cached={Ms:Ms,Mt:Mt,GM:GM,PM:PM,pm_w:pm_w,gm_w:gm_w,gainCrossings:gainCrossings,phaseCrossings:phaseCrossings,scanLimited:scanLimited};
 return computeMs_GM_PM.cached;
 }
 function computeTimeMetrics(dat){
@@ -10755,7 +10757,7 @@ function updateNoiseFilter(){
 
 /* ===== BODE DATA ===== */
 function computeBodeData(Kc,Ti,Td,r){
-  var dN=r.dN||10;
+  var margins=computeMs_GM_PM(Kc,Ti,Td,r);
   // Plot range centred on the loop's crossover region: two decades below the slowest and one and
   // a half above the dead time's corner (1/τ), instead of 1e-4/Tmax..1e4/Tmin (up to 9 decades,
   // which squeezed the crossover into a few pixels — P2-4, 2026-09-25 review).
@@ -10768,14 +10770,14 @@ function computeBodeData(Kc,Ti,Td,r){
   var wNy=loopNyquist(r);if(wNy<wMax){wMax=wNy;if(wMin>=wMax/10)wMin=wMax/1e4;}
   var N=500,wList=[],mag=new Float64Array(N),phase=new Float64Array(N);
   var logMin=Math.log10(wMin),logMax=Math.log10(wMax);
-  var gm_w=-1,pm_w=-1,GM=Infinity,PM=Infinity;
+  var gm_w=margins.gm_w,pm_w=margins.pm_w,GM=margins.GM,PM=margins.PM;
   var prevWrap=null,prevUnwrap=null,prevMag=null,prevW=null,seenAbove1=false;
   for(var i=0;i<N;i++){
     var w=Math.pow(10,logMin+(logMax-logMin)*i/(N-1));
     wList.push(w);
     var LB=loopResp(Kc,Ti,Td,r,w),Lre=LB[0],Lim=LB[1]; // same loop model as computeMs_GM_PM
     var Lmag=Math.sqrt(Lre*Lre+Lim*Lim);
-    var wrapPh=Math.atan2(Lim,Lre),unwrapPh=wrapPh;
+    var wrapPh=Math.atan2(Lim,Lre),unwrapPh=wrapPh>0?wrapPh-2*Math.PI:wrapPh;
     if(prevWrap!==null){
       var dPh=wrapPh-prevWrap;
       if(dPh>Math.PI)dPh-=2*Math.PI;else if(dPh<-Math.PI)dPh+=2*Math.PI;
@@ -10783,20 +10785,6 @@ function computeBodeData(Kc,Ti,Td,r){
     }
     mag[i]=Lmag>0?20*Math.log10(Lmag):-200;
     phase[i]=unwrapPh*180/Math.PI;
-    if(prevMag!==null){
-      if(prevMag>=1||Lmag>=1)seenAbove1=true;
-      if(pm_w<0&&seenAbove1&&prevMag>=1&&Lmag<=1&&prevMag!==Lmag){
-        var fg=(1-prevMag)/(Lmag-prevMag);fg=Math.max(0,Math.min(1,fg));
-        pm_w=Math.exp(Math.log(prevW)+fg*(Math.log(w)-Math.log(prevW)));
-        PM=180+(prevUnwrap+fg*(unwrapPh-prevUnwrap))*180/Math.PI;
-      }
-      if(gm_w<0&&prevUnwrap>-Math.PI&&unwrapPh<=-Math.PI&&prevUnwrap!==unwrapPh){
-        var fp=(-Math.PI-prevUnwrap)/(unwrapPh-prevUnwrap);fp=Math.max(0,Math.min(1,fp));
-        var magAt=prevMag+fp*(Lmag-prevMag);
-        gm_w=Math.exp(Math.log(prevW)+fp*(Math.log(w)-Math.log(prevW)));
-        GM=magAt>0?1/magAt:Infinity;
-      }
-    }
     prevW=w;prevMag=Lmag;prevWrap=wrapPh;prevUnwrap=unwrapPh;
   }
   return{wList:wList,mag:mag,phase:phase,GM:GM,PM:PM,gm_w:gm_w,pm_w:pm_w};
