@@ -19,7 +19,8 @@ module.exports=async({openPage,assert,noErrors})=>{
  const intrinsic=outer();set('co_basis','combined');set('co_tau',13);calcCasc();const cascade=intrinsic===outer();
  loadTpl(0);set('i_val_kc',3);set('i_val_ti',4);set('i_val_td',0);set('i_val_block_version','example v1');set('s_val_status','pass');document.getElementById('s_val_status').dispatchEvent(new Event('change',{bubbles:true}));
  const record=validationRecord();set('s_dcs_profile','pbmin');const semantics=record.timeUnit==='s'&&record.controllerContext.applied.ti===4&&validationRecord().status==='historical';
- return {analyzer,limited,bode,snapshot,overlap,cascade,semantics};
+ const vendorEvidence=DCS_PROFILES.every(p=>p.evidenceLevel==='generic-equation'||p.vendorUnverified&&p.evidenceLevel==='configured-assumption'&&p.manual===null&&p.blockVersion===null);
+ return {analyzer,limited,bode,snapshot,overlap,cascade,semantics,vendorEvidence};
  });for(const [k,v]of Object.entries(out))assert.equal(v,true,k);noErrors(logs,'reliability contracts');
  }finally{await browser.close();}
 };

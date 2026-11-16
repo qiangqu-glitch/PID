@@ -60,12 +60,11 @@ function makeDocStub(values) {
 }
 
 // ---------------------------------------------------------------------------
-// P1-13: the cascade outer process gain label must disclose that Kp_o is
-// measured against the inner loop's SP, not its OP/valve position — stepping
-// the inner OP instead folds the inner loop's own gain into Kp_o.
+// Cascade gain must disclose the selected intrinsic or combined model basis.
 // ---------------------------------------------------------------------------
 {
-  assert.match(html, /co_Kp:'外环过程增益 Kp_o = Δ外环PV \/ Δ内环SP/, 'co_Kp label must disclose the inner-SP basis');
+  assert.match(html, /co_Kp:'外环增益（按所选模型基准/, 'gain label must state its model basis');
+  assert.match(html, /id="co_basis"/, 'cascade model basis must be explicitly selectable');
 }
 
 // ---------------------------------------------------------------------------

@@ -155,7 +155,9 @@
       "id": "T18",
       "task": "独立模型验证及不可达鲁棒目标",
       "evidence": [
-        "tests/browser/09-v150.spec.js"
+        "tests/browser/09-v150.spec.js",
+        "tests/browser/23-reliability.spec.js",
+        "tests/reliability-invariants.test.js"
       ],
       "hardGate": false
     },
@@ -179,7 +181,9 @@
       "id": "T21",
       "task": "精确采样裕度与原参数复核",
       "evidence": [
-        "tests/browser/18-v172.spec.js"
+        "tests/browser/18-v172.spec.js",
+        "tests/browser/23-reliability.spec.js",
+        "tests/reliability-invariants.test.js"
       ],
       "hardGate": true
     },
@@ -196,7 +200,9 @@
       "task": "控制作用方向、时间单位及 DCS 数学换算",
       "evidence": [
         "tests/review-2026-09-25-tuning-dcs.test.js",
-        "tests/browser/02-review-fixes.spec.js"
+        "tests/browser/02-review-fixes.spec.js",
+        "tests/browser/23-reliability.spec.js",
+        "tests/reliability-invariants.test.js"
       ],
       "hardGate": true
     },
@@ -213,7 +219,9 @@
       "id": "T25",
       "task": "前后数据编辑、导入后的比较失效",
       "evidence": [
-        "tests/browser/19-validation-current.spec.js"
+        "tests/browser/19-validation-current.spec.js",
+        "tests/browser/23-reliability.spec.js",
+        "tests/reliability-invariants.test.js"
       ],
       "hardGate": true
     },
@@ -221,7 +229,9 @@
       "id": "T26",
       "task": "现场验证状态与实际参数、模型绑定",
       "evidence": [
-        "tests/browser/19-validation-current.spec.js"
+        "tests/browser/19-validation-current.spec.js",
+        "tests/browser/23-reliability.spec.js",
+        "tests/reliability-invariants.test.js"
       ],
       "hardGate": true
     },
@@ -229,7 +239,9 @@
       "id": "T27",
       "task": "新浏览器归档重算及旧项目兼容",
       "evidence": [
-        "tests/browser/21-identification-archive.spec.js"
+        "tests/browser/21-identification-archive.spec.js",
+        "tests/browser/23-reliability.spec.js",
+        "tests/reliability-invariants.test.js"
       ],
       "hardGate": true
     },

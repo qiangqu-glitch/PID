@@ -1,7 +1,7 @@
 # 约定的 30 项软件任务验收
 
-运行时间：2026-11-13T03:41:05.219Z 至 2026-11-13T03:43:45.946Z
-源代码基准：e55933bdbb89e9ada14f5462e1ba5e367f9e0213；每个证据文件的 SHA-256 见 latest.json。
+运行时间：2026-11-16T02:33:15.883Z 至 2026-11-16T02:37:54.343Z
+源代码基准：704b5394c2a7620e33dabd1ce560d0efbe10c9eb；每个证据文件的 SHA-256 见 latest.json。
 
 约定软件回归任务集；合成数据与独立数学参考，不代表厂商块或现场验证
 
@@ -28,16 +28,16 @@
 |T15|拖选辨识窗口与排除区间|passed|否|[08-trend-window.spec.js](../../tests/browser/08-trend-window.spec.js)|
 |T16|前馈因果性与滞环继电测试的证据边界|passed|是|[12-causality.spec.js](../../tests/browser/12-causality.spec.js)|
 |T17|MAN/AUTO 混合运行数据辨识|passed|否|[10-v160.spec.js](../../tests/browser/10-v160.spec.js)|
-|T18|独立模型验证及不可达鲁棒目标|passed|否|[09-v150.spec.js](../../tests/browser/09-v150.spec.js)|
+|T18|独立模型验证及不可达鲁棒目标|passed|否|[09-v150.spec.js](../../tests/browser/09-v150.spec.js)、[23-reliability.spec.js](../../tests/browser/23-reliability.spec.js)、[reliability-invariants.test.js](../../tests/reliability-invariants.test.js)|
 |T19|模型与诊断证据随当前方案失效|passed|是|[15-evidence-binding.spec.js](../../tests/browser/15-evidence-binding.spec.js)|
 |T20|鲁棒性与约束交互|passed|否|[06-robust.spec.js](../../tests/browser/06-robust.spec.js)|
-|T21|精确采样裕度与原参数复核|passed|是|[18-v172.spec.js](../../tests/browser/18-v172.spec.js)|
+|T21|精确采样裕度与原参数复核|passed|是|[18-v172.spec.js](../../tests/browser/18-v172.spec.js)、[23-reliability.spec.js](../../tests/browser/23-reliability.spec.js)、[reliability-invariants.test.js](../../tests/reliability-invariants.test.js)|
 |T22|多交越、窄峰与小参数缓存|passed|是|[frequency-crossings.test.js](../../tests/frequency-crossings.test.js)|
-|T23|控制作用方向、时间单位及 DCS 数学换算|passed|是|[review-2026-09-25-tuning-dcs.test.js](../../tests/review-2026-09-25-tuning-dcs.test.js)、[02-review-fixes.spec.js](../../tests/browser/02-review-fixes.spec.js)|
+|T23|控制作用方向、时间单位及 DCS 数学换算|passed|是|[review-2026-09-25-tuning-dcs.test.js](../../tests/review-2026-09-25-tuning-dcs.test.js)、[02-review-fixes.spec.js](../../tests/browser/02-review-fixes.spec.js)、[23-reliability.spec.js](../../tests/browser/23-reliability.spec.js)、[reliability-invariants.test.js](../../tests/reliability-invariants.test.js)|
 |T24|非法时间拒绝与实际时长统计|passed|是|[evidence-timebase.test.js](../../tests/evidence-timebase.test.js)、[22-validation-time-axis.spec.js](../../tests/browser/22-validation-time-axis.spec.js)|
-|T25|前后数据编辑、导入后的比较失效|passed|是|[19-validation-current.spec.js](../../tests/browser/19-validation-current.spec.js)|
-|T26|现场验证状态与实际参数、模型绑定|passed|是|[19-validation-current.spec.js](../../tests/browser/19-validation-current.spec.js)|
-|T27|新浏览器归档重算及旧项目兼容|passed|是|[21-identification-archive.spec.js](../../tests/browser/21-identification-archive.spec.js)|
+|T25|前后数据编辑、导入后的比较失效|passed|是|[19-validation-current.spec.js](../../tests/browser/19-validation-current.spec.js)、[23-reliability.spec.js](../../tests/browser/23-reliability.spec.js)、[reliability-invariants.test.js](../../tests/reliability-invariants.test.js)|
+|T26|现场验证状态与实际参数、模型绑定|passed|是|[19-validation-current.spec.js](../../tests/browser/19-validation-current.spec.js)、[23-reliability.spec.js](../../tests/browser/23-reliability.spec.js)、[reliability-invariants.test.js](../../tests/reliability-invariants.test.js)|
+|T27|新浏览器归档重算及旧项目兼容|passed|是|[21-identification-archive.spec.js](../../tests/browser/21-identification-archive.spec.js)、[23-reliability.spec.js](../../tests/browser/23-reliability.spec.js)、[reliability-invariants.test.js](../../tests/reliability-invariants.test.js)|
 |T28|五步工作流、回路库和项目报告交付|passed|是|[03-workflow.spec.js](../../tests/browser/03-workflow.spec.js)|
 |T29|英文动态正文、帮助及十二份英文报告|passed|是|[17-english-no-cjk.spec.js](../../tests/browser/17-english-no-cjk.spec.js)、[20-english-delivery.spec.js](../../tests/browser/20-english-delivery.spec.js)|
 |T30|字段级帮助与单位说明|passed|否|[13-field-help.spec.js](../../tests/browser/13-field-help.spec.js)|
