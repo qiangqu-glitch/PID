@@ -2555,6 +2555,8 @@ Object.assign(TX.zh,{"handoff_include": "包括辨识源数据、验证数据与
 Object.assign(TX.en,{"handoff_include": "Include identification, validation data and engineering session (larger file)", "handoff_changes": "Imported changes relative to the current session", "handoff_same": "Model, controller and execution settings are unchanged; validation still requires reconfirmation.", "handoff_pending": "Imported data and condition declarations are historical records. Statistics are recalculated; field pass status is not inherited."});
 Object.assign(TX.zh,{"goal_title": "工艺目标与硬约束（当前仿真扰动）", "goal_enable": "按以下约束筛选候选（空白项不限制）", "goal_peak": "负载扰动 PV 最大偏离（量程百分点）", "goal_recovery": "负载恢复时间上限（秒）", "goal_rate": "OP 指令最大变化率（%/s）", "goal_sat": "饱和时间占比上限（%，0=不允许）", "goal_note": "仅对当前模型、扰动幅度与模拟工况评估；未恢复、超限或约束配置无效均不能推荐为合格。达不到时需放宽目标、核查模型或执行能力；不代表现场许可。", "goal_reject": "当前候选没有满足已启用的工艺约束，需人工复核。", "goal_pass": "当前模型和仿真下满足已设约束", "goal_invalid": "约束配置无效或未填写任何约束", "goal_fail": "未满足约束"});
 Object.assign(TX.en,{"goal_title": "Process targets and hard constraints (current simulated disturbance)", "goal_enable": "Screen candidates against these constraints (blank means unlimited)", "goal_peak": "Maximum load-response PV deviation (span percentage points)", "goal_recovery": "Maximum load-recovery time (seconds)", "goal_rate": "Maximum OP command rate (%/s)", "goal_sat": "Maximum saturation time (%, 0=none allowed)", "goal_note": "Evaluated only for the current model, disturbance amplitude and simulated conditions. Non-recovery, violations or invalid constraints cannot qualify a candidate. Review targets, model and actuator capacity when infeasible; this is not field authorization.", "goal_reject": "No current candidate meets the enabled process constraints; manual review is required.", "goal_pass": "Specified constraints met under the current model and simulation", "goal_invalid": "Invalid constraint settings or no constraints specified", "goal_fail": "Constraints not met"});
+Object.assign(TX.zh,{"evidence_scope": "模型证据与适用范围", "evidence_candidate": "通过内部质量门槛，可用于候选设计；尚非现场验证。", "evidence_review": "未通过内部质量门槛；先核查信号、激励和控制权，不应直接套用整定。", "evidence_holdout": "本数据集的独立留出区间重放通过；不代表跨工况或现场验证。", "evidence_no_holdout": "没有通过独立留出区间检查；拟合与训练内重放不计独立验证。", "evidence_ci": "名义 95% 区间依赖局部近似、噪声和模型假设；实际覆盖率并非现场保证。", "evidence_recording": "压缩、重采样或未知记录方式需要额外核查时轴、滤波和激励；不能只凭拟合分数下结论。", "evidence_inverse": "该模型是反向响应的等效近似，不能代表完整非最小相位动态。"});
+Object.assign(TX.en,{"evidence_scope": "Model evidence and applicability", "evidence_candidate": "Internal quality gate passed: eligible for candidate design, not field validation.", "evidence_review": "Internal quality gate failed: check signals, excitation and control authority before applying tuning.", "evidence_holdout": "Held-out replay passed within this dataset; this is not cross-regime or field validation.", "evidence_no_holdout": "No passed held-out check: fitting and in-sample replay do not count as independent validation.", "evidence_ci": "Nominal 95% intervals depend on local approximations, noise and model assumptions; actual coverage is not a field guarantee.", "evidence_recording": "Compressed, resampled or unknown records require additional timestamp, filter and excitation checks; fit scores alone are insufficient.", "evidence_inverse": "This is an equivalent inverse-response approximation, not the full nonminimum-phase dynamics."});
 var FIELD_HELP_IDS=["i_dop", "i_opr", "i_dpv", "i_pvr", "i_T", "i_T2", "i_tau", "i_ki", "i_iptau", "i_avgki", "i_avgdpv", "i_avgdop", "i_lam", "i_stc", "i_scan", "i_pvfilt", "i_pvnoise", "i_dfilt", "i_stepamp", "i_opbias", "i_oplo", "i_ophi", "i_spbeta", "i_vs", "i_vj", "i_vrate", "i_mc_pct", "i_target_ms", "ci_Kp", "co_Kp", "ff_Kp", "ff_Kd", "i_relay_d", "i_relay_h", "i_diag_tau", "i_val_dt"];
 Object.assign(TX.zh,{"sim_invalid": "仿真输入无效：{field}。{reason}", "sim_finite": "请输入有限数值；阶跃幅度必须大于零。", "sim_limits": "上限必须大于下限，工作点必须位于两者之间。", "sim_beta": "β 必须在 0–1 之间。", "sim_valve": "阀门参数必须非负，且滑跳 J 不能大于粘滞带 S。", "sim_valve_range": "启用阀门模型时，行程上下限必须位于 0–100%。", "csv_quality": "导入数据质量检查", "csv_q_counts": "原始 {raw} 行；使用 {used} 行；无效丢弃 {invalid}；模式筛除 {filtered}；重复时间 {duplicates}；补 SP {sp}、阀位 {valve} 个值。", "csv_q_mapping": "停止辨识：时间、PV、OP、SP、模式、阀位不能映射到同一列。请重新选择列。", "csv_q_conflict": "停止辨识：同一时间戳存在冲突数值或模式，不能擅自保留其中一行。请在数据源中核实。", "csv_q_gap": "采样间隔中位数 {median} s；最大间隔 {max} s。大间隔、补值与丢行可能掩盖动态，须核对历史压缩及质量码。", "csv_q_sorted": "原时间顺序包含回退，已按时间排序；请核实是否混入不同批次或时区。", "val_time_error": "前后记录各需至少 5 行有效 PV；有时间列时，时间必须有限且严格递增。", "val_duration_mismatch": "前后记录实际时长不同（{before} / {after} s）；动作率已按实际时长归一，但不能据此认定工况可比。"});
 Object.assign(TX.en,{"sim_invalid": "Invalid simulation input: {field}. {reason}", "sim_finite": "Enter finite values; the step amplitude must be positive.", "sim_limits": "The upper limit must exceed the lower limit, with the bias between them.", "sim_beta": "Beta must be between 0 and 1.", "sim_valve": "Valve parameters must be nonnegative, with slip jump J no greater than stickband S.", "sim_valve_range": "With a valve model enabled, stroke limits must remain within 0–100%.", "csv_quality": "Imported data quality", "csv_q_counts": "Raw {raw} rows; used {used}; invalid dropped {invalid}; mode filtered {filtered}; duplicate times {duplicates}; filled SP {sp}, valve {valve} values.", "csv_q_mapping": "Identification stopped: time, PV, OP, SP, mode and valve must use distinct columns. Correct the mappings.", "csv_q_conflict": "Identification stopped: conflicting values or modes share a timestamp. Resolve them at the source; selecting one arbitrarily is unsafe.", "csv_q_gap": "Median interval {median} s; largest gap {max} s. Gaps, filled values and dropped rows can hide dynamics; check historian compression and quality codes.", "csv_q_sorted": "Time moved backwards and the rows were sorted; check for mixed batches or time zones.", "val_time_error": "Each record needs at least five valid PV rows. If a time column exists, times must be finite and strictly increasing.", "val_duration_mismatch": "Actual record durations differ ({before} / {after} s). Travel rates use actual duration; this does not establish comparable operating conditions."});
@@ -4387,8 +4389,8 @@ function runCrossValidation(){
     '<tr><td>RMSE</td><td>'+fmtSig(v.rmse,3)+' · '+t('xv_maxres')+' '+fmtSig(v.maxRes,3)+' · '+t('xv_rho')+' '+v.rho1.toFixed(2)+'</td></tr>'+
     '<tr><td>'+t('xv_n')+'</td><td>'+v.n+' · '+fmtTimeIn(from)+' – '+fmtTimeIn(to)+'</td></tr></tbody></table>'+
     '<div class="'+cls+'" style="margin-top:6px">'+(overlap?t('xv_replay'):t('xv_v_'+v.verdict))+(overlap?' '+t('xv_overlap'):'')+'</div>';
-  if(FIT.experiment)FIT.experiment.validation={from:from,to:to,independent:!overlap,model:FIT.modelKey,expected:{r2:v.r2,rmse:v.rmse}};
-  XV_LAST=v;drawXv();
+  if(FIT.experiment)FIT.experiment.validation={from:from,to:to,independent:!overlap,verdict:v.verdict,model:FIT.modelKey,expected:{r2:v.r2,rmse:v.rmse}};
+  XV_LAST=v;var evidenceBox=document.getElementById('fitEvidenceStatus');if(evidenceBox)evidenceBox.textContent=identificationEvidenceText(FIT);drawXv();
 }
 function drawXv(){
   var cv=document.getElementById('xvCv'),v=XV_LAST;if(!cv||!v)return;
@@ -7251,6 +7253,14 @@ function modelParamText(c){
 }
 // Renders the identification result from FIT in the current language (re-rendered on a language
 // switch instead of re-running the fit).
+function assessIdentificationEvidence(f){
+var e=f&&f.experiment,v=e&&e.validation,kind=e&&e.settings&&e.settings.s_csv_sourcekind;
+return{designEligible:!!(f&&f.useAllowed),heldOutPassed:!!(v&&v.independent&&v.verdict==='good'),recordingReview:kind!=='raw',inverseApproximation:!!(f&&f.invEq)};
+}
+function identificationEvidenceText(f){
+var z=assessIdentificationEvidence(f),parts=[t(z.designEligible?'evidence_candidate':'evidence_review'),t(z.heldOutPassed?'evidence_holdout':'evidence_no_holdout'),t('evidence_ci')];
+if(z.recordingReview)parts.push(t('evidence_recording'));if(z.inverseApproximation)parts.push(t('evidence_inverse'));return parts.join(' ');
+}
 function renderFitResult(){
 if(!FIT)return;
 var F=FIT,mk=F.modelKey,cls=(F.r2>=0.98&&F.dw>=1.5&&F.dw<=2.5)?'sb':((F.r2>=0.95)?'wb':'eb');
@@ -7313,6 +7323,7 @@ if(F.notes.length){
   }).join('<br>')+'</div>';
 }
 if(F.lsNote)html+='<div class="nb" style="margin-top:4px;font-size:.85em">'+t('lsfit_comp')+F.lsNote.from.toFixed(4)+t('lsfit_vs')+F.lsNote.to.toFixed(4)+'</div>';
+html+='<div id="fitEvidenceStatus" class="nb">'+escHtml(identificationEvidenceText(F))+'</div>';
 document.getElementById('fitMsg').innerHTML=html;
 }
 function drawFit(){
@@ -8473,7 +8484,7 @@ return Object.assign(base,{method:t('rec_lambda'),reason:t('rec_lambda_reason'),
 }
 function getRiskRows(){
 if(!R)return[];
-var rows=[];if(engineeringGoalSettings().enabled){var prefix=getRecommendation().key==='simc'?'s':'l',g=engineeringGoalResult(prefix);rows.push([t('goal_title'),engineeringGoalText(prefix),g.ok?'g':'r',t('goal_note')]);}
+var rows=[];if(currentFit()){var e=assessIdentificationEvidence(FIT);rows.push([t('evidence_scope'),identificationEvidenceText(FIT),e.designEligible?'wb':'eb',t('evidence_recording')]);}if(engineeringGoalSettings().enabled){var prefix=getRecommendation().key==='simc'?'s':'l',g=engineeringGoalResult(prefix);rows.push([t('goal_title'),engineeringGoalText(prefix),g.ok?'g':'r',t('goal_note')]);}
 var rec=getRecommendation();
 var useSimc=rec&&rec.key==='simc';
 function add(label,val,cls,action){rows.push([label,val,cls,action]);}
@@ -8839,7 +8850,7 @@ var useSimc=rec.key==='simc';
 var vals=useSimc?convertController(R.sKc,R.sTi,R.sTd,str):convertController(R.lKc,R.lTi,R.lTd,str);
 var lines=[];
 lines.push(L==='zh'?'PID 现场摘要':'PID Field Summary');
-if(currentFit())lines.push(fitProvenanceText());if(engineeringGoalSettings().enabled)lines.push(engineeringGoalText(rec.key==='simc'?'s':'l'));
+if(currentFit()){lines.push(fitProvenanceText());lines.push(identificationEvidenceText(FIT));}if(engineeringGoalSettings().enabled)lines.push(engineeringGoalText(rec.key==='simc'?'s':'l'));
 lines.push('Loop: '+(R.name||'-'));
 if(R.opLabel)lines.push(t('oplabel')+': '+R.opLabel);
 lines.push('Object: '+R.obj.toUpperCase());
@@ -10356,7 +10367,7 @@ function buildReport(){
   if(currentFit()&&isFinite(FIT.r2))m.push(row([t('rep_fit'),t('rep_fit_mode_'+(FIT.testMode||'open'))+(FIT.routine&&FIT.routine.mixed?' · '+t('rep_fit_mixed'):'')+' · '+(FIT.modelKey?FIT.modelKey.toUpperCase()+' · ':'')+
     (FIT.testMode==='routine'?'':'R² '+FIT.r2.toFixed(4)+' · ')+(isFinite(FIT.score)?t('rep_fit_score')+' '+FIT.score:'')+
     (FIT.nss?' · NSS: '+t('nss_k_'+FIT.nss.kind):'')+(FIT.ciPct&&FIT.ciNames?' · 95% CI '+FIT.ciNames.map(function(nm,i){return nm+' ±'+fmtCiPct(FIT.ciPct[i]);}).join(' '):'')]));
-  if(currentFit())m.push(row([t('source_meta'),escHtml(fitProvenanceText())]));
+  if(currentFit()){m.push(row([t('source_meta'),escHtml(fitProvenanceText())]));m.push(row([t('evidence_scope'),escHtml(identificationEvidenceText(FIT))]));}
   h.push(sec(t('rep_s_model')+' ('+escHtml(R.obj.toUpperCase())+')')+'<table>'+m.join('')+'</table>');
   // 2. Recommended settings: tool reference form and the selected DCS block's own units
   var blk=dcsCells(prof,sel.kc,sel.ti,sel.td),dN=Math.max(R.dN||10,1);

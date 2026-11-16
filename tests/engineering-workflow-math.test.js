@@ -20,3 +20,8 @@ assert.equal(goals({...metrics,recovery:-1},{enabled:true,recovery:1000}).ok,fal
 assert.equal(goals(metrics,{enabled:true,sat:101}).invalid,true);
 assert.equal(goals(metrics,{enabled:true}).invalid,true);
 assert.equal(goals(metrics,{enabled:false}).ok,true);
+const assess=new Function(extract('assessIdentificationEvidence')+';return assessIdentificationEvidence')();
+assert.equal(assess({useAllowed:true}).heldOutPassed,false);
+assert.equal(assess({useAllowed:false,experiment:{validation:{independent:true,verdict:'poor'}}}).designEligible,false);
+assert.equal(assess({useAllowed:true,experiment:{settings:{s_csv_sourcekind:'raw'},validation:{independent:true,verdict:'good'}}}).heldOutPassed,true);
+assert.equal(assess({useAllowed:true,experiment:{validation:{independent:false,verdict:'good'}}}).heldOutPassed,false);

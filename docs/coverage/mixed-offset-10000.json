@@ -1,0 +1,281 @@
+{
+  "started": "2026-11-16T03:17:38.146Z",
+  "scope": "Synthetic simulator scenarios; nominal interval coverage is not field validation",
+  "seedsPerScenario": 16,
+  "seedOffset": 10000,
+  "sourceSha256": {
+    "app": "72c1df8e239a7e31f05aad37d7691d2280d85a0a3fd49d2e67db4f5b0b646d62",
+    "simulator": "679acb2d099319fcd8fd83e32ca1995360a8d77eb43ba12781593e2341affec8",
+    "study": "38350c4aa8935d66986ff0a66ed2a715d7bf41bcd010db1549ed822b79643e01"
+  },
+  "scenarios": [
+    {
+      "id": "S1",
+      "label": "AUTO→MAN→AUTO",
+      "truth": {
+        "model": "fopdt",
+        "K": 0.8,
+        "T": 40,
+        "tau": 5
+      },
+      "attempted": 16,
+      "fitted": 16,
+      "rejected": {},
+      "matchingClass": 16,
+      "classMismatch": 0,
+      "eligible": 15,
+      "eligibleClassMismatch": 0,
+      "eligibleMatchingClass": 15,
+      "rmsErrorPercent": {
+        "K": 9.7,
+        "T": 10.5,
+        "tau": 3.7
+      },
+      "coverage": {
+        "K": {
+          "hits": 16,
+          "matchingClassTrials": 16,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 1
+        },
+        "T": {
+          "hits": 16,
+          "matchingClassTrials": 16,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 1
+        },
+        "tau": {
+          "hits": 16,
+          "matchingClassTrials": 16,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 1
+        }
+      }
+    },
+    {
+      "id": "S2",
+      "label": "MAN (switch unsettled)→AUTO",
+      "truth": {
+        "model": "fopdt",
+        "K": 0.8,
+        "T": 40,
+        "tau": 5
+      },
+      "attempted": 16,
+      "fitted": 16,
+      "rejected": {},
+      "matchingClass": 16,
+      "classMismatch": 0,
+      "eligible": 16,
+      "eligibleClassMismatch": 0,
+      "eligibleMatchingClass": 16,
+      "rmsErrorPercent": {
+        "K": 8.9,
+        "T": 10.3,
+        "tau": 4.8
+      },
+      "coverage": {
+        "K": {
+          "hits": 16,
+          "matchingClassTrials": 16,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 1
+        },
+        "T": {
+          "hits": 16,
+          "matchingClassTrials": 16,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 1
+        },
+        "tau": {
+          "hits": 16,
+          "matchingClassTrials": 16,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 1
+        }
+      }
+    },
+    {
+      "id": "S3",
+      "label": "IPDT AUTO→MAN→AUTO",
+      "truth": {
+        "model": "ipdt",
+        "Ki": 0.01,
+        "tau": 8
+      },
+      "attempted": 16,
+      "fitted": 16,
+      "rejected": {},
+      "matchingClass": 16,
+      "classMismatch": 0,
+      "eligible": 16,
+      "eligibleClassMismatch": 0,
+      "eligibleMatchingClass": 16,
+      "rmsErrorPercent": {
+        "K": 4.9,
+        "tau": 6.5
+      },
+      "coverage": {
+        "K": {
+          "hits": 16,
+          "matchingClassTrials": 16,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 1
+        },
+        "tau": {
+          "hits": 16,
+          "matchingClassTrials": 16,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 1
+        }
+      }
+    },
+    {
+      "id": "S4",
+      "label": "1 SP change + MAN steps",
+      "truth": {
+        "model": "fopdt",
+        "K": 0.8,
+        "T": 40,
+        "tau": 5
+      },
+      "attempted": 16,
+      "fitted": 16,
+      "rejected": {},
+      "matchingClass": 14,
+      "classMismatch": 2,
+      "eligible": 8,
+      "eligibleClassMismatch": 0,
+      "eligibleMatchingClass": 8,
+      "rmsErrorPercent": {
+        "K": 14.7,
+        "T": 18.1,
+        "tau": 6.3
+      },
+      "coverage": {
+        "K": {
+          "hits": 14,
+          "matchingClassTrials": 14,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 0.875
+        },
+        "T": {
+          "hits": 14,
+          "matchingClassTrials": 14,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 0.875
+        },
+        "tau": {
+          "hits": 14,
+          "matchingClassTrials": 14,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 0.875
+        }
+      }
+    },
+    {
+      "id": "S5",
+      "label": "AUTO→MAN→AUTO, PV tracking",
+      "truth": {
+        "model": "fopdt",
+        "K": 0.8,
+        "T": 40,
+        "tau": 5
+      },
+      "attempted": 16,
+      "fitted": 16,
+      "rejected": {},
+      "matchingClass": 16,
+      "classMismatch": 0,
+      "eligible": 15,
+      "eligibleClassMismatch": 0,
+      "eligibleMatchingClass": 15,
+      "rmsErrorPercent": {
+        "K": 9.9,
+        "T": 10.5,
+        "tau": 3.7
+      },
+      "coverage": {
+        "K": {
+          "hits": 16,
+          "matchingClassTrials": 16,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 1
+        },
+        "T": {
+          "hits": 16,
+          "matchingClassTrials": 16,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 1
+        },
+        "tau": {
+          "hits": 16,
+          "matchingClassTrials": 16,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 1
+        }
+      }
+    },
+    {
+      "id": "S6",
+      "label": "MAN only",
+      "truth": {
+        "model": "fopdt",
+        "K": 0.8,
+        "T": 40,
+        "tau": 5
+      },
+      "attempted": 16,
+      "fitted": 16,
+      "rejected": {},
+      "matchingClass": 16,
+      "classMismatch": 0,
+      "eligible": 6,
+      "eligibleClassMismatch": 0,
+      "eligibleMatchingClass": 6,
+      "rmsErrorPercent": {
+        "K": 18.1,
+        "T": 16.6,
+        "tau": 7.4
+      },
+      "coverage": {
+        "K": {
+          "hits": 16,
+          "matchingClassTrials": 16,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 1
+        },
+        "T": {
+          "hits": 16,
+          "matchingClassTrials": 16,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 1
+        },
+        "tau": {
+          "hits": 16,
+          "matchingClassTrials": 16,
+          "allTrials": 16,
+          "conditionalRate": 1,
+          "unconditionalRate": 1
+        }
+      }
+    }
+  ],
+  "finished": "2026-11-16T03:20:17.119Z"
+}
