@@ -617,6 +617,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg"><label id="T_valstatus" for="s_val_status">小阶跃验证结果</label><select id="s_val_status"><option value="historical" id="T_valhistorical" disabled>历史验证（需重新确认）</option><option value="pending" id="T_valpending">待验证</option><option value="pass" id="T_valpass">通过</option><option value="fail" id="T_valfail">未通过 / 需复核</option></select></div>
 <div class="fg"><label id="T_valrollback" for="i_val_rollback">回退触发条件 / 观察</label><input id="i_val_rollback" type="text"></div>
 </div>
+<div class="fg"><label data-tx="val_block_version" for="i_val_block_version"></label><input id="i_val_block_version" type="text"></div>
 <div class="fg"><label id="T_valnote" for="i_val_note">验证说明 / 风险备注</label><input id="i_val_note" type="text"></div>
 <div class="fg"><label id="T_val_dt" for="i_val_dt">采样间隔 dt（秒，前后数据共用）</label><input id="i_val_dt" type="number" value="1" step="any" min="0.001"></div>
 <div class="g2" style="margin-top:8px">
@@ -1330,7 +1331,7 @@ hist_del:'删除',hist_untitled:'未命名回路',hist_clr_confirm:'确定清空
 prompt_dop:'输入 ΔOP (%)',prompt_opr:'输入 OP 量程',prompt_dpv:'输入观测时间内 ΔPV (%)',prompt_pvr:'输入 PV 量程',prompt_dt:'观测时间段 Δt (秒)',
 pleasecalc:'请先计算',
 diag_link:'我确认这些趋势属于当前回路与工况；将诊断附到当前记录',
-cascade_basis:'外环模型基准',cascade_intrinsic:'内环 PV → 外环 PV（内禀通道）',cascade_combined:'内环 SP → 外环 PV（已含内环动态）',cascade_basis_note:'按所选基准填写全部增益、时间常数和滞后。内禀通道需去嵌入内环动态；SP 复合模型不再叠加内环动态，其仿真不能验证内环饱和与执行能力。',xv_replay:'训练内或重叠区间重放：统计不计作独立验证通过。',fit_snapshot_note:'辨识结果及导出归档保存最近完成的实验快照。修改映射、窗口或量程只是编辑下一次实验；请重新辨识后再应用新结果。',mm_final_reject:'候选未通过最终回路模型的稳定裕度、Ms/Mt 或精度门槛；不可作为鲁棒整定结果采用。',freq_scan_limit:'频扫达到相位细分上限，可能漏掉交越或峰值；当前裕度不足以批准下装，需独立核查。',freq_approx:'Ms/GM/PM 扫描全部检出的交越并细化灵敏度峰值；有限频扫不是完整稳定性证明。已知纯滞后与控制周期时使用精确 ZOH + 后向欧拉 PID（至奈奎斯特频率）；分析器周期仅作半周期滞后近似，多速率系统须另做离散校核。不含粘滞与限幅。',
+val_block_version:'实际控制块及版本（请填写；换算不代表厂家核实）',cascade_basis:'外环模型基准',cascade_intrinsic:'内环 PV → 外环 PV（内禀通道）',cascade_combined:'内环 SP → 外环 PV（已含内环动态）',cascade_basis_note:'按所选基准填写全部增益、时间常数和滞后。内禀通道需去嵌入内环动态；SP 复合模型不再叠加内环动态，其仿真不能验证内环饱和与执行能力。',xv_replay:'训练内或重叠区间重放：统计不计作独立验证通过。',fit_snapshot_note:'辨识结果及导出归档保存最近完成的实验快照。修改映射、窗口或量程只是编辑下一次实验；请重新辨识后再应用新结果。',mm_final_reject:'候选未通过最终回路模型的稳定裕度、Ms/Mt 或精度门槛；不可作为鲁棒整定结果采用。',freq_scan_limit:'频扫达到相位细分上限，可能漏掉交越或峰值；当前裕度不足以批准下装，需独立核查。',freq_approx:'Ms/GM/PM 扫描全部检出的交越并细化灵敏度峰值；有限频扫不是完整稳定性证明。已知纯滞后与控制周期时使用精确 ZOH + 后向欧拉 PID（至奈奎斯特频率）；分析器周期仅作半周期滞后近似，多速率系统须另做离散校核。不含粘滞与限幅。',
 sim_incomplete:'仿真未完成：实际计算 {actual}，目标 {requested}。已达到步数上限；不提供完整性能结论。',
 relay_hysteresis:'带磁滞试验只确定该振荡频率处的等效增益与相位，不能直接确定临界 Ku/Pu；未生成 TL/ZN 参数。请使用过程模型或进一步辨识。',
 relay_equiv:'等效增益 1/|G(jω)|（不是 Ku）',
@@ -1529,7 +1530,7 @@ summary_params:'推荐下装参数',
 summary_md:'导出现场摘要 MD',
 copy_summary:'复制现场摘要',
 copy_ok:'已复制到剪贴板',
-validation_title:'现场验证记录',valprekc:'原 Kc/P',valpreti:'原 Ti/I',valpretd:'原 Td/D',valkc:'实际应用 Kc/P',valti:'实际应用 Ti/I',valtd:'实际应用 Td/D',valstatus:'小阶跃验证结果',val_sample_std:'PV 样本标准差',val_sampling_warning:'样本统计不等于时间加权过程波动。采样间隔不均匀或前后采样周期不同，已禁用 σ 改善率；请核实记录方式和工况。',valhistorical:'历史验证（需重新确认）',valpending:'待验证',valpass:'通过',valfail:'未通过 / 需复核',valnote:'验证说明 / 风险备注',valrollback:'回退触发条件 / 观察',validation_record:'验证记录',valbefore:'整定前数据（每行 PV,OP；可直接粘贴 Excel 区域或导入文件）',valafter:'整定后数据（每行 PV,OP；可直接粘贴 Excel 区域或导入文件）',val_dt:'采样间隔 dt（秒，前后数据共用；数据含时间列时按时间列计算）',valcompare:'计算前后效果',valcompare_result:'前后效果比较',
+validation_title:'现场验证记录',valprekc:'原 Kc/P',valpreti:'原 Ti/I',valpretd:'原 Td/D',valkc:'实际应用 ISA Kc',valti:'实际应用 ISA Ti（秒）',valtd:'实际应用 ISA Td（秒）',valstatus:'小阶跃验证结果',val_sample_std:'PV 样本标准差',val_sampling_warning:'样本统计不等于时间加权过程波动。采样间隔不均匀或前后采样周期不同，已禁用 σ 改善率；请核实记录方式和工况。',valhistorical:'历史验证（需重新确认）',valpending:'待验证',valpass:'通过',valfail:'未通过 / 需复核',valnote:'验证说明 / 风险备注',valrollback:'回退触发条件 / 观察',validation_record:'验证记录',valbefore:'整定前数据（每行 PV,OP；可直接粘贴 Excel 区域或导入文件）',valafter:'整定后数据（每行 PV,OP；可直接粘贴 Excel 区域或导入文件）',val_dt:'采样间隔 dt（秒，前后数据共用；数据含时间列时按时间列计算）',valcompare:'计算前后效果',valcompare_result:'前后效果比较',
 val_n_mismatch:'⚠️ 前后数据行数相差较大（前 {nb} 行，后 {na} 行），OP 行程/小时已按各自时长归一化，但仍建议尽量截取时长相近的区间再比较，避免开头/结尾瞬态占比不同带来的偏差。',val_optravel_rate:'OP 行程/小时',
 asfound_title:'原参数与推荐参数对比',af_dir_wrong:'原参数的作用方向与过程增益符号相反（正反馈），无法给出裕度——先核对作用方向与阀门气开/气关。',af_zeta:'积分对象阻尼比 ζ = ½√(Kc·|Ki|·Ti)',af_slow_osc:'原参数使积分对象的 PI 回路阻尼比仅 {z}（< 0.7）：液位/压力会慢振荡、超调大。增大 Kc 或 Ti（使 Kc·|Ki|·Ti 接近 4 以上）。',af_rob_low:'原参数在当前模型上 Ms = {ms}，裕度偏低：模型稍有失配就可能振荡。',af_boundary:'原参数稳定边界',asfound_run:'运行对比',asfound_invalid:'请输入有效的原参数。',asfound_result:'原参数仿真',
 multimodel_title:'多工况鲁棒整定',multimodel_note:'同一回路在不同负荷/工况下的模型：在回路库中以相同回路名称保存（填写工况标签），或在下方手工添加。鲁棒整定求一组 PI，在所有选中工况的 Ms 与 Mt 都不超过目标值的前提下使积分增益 ki = Kc/Ti 最大（单位负载阶跃的积分误差 IE = 1/ki），即 MIGO 准则（Åström & Hägglund）的多模型推广；同时给出各工况单独最优参数（增益调度表），并复核当前推荐参数在各工况下的 Ms。各工况共用当前计算器中的控制周期 Ts 与 PV 滤波 τf。',multimodel_refresh:'刷新模型集',
@@ -1971,7 +1972,7 @@ hist_del:'Delete',hist_untitled:'Untitled loop',hist_clr_confirm:'Clear all hist
 prompt_dop:'Enter ΔOP (%)',prompt_opr:'Enter OP span',prompt_dpv:'Enter ΔPV (%) during observation',prompt_pvr:'Enter PV span',prompt_dt:'Observation time Δt (sec)',
 pleasecalc:'Please calculate first',
 diag_link:'I confirm these trends belong to the current loop and operating point; attach diagnosis to this record',
-cascade_basis:'Outer model basis',cascade_intrinsic:'Inner PV to outer PV (intrinsic path)',cascade_combined:'Inner SP to outer PV (includes inner dynamics)',cascade_basis_note:'Enter all gains, lags and delay on the selected basis. De-embed inner dynamics for the intrinsic path. The combined SP model adds no inner dynamics; its simulation cannot validate inner saturation or actuator capacity.',xv_replay:'In-sample or overlapping replay: these statistics do not count as independent validation.',fit_snapshot_note:'Fit results and exported archives use the last completed experiment snapshot. Editing mappings, windows or spans prepares the next experiment; refit before applying new results.',mm_final_reject:'Candidate rejected by the final loop model: stability margins, Ms/Mt or numerical precision did not pass. Do not adopt it as a robust design.',freq_scan_limit:'Frequency scan reached its phase subdivision limit; crossovers or peaks may be missed. These margins cannot approve a download; independent verification is required.',freq_approx:'Ms/GM/PM use all detected crossovers and refined sensitivity peaks; a finite scan is not a complete stability proof. With known physical delay and scan period, the loop uses exact ZOH and backward-Euler PID up to Nyquist. Analyzer periods use a half-period delay approximation; multirate loops need a separate discrete check. Stiction and saturation are excluded.',
+val_block_version:'Actual control block and version (enter explicitly; conversion is not vendor verification)',cascade_basis:'Outer model basis',cascade_intrinsic:'Inner PV to outer PV (intrinsic path)',cascade_combined:'Inner SP to outer PV (includes inner dynamics)',cascade_basis_note:'Enter all gains, lags and delay on the selected basis. De-embed inner dynamics for the intrinsic path. The combined SP model adds no inner dynamics; its simulation cannot validate inner saturation or actuator capacity.',xv_replay:'In-sample or overlapping replay: these statistics do not count as independent validation.',fit_snapshot_note:'Fit results and exported archives use the last completed experiment snapshot. Editing mappings, windows or spans prepares the next experiment; refit before applying new results.',mm_final_reject:'Candidate rejected by the final loop model: stability margins, Ms/Mt or numerical precision did not pass. Do not adopt it as a robust design.',freq_scan_limit:'Frequency scan reached its phase subdivision limit; crossovers or peaks may be missed. These margins cannot approve a download; independent verification is required.',freq_approx:'Ms/GM/PM use all detected crossovers and refined sensitivity peaks; a finite scan is not a complete stability proof. With known physical delay and scan period, the loop uses exact ZOH and backward-Euler PID up to Nyquist. Analyzer periods use a half-period delay approximation; multirate loops need a separate discrete check. Stiction and saturation are excluded.',
 sim_incomplete:'Simulation incomplete: computed {actual} of {requested}. Step limit reached; full performance conclusions are unavailable.',
 relay_hysteresis:'A hysteretic relay identifies equivalent gain and phase at this oscillation frequency, not the ultimate Ku/Pu. TL/ZN settings are withheld; use a process model or further identification.',
 relay_equiv:'Equivalent gain 1/|G(jω)| (not Ku)',
@@ -2170,7 +2171,7 @@ summary_params:'Recommended Parameters',
 summary_md:'Export Field Summary MD',
 copy_summary:'Copy Field Summary',
 copy_ok:'Copied to clipboard',
-validation_title:'Field Validation Record',valprekc:'Original Kc/P',valpreti:'Original Ti/I',valpretd:'Original Td/D',valkc:'Applied Kc/P',valti:'Applied Ti/I',valtd:'Applied Td/D',valstatus:'Small-step Validation',val_sample_std:'PV sample standard deviation',val_sampling_warning:'Sample statistics are not time-weighted process variability. Irregular intervals or different sample periods disable the sigma improvement rate. Check recording methods and operating conditions.',valhistorical:'Historical validation (reconfirm required)',valpending:'Pending',valpass:'Pass',valfail:'Failed / Review Required',valnote:'Validation Notes / Risks',valrollback:'Rollback Trigger / Observation',validation_record:'Validation Record',valbefore:'Before-tuning data (PV,OP per line; paste an Excel range or import a file)',valafter:'After-tuning data (PV,OP per line; paste an Excel range or import a file)',val_dt:'Sample interval dt (sec, shared by before/after; taken from a time column when the data has one)',valcompare:'Calculate Before/After Evidence',valcompare_result:'Before/After Evidence',
+validation_title:'Field Validation Record',valprekc:'Original Kc/P',valpreti:'Original Ti/I',valpretd:'Original Td/D',valkc:'Applied ISA Kc',valti:'Applied ISA Ti (seconds)',valtd:'Applied ISA Td (seconds)',valstatus:'Small-step Validation',val_sample_std:'PV sample standard deviation',val_sampling_warning:'Sample statistics are not time-weighted process variability. Irregular intervals or different sample periods disable the sigma improvement rate. Check recording methods and operating conditions.',valhistorical:'Historical validation (reconfirm required)',valpending:'Pending',valpass:'Pass',valfail:'Failed / Review Required',valnote:'Validation Notes / Risks',valrollback:'Rollback Trigger / Observation',validation_record:'Validation Record',valbefore:'Before-tuning data (PV,OP per line; paste an Excel range or import a file)',valafter:'After-tuning data (PV,OP per line; paste an Excel range or import a file)',val_dt:'Sample interval dt (sec, shared by before/after; taken from a time column when the data has one)',valcompare:'Calculate Before/After Evidence',valcompare_result:'Before/After Evidence',
 val_n_mismatch:'⚠️ Before/after row counts differ substantially ({nb} vs {na} rows) — OP travel/hour is already normalized by each record’s own duration, but still try to compare segments of similar length where possible, since the start/end transient makes up a different share of a shorter record.',val_optravel_rate:'OP Travel / hour',
 asfound_title:'As-Found vs Recommended Tuning',af_dir_wrong:'The as-found action is opposite to the sign of the process gain (positive feedback); no margins can be given — check the action and the valve fail position first.',af_zeta:'Integrating-process damping ζ = ½√(Kc·|Ki|·Ti)',af_slow_osc:'The as-found settings give the PI loop on this integrating process a damping ratio of only {z} (< 0.7): the level or pressure will cycle slowly with large overshoot. Raise Kc or Ti (Kc·|Ki|·Ti close to 4 or more).',af_rob_low:'On the current model the as-found settings give Ms = {ms}: low margins, so a small model mismatch can make the loop oscillate.',af_boundary:'As-found stability boundary',asfound_run:'Run Comparison',asfound_invalid:'Enter valid as-found parameters.',asfound_result:'As-Found Simulation',
 multimodel_title:'Multi-Operating-Point Robust Tuning',multimodel_note:'Models of the same loop at different loads/operating points: save them in the loop library under the same loop name (with an operating-point label), or add them below. The robust design finds one PI that maximises the integral gain ki = Kc/Ti (the integrated error after a unit load step is IE = 1/ki) while Ms and Mt stay at or below the target for every selected operating point: the MIGO criterion (Åström & Hägglund) extended to several models. It also gives the individually optimal parameters per operating point (the gain-schedule table) and re-checks the current recommendation at every point. All points share the scan period Ts and PV filter τf of the calculator.',multimodel_refresh:'Refresh Model Set',
@@ -8733,9 +8734,9 @@ function valImportFile(f){
   var rd=new FileReader();rd.onload=function(e){valImportText(e.target.result,f.name);};rd.readAsText(f);
 }
 function validationInputsKey(){
-return JSON.stringify([evidenceSignature(),R&&[R.lKc,R.lTi,R.lTd,R.sKc,R.sTi,R.sTd],['i_val_before','i_val_after','i_val_dt','i_val_kc','i_val_ti','i_val_td','i_val_pre_kc','i_val_pre_ti','i_val_pre_td'].map(function(id){return document.getElementById(id).value;})]);
+return JSON.stringify([dcsCurrentProfile().id,document.getElementById('i_val_block_version').value,evidenceSignature(),R&&[R.lKc,R.lTi,R.lTd,R.sKc,R.sTi,R.sTd],['i_val_before','i_val_after','i_val_dt','i_val_kc','i_val_ti','i_val_td','i_val_pre_kc','i_val_pre_ti','i_val_pre_td'].map(function(id){return document.getElementById(id).value;})]);
 }
-var VALIDATION_STATUS_KEY=null;
+var VALIDATION_STATUS_KEY=null,VALIDATION_CONTEXT=null;
 function invalidateValidationStatus(){
 var el=document.getElementById('s_val_status');
 if(el&&(el.value==='pass'||el.value==='fail'))el.value='historical';
@@ -8771,7 +8772,7 @@ box.innerHTML=html;
 function validationRecord(){
 var status=document.getElementById('s_val_status').value;
 if((status==='pass'||status==='fail')&&(!R||VALIDATION_STATUS_KEY!==validationInputsKey())){invalidateValidationStatus();status='historical';}
-return{preKc:pf('i_val_pre_kc'),preTi:pf('i_val_pre_ti'),preTd:pf('i_val_pre_td'),kc:pf('i_val_kc'),ti:pf('i_val_ti'),td:pf('i_val_td'),status:status,statusText:t(status==='historical'?'valhistorical':status==='pass'?'valpass':status==='fail'?'valfail':'valpending'),rollback:document.getElementById('i_val_rollback').value||'-',note:document.getElementById('i_val_note').value||'-',metrics:currentValidationMetrics()};
+return{preKc:pf('i_val_pre_kc'),preTi:pf('i_val_pre_ti'),preTd:pf('i_val_pre_td'),kc:pf('i_val_kc'),ti:pf('i_val_ti'),td:pf('i_val_td'),parameterBasis:'ISA',timeUnit:'s',controllerContext:VALIDATION_CONTEXT,status:status,statusText:t(status==='historical'?'valhistorical':status==='pass'?'valpass':status==='fail'?'valfail':'valpending'),rollback:document.getElementById('i_val_rollback').value||'-',note:document.getElementById('i_val_note').value||'-',metrics:currentValidationMetrics()};
 }
 function buildSummaryText(){
 if(!R)return t('rec_no_calc');
@@ -9711,6 +9712,7 @@ if(e.raw){
   if(e.raw.oplabel!==undefined)document.getElementById('i_op_label').value=e.raw.oplabel||'';
 }
 if(e.validation){
+  VALIDATION_CONTEXT=e.validation.controllerContext||null;document.getElementById('i_val_block_version').value=VALIDATION_CONTEXT&&VALIDATION_CONTEXT.blockVersion||'';
   if(isFinite(e.validation.preKc))document.getElementById('i_val_pre_kc').value=e.validation.preKc;
   if(isFinite(e.validation.preTi))document.getElementById('i_val_pre_ti').value=e.validation.preTi;
   if(isFinite(e.validation.preTd))document.getElementById('i_val_pre_td').value=e.validation.preTd;
@@ -10393,7 +10395,7 @@ drawCsvTrend();runCSVFit(a.recipe||{});return true;
 }
 function exportProject(){
   var proj={format:'pid-tuning-project',version:1,app:APP_VER,exported:new Date().toISOString(),
-    current:R?stateObject():null,report:reportFields(),history:readHist()};
+    current:R?stateObject():null,report:reportFields(),history:readHist(),validation:validationRecord()};
   if(document.getElementById('c_proj_data').checked)proj.identification=identificationArchive();
   var nm=safeFileName((reportFields().tag||(R&&R.name)||'project'));
   dl_file('PID_Project_'+nm+'.json',JSON.stringify(proj,null,1),'application/json');
@@ -10417,6 +10419,7 @@ function importProjectFile(file){
     try{proj=JSON.parse(ev.target.result);}catch(_e){}
     if(!proj||proj.format!=='pid-tuning-project'||!Array.isArray(proj.history)){uiAlert(t('proj_bad'));return;}
     if(proj.identification&&!validIdentificationArchive(proj.identification)){uiAlert(t('proj_archive_bad'));return;}
+    if(proj.validation&&typeof proj.validation==='object'){VALIDATION_CONTEXT=proj.validation.controllerContext||null;document.getElementById('i_val_block_version').value=VALIDATION_CONTEXT&&typeof VALIDATION_CONTEXT.blockVersion==='string'?VALIDATION_CONTEXT.blockVersion:'';invalidateValidationStatus();}
     var incoming=proj.history.filter(validHistEntry),before=readHist().length;
     var merged=histMerge(readHist(),incoming);
     writeHist(merged);renderHist();renderBadActorRanking();renderMultiModel();
@@ -12097,7 +12100,7 @@ window.addEventListener('load',function(){
   });
   ['input','change'].forEach(function(type){document.addEventListener(type,function(ev){
     if(/^i_val_/.test(ev.target.id))invalidateValidationMetrics();
-    if(ev.target.id==='s_val_status'&&type==='change'){VALIDATION_STATUS_KEY=R?validationInputsKey():null;if(!R)invalidateValidationStatus();}
+    if(ev.target.id==='s_val_status'&&type==='change'){VALIDATION_STATUS_KEY=R?validationInputsKey():null;VALIDATION_CONTEXT={loop:evidenceSignature(),profile:dcsCurrentProfile().id,blockVersion:document.getElementById('i_val_block_version').value,parameterBasis:'ISA',timeUnit:'s',applied:{kc:pf('i_val_kc'),ti:pf('i_val_ti'),td:pf('i_val_td')},nativeConversion:dcsFromIsa(pf('i_val_kc'),pf('i_val_ti'),pf('i_val_td'),dcsCurrentProfile()),evidence:'configured-assumption'};if(!R)invalidateValidationStatus();}
   },true);});
   // Capture before inline change handlers: handlers that recalculate may then produce a fresh result.
   ['input','change'].forEach(function(type){document.getElementById('inpCard').addEventListener(type,function(ev){
