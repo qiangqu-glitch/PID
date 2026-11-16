@@ -14,7 +14,10 @@ module.exports=async({openPage,assert,noErrors})=>{
  const snapshot=Math.abs(FIT.Kp-kp)<1e-10&&Number(archive.settings.i_csv_pvr)===100;
  set('i_xv_from',FIT.win.preStart);set('i_xv_to',FIT.win.respEnd);runCrossValidation();
  const overlap=XV_LAST&&!XV_LAST.independent&&XV_LAST.overlap&&!document.querySelector('#xvResult .sb')&&document.getElementById('xvResult').textContent.includes('do not count');
- return {analyzer,limited,bode,snapshot,overlap};
+ set('ci_Kp',.5);set('ci_T',20);set('ci_tau',2);set('ci_meth','lambda');set('co_Kp',1);set('co_T',200);set('co_meth','lambda');set('co_basis','intrinsic');set('co_tau',5);calcCasc();
+ const outer=()=>document.querySelectorAll('#cascResult tbody tr')[1].cells[1].textContent;
+ const intrinsic=outer();set('co_basis','combined');set('co_tau',13);calcCasc();const cascade=intrinsic===outer();
+ return {analyzer,limited,bode,snapshot,overlap,cascade};
  });for(const [k,v]of Object.entries(out))assert.equal(v,true,k);noErrors(logs,'reliability contracts');
  }finally{await browser.close();}
 };
