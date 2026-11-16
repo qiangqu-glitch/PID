@@ -18,7 +18,12 @@ module.exports=async({openPage,assert,noErrors})=>{
  loadTpl(0);document.getElementById('c_goal_enable').checked=true;set('i_goal_peak',0);engineeringGoalsChanged();const goalsReject=getRecommendation().manual===true;
  set('i_goal_peak',100000);engineeringGoalsChanged();const goalsPass=!getRecommendation().manual&&engineeringGoalResult(getRecommendation().key==='simc'?'s':'l').ok;
  const session=engineeringArchive(false);const goalSaved=session.fields.c_goal_enable===true&&session.fields.i_goal_peak==='100000'&&!('i_val_before' in session.fields);
- return {provenance,template,mismatch,headroom,blocked,conditional,confirmed,invalidated,goalsReject,goalsPass,goalSaved};
+ document.getElementById('c_goal_enable').checked=false;
+ const qualityRows=['time,pv,op,quality'];for(let i=0;i<20;i++)qualityRows.push(i+','+(50+i/10)+',50,'+(i===5?'BAD':'GOOD'));
+ parseCSV(qualityRows.join('\n'));if(!document.getElementById('uiModal').hidden)uiModalClose();set('s_csv_quality','3');set('i_csv_quality_codes','');const missingQuality=mappedCSVData().quality.blocked;
+ set('i_csv_quality_codes','good');const clean=mappedCSVData();const quality=clean.length===19&&clean.quality.qualityFiltered===1&&CSV_RAW.rows.length===20;
+ set('s_csv_quality','1');const qualityCollision=mappedCSVData().quality.blocked;
+ return {provenance,template,mismatch,headroom,blocked,conditional,confirmed,invalidated,goalsReject,goalsPass,goalSaved,missingQuality,quality,qualityCollision};
  });for(const [k,v]of Object.entries(out))assert.equal(v,true,k);noErrors(logs,'engineering workflow enhancements');
  }finally{await browser.close();}
 };

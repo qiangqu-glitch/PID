@@ -460,6 +460,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg"><label data-tx="source_timezone"></label><input id="i_csv_timezone" type="text" maxlength="80"></div>
 <div class="fg"><label data-tx="source_notes"></label><input id="i_csv_source_notes" type="text" maxlength="500"></div></div>
 <p data-tx="source_note"></p><label data-tx="mapping_name"></label><input id="i_mapping_name" type="text" maxlength="80"><button class="btn bo" data-tx="mapping_save" onclick="saveMappingTemplate()"></button><button class="btn bo" data-tx="mapping_load" onclick="loadMappingTemplate()"></button></details>
+<div class="g2"><div class="fg"><label data-tx="quality_column"></label><select id="s_csv_quality" onchange="drawCsvTrend()"></select></div><div class="fg"><label data-tx="quality_codes"></label><input id="i_csv_quality_codes" type="text" maxlength="300"></div></div><p data-tx="quality_note"></p>
 <div id="csvQuality" class="nb" role="status" hidden></div>
 <div class="trend-box" id="csvTrendBox" hidden>
 <div class="trend-bar">
@@ -2568,6 +2569,8 @@ Object.assign(TX.zh,{"goal_title": "工艺目标与硬约束（当前仿真扰�
 Object.assign(TX.en,{"goal_title": "Process targets and hard constraints (current simulated disturbance)", "goal_enable": "Screen candidates against these constraints (blank means unlimited)", "goal_peak": "Maximum load-response PV deviation (span percentage points)", "goal_recovery": "Maximum load-recovery time (seconds)", "goal_rate": "Maximum OP command rate (%/s)", "goal_sat": "Maximum saturation time (%, 0=none allowed)", "goal_note": "Evaluated only for the current model, disturbance amplitude and simulated conditions. Non-recovery, violations or invalid constraints cannot qualify a candidate. Review targets, model and actuator capacity when infeasible; this is not field authorization.", "goal_reject": "No current candidate meets the enabled process constraints; manual review is required.", "goal_pass": "Specified constraints met under the current model and simulation", "goal_invalid": "Invalid constraint settings or no constraints specified", "goal_fail": "Constraints not met"});
 Object.assign(TX.zh,{"evidence_scope": "模型证据与适用范围", "evidence_candidate": "通过内部质量门槛，可用于候选设计；尚非现场验证。", "evidence_review": "未通过内部质量门槛；先核查信号、激励和控制权，不应直接套用整定。", "evidence_holdout": "本数据集的独立留出区间重放通过；不代表跨工况或现场验证。", "evidence_no_holdout": "没有通过独立留出区间检查；拟合与训练内重放不计独立验证。", "evidence_ci": "名义 95% 区间依赖局部近似、噪声和模型假设；实际覆盖率并非现场保证。", "evidence_recording": "压缩、重采样或未知记录方式需要额外核查时轴、滤波和激励；不能只凭拟合分数下结论。", "evidence_inverse": "该模型是反向响应的等效近似，不能代表完整非最小相位动态。"});
 Object.assign(TX.en,{"evidence_scope": "Model evidence and applicability", "evidence_candidate": "Internal quality gate passed: eligible for candidate design, not field validation.", "evidence_review": "Internal quality gate failed: check signals, excitation and control authority before applying tuning.", "evidence_holdout": "Held-out replay passed within this dataset; this is not cross-regime or field validation.", "evidence_no_holdout": "No passed held-out check: fitting and in-sample replay do not count as independent validation.", "evidence_ci": "Nominal 95% intervals depend on local approximations, noise and model assumptions; actual coverage is not a field guarantee.", "evidence_recording": "Compressed, resampled or unknown records require additional timestamp, filter and excitation checks; fit scores alone are insufficient.", "evidence_inverse": "This is an equivalent inverse-response approximation, not the full nonminimum-phase dynamics."});
+Object.assign(TX.zh,{"quality_column": "质量码列（可选，默认不筛选）", "quality_codes": "接受的质量码（逗号分隔）", "quality_note": "质量码含义由数据源定义；软件不假设 0 或 192 等数值一定合格。启用质量列必须填写接受码，舍弃行会保留在源归档并计数。", "quality_config": "质量列或接受码配置无效，已停止辨识。", "quality_filtered": "按质量码排除 {n} 行。"});
+Object.assign(TX.en,{"quality_column": "Quality-code column (optional, no filtering by default)", "quality_codes": "Accepted quality codes (comma separated)", "quality_note": "Quality-code meanings depend on the data source. No numeric value such as 0 or 192 is assumed good. Selecting a quality column requires accepted codes; excluded rows remain in the source archive and are counted.", "quality_config": "Invalid quality-column/code settings; identification stopped.", "quality_filtered": "Excluded {n} rows by quality code."});
 var FIELD_HELP_IDS=["i_dop", "i_opr", "i_dpv", "i_pvr", "i_T", "i_T2", "i_tau", "i_ki", "i_iptau", "i_avgki", "i_avgdpv", "i_avgdop", "i_lam", "i_stc", "i_scan", "i_pvfilt", "i_pvnoise", "i_dfilt", "i_stepamp", "i_opbias", "i_oplo", "i_ophi", "i_spbeta", "i_vs", "i_vj", "i_vrate", "i_mc_pct", "i_target_ms", "ci_Kp", "co_Kp", "ff_Kp", "ff_Kd", "i_relay_d", "i_relay_h", "i_diag_tau", "i_val_dt"];
 Object.assign(TX.zh,{"sim_invalid": "仿真输入无效：{field}。{reason}", "sim_finite": "请输入有限数值；阶跃幅度必须大于零。", "sim_limits": "上限必须大于下限，工作点必须位于两者之间。", "sim_beta": "β 必须在 0–1 之间。", "sim_valve": "阀门参数必须非负，且滑跳 J 不能大于粘滞带 S。", "sim_valve_range": "启用阀门模型时，行程上下限必须位于 0–100%。", "csv_quality": "导入数据质量检查", "csv_q_counts": "原始 {raw} 行；使用 {used} 行；无效丢弃 {invalid}；模式筛除 {filtered}；重复时间 {duplicates}；补 SP {sp}、阀位 {valve} 个值。", "csv_q_mapping": "停止辨识：时间、PV、OP、SP、模式、阀位不能映射到同一列。请重新选择列。", "csv_q_conflict": "停止辨识：同一时间戳存在冲突数值或模式，不能擅自保留其中一行。请在数据源中核实。", "csv_q_gap": "采样间隔中位数 {median} s；最大间隔 {max} s。大间隔、补值与丢行可能掩盖动态，须核对历史压缩及质量码。", "csv_q_sorted": "原时间顺序包含回退，已按时间排序；请核实是否混入不同批次或时区。", "val_time_error": "前后记录各需至少 5 行有效 PV；有时间列时，时间必须有限且严格递增。", "val_duration_mismatch": "前后记录实际时长不同（{before} / {after} s）；动作率已按实际时长归一，但不能据此认定工况可比。"});
 Object.assign(TX.en,{"sim_invalid": "Invalid simulation input: {field}. {reason}", "sim_finite": "Enter finite values; the step amplitude must be positive.", "sim_limits": "The upper limit must exceed the lower limit, with the bias between them.", "sim_beta": "Beta must be between 0 and 1.", "sim_valve": "Valve parameters must be nonnegative, with slip jump J no greater than stickband S.", "sim_valve_range": "With a valve model enabled, stroke limits must remain within 0–100%.", "csv_quality": "Imported data quality", "csv_q_counts": "Raw {raw} rows; used {used}; invalid dropped {invalid}; mode filtered {filtered}; duplicate times {duplicates}; filled SP {sp}, valve {valve} values.", "csv_q_mapping": "Identification stopped: time, PV, OP, SP, mode and valve must use distinct columns. Correct the mappings.", "csv_q_conflict": "Identification stopped: conflicting values or modes share a timestamp. Resolve them at the source; selecting one arbitrarily is unsafe.", "csv_q_gap": "Median interval {median} s; largest gap {max} s. Gaps, filled values and dropped rows can hide dynamics; check historian compression and quality codes.", "csv_q_sorted": "Time moved backwards and the rows were sorted; check for mixed batches or time zones.", "val_time_error": "Each record needs at least five valid PV rows. If a time column exists, times must be finite and strictly increasing.", "val_duration_mismatch": "Actual record durations differ ({before} / {after} s). Travel rates use actual duration; this does not establish comparable operating conditions."});
@@ -5216,7 +5219,7 @@ var headers=[];
 for(var c=0;c<colN;c++)headers.push(hasHeader?(rawRows[0][c]||('Column '+(c+1))):('Column '+(c+1)));
 var rows=hasHeader?rawRows.slice(1):rawRows;
 if(rows.length<10){uiAlert(t('fit_err_pts'));return}
-['i_csv_timezone','i_csv_source_notes'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('s_csv_sourcekind').value='unknown';
+['i_csv_timezone','i_csv_source_notes','i_csv_quality_codes'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('s_csv_sourcekind').value='unknown';
 CSV_RAW={headers:headers,rows:rows,delimiter:delim};CSV_TIME_NOTE='';
 if(CSV_TU_AUTO){var tu0=document.getElementById('s_csv_timeunit');if(tu0)tu0.value='1';CSV_TU_AUTO=false;} // a unit set by csvDetectExcelSerial belonged to the previous file
 CSV_WINDOW_READY=false;CSV_MAPPING_KEY='';
@@ -5256,6 +5259,7 @@ function fill(id,allowNone,preferred){
  fill('s_csv_time',false,guess(/time|date|时间|timestamp/i,0));fill('s_csv_pv',false,guess(/(^|[^a-z])pv([^a-z]|$)|process|测量|过程值/i,Math.min(1,CSV_RAW.headers.length-1)));
  fill('s_csv_op',true,guess(/(^|[^a-z])(op|mv)([^a-z]|$)|output|输出/i,CSV_RAW.headers.length>=3?2:-1));
  fill('s_csv_sp',true,guess(/(^|[^a-z])sp([^a-z]|$)|setpoint|设定/i,-1));fill('s_csv_mode',true,guess(/mode|状态|模式/i,-1));fill('s_csv_valve',true,guess(/valve|position|阀位/i,-1));
+ fill('s_csv_quality',true,-1);
  CSV_MAP_SIG=sig;
 }
 function showCsvSampleInterval(times,nDup){
@@ -5285,11 +5289,12 @@ return filter==='manual'?c===0:c===1;
 function showCSVQuality(q){
 var box=document.getElementById('csvQuality');if(!box)return;box.hidden=false;
 var text=t('csv_quality')+': '+t('csv_q_counts').replace('{raw}',q.raw).replace('{used}',q.used).replace('{invalid}',q.invalid).replace('{filtered}',q.filtered).replace('{duplicates}',q.duplicates).replace('{sp}',q.sp).replace('{valve}',q.valve);
+if(q.qualityConfig)text+=' '+t('quality_config');if(q.qualityFiltered)text+=' '+t('quality_filtered').replace('{n}',q.qualityFiltered);
 if(q.mapping)text+=' '+t('csv_q_mapping');
 if(q.conflicts)text+=' '+t('csv_q_conflict');
 if(q.sorted)text+=' '+t('csv_q_sorted');
 if(q.maxGap>3*q.medianDt)text+=' '+t('csv_q_gap').replace('{median}',fmtSig(q.medianDt,4)).replace('{max}',fmtSig(q.maxGap,4));
-box.textContent=text;box.className=q.blocked?'eb':(q.invalid||q.duplicates||q.sp||q.valve||q.sorted||q.maxGap>3*q.medianDt?'wb':'nb');
+box.textContent=text;box.className=q.blocked?'eb':(q.qualityFiltered||q.invalid||q.duplicates||q.sp||q.valve||q.sorted||q.maxGap>3*q.medianDt?'wb':'nb');
 }
 function mappedCSVData(){
 if(!CSV_RAW)return[];
@@ -5298,13 +5303,15 @@ var pi=parseInt(document.getElementById('s_csv_pv').value,10);
 var oi=parseInt(document.getElementById('s_csv_op').value,10);
 var si=parseInt(document.getElementById('s_csv_sp').value,10),mi=parseInt(document.getElementById('s_csv_mode').value,10),vi=parseInt(document.getElementById('s_csv_valve').value,10);
 var q={raw:CSV_RAW.rows.length,used:0,invalid:0,filtered:0,duplicates:0,sp:0,valve:0,conflicts:0,mapping:false,sorted:false,medianDt:NaN,maxGap:0,blocked:false};
-var roles=[ti,pi,oi,si,mi,vi].filter(function(x){return x>=0;});
+var qi=parseInt(document.getElementById('s_csv_quality').value,10),accepted=document.getElementById('i_csv_quality_codes').value.split(/[,;\n]+/).map(function(v){return v.trim().toLowerCase();}).filter(Boolean);q.qualityFiltered=0;
+if(document.getElementById('s_csv_quality').value===''||qi>=0&&!accepted.length){q.qualityConfig=true;q.blocked=true;var empty=[];empty.quality=q;showCSVQuality(q);return empty;}
+var roles=[ti,pi,oi,si,mi,vi,qi].filter(function(x){return x>=0;});
 if(ti<0||pi<0||new Set(roles).size!==roles.length){q.mapping=true;q.blocked=true;var empty=[];empty.quality=q;showCSVQuality(q);return empty;}
 var tuEl=document.getElementById('s_csv_timeunit'),timeUnit=tuEl?parseFloat(tuEl.value)||1:1;
 var times=normalizeTimeValues(CSV_RAW.rows.map(function(r){return r[ti]}),CSV_RAW.delimiter,timeUnit),filter=document.getElementById('s_csv_modefilter').value;
 var d=CSV_RAW.delimiter,out=[],lastSp=NaN,lastV=NaN;
 for(var i=0;i<CSV_RAW.rows.length;i++){
-  var raw=CSV_RAW.rows[i];if(mi>=0&&!modeMatches(raw[mi],filter)){q.filtered++;continue;}
+  var raw=CSV_RAW.rows[i];if(qi>=0&&accepted.indexOf(String(raw[qi]==null?'':raw[qi]).trim().toLowerCase())<0){q.qualityFiltered++;continue;}if(mi>=0&&!modeMatches(raw[mi],filter)){q.filtered++;continue;}
   // Fixed column layout [t, pv, op, sp, valve] (NaN = not mapped). The old layout appended only the
   // mapped columns, so index 3 was SP or the valve depending on what happened to be mapped.
   // SP / valve gaps (historian compression) are forward-filled instead of dropping the PV sample.
@@ -7042,7 +7049,7 @@ if(opts.onDone)opts.onDone();
  record. Times are record times in seconds internally and shown in the current input unit. */
 var TREND={mode:'win',drag:null,geom:null,raf:0};
 function csvMappingKey(){
-return['s_csv_time','s_csv_pv','s_csv_op','s_csv_sp','s_csv_mode','s_csv_valve','s_csv_test','s_csv_modefilter','s_csv_timeunit'].map(function(id){var e=document.getElementById(id);return e?e.value:'';}).join('|');
+return['s_csv_time','s_csv_pv','s_csv_op','s_csv_sp','s_csv_mode','s_csv_valve','s_csv_test','s_csv_modefilter','s_csv_timeunit','s_csv_quality','i_csv_quality_codes'].map(function(id){var e=document.getElementById(id);return e?e.value:'';}).join('|');
 }
 function setDragMode(m){
 TREND.mode=(m==='ex')?'ex':'win';
@@ -10459,16 +10466,17 @@ function printReport(){
 window.addEventListener('beforeprint',function(){if(R){ensureMcForReport();buildReport();}});
 
 /* ===== PROJECT FILE (S4-2) ===== */
-function mappingTemplateFields(){return ['s_csv_time','s_csv_pv','s_csv_op','s_csv_sp','s_csv_mode','s_csv_valve','s_csv_timeunit','s_csv_test','s_csv_modefilter','s_csv_nss','i_csv_pvr','i_csv_opr','i_csv_pvunit','i_csv_opunit','c_csv_pvfiltered'];}
+function mappingTemplateFields(){return ['s_csv_time','s_csv_pv','s_csv_op','s_csv_sp','s_csv_mode','s_csv_valve','s_csv_timeunit','s_csv_test','s_csv_modefilter','s_csv_nss','i_csv_pvr','i_csv_opr','i_csv_pvunit','i_csv_opunit','c_csv_pvfiltered','s_csv_quality','i_csv_quality_codes'];}
 function saveMappingTemplate(){
 if(!CSV_RAW)return;var name=document.getElementById('i_mapping_name').value.trim();if(!name){uiAlert(t('mapping_bad'));return;}
 var fields={};mappingTemplateFields().forEach(function(id){var e=document.getElementById(id);fields[id]=e.type==='checkbox'?e.checked:e.value;});
-try{localStorage.setItem('pid_mapping_'+name,JSON.stringify({version:1,headers:CSV_RAW.headers,fields:fields}));uiAlert(t('mapping_saved'));}catch(e){uiAlert(t('mapping_bad'));}
+try{localStorage.setItem('pid_mapping_'+name,JSON.stringify({version:2,headers:CSV_RAW.headers,fields:fields}));uiAlert(t('mapping_saved'));}catch(e){uiAlert(t('mapping_bad'));}
 }
 function loadMappingTemplate(){
 var z=null;try{z=JSON.parse(localStorage.getItem('pid_mapping_'+document.getElementById('i_mapping_name').value.trim()));}catch(e){}
-var ids=mappingTemplateFields();if(!CSV_RAW||!z||z.version!==1||JSON.stringify(z.headers)!==JSON.stringify(CSV_RAW.headers)||!z.fields||!ids.every(function(id){var v=z.fields[id],e=document.getElementById(id);if(e.type==='checkbox')return typeof v==='boolean';if(typeof v!=='string')return false;if(e.tagName==='SELECT')return Array.from(e.options).some(function(o){return o.value===v;});return e.type!=='number'||isFinite(+v)&&+v>0;})){uiAlert(t('mapping_bad'));return;}
-ids.forEach(function(id){var e=document.getElementById(id);if(e.type==='checkbox')e.checked=z.fields[id]===true;else e.value=z.fields[id];});CSV_WINDOW_READY=false;CSV_MAPPING_KEY='';drawCsvTrend();uiAlert(t('mapping_loaded'));
+var ids=mappingTemplateFields();if(!CSV_RAW||!z||[1,2].indexOf(z.version)<0||JSON.stringify(z.headers)!==JSON.stringify(CSV_RAW.headers)||!z.fields||!ids.every(function(id){if(z.version===1&&['s_csv_quality','i_csv_quality_codes'].indexOf(id)>=0&&!Object.prototype.hasOwnProperty.call(z.fields,id))return true;var v=z.fields[id],e=document.getElementById(id);if(e.type==='checkbox')return typeof v==='boolean';if(typeof v!=='string')return false;if(e.tagName==='SELECT')return Array.from(e.options).some(function(o){return o.value===v;});return e.type!=='number'||isFinite(+v)&&+v>0;})){uiAlert(t('mapping_bad'));return;}
+if(z.version===1){document.getElementById('s_csv_quality').value='-1';document.getElementById('i_csv_quality_codes').value='';}
+ids.forEach(function(id){if(!Object.prototype.hasOwnProperty.call(z.fields,id))return;var e=document.getElementById(id);if(e.type==='checkbox')e.checked=z.fields[id]===true;else e.value=z.fields[id];});CSV_WINDOW_READY=false;CSV_MAPPING_KEY='';drawCsvTrend();uiAlert(t('mapping_loaded'));
 }
 function fitProvenanceText(){
 var f=currentFit(),e=f&&f.experiment;if(!e)return '';
