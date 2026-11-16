@@ -1004,6 +1004,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="card" id="histCard" data-step="5">
 <h2 id="T_hist">回路库与计算历史</h2>
 <div class="g2"><div class="fg"><label id="T_hist_filter" for="i_hist_filter">按回路名称 / 工况筛选</label><input type="search" id="i_hist_filter" oninput="renderHist()"></div><div class="fg small-note" id="histStore"></div></div>
+<div id="projectChangeNote" class="nb" hidden></div>
 <div id="histBox"><p style="color:#90a4ae;font-size:.88em" id="T_histempty">暂无历史记录</p></div>
 <div class="bgrp">
 <label class="chk"><input type="checkbox" id="c_proj_data"> <span id="T_proj_data">包含辨识源数据、映射与窗口（增大文件）</span></label>
@@ -2545,6 +2546,8 @@ Object.assign(TX.zh,{"td_work_title": "工作点、单向余量与终止条件",
 Object.assign(TX.en,{"td_work_title": "Operating point, directional headroom and abort conditions", "td_work_enable": "Use these operating points and usable boundaries (verify on site)", "td_op0": "Initial OP (%)", "td_oplo": "Usable OP lower bound (%)", "td_ophi": "Usable OP upper bound (%)", "td_direction": "Test direction", "td_pv0": "Initial PV (%)", "td_pvlo": "Allowed PV lower bound (%)", "td_pvhi": "Allowed PV upper bound (%)", "td_rate": "Allowed OP rate (%/s, 0=unspecified)", "td_work_note": "When enabled, only a directional step or integrating pulse is proposed. Doublets/PRBS require separate reverse-headroom checks. Abort and roll back at PV boundaries, OP saturation or baseline drift; site personnel must authorize the test.", "td_work_result": "Direction/rate: delta OP={op}%, predicted final delta PV={pv}%; each full-amplitude ramp takes about {ramp} s. Pulse tp is the interval between ramp starts, with a plateau of tp minus ramp time; step holding starts after the ramp ends.", "td_work_pattern": "No bidirectional doublet/PRBS recommendation in working-point mode; verify reverse headroom separately."});
 Object.assign(TX.zh,{"val_condition_label": "前后工况与记录方式是否可比", "val_condition_unknown": "未确认（仅描述统计）", "val_condition_yes": "用户已确认 SP、负荷、模式、饱和和记录方式可比", "val_condition_no": "不满足可比条件", "val_condition_note": "前后工况、信号来源与区间说明", "val_condition_warning": "改善率已禁用：需确认 SP、负荷、模式、饱和和记录方式可比，且采样周期、时长满足比较条件。仍可查看描述统计；用户确认不等于现场验证。"});
 Object.assign(TX.en,{"val_condition_label": "Are operating conditions and recording methods comparable?", "val_condition_unknown": "Unconfirmed (descriptive statistics only)", "val_condition_yes": "User confirms comparable SP, load, mode, saturation and recording", "val_condition_no": "Conditions are not comparable", "val_condition_note": "Conditions, signal sources and interval notes", "val_condition_warning": "Improvement rates disabled: confirm comparable SP, load, mode, saturation and recording, with comparable sampling and durations. Descriptive statistics remain available; user confirmation is not field validation."});
+Object.assign(TX.zh,{"handoff_include": "包括辨识源数据、验证数据与工程会话（增大文件）", "handoff_changes": "本次导入相对当前会话的变化", "handoff_same": "模型、参数及执行配置没有变化；验证状态仍须重新确认。", "handoff_pending": "导入的数据与工况声明是历史记录；统计将重算，不继承现场通过。"});
+Object.assign(TX.en,{"handoff_include": "Include identification, validation data and engineering session (larger file)", "handoff_changes": "Imported changes relative to the current session", "handoff_same": "Model, controller and execution settings are unchanged; validation still requires reconfirmation.", "handoff_pending": "Imported data and condition declarations are historical records. Statistics are recalculated; field pass status is not inherited."});
 var FIELD_HELP_IDS=["i_dop", "i_opr", "i_dpv", "i_pvr", "i_T", "i_T2", "i_tau", "i_ki", "i_iptau", "i_avgki", "i_avgdpv", "i_avgdop", "i_lam", "i_stc", "i_scan", "i_pvfilt", "i_pvnoise", "i_dfilt", "i_stepamp", "i_opbias", "i_oplo", "i_ophi", "i_spbeta", "i_vs", "i_vj", "i_vrate", "i_mc_pct", "i_target_ms", "ci_Kp", "co_Kp", "ff_Kp", "ff_Kd", "i_relay_d", "i_relay_h", "i_diag_tau", "i_val_dt"];
 Object.assign(TX.zh,{"sim_invalid": "仿真输入无效：{field}。{reason}", "sim_finite": "请输入有限数值；阶跃幅度必须大于零。", "sim_limits": "上限必须大于下限，工作点必须位于两者之间。", "sim_beta": "β 必须在 0–1 之间。", "sim_valve": "阀门参数必须非负，且滑跳 J 不能大于粘滞带 S。", "sim_valve_range": "启用阀门模型时，行程上下限必须位于 0–100%。", "csv_quality": "导入数据质量检查", "csv_q_counts": "原始 {raw} 行；使用 {used} 行；无效丢弃 {invalid}；模式筛除 {filtered}；重复时间 {duplicates}；补 SP {sp}、阀位 {valve} 个值。", "csv_q_mapping": "停止辨识：时间、PV、OP、SP、模式、阀位不能映射到同一列。请重新选择列。", "csv_q_conflict": "停止辨识：同一时间戳存在冲突数值或模式，不能擅自保留其中一行。请在数据源中核实。", "csv_q_gap": "采样间隔中位数 {median} s；最大间隔 {max} s。大间隔、补值与丢行可能掩盖动态，须核对历史压缩及质量码。", "csv_q_sorted": "原时间顺序包含回退，已按时间排序；请核实是否混入不同批次或时区。", "val_time_error": "前后记录各需至少 5 行有效 PV；有时间列时，时间必须有限且严格递增。", "val_duration_mismatch": "前后记录实际时长不同（{before} / {after} s）；动作率已按实际时长归一，但不能据此认定工况可比。"});
 Object.assign(TX.en,{"sim_invalid": "Invalid simulation input: {field}. {reason}", "sim_finite": "Enter finite values; the step amplitude must be positive.", "sim_limits": "The upper limit must exceed the lower limit, with the bias between them.", "sim_beta": "Beta must be between 0 and 1.", "sim_valve": "Valve parameters must be nonnegative, with slip jump J no greater than stickband S.", "sim_valve_range": "With a valve model enabled, stroke limits must remain within 0–100%.", "csv_quality": "Imported data quality", "csv_q_counts": "Raw {raw} rows; used {used}; invalid dropped {invalid}; mode filtered {filtered}; duplicate times {duplicates}; filled SP {sp}, valve {valve} values.", "csv_q_mapping": "Identification stopped: time, PV, OP, SP, mode and valve must use distinct columns. Correct the mappings.", "csv_q_conflict": "Identification stopped: conflicting values or modes share a timestamp. Resolve them at the source; selecting one arbitrarily is unsafe.", "csv_q_gap": "Median interval {median} s; largest gap {max} s. Gaps, filled values and dropped rows can hide dynamics; check historian compression and quality codes.", "csv_q_sorted": "Time moved backwards and the rows were sorted; check for mixed batches or time zones.", "val_time_error": "Each record needs at least five valid PV rows. If a time column exists, times must be finite and strictly increasing.", "val_duration_mismatch": "Actual record durations differ ({before} / {after} s). Travel rates use actual duration; this does not establish comparable operating conditions."});
@@ -2731,7 +2734,7 @@ buildDoc();
 renderHist();
 ['1','2','3','4','5','tools','all'].forEach(function(k){sT('T_step'+k,'step'+k);});
 sT('T_rep_title','rep_title');sT('T_rep_note','rep_note');sT('T_rep_plant','rep_plant');sT('T_rep_tag','rep_tag');sT('T_rep_eng','rep_eng');sT('T_rep_date','rep_date');sT('T_rep_build','rep_build');sT('T_rep_print','rep_print');
-sT('T_hist_filter','hist_filter');sT('T_proj_data','proj_data');sT('T_proj_export','proj_export');sT('T_proj_import','proj_import');
+sT('T_hist_filter','hist_filter');sT('T_proj_data','handoff_include');sT('T_proj_export','proj_export');sT('T_proj_import','proj_import');
 sT('T_trend_hint','trend_hint');sT('T_drag_win','drag_win');sT('T_drag_ex','drag_ex');sT('T_win_reset','win_reset');
 sT('T_time_unit','time_unit');sT('T_tu_s','tu_s');sT('T_tu_min','tu_min');sT('T_time_unit_note','time_unit_note');
 applyTimeUnitLabels();
@@ -4377,6 +4380,7 @@ function runCrossValidation(){
     '<tr><td>RMSE</td><td>'+fmtSig(v.rmse,3)+' · '+t('xv_maxres')+' '+fmtSig(v.maxRes,3)+' · '+t('xv_rho')+' '+v.rho1.toFixed(2)+'</td></tr>'+
     '<tr><td>'+t('xv_n')+'</td><td>'+v.n+' · '+fmtTimeIn(from)+' – '+fmtTimeIn(to)+'</td></tr></tbody></table>'+
     '<div class="'+cls+'" style="margin-top:6px">'+(overlap?t('xv_replay'):t('xv_v_'+v.verdict))+(overlap?' '+t('xv_overlap'):'')+'</div>';
+  if(FIT.experiment)FIT.experiment.validation={from:from,to:to,independent:!overlap,model:FIT.modelKey,expected:{r2:v.r2,rmse:v.rmse}};
   XV_LAST=v;drawXv();
 }
 function drawXv(){
@@ -9734,6 +9738,7 @@ if(e.raw){
   if(e.raw.oplabel!==undefined)document.getElementById('i_op_label').value=e.raw.oplabel||'';
 }
 if(e.validation){
+  if(e.validation.conditions){document.getElementById('s_val_comparable').value=['yes','no'].indexOf(e.validation.conditions.declaration)>=0?e.validation.conditions.declaration:'unknown';document.getElementById('i_val_context_note').value=e.validation.conditions.note||'';}
   VALIDATION_CONTEXT=e.validation.controllerContext||null;document.getElementById('i_val_block_version').value=VALIDATION_CONTEXT&&VALIDATION_CONTEXT.blockVersion||'';
   if(isFinite(e.validation.preKc))document.getElementById('i_val_pre_kc').value=e.validation.preKc;
   if(isFinite(e.validation.preTi))document.getElementById('i_val_pre_ti').value=e.validation.preTi;
@@ -10438,12 +10443,33 @@ rtCancel();FIT=null;FIT_BINDING=null;CSV_RAW=JSON.parse(JSON.stringify(a.raw));C
 document.getElementById('csvConfig').style.display='';buildCSVSelectors();
 Object.keys(a.settings).forEach(function(id){var e=document.getElementById(id),v=a.settings[id];if(e.type==='checkbox')e.checked=v===true;else if(TIME_FIELDS[id])setTimeField(id,v===null?NaN:Number(v));else e.value=String(v==null?'':v);});
 CSV_MAPPING_KEY=csvMappingKey();CSV_WINDOW_READY=!!a.windowReady;
-drawCsvTrend();runCSVFit(a.recipe||{});return true;
+var recipe=Object.assign({},a.recipe||{});if(a.validation&&isFinite(a.validation.from)&&isFinite(a.validation.to)&&a.validation.to>a.validation.from)recipe.onDone=function(){setTimeField('i_xv_from',a.validation.from);setTimeField('i_xv_to',a.validation.to);runCrossValidation();};
+drawCsvTrend();runCSVFit(recipe);return true;
+}
+function engineeringFieldIds(){return Array.from(document.querySelectorAll('input[id],select[id],textarea[id]')).map(function(e){return e.id;}).filter(function(id){return /^(?:[isc]_td_|[isc]_goal_)/.test(id)||['i_val_before','i_val_after','i_val_dt','s_val_comparable','i_val_context_note'].indexOf(id)>=0;});}
+function engineeringFingerprint(){
+var q=R&&selectedTuning();return R?{loop:R.name,condition:R.opLabel,model:R.obj,K:R.Kp,T:R.T,T2:R.T2_raw,delay:R.tauProc,scan:R.scanTs,filter:R.pvTf,analyzer:R.anaTs,Kc:q.kc,Ti:q.ti,Td:q.td,structure:q.str,block:dcsCurrentProfile().id}:null;
+}
+function engineeringArchive(){
+var fields={};engineeringFieldIds().forEach(function(id){var e=document.getElementById(id);fields[id]=e.type==='checkbox'?e.checked:(TIME_FIELDS[id]?(e.value===''?null:pf(id)):e.value);});
+return{version:1,app:APP_VER,session:engineeringFingerprint(),fields:fields};
+}
+function validEngineeringArchive(z){
+if(!z||z.version!==1||!z.fields||typeof z.fields!=='object')return false;
+var ids=engineeringFieldIds();return Object.keys(z.fields).every(function(id){var v=z.fields[id],e=document.getElementById(id);if(ids.indexOf(id)<0)return false;if(e.type==='checkbox')return typeof v==='boolean';if(TIME_FIELDS[id])return v===null||typeof v==='number'&&isFinite(v);if(typeof v!=='string')return false;if(e.tagName==='SELECT')return Array.from(e.options).some(function(o){return o.value===v;});return true;});
+}
+function restoreEngineeringArchive(z,previous){
+invalidateValidationMetrics();FIT_BINDING=null;
+['i_val_before','i_val_after','i_val_context_note'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('s_val_comparable').value='unknown';
+if(z&&validEngineeringArchive(z))Object.keys(z.fields).forEach(function(id){var e=document.getElementById(id),v=z.fields[id];if(e.type==='checkbox')e.checked=v===true;else if(TIME_FIELDS[id])setTimeField(id,v===null?NaN:v);else e.value=v;});
+var current=engineeringFingerprint(),diff=[];if(previous&&current)Object.keys(current).forEach(function(k){if(JSON.stringify(previous[k])!==JSON.stringify(current[k]))diff.push(k+': '+String(previous[k]==null?'—':previous[k])+' → '+String(current[k]==null?'—':current[k]));});
+var box=document.getElementById('projectChangeNote');if(box){box.hidden=false;box.textContent=t('handoff_changes')+': '+(diff.length?diff.join('; '):t('handoff_same'))+' '+t('handoff_pending');}
+if(z&&document.getElementById('i_val_before').value.trim()&&document.getElementById('i_val_after').value.trim())compareValidationEvidence();
 }
 function exportProject(){
   var proj={format:'pid-tuning-project',version:1,app:APP_VER,exported:new Date().toISOString(),
     current:R?stateObject():null,report:reportFields(),history:readHist(),validation:validationRecord()};
-  if(document.getElementById('c_proj_data').checked)proj.identification=identificationArchive();
+  if(document.getElementById('c_proj_data').checked){proj.identification=identificationArchive();proj.engineering=engineeringArchive();}
   var nm=safeFileName((reportFields().tag||(R&&R.name)||'project'));
   dl_file('PID_Project_'+nm+'.json',JSON.stringify(proj,null,1),'application/json');
 }
@@ -10465,6 +10491,8 @@ function importProjectFile(file){
     var proj=null;
     try{proj=JSON.parse(ev.target.result);}catch(_e){}
     if(!proj||proj.format!=='pid-tuning-project'||!Array.isArray(proj.history)){uiAlert(t('proj_bad'));return;}
+    if(proj.engineering&&!validEngineeringArchive(proj.engineering)){uiAlert(t('proj_bad'));return;}
+    var previous=engineeringFingerprint();
     if(proj.identification&&!validIdentificationArchive(proj.identification)){uiAlert(t('proj_archive_bad'));return;}
     if(proj.validation&&typeof proj.validation==='object'){if(proj.validation.parameterBasis==='ISA'&&proj.validation.timeUnit==='s'){[['kc','i_val_kc'],['ti','i_val_ti'],['td','i_val_td'],['preKc','i_val_pre_kc'],['preTi','i_val_pre_ti'],['preTd','i_val_pre_td']].forEach(function(p){var v=proj.validation[p[0]];if(typeof v==='number'&&isFinite(v))document.getElementById(p[1]).value=v;});if(proj.validation.status==='pass'||proj.validation.status==='fail'||proj.validation.status==='historical')document.getElementById('s_val_status').value='historical';}VALIDATION_CONTEXT=proj.validation.controllerContext||null;document.getElementById('i_val_block_version').value=VALIDATION_CONTEXT&&typeof VALIDATION_CONTEXT.blockVersion==='string'?VALIDATION_CONTEXT.blockVersion:'';invalidateValidationStatus();}
     var incoming=proj.history.filter(validHistEntry),before=readHist().length;
@@ -10476,8 +10504,8 @@ function importProjectFile(file){
     }
     var msg=t('proj_imported').replace('{n}',added).replace('{m}',incoming.length);
     if(proj.current&&typeof proj.current==='object'){
-      uiConfirm(msg+' '+t('proj_load_current'),function(){if(applyStateObject(proj.current)){lmChg();calc();if(proj.identification){restoreIdentificationArchive(proj.identification);uiAlert(t('proj_archive_loaded'));}}});
-    }else{if(proj.identification)restoreIdentificationArchive(proj.identification);uiAlert(msg+(proj.identification?' '+t('proj_archive_loaded'):''));}
+      uiConfirm(msg+' '+t('proj_load_current'),function(){if(applyStateObject(proj.current)){lmChg();calc();restoreEngineeringArchive(proj.engineering,previous);if(proj.identification){restoreIdentificationArchive(proj.identification);uiAlert(t('proj_archive_loaded'));}}});
+    }else{restoreEngineeringArchive(proj.engineering,previous);if(proj.identification)restoreIdentificationArchive(proj.identification);uiAlert(msg+(proj.identification?' '+t('proj_archive_loaded'):''));}
   };
   rd.readAsText(file);
 }
