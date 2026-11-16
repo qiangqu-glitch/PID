@@ -11,7 +11,11 @@ module.exports=async({openPage,assert,noErrors})=>{
  set('s_td_obj','fopdt');set('i_td_k',2);set('i_td_T',20);set('i_td_tau',3);set('i_td_noise',.1);set('i_td_dpv',10);set('i_td_dop',10);document.getElementById('c_td_work').checked=true;set('i_td_op0',99);set('i_td_oplo',0);set('i_td_ophi',100);set('i_td_pv0',50);set('i_td_pvlo',0);set('i_td_pvhi',100);set('i_td_rate',.1);renderTestDesign();
  const headroom=document.getElementById('tdBox').textContent.includes('ΔOP = 1.00 %');
  set('i_td_op0',100);renderTestDesign();const blocked=!!document.querySelector('#tdBox .eb');
- return {provenance,template,mismatch,headroom,blocked};
+ set('i_val_before','1,1\n2,2\n3,3\n4,4\n5,5');set('i_val_after','1,1\n1.5,2\n2,3\n2.5,4\n3,5');set('i_val_dt',1);set('s_val_comparable','unknown');compareValidationEvidence();
+ const conditional=!VALIDATION_METRICS.comparable&&[...document.querySelectorAll('#validationCompare tbody tr')].every(r=>r.cells[3].textContent==='—');
+ set('s_val_comparable','yes');compareValidationEvidence();const confirmed=VALIDATION_METRICS.comparable&&document.querySelector('#validationCompare tbody tr').cells[3].textContent!=='—';
+ document.getElementById('s_val_comparable').dispatchEvent(new Event('change',{bubbles:true}));const invalidated=!VALIDATION_METRICS;
+ return {provenance,template,mismatch,headroom,blocked,conditional,confirmed,invalidated};
  });for(const [k,v]of Object.entries(out))assert.equal(v,true,k);noErrors(logs,'engineering workflow enhancements');
  }finally{await browser.close();}
 };
