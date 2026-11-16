@@ -1328,7 +1328,7 @@ hist_del:'删除',hist_untitled:'未命名回路',hist_clr_confirm:'确定清空
 prompt_dop:'输入 ΔOP (%)',prompt_opr:'输入 OP 量程',prompt_dpv:'输入观测时间内 ΔPV (%)',prompt_pvr:'输入 PV 量程',prompt_dt:'观测时间段 Δt (秒)',
 pleasecalc:'请先计算',
 diag_link:'我确认这些趋势属于当前回路与工况；将诊断附到当前记录',
-freq_scan_limit:'频扫达到相位细分上限，可能漏掉交越或峰值；当前裕度不足以批准下装，需独立核查。',freq_approx:'Ms/GM/PM 扫描全部检出的交越并细化灵敏度峰值；有限频扫不是完整稳定性证明。已知纯滞后与控制周期时使用精确 ZOH + 后向欧拉 PID（至奈奎斯特频率）；分析器周期仅作半周期滞后近似，多速率系统须另做离散校核。不含粘滞与限幅。',
+mm_final_reject:'候选未通过最终回路模型的稳定裕度、Ms/Mt 或精度门槛；不可作为鲁棒整定结果采用。',freq_scan_limit:'频扫达到相位细分上限，可能漏掉交越或峰值；当前裕度不足以批准下装，需独立核查。',freq_approx:'Ms/GM/PM 扫描全部检出的交越并细化灵敏度峰值；有限频扫不是完整稳定性证明。已知纯滞后与控制周期时使用精确 ZOH + 后向欧拉 PID（至奈奎斯特频率）；分析器周期仅作半周期滞后近似，多速率系统须另做离散校核。不含粘滞与限幅。',
 sim_incomplete:'仿真未完成：实际计算 {actual}，目标 {requested}。已达到步数上限；不提供完整性能结论。',
 relay_hysteresis:'带磁滞试验只确定该振荡频率处的等效增益与相位，不能直接确定临界 Ku/Pu；未生成 TL/ZN 参数。请使用过程模型或进一步辨识。',
 relay_equiv:'等效增益 1/|G(jω)|（不是 Ku）',
@@ -1969,7 +1969,7 @@ hist_del:'Delete',hist_untitled:'Untitled loop',hist_clr_confirm:'Clear all hist
 prompt_dop:'Enter ΔOP (%)',prompt_opr:'Enter OP span',prompt_dpv:'Enter ΔPV (%) during observation',prompt_pvr:'Enter PV span',prompt_dt:'Observation time Δt (sec)',
 pleasecalc:'Please calculate first',
 diag_link:'I confirm these trends belong to the current loop and operating point; attach diagnosis to this record',
-freq_scan_limit:'Frequency scan reached its phase subdivision limit; crossovers or peaks may be missed. These margins cannot approve a download; independent verification is required.',freq_approx:'Ms/GM/PM use all detected crossovers and refined sensitivity peaks; a finite scan is not a complete stability proof. With known physical delay and scan period, the loop uses exact ZOH and backward-Euler PID up to Nyquist. Analyzer periods use a half-period delay approximation; multirate loops need a separate discrete check. Stiction and saturation are excluded.',
+mm_final_reject:'Candidate rejected by the final loop model: stability margins, Ms/Mt or numerical precision did not pass. Do not adopt it as a robust design.',freq_scan_limit:'Frequency scan reached its phase subdivision limit; crossovers or peaks may be missed. These margins cannot approve a download; independent verification is required.',freq_approx:'Ms/GM/PM use all detected crossovers and refined sensitivity peaks; a finite scan is not a complete stability proof. With known physical delay and scan period, the loop uses exact ZOH and backward-Euler PID up to Nyquist. Analyzer periods use a half-period delay approximation; multirate loops need a separate discrete check. Stiction and saturation are excluded.',
 sim_incomplete:'Simulation incomplete: computed {actual} of {requested}. Step limit reached; full performance conclusions are unavailable.',
 relay_hysteresis:'A hysteretic relay identifies equivalent gain and phase at this oscillation frequency, not the ultimate Ku/Pu. TL/ZN settings are withheld; use a process model or further identification.',
 relay_equiv:'Equivalent gain 1/|G(jω)| (not Ku)',
@@ -4636,7 +4636,7 @@ function refinePeak(a,b){
   for(var k=0;k<42;k++){var x=lo+(hi-lo)/3,y=hi-(hi-lo)/3;if(sensitivity(Math.exp(x))<sensitivity(Math.exp(y)))lo=x;else hi=y;}
   return sensitivity(Math.exp((lo+hi)/2));
 }
-var Ms=0,GM=Infinity,PM=Infinity,prevS=null,prevPrevS=null,prevPrevW=null;
+var Ms=0,Mt=0,GM=Infinity,PM=Infinity,prevS=null,prevPrevS=null,prevPrevW=null;
 var prevW=null,prevMag=null,prevWrap=null,prevUnwrap=null;
 var prevL=null;
 for(var i=0;i<wList.length;i++){
@@ -4655,6 +4655,7 @@ for(var i=0;i<wList.length;i++){
   var Sre=1+L.re,Sim=L.im;
   var Sinv=1/Math.sqrt(Sre*Sre+Sim*Sim);
   if(Sinv>Ms)Ms=Sinv;
+  Mt=Math.max(Mt,Lmag*Sinv);
   if(prevPrevS!==null&&prevS>prevPrevS+1e-12&&prevS>Sinv+1e-12)Ms=Math.max(Ms,refinePeak(prevPrevW,w));
   prevPrevS=prevS;prevS=Sinv;prevPrevW=prevW;
 
@@ -4681,7 +4682,7 @@ for(var i=0;i<wList.length;i++){
 // Store in cache for next call with same parameters
 MS_CACHED=Ms;GM_CACHED=GM;PM_CACHED=PM;
 ROBUSTNESS_CACHE_FOR=cacheKey;
-computeMs_GM_PM.cached={Ms:Ms,GM:GM,PM:PM,scanLimited:scanLimited};
+computeMs_GM_PM.cached={Ms:Ms,Mt:Mt,GM:GM,PM:PM,scanLimited:scanLimited};
 return computeMs_GM_PM.cached;
 }
 function computeTimeMetrics(dat){
@@ -8344,7 +8345,7 @@ showWarnings();showRes();showDCSTable();
 }
 function methodRobust(prefix){
 var ms=R[prefix+'Ms'],gm=R[prefix+'GM'],pm=R[prefix+'PM'];
-return(!ms)||(ms<=2&&gm>=2&&pm>=30);
+return isFinite(ms)&&ms>0&&ms<=2&&gm>=2&&pm>=30&&!R.freqScanLimited;
 }
 function getRecommendation(){
 if(!R)return{method:t('rec_manual'),reason:t('rec_no_calc'),key:'manual'};
@@ -9189,7 +9190,7 @@ box.innerHTML=html;
 function mmFreqGrid(models,loop){
   var tMin=Infinity,tMax=0;
   models.forEach(function(m){
-    [m.tau+(loop.scanTs||0)/2,m.obj==='ipdt'?0:m.T1,m.obj==='sopdt'?m.T2:0,loop.pvTf||0].forEach(function(v){if(v>0){tMin=Math.min(tMin,v);tMax=Math.max(tMax,v);}});
+    [m.tau+(loop.scanTs||0)/2+(loop.anaTs||0)/2,m.obj==='ipdt'?0:m.T1,m.obj==='sopdt'?m.T2:0,loop.pvTf||0].forEach(function(v){if(v>0){tMin=Math.min(tMin,v);tMax=Math.max(tMax,v);}});
   });
   if(!isFinite(tMin)){tMin=1;tMax=1;}
   var wLo=1e-3/tMax,wHi=40/tMin,K=600,w=new Float64Array(K);
@@ -9197,7 +9198,7 @@ function mmFreqGrid(models,loop){
   return w;
 }
 function mmPlantFR(m,loop,w){
-  var td=m.tau+(loop.scanTs||0)/2,n=w.length,re=new Float64Array(n),im=new Float64Array(n);
+  var td=m.tau+(loop.scanTs||0)/2+(loop.anaTs||0)/2,n=w.length,re=new Float64Array(n),im=new Float64Array(n);
   for(var i=0;i<n;i++){
     var g=processFreqResp(m.obj,Math.abs(m.K),m.obj==='ipdt'?0:m.T1,td,w[i],m.obj==='sopdt'?m.T2:0);
     var f=applyFilterLag(g[0],g[1],w[i],loop.pvTf||0);re[i]=f[0];im[i]=f[1];
@@ -9268,7 +9269,7 @@ function mmRobustPI(models,loop,M){
 function mmFreqGridD(models,loop){
   var tMin=Infinity,tMax=0;
   models.forEach(function(m){
-    [m.tau+(loop.scanTs||0)/2,m.obj==='ipdt'?0:m.T1,m.obj==='sopdt'?m.T2:0,loop.pvTf||0].forEach(function(v){if(v>0){tMin=Math.min(tMin,v);tMax=Math.max(tMax,v);}});
+    [m.tau+(loop.scanTs||0)/2+(loop.anaTs||0)/2,m.obj==='ipdt'?0:m.T1,m.obj==='sopdt'?m.T2:0,loop.pvTf||0].forEach(function(v){if(v>0){tMin=Math.min(tMin,v);tMax=Math.max(tMax,v);}});
   });
   if(!isFinite(tMin)){tMin=1;tMax=1;}
   var wLo=1e-3/tMax,wHi=200/tMin,K=900,w=new Float64Array(K);
@@ -9330,7 +9331,7 @@ function mmRobustPID(models,loop,M,N,serCap){
   if(sg.some(function(v){return v!==sg[0]}))return{ok:false,err:'mm_err_sign'};
   N=N>0?N:10;
   var w=mmFreqGridD(models,loop),frs=models.map(function(m){return mmPlantFR(m,loop,w);}),thMax=0;
-  models.forEach(function(m){thMax=Math.max(thMax,m.tau+(loop.scanTs||0)/2+(loop.pvTf||0)+(m.obj==='sopdt'?m.T2:0));});
+  models.forEach(function(m){thMax=Math.max(thMax,m.tau+(loop.scanTs||0)/2+(loop.anaTs||0)/2+(loop.pvTf||0)+(m.obj==='sopdt'?m.T2:0));});
   var gr=(Math.sqrt(5)-1)/2;
   function bestKp(Td){
     var D=mmDerivFR(w,Td,N),kpHi=mmKpHiD(frs,w,D,M)*0.999;
@@ -9494,7 +9495,7 @@ var rob=design(list);
 // v1.7.2: the design searches the continuous loop model (dead time + Ts/2); the Ms / GM / PM shown for
 // every operating point are the exact sampled-data values. With a scan period the design target is
 // tightened or relaxed by the observed ratio until the worst sampled Ms equals the requested M.
-if(rob.ok&&(loop.scanTs||0)>0){
+if(rob.ok&&((loop.scanTs||0)>0||(loop.anaTs||0)>0)){
   for(var itM=0;itM<6;itM++){
     var worstMs=0;list.forEach(function(m){worstMs=Math.max(worstMs,computeMs_GM_PM(rob.kc,rob.ti,rob.td||0,mmRobj(m,loop,dN)).Ms);});
     if(!(worstMs>0)||Math.abs(worstMs-M)<=0.004*M)break;
@@ -9510,6 +9511,7 @@ var rows=list.map(function(m){
   var ro=mmRobj(m,loop,dN),ind=design([m]);
   return{m:m,rob:computeMs_GM_PM(rob.kc,rob.ti,rob.td,ro),cur:sel?computeMs_GM_PM(sel.kc,sel.ti,sel.td,ro):null,ind:ind,ratio:ind.ok?ind.ki/rob.ki:NaN};
 });
+if(rows.some(function(row){var q=row.rob;return !isFinite(q.Ms)||!isFinite(q.Mt)||q.scanLimited||q.Ms>M*1.005||q.Mt>M*1.005||!(q.GM>1)||!(q.PM>0);})){box.innerHTML='<div class="eb">'+t('mm_final_reject')+'</div>';cv.hidden=true;document.getElementById('mmSpCv').hidden=true;MM_LAST=null;return;}
 MM_LAST={M:M,loop:loop,dN:dN,pid:pid,rob:rob,robPI:robPI&&robPI.ok?robPI:null,rows:rows,bw:mmSpWeight(list,loop,rob.kp,rob.ki,rob.td,dN),sel:sel?{kc:sel.kc,ti:sel.ti,td:sel.td,method:sel.rec.method,key:sel.rec.key}:null};
 renderRobustDesign();
 }
