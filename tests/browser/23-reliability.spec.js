@@ -9,7 +9,10 @@ module.exports=async({openPage,assert,noErrors})=>{
  const r={obj:'fopdt',Kp:1,T:100,T_raw:100,T2_raw:0,tau:50,tau_raw:50,tauProc:50,scanTs:0,pvTf:0,anaTs:0,dN:10};
  const m=computeMs_GM_PM(1,500,125,r),b=computeBodeData(1,500,125,r);
  const bode=m.PM<0&&b.PM===m.PM&&b.GM===m.GM&&m.gainCrossings.length>1;
- return {analyzer,limited,bode};
+ document.getElementById('s_example').value='flow';loadExampleCSV();const kp=FIT.Kp;
+ set('i_csv_pvr',20);const archive=identificationArchive();restoreIdentificationArchive(archive);
+ const snapshot=Math.abs(FIT.Kp-kp)<1e-10&&Number(archive.settings.i_csv_pvr)===100;
+ return {analyzer,limited,bode,snapshot};
  });for(const [k,v]of Object.entries(out))assert.equal(v,true,k);noErrors(logs,'reliability contracts');
  }finally{await browser.close();}
 };

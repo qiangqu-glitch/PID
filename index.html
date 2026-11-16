@@ -494,6 +494,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <button class="btn bo" id="T_examplecsv" onclick="loadExampleCSV()">加载示例 CSV</button>
 <button class="btn bo" id="T_pastebtn" onclick="openPasteDialog()">粘贴数据</button>
 </div>
+<p data-tx="fit_snapshot_note"></p>
 <div id="identResult" style="display:none">
 <h3 id="T_identres">辨识结果</h3>
 <canvas id="fitCv" class="fit-plot" height="300"></canvas>
@@ -1328,7 +1329,7 @@ hist_del:'删除',hist_untitled:'未命名回路',hist_clr_confirm:'确定清空
 prompt_dop:'输入 ΔOP (%)',prompt_opr:'输入 OP 量程',prompt_dpv:'输入观测时间内 ΔPV (%)',prompt_pvr:'输入 PV 量程',prompt_dt:'观测时间段 Δt (秒)',
 pleasecalc:'请先计算',
 diag_link:'我确认这些趋势属于当前回路与工况；将诊断附到当前记录',
-mm_final_reject:'候选未通过最终回路模型的稳定裕度、Ms/Mt 或精度门槛；不可作为鲁棒整定结果采用。',freq_scan_limit:'频扫达到相位细分上限，可能漏掉交越或峰值；当前裕度不足以批准下装，需独立核查。',freq_approx:'Ms/GM/PM 扫描全部检出的交越并细化灵敏度峰值；有限频扫不是完整稳定性证明。已知纯滞后与控制周期时使用精确 ZOH + 后向欧拉 PID（至奈奎斯特频率）；分析器周期仅作半周期滞后近似，多速率系统须另做离散校核。不含粘滞与限幅。',
+fit_snapshot_note:'辨识结果及导出归档保存最近完成的实验快照。修改映射、窗口或量程只是编辑下一次实验；请重新辨识后再应用新结果。',mm_final_reject:'候选未通过最终回路模型的稳定裕度、Ms/Mt 或精度门槛；不可作为鲁棒整定结果采用。',freq_scan_limit:'频扫达到相位细分上限，可能漏掉交越或峰值；当前裕度不足以批准下装，需独立核查。',freq_approx:'Ms/GM/PM 扫描全部检出的交越并细化灵敏度峰值；有限频扫不是完整稳定性证明。已知纯滞后与控制周期时使用精确 ZOH + 后向欧拉 PID（至奈奎斯特频率）；分析器周期仅作半周期滞后近似，多速率系统须另做离散校核。不含粘滞与限幅。',
 sim_incomplete:'仿真未完成：实际计算 {actual}，目标 {requested}。已达到步数上限；不提供完整性能结论。',
 relay_hysteresis:'带磁滞试验只确定该振荡频率处的等效增益与相位，不能直接确定临界 Ku/Pu；未生成 TL/ZN 参数。请使用过程模型或进一步辨识。',
 relay_equiv:'等效增益 1/|G(jω)|（不是 Ku）',
@@ -1969,7 +1970,7 @@ hist_del:'Delete',hist_untitled:'Untitled loop',hist_clr_confirm:'Clear all hist
 prompt_dop:'Enter ΔOP (%)',prompt_opr:'Enter OP span',prompt_dpv:'Enter ΔPV (%) during observation',prompt_pvr:'Enter PV span',prompt_dt:'Observation time Δt (sec)',
 pleasecalc:'Please calculate first',
 diag_link:'I confirm these trends belong to the current loop and operating point; attach diagnosis to this record',
-mm_final_reject:'Candidate rejected by the final loop model: stability margins, Ms/Mt or numerical precision did not pass. Do not adopt it as a robust design.',freq_scan_limit:'Frequency scan reached its phase subdivision limit; crossovers or peaks may be missed. These margins cannot approve a download; independent verification is required.',freq_approx:'Ms/GM/PM use all detected crossovers and refined sensitivity peaks; a finite scan is not a complete stability proof. With known physical delay and scan period, the loop uses exact ZOH and backward-Euler PID up to Nyquist. Analyzer periods use a half-period delay approximation; multirate loops need a separate discrete check. Stiction and saturation are excluded.',
+fit_snapshot_note:'Fit results and exported archives use the last completed experiment snapshot. Editing mappings, windows or spans prepares the next experiment; refit before applying new results.',mm_final_reject:'Candidate rejected by the final loop model: stability margins, Ms/Mt or numerical precision did not pass. Do not adopt it as a robust design.',freq_scan_limit:'Frequency scan reached its phase subdivision limit; crossovers or peaks may be missed. These margins cannot approve a download; independent verification is required.',freq_approx:'Ms/GM/PM use all detected crossovers and refined sensitivity peaks; a finite scan is not a complete stability proof. With known physical delay and scan period, the loop uses exact ZOH and backward-Euler PID up to Nyquist. Analyzer periods use a half-period delay approximation; multirate loops need a separate discrete check. Stiction and saturation are excluded.',
 sim_incomplete:'Simulation incomplete: computed {actual} of {requested}. Step limit reached; full performance conclusions are unavailable.',
 relay_hysteresis:'A hysteretic relay identifies equivalent gain and phase at this oscillation frequency, not the ultimate Ku/Pu. TL/ZN settings are withheld; use a process model or further identification.',
 relay_equiv:'Equivalent gain 1/|G(jω)| (not Ku)',
@@ -5331,6 +5332,7 @@ if(reuse){
   if(reuse.forceModel)opts.forceModel=reuse.forceModel;
   if(reuse.onDone)opts.onDone=reuse.onDone;
 }
+opts.archiveDraft=identificationArchive(true);
 fitFOPDT(data,opts);
 }
 // Routine-operation example (pure; also used by the tests): the Heat Exchanger Outlet Temp template
@@ -6977,6 +6979,12 @@ if(!CSV_WINDOW_READY){
 }
 FIT=core.fit;FIT.columns=ro.columns;FIT.pvUnit=ro.pvUnit;FIT.opUnit=ro.opUnit;
 fillAutoWindowFields(FIT.win);
+FIT.experiment=JSON.parse(JSON.stringify(identificationArchive(true)));
+if(opts.archiveDraft){
+ FIT.experiment.raw=opts.archiveDraft.raw;FIT.experiment.settings=opts.archiveDraft.settings;
+ [['pre_start','preStart'],['pre_end','preEnd'],['resp_end','respEnd'],['final_start','finalStart'],['final_end','finalEnd'],['ex_start','exStart'],['ex_end','exEnd']].forEach(function(p){var v=FIT.win[p[1]];FIT.experiment.settings['i_fit_'+p[0]]=isFinite(v)?v:null;});
+ FIT.experiment.windowReady=true;
+}
 renderFitResult();
 document.getElementById('identResult').style.display='';
 drawFit();
@@ -10355,7 +10363,8 @@ window.addEventListener('beforeprint',function(){if(R){ensureMcForReport();build
 function identificationSettingIds(){
 return Array.from(document.querySelectorAll('input[id],select[id]')).map(function(e){return e.id;}).filter(function(id){return /^(?:[isc]_csv_|i_fit_)/.test(id);});
 }
-function identificationArchive(){
+function identificationArchive(draft){
+if(!draft&&FIT&&FIT.experiment)return JSON.parse(JSON.stringify(FIT.experiment));
 if(!CSV_RAW)return null;
 var settings={};identificationSettingIds().forEach(function(id){var e=document.getElementById(id);settings[id]=e.type==='checkbox'?e.checked:(TIME_FIELDS[id]?(e.value===''?null:pf(id)):e.value);});
 return{version:1,app:APP_VER,raw:CSV_RAW,settings:settings,windowReady:CSV_WINDOW_READY,
