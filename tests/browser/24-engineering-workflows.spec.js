@@ -15,7 +15,10 @@ module.exports=async({openPage,assert,noErrors})=>{
  const conditional=!VALIDATION_METRICS.comparable&&[...document.querySelectorAll('#validationCompare tbody tr')].every(r=>r.cells[3].textContent==='—');
  set('s_val_comparable','yes');compareValidationEvidence();const confirmed=VALIDATION_METRICS.comparable&&document.querySelector('#validationCompare tbody tr').cells[3].textContent!=='—';
  document.getElementById('s_val_comparable').dispatchEvent(new Event('change',{bubbles:true}));const invalidated=!VALIDATION_METRICS;
- return {provenance,template,mismatch,headroom,blocked,conditional,confirmed,invalidated};
+ loadTpl(0);document.getElementById('c_goal_enable').checked=true;set('i_goal_peak',0);engineeringGoalsChanged();const goalsReject=getRecommendation().manual===true;
+ set('i_goal_peak',100000);engineeringGoalsChanged();const goalsPass=!getRecommendation().manual&&engineeringGoalResult(getRecommendation().key==='simc'?'s':'l').ok;
+ const session=engineeringArchive(false);const goalSaved=session.fields.c_goal_enable===true&&session.fields.i_goal_peak==='100000'&&!('i_val_before' in session.fields);
+ return {provenance,template,mismatch,headroom,blocked,conditional,confirmed,invalidated,goalsReject,goalsPass,goalSaved};
  });for(const [k,v]of Object.entries(out))assert.equal(v,true,k);noErrors(logs,'engineering workflow enhancements');
  }finally{await browser.close();}
 };
