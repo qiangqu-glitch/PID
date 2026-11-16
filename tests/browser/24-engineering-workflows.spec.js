@@ -8,7 +8,10 @@ module.exports=async({openPage,assert,noErrors})=>{
  const provenance=frozen.settings.s_csv_sourcekind==='compressed'&&fitProvenanceText().includes('Historian-compressed')&&document.getElementById('reportView').textContent.includes('<source>')&&!document.getElementById('reportView').querySelector('source');
  set('i_mapping_name','same-format');saveMappingTemplate();uiModalClose();set('s_csv_pv','2');loadMappingTemplate();uiModalClose();const template=document.getElementById('s_csv_pv').value==='1';
  CSV_RAW.headers[1]='other';set('s_csv_pv','2');loadMappingTemplate();uiModalClose();const mismatch=document.getElementById('s_csv_pv').value==='2';
- return {provenance,template,mismatch};
+ set('s_td_obj','fopdt');set('i_td_k',2);set('i_td_T',20);set('i_td_tau',3);set('i_td_noise',.1);set('i_td_dpv',10);set('i_td_dop',10);document.getElementById('c_td_work').checked=true;set('i_td_op0',99);set('i_td_oplo',0);set('i_td_ophi',100);set('i_td_pv0',50);set('i_td_pvlo',0);set('i_td_pvhi',100);set('i_td_rate',.1);renderTestDesign();
+ const headroom=document.getElementById('tdBox').textContent.includes('ΔOP = 1.00 %');
+ set('i_td_op0',100);renderTestDesign();const blocked=!!document.querySelector('#tdBox .eb');
+ return {provenance,template,mismatch,headroom,blocked};
  });for(const [k,v]of Object.entries(out))assert.equal(v,true,k);noErrors(logs,'engineering workflow enhancements');
  }finally{await browser.close();}
 };
