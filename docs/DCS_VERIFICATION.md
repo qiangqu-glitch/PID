@@ -15,3 +15,5 @@
 For each real installation record the exact product/version, block, equation, units, scaling, action, derivative/filter, external reset/tracking, execution period and manual page. Missing evidence remains pending.
 
 案例报告的“待验证”不因数学换算通过而自动升级为“现场通过”。Passing generic conversion tests does not establish field validation.
+
+配置元数据显式区分 `generic-equation` 和 `configured-assumption`；当前厂家配置的 `manual`、`blockVersion` 保持空值，表示没有完成特定版本核实。通用数学换算与现场验证分开。

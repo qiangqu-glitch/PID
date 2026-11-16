@@ -10602,6 +10602,12 @@ var DCS_PROFILES=[
  {id:'rpm',form:'isa',gain:'k',iu:'rpm',du:'min',lab:['Gain','Reset','Rate'],filt:'N'},
  {id:'pbmin',form:'isa',gain:'pb',iu:'min',du:'min',lab:['PB','Ti','Td'],filt:'N'}
 ];
+// Evidence level is independent of algebraic conversion support. No installed vendor version is certified.
+DCS_PROFILES.forEach(function(p){
+ var generic=['isa','gen_ser','gen_par','rpm','pbmin'].indexOf(p.id)>=0;
+ p.evidenceLevel=generic?'generic-equation':'configured-assumption';p.manual=null;p.blockVersion=null;
+ if(!generic)p.verify=true;
+});
 function dcsProfile(id){
 for(var i=0;i<DCS_PROFILES.length;i++)if(DCS_PROFILES[i].id===id)return DCS_PROFILES[i];
 return DCS_PROFILES[0];
@@ -11409,7 +11415,7 @@ SIMC-PI:    Kc = 1/[Ki·(τc+τ)], Ti = 4(τc+τ)</div>
 <li><strong>Series / interacting:</strong> u = Kc′(1+1/(Ti′s))(1+Td′s)·e; a real-valued equivalent of a PID requires Ti ≥ 4Td, α = (1+√(1−4Td/Ti))/2.</li>
 <li><strong>Parallel / independent:</strong> u = Kp·e + Ki∫e dt + Kd·de/dt, Ki = Kc/Ti, Kd = Kc·Td.</li>
 </ul>
-<p>The DCS conversion in "④ Download" outputs the selected block's native form, parameter names and units, and the same record converts as-found settings back to ISA for the comparison. Verified conventions: Emerson DeltaV (FORM default Standard; GAIN, RESET s/repeat, RATE s; STRUCTURE/BETA/GAMMA), Honeywell Experion (K, T1 min/repeat, T2 min; interactive or non-interactive), Yokogawa CENTUM VP (P proportional band %, I/D s; default "automatic determination" is I-PD in AUT), Siemens PCS 7 APL PIDConL (Gain, TI, TD, DiffGain) and S7-1200/1500 PID_Compact (Gain, Ti, Td, PWeighting, DWeighting, TdFiltRatio), Foxboro PIDA (PBAND, INT/DERIV min, KD; PID interacting, NIPID non-interacting), Rockwell PIDE (dependent: PGain, IGain min/repeat, DGain min; independent: IGain 1/min, DGain min; default P on error, D on PV). ABB, Supcon and Hollysys conventions are not verified against a primary manual, so both gain/PB and seconds/minutes are shown. DCS gains are always unsigned; the action is set separately.</p>
+<p>The DCS conversion in "④ Download" outputs the selected block's native form, parameter names and units, and the same record converts as-found settings back to ISA for the comparison. Configured assumptions, not independently verified for an installed block/version: Emerson DeltaV (FORM default Standard; GAIN, RESET s/repeat, RATE s; STRUCTURE/BETA/GAMMA), Honeywell Experion (K, T1 min/repeat, T2 min; interactive or non-interactive), Yokogawa CENTUM VP (P proportional band %, I/D s; default "automatic determination" is I-PD in AUT), Siemens PCS 7 APL PIDConL (Gain, TI, TD, DiffGain) and S7-1200/1500 PID_Compact (Gain, Ti, Td, PWeighting, DWeighting, TdFiltRatio), Foxboro PIDA (PBAND, INT/DERIV min, KD; PID interacting, NIPID non-interacting), Rockwell PIDE (dependent: PGain, IGain min/repeat, DGain min; independent: IGain 1/min, DGain min; default P on error, D on PV). ABB, Supcon and Hollysys conventions are not verified against a primary manual, so both gain/PB and seconds/minutes are shown. DCS gains are always unsigned; the action is set separately.</p>
 <p><strong>Derivative placement:</strong> derivative on PV avoids set-point kick and is a common configuration, but not every platform's default (Yokogawa in AUT defaults to I-PD, with proportional action on PV too) — check the block parameters before download. Selecting Yokogawa sets the simulation to β = 0.</p>
 
 <h3>7. Identification, simulation and robustness</h3>
