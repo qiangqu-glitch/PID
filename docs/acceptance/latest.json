@@ -1,7 +1,7 @@
 {
-  "started": "2026-11-16T02:33:15.883Z",
-  "finished": "2026-11-16T02:37:54.343Z",
-  "gitHead": "704b5394c2a7620e33dabd1ce560d0efbe10c9eb",
+  "started": "2026-11-16T03:45:34.903Z",
+  "finished": "2026-11-16T03:48:44.670Z",
+  "gitHead": "c216e12e9cbcf209dfbd6be1977406d9cb8e7521",
   "scope": "约定软件回归任务集；合成数据与独立数学参考，不代表厂商块或现场验证",
   "sourceUnchangedDuringRun": true,
   "sourceSha256": {
@@ -69,11 +69,11 @@
     "dist/examples/cases.json": "5a19993a47e73dfb8de9fe711dfb95222004215831d7fe20f1860d936db1cb36",
     "dist/examples/index.en.html": "2d62167f1e118b44cff59e407157075519057955a950800bf1a6cd25cd82b5b9",
     "dist/examples/index.html": "fba43af1e0d6ea519e5a1b38ca2229490aa484ed8b1a82ad71ecfb0b8160e480",
-    "dist/help.en.html": "0cbedd81867a5885c5d4a186bea7b7a498d9dd2faa7cc6cc10740d24f38fa6e5",
-    "dist/help.html": "65c5c61e8fe57a618dfe8ff389c5d4903a0328e08fc868f840464b81bb62c2f5",
-    "dist/index-offline.html": "4a460cb1f5ff91cdc7fe4e45d004ca5d25b75605018807e1f89ae33ab060ba72",
-    "dist/index-offline.html.sha256": "06b360fb5b1b32bbcb963a8e46db66bc88c87f40bae31ac65f3026deb32f77e4",
-    "docs/acceptance/taskset.json": "2727857982068f24b705a0ff72992d7c7d793d985df2b61b8b69f71ada01cf7b",
+    "dist/help.en.html": "7726301e0c570ca291eb8d057eb9bd3075515740a973068bf138d07ebe315bfd",
+    "dist/help.html": "6b0d839e5779d66526415f96dd78485e252fd8c67ad556d04e4faaf206c2c7b3",
+    "dist/index-offline.html": "b342a7f062ac06e4bed37fcfc2c0c311bf91b947d63fc3737677d46783a6dfcb",
+    "dist/index-offline.html.sha256": "3b8d5d1f99b3ea1d1329c3db19d97d6b4720c556a602ffbe9a46888f558487a4",
+    "docs/acceptance/taskset.json": "471c667d264d86fabb10ff22386a7de89fc4992e3c89e43508c84334e34cb7e3",
     "examples/01-flow.csv": "f75f958aaa16da98cb540b2b3f1f85b70203fd55903528f1128268a4debb7bcd",
     "examples/01-flow.project.json": "e573cfe160358223769a1f46c7a094278e581e972de19f0afe7594cb5dd5461d",
     "examples/01-flow.report.en.md": "5b342b3e630ab1a56259eec079c47e67a15794067f1aeb55cc4d59ae3f6ccd8c",
@@ -138,9 +138,9 @@
     "examples/cases.json": "5a19993a47e73dfb8de9fe711dfb95222004215831d7fe20f1860d936db1cb36",
     "examples/index.en.html": "645bf1db21fdcc0c500cd76eb4e9a1972276248ba4a0424aa70a30c06b458114",
     "examples/index.html": "b0c52e6e6f851ab621e71ad76b01dd122984047f21e20c6f51ec234804cbc402",
-    "help.en.html": "8caec049b558955fceb41e7cf785538a984af45bc888e3dbde6cda8d0c0172a7",
-    "help.html": "3f6ece48cdb15ad92bb84e9b34208b896affc478688e69a1a706e5817c4c75e6",
-    "index.html": "b30d85ce79d04981835dd8ad535e3b0411890803917650f5a7b9f6e5808396fd",
+    "help.en.html": "f22b3e5961eed3b7c36b38415c04e37ec0dd87db8190ae60af19c609300a2860",
+    "help.html": "31946f5d189b4bd45ec5d8bd8238955ecc4ca98612ea048250e48fb80c1ad590",
+    "index.html": "1a831a723ca0b6ac243a0c0356cbd96723cff06af422c491ef9b9769e8e25263",
     "package.json": "7c232f07d86a8c9645d6521a4bcebe9ae5f86f38f06b4703720c6aedf53af37f",
     "tests/acceptance-evidence.test.js": "f3f99c167578b8477d90fe3d2318b951153c8c5a26c6e6fe7640b0c1c67a67d1",
     "tests/browser/01-smoke.spec.js": "8cf749cb87d5340ba5547808af3e731e4adac4451f969047f569d3030d726009",
@@ -167,9 +167,13 @@
     "tests/browser/21-identification-archive.spec.js": "75d2c933506ad633ad8668f95d5baab8b35fc266f9f0ad74da35f0acb54e7144",
     "tests/browser/22-validation-time-axis.spec.js": "cbb66b78e2e9c2b217e31e934a622027d00f255a954628945fd381d8002b96e9",
     "tests/browser/23-reliability.spec.js": "04306028dfb06063e4eb68faa90d5e2d77e568234a0b8f8d5cf7959cde15e1eb",
+    "tests/browser/24-engineering-workflows.spec.js": "93c9267f61c4347b897dd9bf1f22cf00613ae60ceb65d407f389dd2febd48247",
+    "tests/browser/25-engineering-handoff.spec.js": "a8b5f3bf3f98ea0e6d2809b5b21518bb298a54c6f41c0c9ea43d69da2e1d6f6d",
+    "tests/browser/26-reference-workflows.spec.js": "c6e4ffdd9bc52242a176450e8f227bafae520c3a81c65e6958a5acf784de77a1",
     "tests/browser/helper.js": "6970da6fbdd9165e291ecbeffdd9a7890311b0690952fb4431ec9d35e5e57af7",
     "tests/browser/run.js": "5af43adcd5446b4bd5878f13147976579f021c3033cc67c379ce0157488f287b",
     "tests/engineering-cases.test.js": "5936b9114b099d3cd786fd927472029fb642a0d18564d252c267e2a00d57552a",
+    "tests/engineering-workflow-math.test.js": "b94cc9e906c055631bafd0330ebb945c81cb093ba917f200570868f070d65670",
     "tests/evidence-timebase.test.js": "e53a545ce552c819b3edcfde775899247a0dc44cf04fba0802071c85e3f6bee9",
     "tests/fixtures/step-test.xlsx": "fa24098bf2df11f9811d6fce877d91a62b55bc5eac6e815f9b45f1d8351413ef",
     "tests/fixtures/validation-invalid-time.xlsx": "0448737ade5cc96069c94353e225fe63ff370255588ea59fc94645e670a0fcd7",
@@ -210,25 +214,29 @@
     "tests/studies/audit-2026-11/05-inverse-response-nss.js": "a8aea2381a1478b55e69f112d4fc6ae12fd7e7c485a08c3d5f80b9232b2044e0",
     "tests/studies/audit-2026-11/06-drum-level-true-margins.js": "48cbf860930d130b650a7e04b4e523728023d68b2438e7aa43d82049acc0e468",
     "tests/studies/audit-2026-11/07-time-domain.js": "465dce161440c2455727981e55a09286bbb8e88fdfb02babf6cfa98e4af31b29",
-    "tests/studies/mixed-routine-coverage.js": "792fb4a11d480bdc927e864dbe94018d48e45dd11aabcb8d3892418432a9083b",
+    "tests/studies/mixed-routine-coverage.js": "38350c4aa8935d66986ff0a66ed2a715d7bf41bcd010db1549ed822b79643e01",
     "tools/build-examples.js": "4f2309cb482bb6d18f865fe5a4eb826d34a90ffcb386995b2dbef9ac852b8c56",
     "tools/build-offline.js": "f407f16a07f5c18ba760129b7844bfabfc94c3f6b2f2b37535a6e0d251f4d913",
     "tools/engineering-acceptance.js": "c17023920ae489e81342cf5060f89c88b226241735c1d93c69919b5766e30ee0"
   },
   "units": {
     "status": "passed",
-    "files": 32,
+    "files": 33,
     "exitCode": 0,
     "summary": [
-      "ℹ tests 41",
-      "ℹ pass 41",
+      "ℹ tests 42",
+      "ℹ pass 42",
       "ℹ fail 0",
       "ℹ skipped 0",
-      "ℹ duration_ms 78995.290019"
+      "ℹ duration_ms 61880.077713"
     ]
   },
   "evidence": {
     "tests/engineering-cases.test.js": {
+      "status": "passed",
+      "method": "full node regression run"
+    },
+    "tests/engineering-workflow-math.test.js": {
       "status": "passed",
       "method": "full node regression run"
     },
@@ -250,79 +258,91 @@
     },
     "tests/browser/02-review-fixes.spec.js": {
       "status": "passed",
-      "seconds": 7.48
+      "seconds": 6.37
     },
     "tests/browser/03-workflow.spec.js": {
       "status": "passed",
-      "seconds": 11.79
+      "seconds": 6.6
     },
     "tests/browser/04-import.spec.js": {
       "status": "passed",
-      "seconds": 6.22
+      "seconds": 3.64
     },
     "tests/browser/06-robust.spec.js": {
       "status": "passed",
-      "seconds": 9.8
+      "seconds": 4.2
     },
     "tests/browser/08-trend-window.spec.js": {
       "status": "passed",
-      "seconds": 5.07
+      "seconds": 2.72
     },
     "tests/browser/09-v150.spec.js": {
       "status": "passed",
-      "seconds": 7.96
+      "seconds": 4.88
     },
     "tests/browser/10-v160.spec.js": {
       "status": "passed",
-      "seconds": 5.56
+      "seconds": 3.77
     },
     "tests/browser/12-causality.spec.js": {
       "status": "passed",
-      "seconds": 2.19
+      "seconds": 1.28
     },
     "tests/browser/13-field-help.spec.js": {
       "status": "passed",
-      "seconds": 2.78
+      "seconds": 2.17
     },
     "tests/browser/14-engineering-cases.spec.js": {
       "status": "passed",
-      "seconds": 12.63
+      "seconds": 8.51
     },
     "tests/browser/15-evidence-binding.spec.js": {
       "status": "passed",
-      "seconds": 2.41
+      "seconds": 1.74
     },
     "tests/browser/16-input-quality.spec.js": {
       "status": "passed",
-      "seconds": 2.9
+      "seconds": 1.68
     },
     "tests/browser/17-english-no-cjk.spec.js": {
       "status": "passed",
-      "seconds": 12.89
+      "seconds": 7.98
     },
     "tests/browser/18-v172.spec.js": {
       "status": "passed",
-      "seconds": 91.19
+      "seconds": 54.33
     },
     "tests/browser/19-validation-current.spec.js": {
       "status": "passed",
-      "seconds": 2.8
+      "seconds": 1.64
     },
     "tests/browser/20-english-delivery.spec.js": {
       "status": "passed",
-      "seconds": 3.25
+      "seconds": 1.57
     },
     "tests/browser/21-identification-archive.spec.js": {
       "status": "passed",
-      "seconds": 5.22
+      "seconds": 2.56
     },
     "tests/browser/22-validation-time-axis.spec.js": {
       "status": "passed",
-      "seconds": 2.67
+      "seconds": 1.21
     },
     "tests/browser/23-reliability.spec.js": {
       "status": "passed",
-      "seconds": 4.23
+      "seconds": 1.99
+    },
+    "tests/browser/24-engineering-workflows.spec.js": {
+      "status": "passed",
+      "seconds": 1.62
+    },
+    "tests/browser/25-engineering-handoff.spec.js": {
+      "status": "passed",
+      "seconds": 2.79
+    },
+    "tests/browser/26-reference-workflows.spec.js": {
+      "status": "passed",
+      "seconds": 4.25
     }
   },
   "tasks": [
@@ -450,7 +470,8 @@
       "id": "T13",
       "task": "CSV、Excel、多工作表及粘贴导入",
       "evidence": [
-        "tests/browser/04-import.spec.js"
+        "tests/browser/04-import.spec.js",
+        "tests/browser/24-engineering-workflows.spec.js"
       ],
       "hardGate": true,
       "status": "passed"
@@ -459,7 +480,8 @@
       "id": "T14",
       "task": "映射冲突、重复时间与仿真限值检查",
       "evidence": [
-        "tests/browser/16-input-quality.spec.js"
+        "tests/browser/16-input-quality.spec.js",
+        "tests/browser/24-engineering-workflows.spec.js"
       ],
       "hardGate": true,
       "status": "passed"
@@ -477,7 +499,8 @@
       "id": "T16",
       "task": "前馈因果性与滞环继电测试的证据边界",
       "evidence": [
-        "tests/browser/12-causality.spec.js"
+        "tests/browser/12-causality.spec.js",
+        "tests/browser/26-reference-workflows.spec.js"
       ],
       "hardGate": true,
       "status": "passed"
@@ -497,7 +520,8 @@
       "evidence": [
         "tests/browser/09-v150.spec.js",
         "tests/browser/23-reliability.spec.js",
-        "tests/reliability-invariants.test.js"
+        "tests/reliability-invariants.test.js",
+        "tests/browser/26-reference-workflows.spec.js"
       ],
       "hardGate": false,
       "status": "passed"
@@ -506,7 +530,8 @@
       "id": "T19",
       "task": "模型与诊断证据随当前方案失效",
       "evidence": [
-        "tests/browser/15-evidence-binding.spec.js"
+        "tests/browser/15-evidence-binding.spec.js",
+        "tests/browser/26-reference-workflows.spec.js"
       ],
       "hardGate": true,
       "status": "passed"
@@ -515,7 +540,8 @@
       "id": "T20",
       "task": "鲁棒性与约束交互",
       "evidence": [
-        "tests/browser/06-robust.spec.js"
+        "tests/browser/06-robust.spec.js",
+        "tests/engineering-workflow-math.test.js"
       ],
       "hardGate": false,
       "status": "passed"
@@ -526,7 +552,8 @@
       "evidence": [
         "tests/browser/18-v172.spec.js",
         "tests/browser/23-reliability.spec.js",
-        "tests/reliability-invariants.test.js"
+        "tests/reliability-invariants.test.js",
+        "tests/engineering-workflow-math.test.js"
       ],
       "hardGate": true,
       "status": "passed"
@@ -557,7 +584,9 @@
       "task": "非法时间拒绝与实际时长统计",
       "evidence": [
         "tests/evidence-timebase.test.js",
-        "tests/browser/22-validation-time-axis.spec.js"
+        "tests/browser/22-validation-time-axis.spec.js",
+        "tests/browser/24-engineering-workflows.spec.js",
+        "tests/engineering-workflow-math.test.js"
       ],
       "hardGate": true,
       "status": "passed"
@@ -568,7 +597,8 @@
       "evidence": [
         "tests/browser/19-validation-current.spec.js",
         "tests/browser/23-reliability.spec.js",
-        "tests/reliability-invariants.test.js"
+        "tests/reliability-invariants.test.js",
+        "tests/browser/24-engineering-workflows.spec.js"
       ],
       "hardGate": true,
       "status": "passed"
@@ -579,7 +609,8 @@
       "evidence": [
         "tests/browser/19-validation-current.spec.js",
         "tests/browser/23-reliability.spec.js",
-        "tests/reliability-invariants.test.js"
+        "tests/reliability-invariants.test.js",
+        "tests/browser/25-engineering-handoff.spec.js"
       ],
       "hardGate": true,
       "status": "passed"
@@ -590,7 +621,8 @@
       "evidence": [
         "tests/browser/21-identification-archive.spec.js",
         "tests/browser/23-reliability.spec.js",
-        "tests/reliability-invariants.test.js"
+        "tests/reliability-invariants.test.js",
+        "tests/browser/25-engineering-handoff.spec.js"
       ],
       "hardGate": true,
       "status": "passed"
@@ -599,7 +631,8 @@
       "id": "T28",
       "task": "五步工作流、回路库和项目报告交付",
       "evidence": [
-        "tests/browser/03-workflow.spec.js"
+        "tests/browser/03-workflow.spec.js",
+        "tests/browser/25-engineering-handoff.spec.js"
       ],
       "hardGate": true,
       "status": "passed"

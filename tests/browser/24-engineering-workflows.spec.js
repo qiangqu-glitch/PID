@@ -26,7 +26,8 @@ module.exports=async({openPage,assert,noErrors})=>{
  document.getElementById('c_goal_enable').checked=true;set('i_goal_peak',100000);const linked=stateObject();document.getElementById('c_goal_enable').checked=false;applyStateObject(linked);const sharedGoal=document.getElementById('c_goal_enable').checked&&document.getElementById('i_goal_peak').value==='100000';
  const legacy={...linked};delete legacy.goals;applyStateObject(legacy);const legacyGoal=!document.getElementById('c_goal_enable').checked;
  document.getElementById('c_goal_enable').checked=true;set('i_goal_peak',-1);const invalidGoal=stateObject();applyStateObject(invalidGoal);const invalidGoalPreserved=engineeringGoalResult('l').invalid;
- return {provenance,template,mismatch,headroom,blocked,conditional,confirmed,invalidated,goalsReject,goalsPass,goalSaved,missingQuality,quality,qualityCollision,sharedGoal,legacyGoal,invalidGoalPreserved};
+ document.getElementById('c_goal_enable').checked=false;loadTpl(0);set('s_example','flow');loadExampleCSV();const oldArchive=identificationArchive();for(const id of ['s_csv_sourcekind','i_csv_timezone','i_csv_source_notes','s_csv_quality','i_csv_quality_codes'])delete oldArchive.settings[id];set('s_csv_sourcekind','raw');set('i_csv_timezone','unrelated');set('i_csv_source_notes','unrelated');restoreIdentificationArchive(oldArchive);const legacyProvenance=document.getElementById('s_csv_sourcekind').value==='unknown'&&document.getElementById('i_csv_source_notes').value===''&&document.getElementById('i_csv_timezone').value==='';
+ return {provenance,template,mismatch,headroom,blocked,conditional,confirmed,invalidated,goalsReject,goalsPass,goalSaved,missingQuality,quality,qualityCollision,sharedGoal,legacyGoal,invalidGoalPreserved,legacyProvenance};
  });for(const [k,v]of Object.entries(out))assert.equal(v,true,k);noErrors(logs,'engineering workflow enhancements');
  }finally{await browser.close();}
 };

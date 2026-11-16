@@ -115,7 +115,8 @@
       "id": "T13",
       "task": "CSV、Excel、多工作表及粘贴导入",
       "evidence": [
-        "tests/browser/04-import.spec.js"
+        "tests/browser/04-import.spec.js",
+        "tests/browser/24-engineering-workflows.spec.js"
       ],
       "hardGate": true
     },
@@ -123,7 +124,8 @@
       "id": "T14",
       "task": "映射冲突、重复时间与仿真限值检查",
       "evidence": [
-        "tests/browser/16-input-quality.spec.js"
+        "tests/browser/16-input-quality.spec.js",
+        "tests/browser/24-engineering-workflows.spec.js"
       ],
       "hardGate": true
     },
@@ -139,7 +141,8 @@
       "id": "T16",
       "task": "前馈因果性与滞环继电测试的证据边界",
       "evidence": [
-        "tests/browser/12-causality.spec.js"
+        "tests/browser/12-causality.spec.js",
+        "tests/browser/26-reference-workflows.spec.js"
       ],
       "hardGate": true
     },
@@ -157,7 +160,8 @@
       "evidence": [
         "tests/browser/09-v150.spec.js",
         "tests/browser/23-reliability.spec.js",
-        "tests/reliability-invariants.test.js"
+        "tests/reliability-invariants.test.js",
+        "tests/browser/26-reference-workflows.spec.js"
       ],
       "hardGate": false
     },
@@ -165,7 +169,8 @@
       "id": "T19",
       "task": "模型与诊断证据随当前方案失效",
       "evidence": [
-        "tests/browser/15-evidence-binding.spec.js"
+        "tests/browser/15-evidence-binding.spec.js",
+        "tests/browser/26-reference-workflows.spec.js"
       ],
       "hardGate": true
     },
@@ -173,7 +178,8 @@
       "id": "T20",
       "task": "鲁棒性与约束交互",
       "evidence": [
-        "tests/browser/06-robust.spec.js"
+        "tests/browser/06-robust.spec.js",
+        "tests/engineering-workflow-math.test.js"
       ],
       "hardGate": false
     },
@@ -183,7 +189,8 @@
       "evidence": [
         "tests/browser/18-v172.spec.js",
         "tests/browser/23-reliability.spec.js",
-        "tests/reliability-invariants.test.js"
+        "tests/reliability-invariants.test.js",
+        "tests/engineering-workflow-math.test.js"
       ],
       "hardGate": true
     },
@@ -211,7 +218,9 @@
       "task": "非法时间拒绝与实际时长统计",
       "evidence": [
         "tests/evidence-timebase.test.js",
-        "tests/browser/22-validation-time-axis.spec.js"
+        "tests/browser/22-validation-time-axis.spec.js",
+        "tests/browser/24-engineering-workflows.spec.js",
+        "tests/engineering-workflow-math.test.js"
       ],
       "hardGate": true
     },
@@ -221,7 +230,8 @@
       "evidence": [
         "tests/browser/19-validation-current.spec.js",
         "tests/browser/23-reliability.spec.js",
-        "tests/reliability-invariants.test.js"
+        "tests/reliability-invariants.test.js",
+        "tests/browser/24-engineering-workflows.spec.js"
       ],
       "hardGate": true
     },
@@ -231,7 +241,8 @@
       "evidence": [
         "tests/browser/19-validation-current.spec.js",
         "tests/browser/23-reliability.spec.js",
-        "tests/reliability-invariants.test.js"
+        "tests/reliability-invariants.test.js",
+        "tests/browser/25-engineering-handoff.spec.js"
       ],
       "hardGate": true
     },
@@ -241,7 +252,8 @@
       "evidence": [
         "tests/browser/21-identification-archive.spec.js",
         "tests/browser/23-reliability.spec.js",
-        "tests/reliability-invariants.test.js"
+        "tests/reliability-invariants.test.js",
+        "tests/browser/25-engineering-handoff.spec.js"
       ],
       "hardGate": true
     },
@@ -249,7 +261,8 @@
       "id": "T28",
       "task": "五步工作流、回路库和项目报告交付",
       "evidence": [
-        "tests/browser/03-workflow.spec.js"
+        "tests/browser/03-workflow.spec.js",
+        "tests/browser/25-engineering-handoff.spec.js"
       ],
       "hardGate": true
     },

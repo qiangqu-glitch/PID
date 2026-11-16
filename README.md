@@ -6,6 +6,8 @@
 
 *English summary at the end.*
 
+新增工程工作流：数据来源与质量码、导入模板、工作点试验余量、工艺硬约束、条件化前后比较及完整会话归档，见[使用说明](docs/ENGINEERING_WORKFLOWS.md)。合成覆盖研究与现场验证分开，见[研究记录](docs/coverage/README.md)。
+
 ## 快速开始
 
 1. 用浏览器（Chrome、Edge、Firefox、Safari 的近期版本）打开 `index.html`。无网络环境请用 `dist/index-offline.html`（去掉统计脚本、禁止一切网络请求，附 SHA-256 校验文件）。

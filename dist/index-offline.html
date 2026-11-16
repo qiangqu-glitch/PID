@@ -8945,7 +8945,9 @@ lines.push('| Td/D | '+fmtTd(vals.d)+' |');
 lines.push('| '+t('cact')+' | '+controllerAction(useSimc?R.sKc:R.lKc)+' |');
 var red=getRedlineRows(vals);
 lines.push('| '+t('redline_title')+' | '+(red.length?red.join(', '):t('redline_ok'))+' |');
+if(engineeringGoalSettings().enabled)lines.push(engineeringGoalText(rec.key==='simc'?'s':'l'));
 if(currentFit()){
+  lines.push(fitProvenanceText());lines.push(identificationEvidenceText(FIT));
   lines.push('');
   lines.push('## '+t('fit_used'));
   lines.push('- '+t('fit_model_rec')+': '+FIT.modelKey.toUpperCase()+'; '+t('fit_score')+': '+FIT.score+'/100');
@@ -10499,6 +10501,7 @@ return !a.recipe||typeof a.recipe==='object'&&typeof a.recipe.dOP==='number'&&is
 function restoreIdentificationArchive(a){
 if(!validIdentificationArchive(a))return false;
 rtCancel();FIT=null;FIT_BINDING=null;CSV_RAW=JSON.parse(JSON.stringify(a.raw));CSV_MAP_SIG=null;CSV_TU_AUTO=false;CSV_TIME_NOTE='';
+['i_csv_timezone','i_csv_source_notes','i_csv_quality_codes'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('s_csv_sourcekind').value='unknown';
 document.getElementById('csvConfig').style.display='';buildCSVSelectors();
 Object.keys(a.settings).forEach(function(id){var e=document.getElementById(id),v=a.settings[id];if(e.type==='checkbox')e.checked=v===true;else if(TIME_FIELDS[id])setTimeField(id,v===null?NaN:Number(v));else e.value=String(v==null?'':v);});
 CSV_MAPPING_KEY=csvMappingKey();CSV_WINDOW_READY=!!a.windowReady;
@@ -10507,7 +10510,7 @@ drawCsvTrend();runCSVFit(recipe);return true;
 }
 function engineeringFieldIds(){return Array.from(document.querySelectorAll('input[id],select[id],textarea[id]')).map(function(e){return e.id;}).filter(function(id){return /^(?:[isc]_td_|[isc]_goal_)/.test(id)||['i_val_before','i_val_after','i_val_dt','s_val_comparable','i_val_context_note'].indexOf(id)>=0;});}
 function engineeringFingerprint(){
-var q=R&&selectedTuning();return R?{loop:R.name,condition:R.opLabel,model:R.obj,K:R.Kp,T:R.T,T2:R.T2_raw,delay:R.tauProc,scan:R.scanTs,filter:R.pvTf,analyzer:R.anaTs,Kc:q.kc,Ti:q.ti,Td:q.td,structure:q.str,block:dcsCurrentProfile().id}:null;
+var q=R&&selectedTuning(),g=engineeringGoalSettings();return R?{loop:R.name,condition:R.opLabel,model:R.obj,K:R.Kp,T:R.T,T2:R.T2_raw,delay:R.tauProc,scan:R.scanTs,filter:R.pvTf,analyzer:R.anaTs,Kc:q.kc,Ti:q.ti,Td:q.td,structure:q.str,block:dcsCurrentProfile().id,goalsEnabled:g.enabled,maxLoadDeviation:g.enabled?g.peak:null,maxRecoverySec:g.enabled?g.recovery:null,maxCommandRate:g.enabled?g.rate:null,maxSatPercent:g.enabled?g.sat:null,goalInvalid:evaluateEngineeringGoals(null,g).invalid}:null;
 }
 function engineeringArchive(includeData){
 var fields={};engineeringFieldIds().filter(function(id){return includeData!==false||['i_val_before','i_val_after'].indexOf(id)<0;}).forEach(function(id){var e=document.getElementById(id);fields[id]=e.type==='checkbox'?e.checked:(TIME_FIELDS[id]?(e.value===''?null:pf(id)):e.value);});
