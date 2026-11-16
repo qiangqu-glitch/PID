@@ -12,7 +12,9 @@ module.exports=async({openPage,assert,noErrors})=>{
  document.getElementById('s_example').value='flow';loadExampleCSV();const kp=FIT.Kp;
  set('i_csv_pvr',20);const archive=identificationArchive();restoreIdentificationArchive(archive);
  const snapshot=Math.abs(FIT.Kp-kp)<1e-10&&Number(archive.settings.i_csv_pvr)===100;
- return {analyzer,limited,bode,snapshot};
+ set('i_xv_from',FIT.win.preStart);set('i_xv_to',FIT.win.respEnd);runCrossValidation();
+ const overlap=XV_LAST&&!XV_LAST.independent&&XV_LAST.overlap&&!document.querySelector('#xvResult .sb')&&document.getElementById('xvResult').textContent.includes('do not count');
+ return {analyzer,limited,bode,snapshot,overlap};
  });for(const [k,v]of Object.entries(out))assert.equal(v,true,k);noErrors(logs,'reliability contracts');
  }finally{await browser.close();}
 };
