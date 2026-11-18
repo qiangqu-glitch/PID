@@ -35,7 +35,8 @@
       "task": "灰水缓冲罐平均液位：加载项目并核对参数与报告",
       "evidence": [
         "tests/engineering-cases.test.js",
-        "tests/browser/14-engineering-cases.spec.js"
+        "tests/browser/14-engineering-cases.spec.js",
+        "tests/browser/28-execution-limits.spec.js"
       ],
       "hardGate": false
     },
@@ -53,7 +54,8 @@
       "task": "温度—流量串级：加载项目并核对参数与报告",
       "evidence": [
         "tests/engineering-cases.test.js",
-        "tests/browser/14-engineering-cases.spec.js"
+        "tests/browser/14-engineering-cases.spec.js",
+        "tests/browser/28-execution-limits.spec.js"
       ],
       "hardGate": false
     },
@@ -62,7 +64,8 @@
       "task": "蒸汽负荷前馈：加载项目并核对参数与报告",
       "evidence": [
         "tests/engineering-cases.test.js",
-        "tests/browser/14-engineering-cases.spec.js"
+        "tests/browser/14-engineering-cases.spec.js",
+        "tests/browser/28-execution-limits.spec.js"
       ],
       "hardGate": false
     },
@@ -258,7 +261,8 @@
         "tests/browser/23-reliability.spec.js",
         "tests/reliability-invariants.test.js",
         "tests/browser/25-engineering-handoff.spec.js",
-        "tests/browser/27-audit-counterexamples.spec.js"
+        "tests/browser/27-audit-counterexamples.spec.js",
+        "tests/browser/28-execution-limits.spec.js"
       ],
       "hardGate": true
     },

@@ -1,7 +1,7 @@
 # 约定的 30 项软件任务验收
 
-运行时间：2026-11-18T11:53:20.774Z 至 2026-11-18T11:56:11.659Z
-源代码基准：48529968d991ab361838826ee3a286b156bc48db；每个证据文件的 SHA-256 见 latest.json。
+运行时间：2026-11-18T12:02:32.660Z 至 2026-11-18T12:05:37.715Z
+源代码基准：088d52eb81a505514fef7a742122bcaeefe0c372；每个证据文件的 SHA-256 见 latest.json。
 
 约定软件回归任务集；合成数据与独立数学参考，不代表厂商块或现场验证
 
@@ -14,10 +14,10 @@
 |T01|合成气流量 PI：加载项目并核对参数与报告|passed|否|[engineering-cases.test.js](../../tests/engineering-cases.test.js)、[14-engineering-cases.spec.js](../../tests/browser/14-engineering-cases.spec.js)|
 |T02|无自衡气相压力：加载项目并核对参数与报告|passed|否|[engineering-cases.test.js](../../tests/engineering-cases.test.js)、[14-engineering-cases.spec.js](../../tests/browser/14-engineering-cases.spec.js)|
 |T03|出口阀液位负增益：加载项目并核对参数与报告|passed|否|[engineering-cases.test.js](../../tests/engineering-cases.test.js)、[14-engineering-cases.spec.js](../../tests/browser/14-engineering-cases.spec.js)|
-|T04|灰水缓冲罐平均液位：加载项目并核对参数与报告|passed|否|[engineering-cases.test.js](../../tests/engineering-cases.test.js)、[14-engineering-cases.spec.js](../../tests/browser/14-engineering-cases.spec.js)|
+|T04|灰水缓冲罐平均液位：加载项目并核对参数与报告|passed|否|[engineering-cases.test.js](../../tests/engineering-cases.test.js)、[14-engineering-cases.spec.js](../../tests/browser/14-engineering-cases.spec.js)、[28-execution-limits.spec.js](../../tests/browser/28-execution-limits.spec.js)|
 |T05|换热温度双滞后 PID：加载项目并核对参数与报告|passed|否|[engineering-cases.test.js](../../tests/engineering-cases.test.js)、[14-engineering-cases.spec.js](../../tests/browser/14-engineering-cases.spec.js)|
-|T06|温度—流量串级：加载项目并核对参数与报告|passed|否|[engineering-cases.test.js](../../tests/engineering-cases.test.js)、[14-engineering-cases.spec.js](../../tests/browser/14-engineering-cases.spec.js)|
-|T07|蒸汽负荷前馈：加载项目并核对参数与报告|passed|否|[engineering-cases.test.js](../../tests/engineering-cases.test.js)、[14-engineering-cases.spec.js](../../tests/browser/14-engineering-cases.spec.js)|
+|T06|温度—流量串级：加载项目并核对参数与报告|passed|否|[engineering-cases.test.js](../../tests/engineering-cases.test.js)、[14-engineering-cases.spec.js](../../tests/browser/14-engineering-cases.spec.js)、[28-execution-limits.spec.js](../../tests/browser/28-execution-limits.spec.js)|
+|T07|蒸汽负荷前馈：加载项目并核对参数与报告|passed|否|[engineering-cases.test.js](../../tests/engineering-cases.test.js)、[14-engineering-cases.spec.js](../../tests/browser/14-engineering-cases.spec.js)、[28-execution-limits.spec.js](../../tests/browser/28-execution-limits.spec.js)|
 |T08|氧量—给料比值的单位基准：加载项目并核对参数与报告|passed|否|[engineering-cases.test.js](../../tests/engineering-cases.test.js)、[14-engineering-cases.spec.js](../../tests/browser/14-engineering-cases.spec.js)、[27-audit-counterexamples.spec.js](../../tests/browser/27-audit-counterexamples.spec.js)|
 |T09|合成气组分分析滞后：加载项目并核对参数与报告|passed|否|[engineering-cases.test.js](../../tests/engineering-cases.test.js)、[14-engineering-cases.spec.js](../../tests/browser/14-engineering-cases.spec.js)|
 |T10|不同负荷的共同鲁棒参数：加载项目并核对参数与报告|passed|否|[engineering-cases.test.js](../../tests/engineering-cases.test.js)、[14-engineering-cases.spec.js](../../tests/browser/14-engineering-cases.spec.js)|
@@ -37,7 +37,7 @@
 |T24|非法时间拒绝与实际时长统计|passed|是|[evidence-timebase.test.js](../../tests/evidence-timebase.test.js)、[22-validation-time-axis.spec.js](../../tests/browser/22-validation-time-axis.spec.js)、[24-engineering-workflows.spec.js](../../tests/browser/24-engineering-workflows.spec.js)、[engineering-workflow-math.test.js](../../tests/engineering-workflow-math.test.js)、[27-audit-counterexamples.spec.js](../../tests/browser/27-audit-counterexamples.spec.js)|
 |T25|前后数据编辑、导入后的比较失效|passed|是|[19-validation-current.spec.js](../../tests/browser/19-validation-current.spec.js)、[23-reliability.spec.js](../../tests/browser/23-reliability.spec.js)、[reliability-invariants.test.js](../../tests/reliability-invariants.test.js)、[24-engineering-workflows.spec.js](../../tests/browser/24-engineering-workflows.spec.js)|
 |T26|现场验证状态与实际参数、模型绑定|passed|是|[19-validation-current.spec.js](../../tests/browser/19-validation-current.spec.js)、[23-reliability.spec.js](../../tests/browser/23-reliability.spec.js)、[reliability-invariants.test.js](../../tests/reliability-invariants.test.js)、[25-engineering-handoff.spec.js](../../tests/browser/25-engineering-handoff.spec.js)|
-|T27|新浏览器归档重算及旧项目兼容|passed|是|[21-identification-archive.spec.js](../../tests/browser/21-identification-archive.spec.js)、[23-reliability.spec.js](../../tests/browser/23-reliability.spec.js)、[reliability-invariants.test.js](../../tests/reliability-invariants.test.js)、[25-engineering-handoff.spec.js](../../tests/browser/25-engineering-handoff.spec.js)、[27-audit-counterexamples.spec.js](../../tests/browser/27-audit-counterexamples.spec.js)|
+|T27|新浏览器归档重算及旧项目兼容|passed|是|[21-identification-archive.spec.js](../../tests/browser/21-identification-archive.spec.js)、[23-reliability.spec.js](../../tests/browser/23-reliability.spec.js)、[reliability-invariants.test.js](../../tests/reliability-invariants.test.js)、[25-engineering-handoff.spec.js](../../tests/browser/25-engineering-handoff.spec.js)、[27-audit-counterexamples.spec.js](../../tests/browser/27-audit-counterexamples.spec.js)、[28-execution-limits.spec.js](../../tests/browser/28-execution-limits.spec.js)|
 |T28|五步工作流、回路库和项目报告交付|passed|是|[03-workflow.spec.js](../../tests/browser/03-workflow.spec.js)、[25-engineering-handoff.spec.js](../../tests/browser/25-engineering-handoff.spec.js)、[27-audit-counterexamples.spec.js](../../tests/browser/27-audit-counterexamples.spec.js)|
 |T29|英文动态正文、帮助及十二份英文报告|passed|是|[17-english-no-cjk.spec.js](../../tests/browser/17-english-no-cjk.spec.js)、[20-english-delivery.spec.js](../../tests/browser/20-english-delivery.spec.js)|
 |T30|字段级帮助与单位说明|passed|否|[13-field-help.spec.js](../../tests/browser/13-field-help.spec.js)|
