@@ -2573,6 +2573,8 @@ Object.assign(TX.zh,{ratio_wild_lrv:'主动流量量程下限（工程单位）'
 Object.assign(TX.en,{ratio_wild_lrv:'Wild flow lower range value (engineering units)',ratio_ctrl_lrv:'Controlled flow lower range value (engineering units)',ratio_limit:'The calculated secondary setpoint is outside its range.',split_gain_sign:'The effective process gain reverses sign across the split. A fixed-action PID cannot provide negative feedback in both segments.'});
 Object.assign(TX.zh,{avghead_up:'出流可增加的余量（OP 等效百分点）',avghead_down:'出流可减少的余量（OP 等效百分点）',avghead_need:'正负设计扰动所需余量（稳态／峰值）',avghead_bad:'至少一个方向的出流余量不足。',avghead_ok:'已输入的双向余量满足此理想模型的峰值需求。',avghead_missing:'填写两个方向的出流余量以检查可达性。'});
 Object.assign(TX.en,{avghead_up:'Available increase in outflow (OP-equivalent points)',avghead_down:'Available decrease in outflow (OP-equivalent points)',avghead_need:'Required headroom for positive and negative design loads (steady / peak)',avghead_bad:'At least one direction has insufficient outflow headroom.',avghead_ok:'The declared headroom in both directions meets the ideal peak requirements.',avghead_missing:'Enter both directional outflow margins to check feasibility.'});
+TX.zh.casc_zero_delay='该串级积分模型的有效滞后为零，按滞后自动选取整定时间会得到无效参数。请提供有依据的有效滞后，或在单回路整定中明确指定设计时间。';
+TX.en.casc_zero_delay='This integrating cascade model has zero effective dead time, so delay-based automatic tuning is undefined. Provide a justified effective delay or specify the design time in single-loop tuning.';
 TX.zh.csv_analyzer='辨识模型已包含分析仪动态（应用时不再另外加入分析仪周期）';
 TX.en.csv_analyzer='The identified model includes analyzer dynamics (do not add the analyzer period again)';
 TX.zh.load_amp='负载阶跃（带符号，OP 量程百分点）';
@@ -7636,6 +7638,10 @@ var tauClosedInner=iLam+ciTau;
 // Outer loop: effective dead time = τ_o_extra + inner closed-loop response time
 var coCombined=document.getElementById('co_basis').value==='combined';
 var oTauEff=coTauX+(coCombined?0:tauClosedInner);
+if(!(oTauEff>0)){
+  box.innerHTML='<div class="eb">'+t('casc_zero_delay')+'</div>';
+  return;
+}
 var oLam,oKc,oTi;
 if(coInt){
   // integrating outer process (v1.7.2): Ki·e^{-τs}/s, the same rules as the single-loop IPDT path
