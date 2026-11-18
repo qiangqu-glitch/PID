@@ -742,8 +742,10 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="nb" id="T_avg_card_note"></div>
 <div class="fr">
 <div class="fg"><label for="i_avghead_up" data-tx="avghead_up"></label><input type="number" min="0" step="any" id="i_avghead_up" oninput="renderAvgCard()"></div>
+<div class="fg"><label for="i_avginv_up" data-tx="avginv_up"></label><input type="number" min="0" step="any" id="i_avginv_up" oninput="renderAvgCard()"></div>
 <div class="fg"><label for="i_avghead_down" data-tx="avghead_down"></label><input type="number" min="0" step="any" id="i_avghead_down" oninput="renderAvgCard()"></div>
-</div><div id="avgHeadroom"></div>
+<div class="fg"><label for="i_avginv_down" data-tx="avginv_down"></label><input type="number" min="0" step="any" id="i_avginv_down" oninput="renderAvgCard()"></div>
+</div><div id="avgHeadroom"></div><div id="avgInventory"></div>
 <div id="avgBox"></div>
 <canvas id="avgCv" class="fit-plot"></canvas>
 </div>
@@ -2571,8 +2573,8 @@ Object.assign(TX.zh,{"quality_column": "质量码列（可选，默认不筛选�
 Object.assign(TX.en,{"quality_column": "Quality-code column (optional, no filtering by default)", "quality_codes": "Accepted quality codes (comma separated)", "quality_note": "Quality-code meanings depend on the data source. No numeric value such as 0 or 192 is assumed good. Selecting a quality column requires accepted codes; excluded rows remain in the source archive and are counted.", "quality_config": "Invalid quality-column/code settings; identification stopped.", "quality_filtered": "Excluded {n} rows by quality code."});
 Object.assign(TX.zh,{ratio_wild_lrv:'主动流量量程下限（工程单位）',ratio_ctrl_lrv:'从动流量量程下限（工程单位）',ratio_limit:'算得的从动设定值超出量程。',split_gain_sign:'按当前分程方向，两段有效过程增益异号。固定作用方向的 PID 无法同时对两段形成负反馈。'});
 Object.assign(TX.en,{ratio_wild_lrv:'Wild flow lower range value (engineering units)',ratio_ctrl_lrv:'Controlled flow lower range value (engineering units)',ratio_limit:'The calculated secondary setpoint is outside its range.',split_gain_sign:'The effective process gain reverses sign across the split. A fixed-action PID cannot provide negative feedback in both segments.'});
-Object.assign(TX.zh,{avghead_up:'出流可增加的余量（OP 等效百分点）',avghead_down:'出流可减少的余量（OP 等效百分点）',avghead_need:'正负设计扰动所需余量（稳态／峰值）',avghead_bad:'至少一个方向的出流余量不足。',avghead_ok:'已输入的双向余量满足此理想模型的峰值需求。',avghead_missing:'填写两个方向的出流余量以检查可达性。'});
-Object.assign(TX.en,{avghead_up:'Available increase in outflow (OP-equivalent points)',avghead_down:'Available decrease in outflow (OP-equivalent points)',avghead_need:'Required headroom for positive and negative design loads (steady / peak)',avghead_bad:'At least one direction has insufficient outflow headroom.',avghead_ok:'The declared headroom in both directions meets the ideal peak requirements.',avghead_missing:'Enter both directional outflow margins to check feasibility.'});
+Object.assign(TX.zh,{avginv_up:'至高液位操作限余量（液位量程百分点）',avginv_down:'至低液位操作限余量（液位量程百分点）',avginv_need:'正负设计扰动的理想液位峰值偏离',avginv_ok:'双向液位余量足以覆盖理想峰值。',avginv_bad:'至少一个方向的液位余量低于理想峰值。',avginv_missing:'填写两个方向的液位余量以检查库存。',avghead_up:'出流可增加的余量（OP 等效百分点）',avghead_down:'出流可减少的余量（OP 等效百分点）',avghead_need:'正负设计扰动所需余量（稳态／峰值）',avghead_bad:'至少一个方向的出流余量不足。',avghead_ok:'已输入的双向余量满足此理想模型的峰值需求。',avghead_missing:'填写两个方向的出流余量以检查可达性。'});
+Object.assign(TX.en,{avginv_up:'Margin to high operating level (span points)',avginv_down:'Margin to low operating level (span points)',avginv_need:'Ideal peak level deviation for either load direction',avginv_ok:'Both level margins cover the ideal peak.',avginv_bad:'At least one level margin is smaller than the ideal peak.',avginv_missing:'Enter both level margins to check inventory.',avghead_up:'Available increase in outflow (OP-equivalent points)',avghead_down:'Available decrease in outflow (OP-equivalent points)',avghead_need:'Required headroom for positive and negative design loads (steady / peak)',avghead_bad:'At least one direction has insufficient outflow headroom.',avghead_ok:'The declared headroom in both directions meets the ideal peak requirements.',avghead_missing:'Enter both directional outflow margins to check feasibility.'});
 TX.zh.casc_zero_delay='该串级积分模型的有效滞后为零，按滞后自动选取整定时间会得到无效参数。请提供有依据的有效滞后，或在单回路整定中明确指定设计时间。';
 TX.en.casc_zero_delay='This integrating cascade model has zero effective dead time, so delay-based automatic tuning is undefined. Provide a justified effective delay or specify the design time in single-loop tuning.';
 TX.zh.csv_analyzer='辨识模型已包含分析仪动态（应用时不再另外加入分析仪周期）';
@@ -4635,6 +4637,11 @@ function renderAvgCard(){
   var status=up>=0&&down>=0?(Math.min(up,down)>=res.uPeak?'avghead_ok':'avghead_bad'):'avghead_missing';
   box.textContent=t('avghead_need')+' '+f(a.dop)+' / '+f(res.uPeak)+' %. '+t(status);
   box.className=status==='avghead_bad'?'eb':'nb';
+  var inventory=document.getElementById('avgInventory');
+  var levelUp=pf('i_avginv_up'),levelDown=pf('i_avginv_down');
+  var inventoryStatus=levelUp>=0&&levelDown>=0?(Math.min(levelUp,levelDown)>=res.lPeak?'avginv_ok':'avginv_bad'):'avginv_missing';
+  inventory.textContent=t('avginv_need')+' '+f(res.lPeak)+' %. '+t(inventoryStatus);
+  inventory.className=inventoryStatus==='avginv_bad'?'eb':'nb';
   drawAvg();
 }
 function drawAvg(){
@@ -10628,7 +10635,7 @@ CSV_MAPPING_KEY=csvMappingKey();CSV_WINDOW_READY=!!a.windowReady;
 var recipe=Object.assign({},a.recipe||{});if(a.validation&&isFinite(a.validation.from)&&isFinite(a.validation.to)&&a.validation.to>a.validation.from)recipe.onDone=function(){setTimeField('i_xv_from',a.validation.from);setTimeField('i_xv_to',a.validation.to);runCrossValidation();};
 drawCsvTrend();runCSVFit(recipe);return true;
 }
-function engineeringFieldIds(){return Array.from(document.querySelectorAll('input[id],select[id],textarea[id]')).map(function(e){return e.id;}).filter(function(id){return /^(?:[isc]_td_|[isc]_goal_)/.test(id)||['i_avghead_up','i_avghead_down','i_val_before','i_val_after','i_val_dt','i_val_dt_after','s_val_comparable','i_val_context_note'].indexOf(id)>=0;});}
+function engineeringFieldIds(){return Array.from(document.querySelectorAll('input[id],select[id],textarea[id]')).map(function(e){return e.id;}).filter(function(id){return /^(?:[isc]_td_|[isc]_goal_)/.test(id)||['i_avghead_up','i_avghead_down','i_avginv_up','i_avginv_down','i_val_before','i_val_after','i_val_dt','i_val_dt_after','s_val_comparable','i_val_context_note'].indexOf(id)>=0;});}
 function engineeringFingerprint(){
 var q=R&&selectedTuning(),g=engineeringGoalSettings();return R?{loop:R.name,condition:R.opLabel,model:R.obj,K:R.Kp,T:R.T,T2:R.T2_raw,delay:R.tauProc,scan:R.scanTs,filter:R.pvTf,analyzer:R.anaTs,Kc:q.kc,Ti:q.ti,Td:q.td,structure:q.str,block:dcsCurrentProfile().id,goalsEnabled:g.enabled,maxLoadDeviation:g.enabled?g.peak:null,maxRecoverySec:g.enabled?g.recovery:null,maxCommandRate:g.enabled?g.rate:null,maxSatPercent:g.enabled?g.sat:null,goalInvalid:evaluateEngineeringGoals(null,g).invalid}:null;
 }
@@ -10642,7 +10649,7 @@ var ids=engineeringFieldIds();return Object.keys(z.fields).every(function(id){va
 }
 function restoreEngineeringArchive(z,previous){
 invalidateValidationMetrics();FIT_BINDING=null;restoreEngineeringGoals(null);document.getElementById('c_td_work').checked=false;
-['i_avghead_up','i_avghead_down','i_val_before','i_val_after','i_val_dt_after','i_val_context_note'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('s_val_comparable').value='unknown';
+['i_avghead_up','i_avghead_down','i_avginv_up','i_avginv_down','i_val_before','i_val_after','i_val_dt_after','i_val_context_note'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('s_val_comparable').value='unknown';
 if(z&&validEngineeringArchive(z))Object.keys(z.fields).forEach(function(id){var e=document.getElementById(id),v=z.fields[id];if(e.type==='checkbox')e.checked=v===true;else if(TIME_FIELDS[id])setTimeField(id,v===null?NaN:v);else e.value=v;});
 if(z&&z.goals)restoreEngineeringGoals(z.goals);
 var current=engineeringFingerprint(),diff=[];if(previous&&current)Object.keys(current).forEach(function(k){if(JSON.stringify(previous[k])!==JSON.stringify(current[k]))diff.push(k+': '+String(previous[k]==null?'—':previous[k])+' → '+String(current[k]==null?'—':current[k]));});
