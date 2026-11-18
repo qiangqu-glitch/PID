@@ -71,7 +71,8 @@
       "task": "氧量—给料比值的单位基准：加载项目并核对参数与报告",
       "evidence": [
         "tests/engineering-cases.test.js",
-        "tests/browser/14-engineering-cases.spec.js"
+        "tests/browser/14-engineering-cases.spec.js",
+        "tests/browser/27-audit-counterexamples.spec.js"
       ],
       "hardGate": false
     },
@@ -125,7 +126,8 @@
       "task": "映射冲突、重复时间与仿真限值检查",
       "evidence": [
         "tests/browser/16-input-quality.spec.js",
-        "tests/browser/24-engineering-workflows.spec.js"
+        "tests/browser/24-engineering-workflows.spec.js",
+        "tests/browser/27-audit-counterexamples.spec.js"
       ],
       "hardGate": true
     },
@@ -179,7 +181,8 @@
       "task": "鲁棒性与约束交互",
       "evidence": [
         "tests/browser/06-robust.spec.js",
-        "tests/engineering-workflow-math.test.js"
+        "tests/engineering-workflow-math.test.js",
+        "tests/browser/27-audit-counterexamples.spec.js"
       ],
       "hardGate": false
     },
@@ -220,7 +223,8 @@
         "tests/evidence-timebase.test.js",
         "tests/browser/22-validation-time-axis.spec.js",
         "tests/browser/24-engineering-workflows.spec.js",
-        "tests/engineering-workflow-math.test.js"
+        "tests/engineering-workflow-math.test.js",
+        "tests/browser/27-audit-counterexamples.spec.js"
       ],
       "hardGate": true
     },
@@ -253,7 +257,8 @@
         "tests/browser/21-identification-archive.spec.js",
         "tests/browser/23-reliability.spec.js",
         "tests/reliability-invariants.test.js",
-        "tests/browser/25-engineering-handoff.spec.js"
+        "tests/browser/25-engineering-handoff.spec.js",
+        "tests/browser/27-audit-counterexamples.spec.js"
       ],
       "hardGate": true
     },
@@ -262,7 +267,8 @@
       "task": "五步工作流、回路库和项目报告交付",
       "evidence": [
         "tests/browser/03-workflow.spec.js",
-        "tests/browser/25-engineering-handoff.spec.js"
+        "tests/browser/25-engineering-handoff.spec.js",
+        "tests/browser/27-audit-counterexamples.spec.js"
       ],
       "hardGate": true
     },
