@@ -944,6 +944,8 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg"><label id="T_ratio_r" for="i_ratio_r">目标比值 R = 从动量/主动量</label><input type="number" id="i_ratio_r" value="0.5" step="any"></div>
 <div class="fg"><label id="T_ratio_wild" for="i_ratio_wild">主动量（不可控流量）量程</label><input type="number" id="i_ratio_wild" value="100" step="any" min="0.001"></div>
 <div class="fg"><label id="T_ratio_ctrl" for="i_ratio_ctrl">从动量（受控流量）量程</label><input type="number" id="i_ratio_ctrl" value="100" step="any" min="0.001"></div>
+<div class="fg"><label for="i_ratio_wild_lrv" data-tx="ratio_wild_lrv"></label><input type="number" id="i_ratio_wild_lrv" value="0" step="any"></div>
+<div class="fg"><label for="i_ratio_ctrl_lrv" data-tx="ratio_ctrl_lrv"></label><input type="number" id="i_ratio_ctrl_lrv" value="0" step="any"></div>
 <div class="fg"><label id="T_ratio_pv" for="i_ratio_pv">示例：主动量测量值 (%)</label><input type="number" id="i_ratio_pv" value="60" step="any"></div>
 </div>
 <div class="bgrp"><button class="btn bp" id="T_ratiocalc" onclick="calcRatio()">计算比值继电器参数</button></div>
@@ -2561,6 +2563,8 @@ Object.assign(TX.zh,{"evidence_scope": "模型证据与适用范围", "evidence_
 Object.assign(TX.en,{"evidence_scope": "Model evidence and applicability", "evidence_candidate": "Internal quality gate passed: eligible for candidate design, not field validation.", "evidence_review": "Internal quality gate failed: check signals, excitation and control authority before applying tuning.", "evidence_holdout": "Held-out replay passed within this dataset; this is not cross-regime or field validation.", "evidence_no_holdout": "No passed held-out check: fitting and in-sample replay do not count as independent validation.", "evidence_ci": "Nominal 95% intervals depend on local approximations, noise and model assumptions; actual coverage is not a field guarantee.", "evidence_recording": "Compressed, resampled or unknown records require additional timestamp, filter and excitation checks; fit scores alone are insufficient.", "evidence_inverse": "This is an equivalent inverse-response approximation, not the full nonminimum-phase dynamics."});
 Object.assign(TX.zh,{"quality_column": "质量码列（可选，默认不筛选）", "quality_codes": "接受的质量码（逗号分隔）", "quality_note": "质量码含义由数据源定义；软件不假设 0 或 192 等数值一定合格。启用质量列必须填写接受码，舍弃行会保留在源归档并计数。", "quality_config": "质量列或接受码配置无效，已停止辨识。", "quality_filtered": "按质量码排除 {n} 行。"});
 Object.assign(TX.en,{"quality_column": "Quality-code column (optional, no filtering by default)", "quality_codes": "Accepted quality codes (comma separated)", "quality_note": "Quality-code meanings depend on the data source. No numeric value such as 0 or 192 is assumed good. Selecting a quality column requires accepted codes; excluded rows remain in the source archive and are counted.", "quality_config": "Invalid quality-column/code settings; identification stopped.", "quality_filtered": "Excluded {n} rows by quality code."});
+Object.assign(TX.zh,{ratio_wild_lrv:'主动流量量程下限（工程单位）',ratio_ctrl_lrv:'从动流量量程下限（工程单位）',ratio_limit:'算得的从动设定值超出量程。',split_gain_sign:'按当前分程方向，两段有效过程增益异号。固定作用方向的 PID 无法同时对两段形成负反馈。'});
+Object.assign(TX.en,{ratio_wild_lrv:'Wild flow lower range value (engineering units)',ratio_ctrl_lrv:'Controlled flow lower range value (engineering units)',ratio_limit:'The calculated secondary setpoint is outside its range.',split_gain_sign:'The effective process gain reverses sign across the split. A fixed-action PID cannot provide negative feedback in both segments.'});
 TX.zh.mm_recompute='多工况输入已变更，请重新计算。';
 TX.en.mm_recompute='Multi-model inputs changed. Run the design again.';
 TX.zh.valpass='人工判定通过';
@@ -8048,17 +8052,20 @@ function drawSmithSim(simSP,simConv){
 function calcRatio(){
   var R_=pf('i_ratio_r'),wild=pf('i_ratio_wild'),ctrl=pf('i_ratio_ctrl'),pvEx=pf('i_ratio_pv');
   var box=document.getElementById('ratioResult');
-  if([R_,wild,ctrl].some(function(v){return !isFinite(v)})||R_===0||wild<=0||ctrl<=0){
+  var wildLrv=pf('i_ratio_wild_lrv'),ctrlLrv=pf('i_ratio_ctrl_lrv');
+  if([R_,wild,ctrl,wildLrv,ctrlLrv].some(function(v){return !isFinite(v)})||R_===0||wild<=0||ctrl<=0){
     box.innerHTML='<div class="eb">'+t('ratio_err')+'</div>';return;
   }
   if(!isFinite(pvEx))pvEx=50;
   var K=R_*(wild/ctrl);
-  var sp2=K*pvEx;
+  var bias=100*(R_*wildLrv-ctrlLrv)/ctrl;
+  var sp2=K*pvEx+bias;
   var html='<div class="sub-card"><h4>'+t('ratio_res')+'</h4><div class="fm">';
   html+='K (%PV1→%SP2) = R·('+t('ratio_wild_ctrl')+') = '+fmt(R_)+'·('+wild+'/'+ctrl+') = <strong>'+fmt(K)+'</strong>\n';
   html+='SP2(%) = K·PV1(%) + Bias(%)\n\n';
-  html+=t('ratio_example')+': PV1='+fmt(pvEx)+'% → SP2 = '+fmt(K)+'×'+fmt(pvEx)+'% = <strong>'+fmt(sp2)+'%</strong>';
+  html+=t('ratio_example')+': PV1='+fmt(pvEx)+'% → SP2 = '+fmt(K)+'×'+fmt(pvEx)+'% + ('+fmt(bias)+'%) = <strong>'+fmt(sp2)+'%</strong>';
   html+='</div></div>';
+  if(sp2<0||sp2>100)html+='<div class="wb">'+t('ratio_limit')+'</div>';
   html+='<div class="nb"><strong>'+t('ratio_tips')+'</strong><br>'+t('ratio_tips_txt')+'</div>';
   box.innerHTML=html;
 }
@@ -8097,7 +8104,10 @@ function calcSplitRange(){
   // 2026-08-15 review.
   var kpA=pf('i_split_kpa'),kpB=pf('i_split_kpb');
   if(isFinite(kpA)&&isFinite(kpB)&&kpA!==0&&kpB!==0){
-    var gainRatio=Math.max(Math.abs(kpA),Math.abs(kpB))/Math.min(Math.abs(kpA),Math.abs(kpB));
+    var gainA=kpA*(aRev?-1:1)*100/(aRange==='lo'?bp:100-bp);
+    var gainB=kpB*(bRev?-1:1)*100/(aRange==='lo'?100-bp:bp);
+    if(gainA*gainB<0)html+='<div class="eb">'+t('split_gain_sign')+'</div>';
+    var gainRatio=Math.max(Math.abs(gainA),Math.abs(gainB))/Math.min(Math.abs(gainA),Math.abs(gainB));
     if(gainRatio>2){
       html+='<div class="wb">'+t('split_gain_jump').replace('{ratio}',gainRatio.toFixed(2))+'</div>';
     }
