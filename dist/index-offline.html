@@ -2561,6 +2561,8 @@ Object.assign(TX.zh,{"evidence_scope": "模型证据与适用范围", "evidence_
 Object.assign(TX.en,{"evidence_scope": "Model evidence and applicability", "evidence_candidate": "Internal quality gate passed: eligible for candidate design, not field validation.", "evidence_review": "Internal quality gate failed: check signals, excitation and control authority before applying tuning.", "evidence_holdout": "Held-out replay passed within this dataset; this is not cross-regime or field validation.", "evidence_no_holdout": "No passed held-out check: fitting and in-sample replay do not count as independent validation.", "evidence_ci": "Nominal 95% intervals depend on local approximations, noise and model assumptions; actual coverage is not a field guarantee.", "evidence_recording": "Compressed, resampled or unknown records require additional timestamp, filter and excitation checks; fit scores alone are insufficient.", "evidence_inverse": "This is an equivalent inverse-response approximation, not the full nonminimum-phase dynamics."});
 Object.assign(TX.zh,{"quality_column": "质量码列（可选，默认不筛选）", "quality_codes": "接受的质量码（逗号分隔）", "quality_note": "质量码含义由数据源定义；软件不假设 0 或 192 等数值一定合格。启用质量列必须填写接受码，舍弃行会保留在源归档并计数。", "quality_config": "质量列或接受码配置无效，已停止辨识。", "quality_filtered": "按质量码排除 {n} 行。"});
 Object.assign(TX.en,{"quality_column": "Quality-code column (optional, no filtering by default)", "quality_codes": "Accepted quality codes (comma separated)", "quality_note": "Quality-code meanings depend on the data source. No numeric value such as 0 or 192 is assumed good. Selecting a quality column requires accepted codes; excluded rows remain in the source archive and are counted.", "quality_config": "Invalid quality-column/code settings; identification stopped.", "quality_filtered": "Excluded {n} rows by quality code."});
+TX.zh.mm_recompute='多工况输入已变更，请重新计算。';
+TX.en.mm_recompute='Multi-model inputs changed. Run the design again.';
 TX.zh.valpass='人工判定通过';
 TX.en.valpass='Pass declared by user';
 TX.zh.val_dt='前测采样间隔 dt（秒）';
@@ -9565,7 +9567,11 @@ function mmCollect(){
 var list=[],seen={},nm=R&&R.name?String(R.name).trim().toLowerCase():'';
 function add(m,label,src){if(!m)return;var k=mmModelKey(m);if(seen[k])return;seen[k]=1;m.label=label;m.src=src;m.key=k;m.on=!MM_OFF[k];list.push(m);}
 add(mmFromR(),(R&&R.opLabel)||t('mm_current'),'cur');
-if(nm)readHist().forEach(function(e){if(String(e.name||'').trim().toLowerCase()===nm)add(mmFromEntry(e),e.opLabel||e.ts||'—','lib');});
+if(nm)readHist().forEach(function(e){if(String(e.name||'').trim().toLowerCase()===nm&&e.raw&&
+  ['scan','pvfilt','ana','opr','pvr'].every(function(key){
+    var live=pf('i_'+key),old=e.raw[key];
+    return isFinite(old)?+old===live : key==='ana'&&live===0;
+  }))add(mmFromEntry(e),e.opLabel||e.ts||'—','lib');});
 MM_EXTRA.forEach(function(m){add({obj:m.obj,K:m.K,T1:m.T1,T2:m.T2,tau:m.tau},m.label,'man');});
 return list;
 }
@@ -9574,7 +9580,18 @@ if(m.obj==='ipdt')return'IPDT · Ki '+(TIME_UNIT==='min'?fmt(m.K*60)+' min⁻¹'
 return m.obj.toUpperCase()+' · Kp '+fmtSig(m.K,3)+' · T'+(m.obj==='sopdt'?'1':'')+' '+fmtTimeIn(m.T1)+(m.obj==='sopdt'?' · T2 '+fmtTimeIn(m.T2):'')+' · τ '+fmtTimeIn(m.tau);
 }
 function mmLoop(){return{scanTs:R?(R.scanTs||0):Math.max(0,pf('i_scan')||0),pvTf:R?(R.pvTf||0):Math.max(0,pf('i_pvfilt')||0),anaTs:R?(R.anaTs||0):Math.max(0,pf('i_ana')||0)};}
+function multiModelInputsKey(){
+  return JSON.stringify([mmCollect(),mmLoop(),pf('i_mm_ms'),mmCtrl(),dcsCurrentProfile().id,R&&R.dN]);
+}
+function invalidateStaleMultiModel(){
+  if(MM_LAST&&MM_LAST.inputsKey!==multiModelInputsKey()){
+    MM_LAST=null;
+    renderRobustDesign();
+    document.getElementById('mmResult').textContent=t('mm_recompute');
+  }
+}
 function renderMultiModel(){
+invalidateStaleMultiModel();
 var box=document.getElementById('multiModelBox');if(!box)return;
 var list=mmCollect();
 if(!list.length){box.innerHTML='<p class="muted">'+t('mm_empty')+'</p>';return;}
@@ -9644,7 +9661,7 @@ var rows=list.map(function(m){
   return{m:m,rob:computeMs_GM_PM(rob.kc,rob.ti,rob.td,ro),cur:sel?computeMs_GM_PM(sel.kc,sel.ti,sel.td,ro):null,ind:ind,ratio:ind.ok?ind.ki/rob.ki:NaN};
 });
 if(rows.some(function(row){var q=row.rob;return !isFinite(q.Ms)||!isFinite(q.Mt)||q.scanLimited||q.Ms>M*1.005||q.Mt>M*1.005||!(q.GM>1)||!(q.PM>0);})){box.innerHTML='<div class="eb">'+t('mm_final_reject')+'</div>';cv.hidden=true;document.getElementById('mmSpCv').hidden=true;MM_LAST=null;return;}
-MM_LAST={M:M,loop:loop,dN:dN,pid:pid,rob:rob,robPI:robPI&&robPI.ok?robPI:null,rows:rows,bw:mmSpWeight(list,loop,rob.kp,rob.ki,rob.td,dN),sel:sel?{kc:sel.kc,ti:sel.ti,td:sel.td,method:sel.rec.method,key:sel.rec.key}:null};
+MM_LAST={inputsKey:multiModelInputsKey(),M:M,loop:loop,dN:dN,pid:pid,rob:rob,robPI:robPI&&robPI.ok?robPI:null,rows:rows,bw:mmSpWeight(list,loop,rob.kp,rob.ki,rob.td,dN),sel:sel?{kc:sel.kc,ti:sel.ti,td:sel.td,method:sel.rec.method,key:sel.rec.key}:null};
 renderRobustDesign();
 }
 function renderRobustDesign(){
@@ -12276,6 +12293,7 @@ window.addEventListener('load',function(){
     }
   });
   ['input','change'].forEach(function(type){document.addEventListener(type,function(ev){
+    if(['i_mm_ms','s_mm_ctrl','s_dcs_profile'].includes(ev.target.id))invalidateStaleMultiModel();
     if(/^i_val_/.test(ev.target.id))invalidateValidationMetrics();
     if(ev.target.id==='s_val_status'&&type==='change'){VALIDATION_STATUS_KEY=R?validationInputsKey():null;VALIDATION_CONTEXT={loop:evidenceSignature(),profile:dcsCurrentProfile().id,blockVersion:document.getElementById('i_val_block_version').value,parameterBasis:'ISA',timeUnit:'s',applied:{kc:pf('i_val_kc'),ti:pf('i_val_ti'),td:pf('i_val_td')},nativeConversion:dcsFromIsa(pf('i_val_kc'),pf('i_val_ti'),pf('i_val_td'),dcsCurrentProfile()),evidence:'configured-assumption'};if(!R)invalidateValidationStatus();}
   },true);});
