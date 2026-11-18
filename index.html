@@ -908,6 +908,8 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="fg"><label id="T_ffd_Kd" for="ff_Kd">扰动增益 Kd</label><input type="number" id="ff_Kd" value="0.8" step="any"></div>
 <div class="fg"><label id="T_ffd_T" for="ff_Td">扰动时间常数 Td_proc (秒)</label><input type="number" id="ff_Td" value="30" step="any"></div>
 <div class="fg"><label id="T_ffd_tau" for="ff_taud">扰动滞后 τd (秒)</label><input type="number" id="ff_taud" value="5" step="any"></div>
+<div class="fg"><label for="ff_u_lo" data-tx="ff_u_lo"></label><input id="ff_u_lo" type="number" max="0" step="any"></div>
+<div class="fg"><label for="ff_u_hi" data-tx="ff_u_hi"></label><input id="ff_u_hi" type="number" min="0" step="any"></div>
 </div>
 </div>
 <div class="bgrp">
@@ -2586,6 +2588,8 @@ Object.assign(TX.zh,{ratio_wild_lrv:'主动流量量程下限（工程单位）'
 Object.assign(TX.en,{ratio_wild_lrv:'Wild flow lower range value (engineering units)',ratio_ctrl_lrv:'Controlled flow lower range value (engineering units)',ratio_limit:'The calculated secondary setpoint is outside its range.',split_gain_sign:'The effective process gain reverses sign across the split. A fixed-action PID cannot provide negative feedback in both segments.'});
 Object.assign(TX.zh,{avginv_up:'至高液位操作限余量（液位量程百分点）',avginv_down:'至低液位操作限余量（液位量程百分点）',avginv_need:'正负设计扰动的理想液位峰值偏离',avginv_ok:'双向液位余量足以覆盖理想峰值。',avginv_bad:'至少一个方向的液位余量低于理想峰值。',avginv_missing:'填写两个方向的液位余量以检查库存。',avghead_up:'出流可增加的余量（OP 等效百分点）',avghead_down:'出流可减少的余量（OP 等效百分点）',avghead_need:'正负设计扰动所需余量（稳态／峰值）',avghead_bad:'至少一个方向的出流余量不足。',avghead_ok:'已输入的双向余量满足此理想模型的峰值需求。',avghead_missing:'填写两个方向的出流余量以检查可达性。'});
 Object.assign(TX.en,{avginv_up:'Margin to high operating level (span points)',avginv_down:'Margin to low operating level (span points)',avginv_need:'Ideal peak level deviation for either load direction',avginv_ok:'Both level margins cover the ideal peak.',avginv_bad:'At least one level margin is smaller than the ideal peak.',avginv_missing:'Enter both level margins to check inventory.',avghead_up:'Available increase in outflow (OP-equivalent points)',avghead_down:'Available decrease in outflow (OP-equivalent points)',avghead_need:'Required headroom for positive and negative design loads (steady / peak)',avghead_bad:'At least one direction has insufficient outflow headroom.',avghead_ok:'The declared headroom in both directions meets the ideal peak requirements.',avghead_missing:'Enter both directional outflow margins to check feasibility.'});
+Object.assign(TX.zh,{ff_u_lo:'可用操纵量下限 Δu（留空不限制）',ff_u_hi:'可用操纵量上限 Δu（留空不限制）',ff_u_bad:'操纵量上下限须包含当前工作点 Δu = 0。',ff_clipped:'前馈请求越过输入的余量，曲线已计入限幅。限值须与 Kp 的操纵量单位一致，并预留反馈所需余量。'});
+Object.assign(TX.en,{ff_u_lo:'Available lower manipulated change Δu (blank for unlimited)',ff_u_hi:'Available upper manipulated change Δu (blank for unlimited)',ff_u_bad:'The manipulated change limits must include the operating point Δu = 0.',ff_clipped:'Feedforward exceeded the declared headroom. The plot includes clipping. Use the manipulated units of Kp and reserve headroom for feedback.'});
 TX.zh.casc_zero_delay='该串级积分模型的有效滞后为零，按滞后自动选取整定时间会得到无效参数。请提供有依据的有效滞后，或在单回路整定中明确指定设计时间。';
 TX.en.casc_zero_delay='This integrating cascade model has zero effective dead time, so delay-based automatic tuning is undefined. Provide a justified effective delay or specify the design time in single-loop tuning.';
 TX.zh.csv_analyzer='辨识模型已包含分析仪动态（应用时不再另外加入分析仪周期）';
@@ -7852,13 +7856,16 @@ function drawCascSim(s){
 function ffSimulate(P,f,N,dt){
   var nd=Math.round(P.taud/dt),np=Math.round(P.taup/dt),nf=f?Math.round(f.delay/dt):0;
   var aD=Math.exp(-dt/P.Td),aP=Math.exp(-dt/P.Tp),pv=new Float64Array(N),u=new Float64Array(N),xd=0,xp=0,i;
-  var ratio=f?f.Tlead/f.Tlag:0;
+  var ratio=f?f.Tlead/f.Tlag:0,clipped=0;
+  var lo=Number.isFinite(P.uLo)?P.uLo:-Infinity,hi=Number.isFinite(P.uHi)?P.uHi:Infinity;
   for(i=0;i<N;i++){
     var dIn=i>=nd?1:0;xd=P.Kd*dIn+(xd-P.Kd*dIn)*aD;
     var k=i-nf;u[i]=(f&&k>=0)?f.K*(1+(ratio-1)*Math.exp(-k*dt/f.Tlag)):0;
+    if(u[i]<lo||u[i]>hi){clipped++;u[i]=Math.max(lo,Math.min(hi,u[i]));}
     var kk=i-np,uin=kk>=0?u[kk]:0;xp=P.Kp*uin+(xp-P.Kp*uin)*aP;
     pv[i]=xd+xp;
   }
+  pv.clipped=clipped;
   return pv;
 }
 function ffDesign(P){
@@ -7888,7 +7895,7 @@ function ffDesign(P){
     f=best.f;
   }
   var pvF=ffSimulate(P,f,N,dt),mF=metrics(pvF);
-  return{f:f,causal:causal,N:N,dt:dt,none:none,ff:pvF,iaeNo:mNo.iae,iaeFF:mF.iae,peakNo:mNo.peak,peakFF:mF.peak};
+  return{f:f,causal:causal,clipped:pvF.clipped,N:N,dt:dt,none:none,ff:pvF,iaeNo:mNo.iae,iaeFF:mF.iae,peakNo:mNo.peak,peakFF:mF.peak};
 }
 var FF_SIM_CACHE=null;
 function drawFFSim(d){
@@ -7915,6 +7922,13 @@ function calcFF(){
 var Kp=pf('ff_Kp'),Tp=pf('ff_Tp'),taup=pf('ff_taup');
 var Kd=pf('ff_Kd'),Td=pf('ff_Td'),taud=pf('ff_taud');
 var box=document.getElementById('ffResult');
+FF_SIM_CACHE=null;
+var loInput=document.getElementById('ff_u_lo'),hiInput=document.getElementById('ff_u_hi');
+var uLo=loInput.value===''?-Infinity:pf('ff_u_lo'),uHi=hiInput.value===''?Infinity:pf('ff_u_hi');
+if(loInput.validity.badInput||hiInput.validity.badInput||!(uLo<=0&&uHi>=0)){
+  box.innerHTML='<div class="eb">'+t('ff_u_bad')+'</div>';
+  return;
+}
 
 if([Kp,Tp,taup,Kd,Td,taud].some(function(v){return isNaN(v)})||Kp===0||Kd===0||Tp<=0||Td<=0||taup<0||taud<0){
   box.innerHTML='<div class="eb">'+t('ff_err')+'</div>';
@@ -7972,15 +7986,16 @@ if(leadLagRatio>10){
 html+='<div class="nb"><strong>'+t('ff_impl')+'</strong><br>'+t('ff_impl_txt')+'</div>';
 
 // v1.7.2: realisable compensator and open-loop disturbance response (feedforward alone, feedback open)
-var fd=ffDesign({Kp:Kp,Tp:Tp,taup:taup,Kd:Kd,Td:Td,taud:taud});
+var fd=ffDesign({Kp:Kp,Tp:Tp,taup:taup,Kd:Kd,Td:Td,taud:taud,uLo:uLo,uHi:uHi});
 FF_SIM_CACHE=fd;
 html+='<div class="sub-card"><h4>'+t('ff_sim_title')+'</h4>';
 if(!fd.causal){
   html+='<div class="fm">G_ff ≈ '+fmt(fd.f.K)+' · ('+fmt(fd.f.Tlead)+'s + 1) / ('+fmt(fd.f.Tlag)+'s + 1)</div>';
   html+='<div class="wb">'+t('ff_approx_txt').replace('{p0}',fmtSig(fd.peakNo/Math.abs(Kd)*100,3)).replace('{p1}',fmtSig(fd.peakFF/Math.abs(Kd)*100,3)).replace('{r}',fmtSig((1-fd.iaeFF/fd.iaeNo)*100,3))+'</div>';
-}else{
+}else if(!fd.clipped){
   html+='<div class="nb">'+t('ff_ideal_txt').replace('{r}',fmtSig(Math.min(100,(1-fd.iaeFF/fd.iaeNo)*100),4))+'</div>';
 }
+if(fd.clipped)html+='<div class="wb">'+t('ff_clipped')+'</div>';
 html+='<canvas id="ffCv" style="width:100%;height:220px"></canvas><div class="nb" style="font-size:.85em;margin-top:6px">'+t('ff_sim_note')+'</div></div>';
 
 box.innerHTML=html;
