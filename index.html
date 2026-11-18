@@ -8612,11 +8612,11 @@ return rows;
 function buildDownloadCardHtml(rec,vals){
 var red=getRedlineRows(vals);
 var sel=tuningByKey(R,rec.key);
-var nf=sel.td>0?fmtTd(sel.td/(R.dN||10)):fmtTd(0.1*R.tau);
+var derivativeFilter=sel.td>0?fmtSec(sel.td/(R.dN||10))+' s':'—';
 var html='<div class="'+(red.length?'wb':'sb')+'" style="margin-top:8px"><strong>'+t('download_card')+'</strong><br>';
 html+='Kc/P: <strong>'+fmt(vals.p)+'</strong> · Ti/I: <strong>'+fmtTi(vals.i,currentStructure())+'</strong> · Td/D: <strong>'+fmtTd(vals.d)+'</strong><br>';
 html+=t('rec_method')+': '+escHtml(rec.method)+' · '+t('cact')+': '+escHtml(controllerAction(rec.key==='simc'?R.sKc:R.lKc))+'<br>';
-html+=t('risk_act_sat')+' '+t('risk_act_noise')+' '+t('pv_filter_label')+' '+nf+'<br>';
+html+=t('risk_act_sat')+' '+t('risk_act_noise')+' '+t('pv_filter_label')+' τf = '+fmtSec(R.pvTf||0)+' s · '+t('dcs_filter')+' Tf = '+derivativeFilter+'<br>';
 // Anti-windup tracking time (back-calculation): Tt ≈ √(Ti·Td) with derivative, Ti/3 for pure PI
 var awTi=sel.ti,awTd=sel.td;
 var awTt=(awTd>0)?Math.sqrt(awTi*awTd):awTi/3;
