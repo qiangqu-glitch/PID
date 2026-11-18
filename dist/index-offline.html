@@ -657,6 +657,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 <div class="g4 sim-cfg" style="margin:8px 0 12px">
 <div class="fg"><label id="T_stepamp" for="i_stepamp">SP 阶跃幅度 ΔSP (%)</label><input type="number" id="i_stepamp" value="10" step="any" min="0.001" onchange="simCfgChg()"></div>
+<div class="fg"><label data-tx="load_amp" for="i_loadamp"></label><input type="number" id="i_loadamp" value="5" step="any" onchange="simCfgChg()"></div>
 <div class="fg"><label id="T_opbias" for="i_opbias">OP 工作点 (%)</label><input type="number" id="i_opbias" value="50" step="any" onchange="simCfgChg()"></div>
 <div class="fg"><label id="T_oplo" for="i_oplo">OP 下限 (%)</label><input type="number" id="i_oplo" value="0" step="any" onchange="simCfgChg()"></div>
 <div class="fg"><label id="T_ophi" for="i_ophi">OP 上限 (%)</label><input type="number" id="i_ophi" value="100" step="any" onchange="simCfgChg()"></div>
@@ -2565,6 +2566,8 @@ Object.assign(TX.zh,{"quality_column": "质量码列（可选，默认不筛选�
 Object.assign(TX.en,{"quality_column": "Quality-code column (optional, no filtering by default)", "quality_codes": "Accepted quality codes (comma separated)", "quality_note": "Quality-code meanings depend on the data source. No numeric value such as 0 or 192 is assumed good. Selecting a quality column requires accepted codes; excluded rows remain in the source archive and are counted.", "quality_config": "Invalid quality-column/code settings; identification stopped.", "quality_filtered": "Excluded {n} rows by quality code."});
 Object.assign(TX.zh,{ratio_wild_lrv:'主动流量量程下限（工程单位）',ratio_ctrl_lrv:'从动流量量程下限（工程单位）',ratio_limit:'算得的从动设定值超出量程。',split_gain_sign:'按当前分程方向，两段有效过程增益异号。固定作用方向的 PID 无法同时对两段形成负反馈。'});
 Object.assign(TX.en,{ratio_wild_lrv:'Wild flow lower range value (engineering units)',ratio_ctrl_lrv:'Controlled flow lower range value (engineering units)',ratio_limit:'The calculated secondary setpoint is outside its range.',split_gain_sign:'The effective process gain reverses sign across the split. A fixed-action PID cannot provide negative feedback in both segments.'});
+TX.zh.load_amp='负载阶跃（带符号，OP 量程百分点）';
+TX.en.load_amp='Load step (signed OP span percentage points)';
 TX.zh.mm_recompute='多工况输入已变更，请重新计算。';
 TX.en.mm_recompute='Multi-model inputs changed. Run the design again.';
 TX.zh.valpass='人工判定通过';
@@ -3077,6 +3080,7 @@ for(var i=0;i<ids.length;i++){var id=ids[i],el=document.getElementById(id);v[id]
   if(i>=5&&el&&el.value==='')v[id]=0;
   if(!isFinite(v[id])||(id==='i_stepamp'&&v[id]<=0))return{id:id,key:'sim_finite'};
 }
+if(!isFinite(pf('i_loadamp')))return{id:'i_loadamp',key:'sim_finite'};
 if(v.i_ophi<=v.i_oplo)return{id:'i_ophi',key:'sim_limits'};
 if(v.i_opbias<v.i_oplo||v.i_opbias>v.i_ophi)return{id:'i_opbias',key:'sim_limits'};
 if(v.i_spbeta<0||v.i_spbeta>1)return{id:'i_spbeta',key:'sim_beta'};
@@ -3107,7 +3111,7 @@ var vS=pf('i_vs');if(!isFinite(vS)||vS<0)vS=0;
 var vJ=pf('i_vj');if(!isFinite(vJ)||vJ<0)vJ=0;
 var vRate=pf('i_vrate');if(!isFinite(vRate)||vRate<0)vRate=0;
 var vChar=(document.getElementById('s_vchar')||{}).value==='eq'?'eq':'lin';
-return{stepPct:step,opBias:bias,opLo:lo,opHi:hi,mcPct:Math.round(MC_SPAN*100),beta:beta,valveS:vS,valveJ:Math.min(vJ,vS),valveRate:vRate,valveChar:vChar};
+return{stepPct:step,loadPct:pf('i_loadamp'),opBias:bias,opLo:lo,opHi:hi,mcPct:Math.round(MC_SPAN*100),beta:beta,valveS:vS,valveJ:Math.min(vJ,vS),valveRate:vRate,valveChar:vChar};
 }
 function currentStructure(){
 var e=document.getElementById('s_str');
@@ -4074,7 +4078,7 @@ var satCount=0;  // OP 饱和采样计数
 
 // disturbance/noise setup
 var dStepT=grid&&isFinite(grid.dStepT)?grid.dStepT:Math.max(horizon*0.5,5*(R_.lam+tau));
-var dAmp=0.05;  // 5% OP-equivalent load disturbance (adjusted for 10% SP scale)
+var dAmp=isFinite(simCfg.loadPct)?simCfg.loadPct/100:0.05;
 // PV noise band: use the user's measured value (i_pvnoise, already a peak-to-peak % of span —
 // same convention showWarnings()' opNoisePP=Kc*pvNoisePct already assumes) when supplied, since
 // rand() spans a full unit width so noiseAmp*rand() has peak-to-peak = noiseAmp exactly, matching
@@ -8853,7 +8857,7 @@ function valImportFile(f){
   var rd=new FileReader();rd.onload=function(e){valImportText(e.target.result,f.name);};rd.readAsText(f);
 }
 function validationInputsKey(){
-return JSON.stringify([engineeringGoalSettings(),dcsCurrentProfile().id,document.getElementById('i_val_block_version').value,evidenceSignature(),R&&[R.lKc,R.lTi,R.lTd,R.sKc,R.sTi,R.sTd],['i_val_before','i_val_after','i_val_dt','i_val_dt_after','i_val_kc','i_val_ti','i_val_td','i_val_pre_kc','i_val_pre_ti','i_val_pre_td','s_val_comparable','i_val_context_note'].map(function(id){return document.getElementById(id).value;})]);
+return JSON.stringify([engineeringGoalSettings(),R&&R.simCfg,dcsCurrentProfile().id,document.getElementById('i_val_block_version').value,evidenceSignature(),R&&[R.lKc,R.lTi,R.lTd,R.sKc,R.sTi,R.sTd],['i_val_before','i_val_after','i_val_dt','i_val_dt_after','i_val_kc','i_val_ti','i_val_td','i_val_pre_kc','i_val_pre_ti','i_val_pre_td','s_val_comparable','i_val_context_note'].map(function(id){return document.getElementById(id).value;})]);
 }
 var VALIDATION_STATUS_KEY=null,VALIDATION_CONTEXT=null;
 function invalidateValidationStatus(){
@@ -9199,7 +9203,7 @@ var e={goals:engineeringGoalSnapshot(),
     usepid:document.getElementById('s_usepid').value,
     dmode:document.getElementById('s_dmode').value,
     dfilt:pf('i_dfilt'),
-    stepamp:pf('i_stepamp'),opbias:pf('i_opbias'),oplo:pf('i_oplo'),ophi:pf('i_ophi'),
+    stepamp:pf('i_stepamp'),loadamp:pf('i_loadamp'),opbias:pf('i_opbias'),oplo:pf('i_oplo'),ophi:pf('i_ophi'),
     spbeta:pf('i_spbeta'),objective:currentObjective(),
     vs:pf('i_vs'),vj:pf('i_vj'),vrate:pf('i_vrate'),vchar:(document.getElementById('s_vchar')||{}).value||'lin',
     euunit:(document.getElementById('i_eu_unit')||{}).value||'',eupv0:pf('i_eu_pv0'),euspan:pf('i_eu_span'),dcsprof:(document.getElementById('s_dcs_profile')||{}).value||'isa',
@@ -9833,6 +9837,7 @@ if(e.raw){
   if(e.raw.usepid)document.getElementById('s_usepid').value=e.raw.usepid;
   if(e.raw.dmode)document.getElementById('s_dmode').value=e.raw.dmode;
   if(isFinite(e.raw.dfilt))document.getElementById('i_dfilt').value=e.raw.dfilt;
+  document.getElementById('i_loadamp').value=Number.isFinite(e.raw.loadamp)?e.raw.loadamp:5;
   if(isFinite(e.raw.stepamp))document.getElementById('i_stepamp').value=e.raw.stepamp;
   if(isFinite(e.raw.opbias))document.getElementById('i_opbias').value=e.raw.opbias;
   if(isFinite(e.raw.oplo))document.getElementById('i_oplo').value=e.raw.oplo;
@@ -9910,7 +9915,7 @@ function stateObject(){
     pid:document.getElementById('s_usepid').value,
     dm:document.getElementById('s_dmode').value,
     df:pf('i_dfilt'),
-    sa:pf('i_stepamp'),ob:pf('i_opbias'),ol:pf('i_oplo'),oh:pf('i_ophi'),
+    sa:pf('i_stepamp'),ld:pf('i_loadamp'),ob:pf('i_opbias'),ol:pf('i_oplo'),oh:pf('i_ophi'),
     b:pf('i_spbeta'),obj2:currentObjective(),tu:TIME_UNIT,
     vs:pf('i_vs'),vj:pf('i_vj'),vr:pf('i_vrate'),vc:(document.getElementById('s_vchar')||{}).value||'lin',
     eu:(document.getElementById('i_eu_unit')||{}).value||'',e0:pf('i_eu_pv0'),es:pf('i_eu_span'),dcs:(document.getElementById('s_dcs_profile')||{}).value||'isa',
@@ -9958,6 +9963,7 @@ function applyStateObject(s){
     if(s.pid)sv('s_usepid',s.pid);
     if(s.dm)sv('s_dmode',s.dm);
     if(isFinite(s.df))sv('i_dfilt',s.df);
+    sv('i_loadamp',Number.isFinite(s.ld)?s.ld:5);
     if(isFinite(s.sa))sv('i_stepamp',s.sa);
     if(isFinite(s.ob))sv('i_opbias',s.ob);
     if(isFinite(s.ol))sv('i_oplo',s.ol);
