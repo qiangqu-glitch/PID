@@ -739,6 +739,10 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div class="card" id="avgCard" data-step="2 3" style="display:none">
 <h2 id="T_avg_card_title">平均液位动态校核</h2>
 <div class="nb" id="T_avg_card_note"></div>
+<div class="fr">
+<div class="fg"><label for="i_avghead_up" data-tx="avghead_up"></label><input type="number" min="0" step="any" id="i_avghead_up" oninput="renderAvgCard()"></div>
+<div class="fg"><label for="i_avghead_down" data-tx="avghead_down"></label><input type="number" min="0" step="any" id="i_avghead_down" oninput="renderAvgCard()"></div>
+</div><div id="avgHeadroom"></div>
 <div id="avgBox"></div>
 <canvas id="avgCv" class="fit-plot"></canvas>
 </div>
@@ -2566,6 +2570,8 @@ Object.assign(TX.zh,{"quality_column": "质量码列（可选，默认不筛选�
 Object.assign(TX.en,{"quality_column": "Quality-code column (optional, no filtering by default)", "quality_codes": "Accepted quality codes (comma separated)", "quality_note": "Quality-code meanings depend on the data source. No numeric value such as 0 or 192 is assumed good. Selecting a quality column requires accepted codes; excluded rows remain in the source archive and are counted.", "quality_config": "Invalid quality-column/code settings; identification stopped.", "quality_filtered": "Excluded {n} rows by quality code."});
 Object.assign(TX.zh,{ratio_wild_lrv:'主动流量量程下限（工程单位）',ratio_ctrl_lrv:'从动流量量程下限（工程单位）',ratio_limit:'算得的从动设定值超出量程。',split_gain_sign:'按当前分程方向，两段有效过程增益异号。固定作用方向的 PID 无法同时对两段形成负反馈。'});
 Object.assign(TX.en,{ratio_wild_lrv:'Wild flow lower range value (engineering units)',ratio_ctrl_lrv:'Controlled flow lower range value (engineering units)',ratio_limit:'The calculated secondary setpoint is outside its range.',split_gain_sign:'The effective process gain reverses sign across the split. A fixed-action PID cannot provide negative feedback in both segments.'});
+Object.assign(TX.zh,{avghead_up:'出流可增加的余量（OP 等效百分点）',avghead_down:'出流可减少的余量（OP 等效百分点）',avghead_need:'正负设计扰动所需余量（稳态／峰值）',avghead_bad:'至少一个方向的出流余量不足。',avghead_ok:'已输入的双向余量满足此理想模型的峰值需求。',avghead_missing:'填写两个方向的出流余量以检查可达性。'});
+Object.assign(TX.en,{avghead_up:'Available increase in outflow (OP-equivalent points)',avghead_down:'Available decrease in outflow (OP-equivalent points)',avghead_need:'Required headroom for positive and negative design loads (steady / peak)',avghead_bad:'At least one direction has insufficient outflow headroom.',avghead_ok:'The declared headroom in both directions meets the ideal peak requirements.',avghead_missing:'Enter both directional outflow margins to check feasibility.'});
 TX.zh.load_amp='负载阶跃（带符号，OP 量程百分点）';
 TX.en.load_amp='Load step (signed OP span percentage points)';
 TX.zh.mm_recompute='多工况输入已变更，请重新计算。';
@@ -4597,6 +4603,10 @@ function renderAvgCard(){
     [t('avg_k_2x'),f(2*res.lPeak)+' % = '+f(2*res.lPeak/a.dpv)+'·'+t('avg_of_dpv')+(2*res.lPeak>a.dpv?' <span class="eb">'+t('avg_over')+'</span>':'')]
   ];
   document.getElementById('avgBox').innerHTML='<table class="kv"><tbody>'+rows.map(function(r){return'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';}).join('')+'</tbody></table>';
+  var up=pf('i_avghead_up'),down=pf('i_avghead_down'),box=document.getElementById('avgHeadroom');
+  var status=up>=0&&down>=0?(Math.min(up,down)>=res.uPeak?'avghead_ok':'avghead_bad'):'avghead_missing';
+  box.textContent=t('avghead_need')+' '+f(a.dop)+' / '+f(res.uPeak)+' %. '+t(status);
+  box.className=status==='avghead_bad'?'eb':'nb';
   drawAvg();
 }
 function drawAvg(){
@@ -10573,7 +10583,7 @@ CSV_MAPPING_KEY=csvMappingKey();CSV_WINDOW_READY=!!a.windowReady;
 var recipe=Object.assign({},a.recipe||{});if(a.validation&&isFinite(a.validation.from)&&isFinite(a.validation.to)&&a.validation.to>a.validation.from)recipe.onDone=function(){setTimeField('i_xv_from',a.validation.from);setTimeField('i_xv_to',a.validation.to);runCrossValidation();};
 drawCsvTrend();runCSVFit(recipe);return true;
 }
-function engineeringFieldIds(){return Array.from(document.querySelectorAll('input[id],select[id],textarea[id]')).map(function(e){return e.id;}).filter(function(id){return /^(?:[isc]_td_|[isc]_goal_)/.test(id)||['i_val_before','i_val_after','i_val_dt','i_val_dt_after','s_val_comparable','i_val_context_note'].indexOf(id)>=0;});}
+function engineeringFieldIds(){return Array.from(document.querySelectorAll('input[id],select[id],textarea[id]')).map(function(e){return e.id;}).filter(function(id){return /^(?:[isc]_td_|[isc]_goal_)/.test(id)||['i_avghead_up','i_avghead_down','i_val_before','i_val_after','i_val_dt','i_val_dt_after','s_val_comparable','i_val_context_note'].indexOf(id)>=0;});}
 function engineeringFingerprint(){
 var q=R&&selectedTuning(),g=engineeringGoalSettings();return R?{loop:R.name,condition:R.opLabel,model:R.obj,K:R.Kp,T:R.T,T2:R.T2_raw,delay:R.tauProc,scan:R.scanTs,filter:R.pvTf,analyzer:R.anaTs,Kc:q.kc,Ti:q.ti,Td:q.td,structure:q.str,block:dcsCurrentProfile().id,goalsEnabled:g.enabled,maxLoadDeviation:g.enabled?g.peak:null,maxRecoverySec:g.enabled?g.recovery:null,maxCommandRate:g.enabled?g.rate:null,maxSatPercent:g.enabled?g.sat:null,goalInvalid:evaluateEngineeringGoals(null,g).invalid}:null;
 }
@@ -10587,12 +10597,12 @@ var ids=engineeringFieldIds();return Object.keys(z.fields).every(function(id){va
 }
 function restoreEngineeringArchive(z,previous){
 invalidateValidationMetrics();FIT_BINDING=null;restoreEngineeringGoals(null);document.getElementById('c_td_work').checked=false;
-['i_val_before','i_val_after','i_val_dt_after','i_val_context_note'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('s_val_comparable').value='unknown';
+['i_avghead_up','i_avghead_down','i_val_before','i_val_after','i_val_dt_after','i_val_context_note'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('s_val_comparable').value='unknown';
 if(z&&validEngineeringArchive(z))Object.keys(z.fields).forEach(function(id){var e=document.getElementById(id),v=z.fields[id];if(e.type==='checkbox')e.checked=v===true;else if(TIME_FIELDS[id])setTimeField(id,v===null?NaN:v);else e.value=v;});
 if(z&&z.goals)restoreEngineeringGoals(z.goals);
 var current=engineeringFingerprint(),diff=[];if(previous&&current)Object.keys(current).forEach(function(k){if(JSON.stringify(previous[k])!==JSON.stringify(current[k]))diff.push(k+': '+String(previous[k]==null?'—':previous[k])+' → '+String(current[k]==null?'—':current[k]));});
 var box=document.getElementById('projectChangeNote');if(box){box.hidden=false;box.textContent=t('handoff_changes')+': '+(diff.length?diff.join('; '):t('handoff_same'))+' '+t('handoff_pending');}
-if(R){showWarnings();showRes();showDCSTable();}
+if(R){showWarnings();showRes();showDCSTable();renderAvgCard();}
 if(z&&document.getElementById('i_val_before').value.trim()&&document.getElementById('i_val_after').value.trim())compareValidationEvidence();
 }
 function exportProject(){
