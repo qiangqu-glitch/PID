@@ -8880,6 +8880,10 @@ function valImportText(text,name){
   var withT=d.t;
   ta.value=(withT?'time,pv'+(d.op.length?',op':'')+'\n':'')+d.pv.map(function(v,i){return withT?(+d.t[i].toPrecision(10))+','+v+(d.op.length?','+d.op[i]:''):(d.op.length?v+','+d.op[i]:String(v));}).join('\n');
 
+  if(isFinite(d.dt)&&d.dt>0){
+    var dtField=document.getElementById(VAL_IMPORT_TO==='after'?'i_val_dt_after':'i_val_dt');
+    if(dtField)dtField.value=+d.dt.toPrecision(6);
+  }
   VAL_IMPORT_INFO={which:VAL_IMPORT_TO,file:name||'',n:d.pv.length,op:d.op.length>0,dt:d.dt};renderValImportNote();
 }
 var VAL_IMPORT_INFO=null;
