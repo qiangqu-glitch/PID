@@ -443,6 +443,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <option value="86400" id="T_csvtu_day">天（Excel 日期序列号）</option>
 </select><div id="csvSampleInterval" style="font-size:.8em;color:#90a4ae;margin-top:2px"></div></div>
 <div class="fg"><label class="chk" for="c_csv_pvfiltered"><input type="checkbox" id="c_csv_pvfiltered" checked> <span id="T_csvpvfilt">历史 PV 为 DCS 滤波后数值（应用结果时 τf 置零，Ts 保留）</span></label></div>
+<div class="fg"><label class="chk" for="c_csv_analyzer"><input type="checkbox" id="c_csv_analyzer"><span data-tx="csv_analyzer"></span></label></div>
 </div>
 <details><summary data-tx="source_meta"></summary><div class="g3">
 <div class="fg"><label data-tx="source_kind"></label><select id="s_csv_sourcekind"><option value="unknown" data-tx="source_unknown"></option><option value="raw" data-tx="source_raw"></option><option value="compressed" data-tx="source_compressed"></option><option value="interpolated" data-tx="source_interpolated"></option></select></div>
@@ -2572,6 +2573,8 @@ Object.assign(TX.zh,{ratio_wild_lrv:'主动流量量程下限（工程单位）'
 Object.assign(TX.en,{ratio_wild_lrv:'Wild flow lower range value (engineering units)',ratio_ctrl_lrv:'Controlled flow lower range value (engineering units)',ratio_limit:'The calculated secondary setpoint is outside its range.',split_gain_sign:'The effective process gain reverses sign across the split. A fixed-action PID cannot provide negative feedback in both segments.'});
 Object.assign(TX.zh,{avghead_up:'出流可增加的余量（OP 等效百分点）',avghead_down:'出流可减少的余量（OP 等效百分点）',avghead_need:'正负设计扰动所需余量（稳态／峰值）',avghead_bad:'至少一个方向的出流余量不足。',avghead_ok:'已输入的双向余量满足此理想模型的峰值需求。',avghead_missing:'填写两个方向的出流余量以检查可达性。'});
 Object.assign(TX.en,{avghead_up:'Available increase in outflow (OP-equivalent points)',avghead_down:'Available decrease in outflow (OP-equivalent points)',avghead_need:'Required headroom for positive and negative design loads (steady / peak)',avghead_bad:'At least one direction has insufficient outflow headroom.',avghead_ok:'The declared headroom in both directions meets the ideal peak requirements.',avghead_missing:'Enter both directional outflow margins to check feasibility.'});
+TX.zh.csv_analyzer='辨识模型已包含分析仪动态（应用时不再另外加入分析仪周期）';
+TX.en.csv_analyzer='The identified model includes analyzer dynamics (do not add the analyzer period again)';
 TX.zh.load_amp='负载阶跃（带符号，OP 量程百分点）';
 TX.en.load_amp='Load step (signed OP span percentage points)';
 TX.zh.mm_recompute='多工况输入已变更，请重新计算。';
@@ -5236,6 +5239,7 @@ function parseCSVRows(text,forceDelim){
   return{lines:lines,delimiter:delim,rawRows:rawRows};
 }
 function parseCSV(text,forceDelim){
+document.getElementById('c_csv_analyzer').checked=false;
 text=cleanCSVData(text);
 var parsed=parseCSVRows(text,forceDelim);
 var lines=parsed.lines,rawRows=parsed.rawRows,delim=parsed.delimiter;
@@ -7530,9 +7534,10 @@ function clearScanBudgetAfterFit(){
 // scan instants, OP a clean step) does not contain it — Skogestad (2003) adds Ts/2 to the
 // effective delay for exactly this reason. Clearing i_scan made fast flow/pressure loops
 // 25–50% too aggressive in τ terms. See P1-6, 2026-09-25 first-principles review.
+var settings=FIT&&FIT.experiment&&FIT.experiment.settings;
 var cb=document.getElementById('c_csv_pvfiltered'),fe=document.getElementById('i_pvfilt'),ae=document.getElementById('i_ana');
-if(fe&&(!cb||cb.checked))fe.value=0;
-if(ae&&(!cb||cb.checked))ae.value=0;   // a logged analyzer value already contains its own hold delay
+if(fe&&(settings?settings.c_csv_pvfiltered:cb&&cb.checked))fe.value=0;
+if(ae&&(settings?settings.c_csv_analyzer:document.getElementById('c_csv_analyzer').checked))ae.value=0;
 }
 // The main calculator derives Kp from ΔPV/ΔOP; write ΔPV from the FITTED gain so the applied
 // model is exactly the identified one (the least-squares Kp can differ from the steady-window
@@ -10537,7 +10542,7 @@ function printReport(){
 window.addEventListener('beforeprint',function(){if(R){ensureMcForReport();buildReport();}});
 
 /* ===== PROJECT FILE (S4-2) ===== */
-function mappingTemplateFields(){return ['s_csv_time','s_csv_pv','s_csv_op','s_csv_sp','s_csv_mode','s_csv_valve','s_csv_timeunit','s_csv_test','s_csv_modefilter','s_csv_nss','i_csv_pvr','i_csv_opr','i_csv_pvunit','i_csv_opunit','c_csv_pvfiltered','s_csv_quality','i_csv_quality_codes'];}
+function mappingTemplateFields(){return ['s_csv_time','s_csv_pv','s_csv_op','s_csv_sp','s_csv_mode','s_csv_valve','s_csv_timeunit','s_csv_test','s_csv_modefilter','s_csv_nss','i_csv_pvr','i_csv_opr','i_csv_pvunit','i_csv_opunit','c_csv_pvfiltered','c_csv_analyzer','s_csv_quality','i_csv_quality_codes'];}
 function saveMappingTemplate(){
 if(!CSV_RAW)return;var name=document.getElementById('i_mapping_name').value.trim();if(!name){uiAlert(t('mapping_bad'));return;}
 var fields={};mappingTemplateFields().forEach(function(id){var e=document.getElementById(id);fields[id]=e.type==='checkbox'?e.checked:e.value;});
