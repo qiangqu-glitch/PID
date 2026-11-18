@@ -610,6 +610,7 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 <div id="asFoundResult"></div>
 </div>
 <div class="sub-card">
+<div id="handoffComparison"></div>
 <h4 id="T_validation_title">现场验证记录</h4>
 <div class="g4">
 <div class="fg"><label id="T_valprekc" for="i_val_pre_kc">原 Kc/P</label><input id="i_val_pre_kc" type="number" step="any"></div>
@@ -2593,6 +2594,8 @@ TX.zh.csv_analyzer='辨识模型已包含分析仪动态（应用时不再另外
 TX.en.csv_analyzer='The identified model includes analyzer dynamics (do not add the analyzer period again)';
 TX.zh.load_amp='负载阶跃（带符号，OP 量程百分点）';
 TX.en.load_amp='Load step (signed OP span percentage points)';
+Object.assign(TX.zh,{handoff_compare:'参数对照 · ISA，时间单位为秒',handoff_prior:'记录的原参数',handoff_candidate:'候选参数',handoff_applied:'记录的实际应用参数',handoff_basis:'候选值来自当前计算。原值与实际应用值来自下方记录。',handoff_conditions:'回退条件'});
+Object.assign(TX.en,{handoff_compare:'Parameter comparison · ISA, times in seconds',handoff_prior:'Recorded prior values',handoff_candidate:'Candidate values',handoff_applied:'Recorded applied values',handoff_basis:'The current calculation supplies the candidate. The record below supplies the prior and applied values.',handoff_conditions:'Rollback criteria'});
 TX.zh.mm_recompute='多工况输入已变更，请重新计算。';
 TX.en.mm_recompute='Multi-model inputs changed. Run the design again.';
 TX.zh.valpass='人工判定通过';
@@ -3644,7 +3647,7 @@ R=null;SD=null;MC=null;AS_FOUND=null;VALIDATION_METRICS=null;SPW_CACHE=null;
 if(typeof MC_REQ!=='undefined')MC_REQ++;
 if(typeof MM_LAST!=='undefined')MM_LAST=null;
 ['warnCard','resCard','compCard','dcsCard','recCard','chtCard','kpiCard','bodeCard','avgCard'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='none';});
-['reportView','asFoundResult','mmResult'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='';});
+['reportView','asFoundResult','mmResult','handoffComparison'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='';});
 renderSummaryBar();
 }
 function calc(){
@@ -8737,6 +8740,22 @@ return '<div class="nb" style="margin-top:8px"><strong>'+t('hist_compare')+'</st
   'Kc/P '+pct(vals.p,oldVals.p)+' · Ti/I '+pct(vals.i,oldVals.i)+' · Td/D '+pct(vals.d,oldVals.d)+
   ' · '+(selectedTuning().key==='simc'?'τc ':'λ ')+pct(selectedTuning().key==='simc'?R.sTc:R.lam,old.recKey==='simc'?old.sTc:old.lam)+'</div>';
 }
+function handoffComparisonHtml(){
+  if(!R)return '';
+  var q=selectedTuning(),v=validationRecord();
+  var columns=[t('handoff_prior'),t('handoff_candidate'),t('handoff_applied')+' · '+v.statusText];
+  var rows=[['Kc',v.preKc,q.kc,v.kc],['Ti (s)',v.preTi,q.ti,v.ti],['Td (s)',v.preTd,q.td,v.td]];
+  var heading='<strong>'+escHtml(t('handoff_compare'))+'</strong>';
+  var header='<tr><th></th>'+columns.map(function(label){return '<th scope="col">'+escHtml(label)+'</th>';}).join('')+'</tr>';
+  var body=rows.map(function(row){
+    return '<tr><th scope="row">'+row[0]+'</th>'+row.slice(1).map(function(value){return '<td>'+dcsNum(value)+'</td>';}).join('')+'</tr>';
+  }).join('');
+  var rollback=v.rollback==='-'?'':'<p>'+escHtml(t('handoff_conditions'))+': '+escHtml(v.rollback)+'</p>';
+  return heading+'<p>'+escHtml(t('handoff_basis'))+'</p><table><thead>'+header+'</thead><tbody>'+body+'</tbody></table>'+rollback;
+}
+function renderHandoffComparison(){
+  document.getElementById('handoffComparison').innerHTML=handoffComparisonHtml();
+}
 function renderRecommendation(){
 var card=document.getElementById('recCard'),box=document.getElementById('recBox'),wf=document.getElementById('workflowBox');
 if(!card||!box||!wf)return;
@@ -8770,10 +8789,7 @@ for(var j=0;j<steps.length;j++){
 }
 wh+='</div>';
 wf.innerHTML=wh;
-var vkc=document.getElementById('i_val_kc'),vti=document.getElementById('i_val_ti'),vtd=document.getElementById('i_val_td');
-if(vkc&&vkc.value==='')vkc.value=fmt(selectedTuning().kc);
-if(vti&&vti.value==='')vti.value=fmt(selectedTuning().ti);
-if(vtd&&vtd.value==='')vtd.value=fmt(selectedTuning().td);
+renderHandoffComparison();
 renderBadActorRanking();
 renderAsFound();
 renderSummaryBar();
@@ -10555,6 +10571,7 @@ function buildReport(){
   if(awTt>0)rs.push(row([t('rep_aw'),'Tt ≈ '+fmtSec(awTt)+' s','—']));
   var spr=spwCurrent();if(spr)rs.push(row([t('spw_row'),'b = '+spr.bw.b.toFixed(2)+' (Msp '+spr.bw.msp.toFixed(3)+')','—']));
   h.push(sec(t('rep_s_tuning'))+'<p>'+escHtml(sel.rec.method)+' — '+escHtml(sel.rec.reason||'')+(sel.rec.objective?' ('+t('objective')+': '+t({balanced:'obj_bal',servo:'obj_servo',load:'obj_load',smooth:'obj_smooth'}[sel.rec.objective])+')':'')+'</p><table>'+rs.join('')+'</table>');
+  h.push(handoffComparisonHtml());
   if(R.obj==='avg'&&R.avg){
     var ar=avgLevelResponse(R.lKc,R.Kp,R.lTi,R.avg.dop,0);
     h.push(sec(t('avg_s_check'))+'<table>'+[row(['ΔPV_max / d_max',fmtSig(R.avg.dpv,3)+' % / '+fmtSig(R.avg.dop,3)+' %']),row([t('avg_k_lpeak'),fmtSig(ar.lPeak,3)+' % · '+fmtSec(ar.tL)+' s']),
@@ -12428,7 +12445,8 @@ window.addEventListener('load',function(){
     if(EXECUTION_WIZARD_FIELDS.includes(ev.target.id))clearExecutionWizardResult(ev.target.id);
     if(['i_mm_ms','s_mm_ctrl','s_dcs_profile'].includes(ev.target.id))invalidateStaleMultiModel();
     if(/^i_val_/.test(ev.target.id))invalidateValidationMetrics();
-    if(ev.target.id==='s_val_status'&&type==='change'){VALIDATION_STATUS_KEY=R?validationInputsKey():null;VALIDATION_CONTEXT={loop:evidenceSignature(),profile:dcsCurrentProfile().id,blockVersion:document.getElementById('i_val_block_version').value,parameterBasis:'ISA',timeUnit:'s',applied:{kc:pf('i_val_kc'),ti:pf('i_val_ti'),td:pf('i_val_td')},nativeConversion:dcsFromIsa(pf('i_val_kc'),pf('i_val_ti'),pf('i_val_td'),dcsCurrentProfile()),evidence:'configured-assumption'};if(!R)invalidateValidationStatus();}
+    if(/^i_val_/.test(ev.target.id))renderHandoffComparison();
+    if(ev.target.id==='s_val_status'&&type==='change'){VALIDATION_STATUS_KEY=R?validationInputsKey():null;VALIDATION_CONTEXT={loop:evidenceSignature(),profile:dcsCurrentProfile().id,blockVersion:document.getElementById('i_val_block_version').value,parameterBasis:'ISA',timeUnit:'s',applied:{kc:pf('i_val_kc'),ti:pf('i_val_ti'),td:pf('i_val_td')},nativeConversion:dcsFromIsa(pf('i_val_kc'),pf('i_val_ti'),pf('i_val_td'),dcsCurrentProfile()),evidence:'configured-assumption'};if(!R)invalidateValidationStatus();renderHandoffComparison();}
   },true);});
   // Capture before inline change handlers: handlers that recalculate may then produce a fresh result.
   ['input','change'].forEach(function(type){document.getElementById('inpCard').addEventListener(type,function(ev){
