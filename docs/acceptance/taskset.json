@@ -155,7 +155,8 @@
       "id": "T17",
       "task": "MAN/AUTO 混合运行数据辨识",
       "evidence": [
-        "tests/browser/10-v160.spec.js"
+        "tests/browser/10-v160.spec.js",
+        "tests/browser/29-handoff-and-routine-segments.spec.js"
       ],
       "hardGate": false
     },
@@ -166,7 +167,8 @@
         "tests/browser/09-v150.spec.js",
         "tests/browser/23-reliability.spec.js",
         "tests/reliability-invariants.test.js",
-        "tests/browser/26-reference-workflows.spec.js"
+        "tests/browser/26-reference-workflows.spec.js",
+        "tests/browser/29-handoff-and-routine-segments.spec.js"
       ],
       "hardGate": false
     },
@@ -249,7 +251,8 @@
         "tests/browser/19-validation-current.spec.js",
         "tests/browser/23-reliability.spec.js",
         "tests/reliability-invariants.test.js",
-        "tests/browser/25-engineering-handoff.spec.js"
+        "tests/browser/25-engineering-handoff.spec.js",
+        "tests/browser/29-handoff-and-routine-segments.spec.js"
       ],
       "hardGate": true
     },
@@ -272,7 +275,8 @@
       "evidence": [
         "tests/browser/03-workflow.spec.js",
         "tests/browser/25-engineering-handoff.spec.js",
-        "tests/browser/27-audit-counterexamples.spec.js"
+        "tests/browser/27-audit-counterexamples.spec.js",
+        "tests/browser/29-handoff-and-routine-segments.spec.js"
       ],
       "hardGate": true
     },
