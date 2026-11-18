@@ -5090,7 +5090,7 @@ function parseCSVNumber(s,delim){
   else if(/^[-+]?\d{1,3}(\.\d{3})+,\d+$/.test(s))s=s.replace(/\./g,'').replace(',','.');
   else if(/^[-+]?\d{1,3}([ \u00a0\u202f]\d{3})+(,\d+)?$/.test(s))s=s.replace(/[ \u00a0\u202f]/g,'').replace(',','.');
   if(delim!==','&&/^-?\d+,\d+(e[-+]?\d+)?$/i.test(s))s=s.replace(',','.');
-  return parseFloat(s);
+  return /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?$/i.test(s)?Number(s):NaN;
 }
 function parseTimeValue(s,delim,unitScale,dmy){
 var v=String(s==null?'':s).trim().replace(/^"|"$/g,'');
@@ -5103,8 +5103,14 @@ var mer=0,am=v.match(/(上午|下午)|(?:^|\s)([AaPp])\.?[Mm]\.?(?=\s|$)/);
 if(am){mer=(am[1]==='下午'||/[Pp]/.test(am[2]||''))?2:1;v=(v.slice(0,am.index)+' '+v.slice(am.index+am[0].length)).replace(/\s+/g,' ').trim();}
 if(/[年月日时時分秒]/.test(v))v=v.replace(/[年月]/g,'-').replace(/日\s*/,' ').replace(/[时時分]/g,':').replace(/秒/,'').replace(/:$/,'').trim();
 function hr(x){x=+x;if(mer===2&&x<12)x+=12;else if(mer===1&&x===12)x=0;return x;}
-function localSec(y,mo,dd,hh,mi,ss){if(mo<1||mo>12||dd<1||dd>31)return NaN;return new Date(y,mo-1,dd,hr(hh||0),+(mi||0),0).getTime()/1000+(+(ss||0));}
-var h=v.match(/^(\d{1,2}):(\d{1,2})(?::(\d{1,2}(?:\.\d+)?))?$/);if(h)return hr(h[1])*3600+Number(h[2])*60+Number(h[3]||0);
+function validClock(h,m,s){return h>=(mer?1:0)&&h<=(mer?12:23)&&m<60&&s<60;}
+function localSec(y,mo,dd,hh,mi,ss){
+  if(mo<1||mo>12||dd<1||dd>31||!validClock(+(hh||0),+(mi||0),+(ss||0)))return NaN;
+  var date=new Date(y,mo-1,dd,hr(hh||0),+(mi||0),0);
+  if(date.getMonth()!==mo-1||date.getDate()!==dd||date.getHours()!==hr(hh||0))return NaN;
+  return date.getTime()/1000+(+(ss||0));
+}
+var h=v.match(/^(\d{1,2}):(\d{1,2})(?::(\d{1,2}(?:\.\d+)?))?$/);if(h)return validClock(+h[1],+h[2],+(h[3]||0))?hr(h[1])*3600+Number(h[2])*60+Number(h[3]||0):NaN;
 // Date-times as Excel/historians write them, read as local wall-clock time: 2026-09-27 10:00:05(.123),
 // 2026/9/27 10:00, 2026.09.27T10:00:05, and day/month-first 27.09.2026 10:00 or 9/27/2026 10:00:05 PM.
 var d=v.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}(?:\.\d+)?))?)?$/);
@@ -5116,6 +5122,9 @@ if(e){
   var a=+e[1],b=+e[3],dayFirst=dmy!=null?!!dmy:(a>12?true:b>12?false:e[2]!=='/');
   return localSec(+e[4],dayFirst?b:a,dayFirst?a:b,e[5],e[6],e[7]);
 }
+if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(v))return NaN;
+var utcDate=Date.parse(v.slice(0,10)+'T00:00:00Z');
+if(!isFinite(utcDate)||new Date(utcDate).toISOString().slice(0,10)!==v.slice(0,10))return NaN;
 var ms=Date.parse(v);return isFinite(ms)?ms/1000:NaN;
 }
 function normalizeTimeValues(values,delim,unitScale){
@@ -5132,7 +5141,7 @@ if(values.some(function(v){return /^\s*"?\d{1,2}[-\/.]\d{1,2}[-\/.]\d{4}/.test(S
 }
 var finite=raw.filter(isFinite);if(!finite.length)return raw;
 // Clock times without a date (hh:mm:ss) wrap at midnight: unwrap so the record stays monotonic.
-if(finite.length>2&&finite.every(function(x){return x>=0&&x<86400;})){
+if(finite.length>2&&values.every(function(v){return String(v).includes(':')&&!/[\d]{4}[-/.]|[年月日]/.test(String(v));})&&finite.every(function(x){return x>=0&&x<86400;})){
   var add=0,prev=NaN;
   raw=raw.map(function(x){if(!isFinite(x))return x;if(isFinite(prev)&&x<prev-43200)add+=86400;prev=x;return x+add;});
   finite=raw.filter(isFinite);
@@ -5373,6 +5382,7 @@ if(mappingKey!==CSV_MAPPING_KEY){CSV_WINDOW_READY=false;CSV_MAPPING_KEY=mappingK
 var data=mappedCSVData();
 if(data.quality&&data.quality.blocked)return;
 if(data.length<10){uiAlert(t('fit_err_pts'));return}
+if(!(pf('i_csv_opr')>0&&pf('i_csv_pvr')>0)){uiAlert(t('err1'));return;}
 var opts=fitWindowOptions();
 opts.cols=data.cols;
 if(reuse){
