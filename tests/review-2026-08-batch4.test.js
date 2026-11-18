@@ -30,8 +30,8 @@ function extractFunction(name) {
 
 function makeDocStub(values) {
   const els = {};
-  for (const [id, v] of Object.entries(values)) els[id] = { value: v, innerHTML: '', style: {} };
-  return { getElementById: (id) => els[id] || (els[id] = { value: '', innerHTML: '', style: {} }), _els: els };
+  for (const [id, v] of Object.entries(values)) els[id] = { value: v, innerHTML: '', style: {}, validity: { badInput: false } };
+  return { getElementById: (id) => els[id] || (els[id] = { value: '', innerHTML: '', style: {}, validity: { badInput: false } }), _els: els };
 }
 
 // ---------------------------------------------------------------------------
