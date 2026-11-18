@@ -10680,7 +10680,18 @@ CSV_MAPPING_KEY=csvMappingKey();CSV_WINDOW_READY=!!a.windowReady;
 var recipe=Object.assign({},a.recipe||{});if(a.validation&&isFinite(a.validation.from)&&isFinite(a.validation.to)&&a.validation.to>a.validation.from)recipe.onDone=function(){setTimeField('i_xv_from',a.validation.from);setTimeField('i_xv_to',a.validation.to);runCrossValidation();};
 drawCsvTrend();runCSVFit(recipe);return true;
 }
-function engineeringFieldIds(){return Array.from(document.querySelectorAll('input[id],select[id],textarea[id]')).map(function(e){return e.id;}).filter(function(id){return /^(?:[isc]_td_|[isc]_goal_)/.test(id)||['i_avghead_up','i_avghead_down','i_avginv_up','i_avginv_down','i_val_before','i_val_after','i_val_dt','i_val_dt_after','s_val_comparable','i_val_context_note'].indexOf(id)>=0;});}
+var EXECUTION_WIZARD_FIELDS=['ci_Kp','ci_T','ci_tau','ci_meth','co_obj','co_basis','co_Kp','co_T','co_tau','co_meth',
+  'ci_op_lo','ci_op_hi','co_sp_lo','co_sp_hi','ff_Kp','ff_Tp','ff_taup','ff_Kd','ff_Td','ff_taud','ff_u_lo','ff_u_hi'];
+function clearExecutionWizardResult(id){
+  if(id.indexOf('ff_')===0){
+    FF_SIM_CACHE=null;
+    document.getElementById('ffResult').textContent='';
+  }else{
+    CASC_SIM_CACHE=null;
+    document.getElementById('cascResult').textContent='';
+  }
+}
+function engineeringFieldIds(){return Array.from(document.querySelectorAll('input[id],select[id],textarea[id]')).map(function(e){return e.id;}).filter(function(id){return EXECUTION_WIZARD_FIELDS.includes(id)||/^(?:[isc]_td_|[isc]_goal_)/.test(id)||['i_avghead_up','i_avghead_down','i_avginv_up','i_avginv_down','i_val_before','i_val_after','i_val_dt','i_val_dt_after','s_val_comparable','i_val_context_note'].indexOf(id)>=0;});}
 function engineeringFingerprint(){
 var q=R&&selectedTuning(),g=engineeringGoalSettings();return R?{loop:R.name,condition:R.opLabel,model:R.obj,K:R.Kp,T:R.T,T2:R.T2_raw,delay:R.tauProc,scan:R.scanTs,filter:R.pvTf,analyzer:R.anaTs,Kc:q.kc,Ti:q.ti,Td:q.td,structure:q.str,block:dcsCurrentProfile().id,goalsEnabled:g.enabled,maxLoadDeviation:g.enabled?g.peak:null,maxRecoverySec:g.enabled?g.recovery:null,maxCommandRate:g.enabled?g.rate:null,maxSatPercent:g.enabled?g.sat:null,goalInvalid:evaluateEngineeringGoals(null,g).invalid}:null;
 }
@@ -10695,6 +10706,15 @@ var ids=engineeringFieldIds();return Object.keys(z.fields).every(function(id){va
 function restoreEngineeringArchive(z,previous){
 invalidateValidationMetrics();FIT_BINDING=null;restoreEngineeringGoals(null);document.getElementById('c_td_work').checked=false;
 ['i_avghead_up','i_avghead_down','i_avginv_up','i_avginv_down','i_val_before','i_val_after','i_val_dt_after','i_val_context_note'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('s_val_comparable').value='unknown';
+EXECUTION_WIZARD_FIELDS.forEach(function(id){
+  var el=document.getElementById(id);
+  if(el.tagName==='SELECT'){
+    var option=Array.from(el.options).find(function(o){return o.defaultSelected;})||el.options[0];
+    el.value=option.value;
+  }else if(TIME_FIELDS[id])setTimeField(id,el.defaultValue===''?NaN:Number(el.defaultValue));
+  else el.value=el.defaultValue;
+});
+clearExecutionWizardResult('ff_');clearExecutionWizardResult('ci_');
 if(z&&validEngineeringArchive(z))Object.keys(z.fields).forEach(function(id){var e=document.getElementById(id),v=z.fields[id];if(e.type==='checkbox')e.checked=v===true;else if(TIME_FIELDS[id])setTimeField(id,v===null?NaN:v);else e.value=v;});
 if(z&&z.goals)restoreEngineeringGoals(z.goals);
 var current=engineeringFingerprint(),diff=[];if(previous&&current)Object.keys(current).forEach(function(k){if(JSON.stringify(previous[k])!==JSON.stringify(current[k]))diff.push(k+': '+String(previous[k]==null?'—':previous[k])+' → '+String(current[k]==null?'—':current[k]));});
@@ -12416,6 +12436,7 @@ window.addEventListener('load',function(){
     }
   });
   ['input','change'].forEach(function(type){document.addEventListener(type,function(ev){
+    if(EXECUTION_WIZARD_FIELDS.includes(ev.target.id))clearExecutionWizardResult(ev.target.id);
     if(['i_mm_ms','s_mm_ctrl','s_dcs_profile'].includes(ev.target.id))invalidateStaleMultiModel();
     if(/^i_val_/.test(ev.target.id))invalidateValidationMetrics();
     if(ev.target.id==='s_val_status'&&type==='change'){VALIDATION_STATUS_KEY=R?validationInputsKey():null;VALIDATION_CONTEXT={loop:evidenceSignature(),profile:dcsCurrentProfile().id,blockVersion:document.getElementById('i_val_block_version').value,parameterBasis:'ISA',timeUnit:'s',applied:{kc:pf('i_val_kc'),ti:pf('i_val_ti'),td:pf('i_val_td')},nativeConversion:dcsFromIsa(pf('i_val_kc'),pf('i_val_ti'),pf('i_val_td'),dcsCurrentProfile()),evidence:'configured-assumption'};if(!R)invalidateValidationStatus();}
