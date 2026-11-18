@@ -868,6 +868,12 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 <div class="sub-card">
 <h4 id="T_couter">外环（Master / Primary）</h4>
+<div class="fr">
+<div class="fg"><label data-tx="casc_sp_lo" for="co_sp_lo"></label><input type="number" id="co_sp_lo" value="-100" step="any"></div>
+<div class="fg"><label data-tx="casc_sp_hi" for="co_sp_hi"></label><input type="number" id="co_sp_hi" value="100" step="any"></div>
+<div class="fg"><label data-tx="casc_op_lo" for="ci_op_lo"></label><input type="number" id="ci_op_lo" value="-50" step="any"></div>
+<div class="fg"><label data-tx="casc_op_hi" for="ci_op_hi"></label><input type="number" id="ci_op_hi" value="50" step="any"></div>
+</div>
 <label data-tx="cascade_basis"></label><select id="co_basis"><option value="intrinsic" data-tx="cascade_intrinsic"></option><option value="combined" data-tx="cascade_combined"></option></select><p data-tx="cascade_basis_note"></p>
 <div class="g4">
 <div class="fg"><label id="T_co_obj" for="co_obj">外环对象</label><select id="co_obj"><option value="fopdt">FOPDT</option><option value="ipdt">IPDT</option></select></div>
@@ -2590,6 +2596,8 @@ Object.assign(TX.zh,{avginv_up:'至高液位操作限余量（液位量程百分
 Object.assign(TX.en,{avginv_up:'Margin to high operating level (span points)',avginv_down:'Margin to low operating level (span points)',avginv_need:'Ideal peak level deviation for either load direction',avginv_ok:'Both level margins cover the ideal peak.',avginv_bad:'At least one level margin is smaller than the ideal peak.',avginv_missing:'Enter both level margins to check inventory.',avghead_up:'Available increase in outflow (OP-equivalent points)',avghead_down:'Available decrease in outflow (OP-equivalent points)',avghead_need:'Required headroom for positive and negative design loads (steady / peak)',avghead_bad:'At least one direction has insufficient outflow headroom.',avghead_ok:'The declared headroom in both directions meets the ideal peak requirements.',avghead_missing:'Enter both directional outflow margins to check feasibility.'});
 Object.assign(TX.zh,{ff_u_lo:'可用操纵量下限 Δu（留空不限制）',ff_u_hi:'可用操纵量上限 Δu（留空不限制）',ff_u_bad:'操纵量上下限须包含当前工作点 Δu = 0。',ff_clipped:'前馈请求越过输入的余量，曲线已计入限幅。限值须与 Kp 的操纵量单位一致，并预留反馈所需余量。'});
 Object.assign(TX.en,{ff_u_lo:'Available lower manipulated change Δu (blank for unlimited)',ff_u_hi:'Available upper manipulated change Δu (blank for unlimited)',ff_u_bad:'The manipulated change limits must include the operating point Δu = 0.',ff_clipped:'Feedforward exceeded the declared headroom. The plot includes clipping. Use the manipulated units of Kp and reserve headroom for feedback.'});
+Object.assign(TX.zh,{casc_sp_lo:'副环 SP 下限偏差（量程百分点）',casc_sp_hi:'副环 SP 上限偏差（量程百分点）',casc_op_lo:'副环 OP 下限偏差（量程百分点）',casc_op_hi:'副环 OP 上限偏差（量程百分点）',casc_lim_err:'限值须为有限数值、包含当前工作点（偏差为 0），且上限大于下限。',casc_clip_sp:'副环 SP 请求被限幅的时间占比',casc_clip_op:'副环 OP 请求被限幅的时间占比'});
+Object.assign(TX.en,{casc_sp_lo:'Inner SP lower deviation limit (span points)',casc_sp_hi:'Inner SP upper deviation limit (span points)',casc_op_lo:'Inner OP lower deviation limit (span points)',casc_op_hi:'Inner OP upper deviation limit (span points)',casc_lim_err:'Limits must be finite, include the operating point (zero deviation), and have upper greater than lower.',casc_clip_sp:'Time with inner SP demand clipped',casc_clip_op:'Time with inner OP demand clipped'});
 TX.zh.casc_zero_delay='该串级积分模型的有效滞后为零，按滞后自动选取整定时间会得到无效参数。请提供有依据的有效滞后，或在单回路整定中明确指定设计时间。';
 TX.en.casc_zero_delay='This integrating cascade model has zero effective dead time, so delay-based automatic tuning is undefined. Provide a justified effective delay or specify the design time in single-loop tuning.';
 TX.zh.csv_analyzer='辨识模型已包含分析仪动态（应用时不再另外加入分析仪周期）';
@@ -7658,6 +7666,12 @@ if(coInt)coT=1;   // not used for an integrating outer process
 var ciMeth=document.getElementById('ci_meth').value;
 var coMeth=document.getElementById('co_meth').value;
 var box=document.getElementById('cascResult');
+CASC_SIM_CACHE=null;
+var limits={spLo:pf('co_sp_lo')/100,spHi:pf('co_sp_hi')/100,opLo:pf('ci_op_lo')/100,opHi:pf('ci_op_hi')/100};
+if(!Object.values(limits).every(Number.isFinite)||limits.spLo>0||limits.spHi<0||limits.spLo>=limits.spHi||limits.opLo>0||limits.opHi<0||limits.opLo>=limits.opHi){
+  box.innerHTML='<div class="eb">'+t('casc_lim_err')+'</div>';
+  return;
+}
 
 if([ciKp,ciT,ciTau,coKp,coT,coTauX].some(function(v){return isNaN(v)})||
    ciKp===0||coKp===0||ciT<=0||ciTau<=0||coT<=0||(coInt?coTauX<0:coTauX<=0)){
@@ -7747,7 +7761,7 @@ html+='</div>';
 html+='<div class="nb"><strong>'+t('casc_tips')+'</strong><br>'+t('casc_tips_txt')+(coInt?'<br>'+t('casc_ipdt_note'):'')+'</div>';
 
 // Two-loop closed-loop simulation to verify the cascade design end-to-end
-var cSim=simulateCascade(ciKp,ciT,ciTau,iKc,iTi,coKp,coT,coTauX,oKc,oTi,coInt,coCombined);
+var cSim=simulateCascade(ciKp,ciT,ciTau,iKc,iTi,coKp,coT,coTauX,oKc,oTi,coInt,coCombined,limits);
 if(cSim){
   html+='<div class="sub-card"><h4>'+t('casc_sim_title')+'</h4>';
   if(!cSim.complete&&!cSim.unstable){
@@ -7760,6 +7774,7 @@ if(cSim){
       +'<div class="kpi-item"><div class="v">'+(cSim.st<0?'∞':cSim.st.toFixed(1)+'s')+'</div><div class="k">'+t('k_st')+'</div></div>'
       +'</div>';
   }
+  html+='<div class="'+(cSim.spClip>0||(!coCombined&&cSim.opClip>0)?'wb':'nb')+'">'+t('casc_clip_sp')+' '+fmt(cSim.spClip)+' %'+(coCombined?'':' · '+t('casc_clip_op')+' '+fmt(cSim.opClip)+' %')+'</div>';
   html+='<canvas id="cascCv" style="width:100%;height:220px"></canvas>';
   html+='<div class="nb" style="font-size:.85em;margin-top:6px">'+t('casc_sim_note')+'</div></div>';
 }
@@ -7771,7 +7786,9 @@ if(cSim)drawCascSim(cSim);
 
 /* Cascade two-loop simulation: outer PI output = inner SP; inner PI drives the inner plant,
    whose (delayed) PV feeds the outer plant. Both loops use clamping anti-windup. */
-function simulateCascade(iKp,iT,iTau,iKc,iTi,oKp,oT,oTauX,oKc,oTi,oInt,oCombined){
+function simulateCascade(iKp,iT,iTau,iKc,iTi,oKp,oT,oTauX,oKc,oTi,oInt,oCombined,limits){
+  limits=limits||{spLo:-1,spHi:1,opLo:-0.5,opHi:0.5};
+  var spClipped=0,opClipped=0;
   if([iKp,iT,iTau,iKc,iTi,oKp,oT,oTauX,oKc,oTi].some(function(v){return !isFinite(v)}))return null;
   if(iT<=0||(!oInt&&oT<=0)||iTi<=0||oTi<=0)return null;
   var horizon=Math.max(8*(oTi+oTauX+iTau),oInt?0:12*oT,60);
@@ -7785,18 +7802,20 @@ function simulateCascade(iKp,iT,iTau,iKc,iTi,oKp,oT,oTauX,oKc,oTi,oInt,oCombined
   for(var i=0;i<N;i++){
     var pvOm=bufO[(biO+1)%(dlyO+1)];
     var pvIm=bufI[(biI+1)%(dlyI+1)];
-    // outer PI → inner SP (clamped ±100%)
+    // Outer PI sets the inner SP deviation.
     var eO=sp-pvOm;
     intO+=eO*dt;
     var uO=oKc*(eO+intO/oTi);
-    if((uO>1&&eO*oKc>0)||(uO<-1&&eO*oKc<0))intO-=eO*dt;
-    uO=Math.max(-1,Math.min(1,oKc*(eO+intO/oTi)));
-    // inner PI → OP (Δ around working point, clamped ±50%)
+    if(uO>limits.spHi||uO<limits.spLo)spClipped++;
+    if((uO>limits.spHi&&eO*oKc>0)||(uO<limits.spLo&&eO*oKc<0))intO-=eO*dt;
+    uO=Math.max(limits.spLo,Math.min(limits.spHi,oKc*(eO+intO/oTi)));
+    // Inner PI sets the OP deviation.
     var eI=uO-pvIm;
     intI+=eI*dt;
     var uI=iKc*(eI+intI/iTi);
-    if((uI>0.5&&eI*iKc>0)||(uI<-0.5&&eI*iKc<0))intI-=eI*dt;
-    uI=Math.max(-0.5,Math.min(0.5,iKc*(eI+intI/iTi)));
+    if(uI>limits.opHi||uI<limits.opLo)opClipped++;
+    if((uI>limits.opHi&&eI*iKc>0)||(uI<limits.opLo&&eI*iKc<0))intI-=eI*dt;
+    uI=Math.max(limits.opLo,Math.min(limits.opHi,iKc*(eI+intI/iTi)));
     // Exact first-order ZOH plant steps (the controllers still execute on dt).
     pvIst=iKp*uI+(pvIst-iKp*uI)*Math.exp(-dt/iT);
     bufI[biI]=pvIst;biI=(biI+1)%(dlyI+1);
@@ -7811,7 +7830,7 @@ function simulateCascade(iKp,iT,iTau,iKc,iTi,oKp,oT,oTauX,oKc,oTi,oInt,oCombined
   for(var j=0;j<N;j++){var v=pvO[j]/100;if(v>peak)peak=v;if(Math.abs(v-sp)>=band)lastOut=j;}
   var os=Math.max(0,(peak-sp)/sp*100);
   var st=(lastOut>=N-1)?-1:(lastOut+1)*dt;
-  return{N:N,dt:dt,sp:spArr,pvO:pvO,spI:spI,pvI:pvI,os:os,st:st,horizon:N*dt,requestedHorizon:horizon,complete:complete&&!unstable,unstable:unstable};
+  return{N:N,dt:dt,sp:spArr,pvO:pvO,spI:spI,pvI:pvI,spClip:100*spClipped/N,opClip:100*opClipped/N,os:os,st:st,horizon:N*dt,requestedHorizon:horizon,complete:complete&&!unstable,unstable:unstable};
 }
 function drawCascSim(s){
   var cv=document.getElementById('cascCv');if(!cv)return;
