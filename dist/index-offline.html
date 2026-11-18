@@ -622,7 +622,8 @@ body.embed .card{box-shadow:none;border:1px solid var(--brd)}
 </div>
 <div class="fg"><label data-tx="val_block_version" for="i_val_block_version"></label><input id="i_val_block_version" type="text"></div>
 <div class="fg"><label id="T_valnote" for="i_val_note">验证说明 / 风险备注</label><input id="i_val_note" type="text"></div>
-<div class="fg"><label id="T_val_dt" for="i_val_dt">采样间隔 dt（秒，前后数据共用）</label><input id="i_val_dt" type="number" value="1" step="any" min="0.001"></div>
+<div class="fg"><label id="T_val_dt" for="i_val_dt">前测采样间隔 dt（秒）</label><input id="i_val_dt" type="number" value="1" step="any" min="0.001"></div>
+<div class="fg"><label for="i_val_dt_after" data-tx="val_dt_after"></label><input id="i_val_dt_after" type="number" step="any" min="0.001"></div>
 <div class="g2" style="margin-top:8px">
 <div class="fg"><label id="T_valbefore" for="i_val_before">整定前数据（每行 PV,OP；可直接粘贴 Excel 区域或导入文件）</label><button type="button" class="btn bo btn-sm" id="T_val_imp_b" onclick="valImport('before')" style="margin-bottom:4px">导入文件…</button><textarea id="i_val_before" rows="4" style="width:100%;padding:8px;border:1px solid var(--brd);border-radius:6px;background:var(--card);color:var(--txt)"></textarea></div>
 <div class="fg"><label id="T_valafter" for="i_val_after">整定后数据（每行 PV,OP；可直接粘贴 Excel 区域或导入文件）</label><button type="button" class="btn bo btn-sm" id="T_val_imp_a" onclick="valImport('after')" style="margin-bottom:4px">导入文件…</button><textarea id="i_val_after" rows="4" style="width:100%;padding:8px;border:1px solid var(--brd);border-radius:6px;background:var(--card);color:var(--txt)"></textarea></div>
@@ -2560,6 +2561,8 @@ Object.assign(TX.zh,{"evidence_scope": "模型证据与适用范围", "evidence_
 Object.assign(TX.en,{"evidence_scope": "Model evidence and applicability", "evidence_candidate": "Internal quality gate passed: eligible for candidate design, not field validation.", "evidence_review": "Internal quality gate failed: check signals, excitation and control authority before applying tuning.", "evidence_holdout": "Held-out replay passed within this dataset; this is not cross-regime or field validation.", "evidence_no_holdout": "No passed held-out check: fitting and in-sample replay do not count as independent validation.", "evidence_ci": "Nominal 95% intervals depend on local approximations, noise and model assumptions; actual coverage is not a field guarantee.", "evidence_recording": "Compressed, resampled or unknown records require additional timestamp, filter and excitation checks; fit scores alone are insufficient.", "evidence_inverse": "This is an equivalent inverse-response approximation, not the full nonminimum-phase dynamics."});
 Object.assign(TX.zh,{"quality_column": "质量码列（可选，默认不筛选）", "quality_codes": "接受的质量码（逗号分隔）", "quality_note": "质量码含义由数据源定义；软件不假设 0 或 192 等数值一定合格。启用质量列必须填写接受码，舍弃行会保留在源归档并计数。", "quality_config": "质量列或接受码配置无效，已停止辨识。", "quality_filtered": "按质量码排除 {n} 行。"});
 Object.assign(TX.en,{"quality_column": "Quality-code column (optional, no filtering by default)", "quality_codes": "Accepted quality codes (comma separated)", "quality_note": "Quality-code meanings depend on the data source. No numeric value such as 0 or 192 is assumed good. Selecting a quality column requires accepted codes; excluded rows remain in the source archive and are counted.", "quality_config": "Invalid quality-column/code settings; identification stopped.", "quality_filtered": "Excluded {n} rows by quality code."});
+TX.zh.val_dt_after='后测采样间隔 dt（秒，留空使用前测间隔）';
+TX.en.val_dt_after='After sample interval dt (s, blank uses before interval)';
 var FIELD_HELP_IDS=["i_dop", "i_opr", "i_dpv", "i_pvr", "i_T", "i_T2", "i_tau", "i_ki", "i_iptau", "i_avgki", "i_avgdpv", "i_avgdop", "i_lam", "i_stc", "i_scan", "i_pvfilt", "i_pvnoise", "i_dfilt", "i_stepamp", "i_opbias", "i_oplo", "i_ophi", "i_spbeta", "i_vs", "i_vj", "i_vrate", "i_mc_pct", "i_target_ms", "ci_Kp", "co_Kp", "ff_Kp", "ff_Kd", "i_relay_d", "i_relay_h", "i_diag_tau", "i_val_dt"];
 Object.assign(TX.zh,{"sim_invalid": "仿真输入无效：{field}。{reason}", "sim_finite": "请输入有限数值；阶跃幅度必须大于零。", "sim_limits": "上限必须大于下限，工作点必须位于两者之间。", "sim_beta": "β 必须在 0–1 之间。", "sim_valve": "阀门参数必须非负，且滑跳 J 不能大于粘滞带 S。", "sim_valve_range": "启用阀门模型时，行程上下限必须位于 0–100%。", "csv_quality": "导入数据质量检查", "csv_q_counts": "原始 {raw} 行；使用 {used} 行；无效丢弃 {invalid}；模式筛除 {filtered}；重复时间 {duplicates}；补 SP {sp}、阀位 {valve} 个值。", "csv_q_mapping": "停止辨识：时间、PV、OP、SP、模式、阀位不能映射到同一列。请重新选择列。", "csv_q_conflict": "停止辨识：同一时间戳存在冲突数值或模式，不能擅自保留其中一行。请在数据源中核实。", "csv_q_gap": "采样间隔中位数 {median} s；最大间隔 {max} s。大间隔、补值与丢行可能掩盖动态，须核对历史压缩及质量码。", "csv_q_sorted": "原时间顺序包含回退，已按时间排序；请核实是否混入不同批次或时区。", "val_time_error": "前后记录各需至少 5 行有效 PV；有时间列时，时间必须有限且严格递增。", "val_duration_mismatch": "前后记录实际时长不同（{before} / {after} s）；动作率已按实际时长归一，但不能据此认定工况可比。"});
 Object.assign(TX.en,{"sim_invalid": "Invalid simulation input: {field}. {reason}", "sim_finite": "Enter finite values; the step amplitude must be positive.", "sim_limits": "The upper limit must exceed the lower limit, with the bias between them.", "sim_beta": "Beta must be between 0 and 1.", "sim_valve": "Valve parameters must be nonnegative, with slip jump J no greater than stickband S.", "sim_valve_range": "With a valve model enabled, stroke limits must remain within 0–100%.", "csv_quality": "Imported data quality", "csv_q_counts": "Raw {raw} rows; used {used}; invalid dropped {invalid}; mode filtered {filtered}; duplicate times {duplicates}; filled SP {sp}, valve {valve} values.", "csv_q_mapping": "Identification stopped: time, PV, OP, SP, mode and valve must use distinct columns. Correct the mappings.", "csv_q_conflict": "Identification stopped: conflicting values or modes share a timestamp. Resolve them at the source; selecting one arbitrarily is unsafe.", "csv_q_gap": "Median interval {median} s; largest gap {max} s. Gaps, filled values and dropped rows can hide dynamics; check historian compression and quality codes.", "csv_q_sorted": "Time moved backwards and the rows were sorted; check for mixed batches or time zones.", "val_time_error": "Each record needs at least five valid PV rows. If a time column exists, times must be finite and strictly increasing.", "val_duration_mismatch": "Actual record durations differ ({before} / {after} s). Travel rates use actual duration; this does not establish comparable operating conditions."});
@@ -8734,7 +8737,7 @@ AS_FOUND=af;
 function parseEvidenceSeries(raw){
 var text=String(raw||'').trim(),out={pv:[],op:[],dt:NaN};if(!text)return out;
 var p=parseCSVRows(text),rows=p.rawRows,d=p.delimiter;if(!rows.length)return out;
-var num=function(c){return parseCSVNumber(c,d);},tim=function(c){return parseTimeValue(c,d);};
+var timeScale=1,num=function(c){return parseCSVNumber(c,d);},tim=function(c){return parseTimeValue(c,d,timeScale);};
 var names=rows[0].map(function(c){return String(c==null?'':c).trim().toLowerCase();});
 var hdr=names.some(function(h){return /^(time|timestamp|date|datetime|t|pv|y|op|mv|u|out)\b|process ?value|output|时间|日期|测量|被控|输出|阀位|valve/.test(h);})?names:null;
 var body=hdr?rows.slice(1):rows,nc=body.reduce(function(m,r){return Math.max(m,r.length);},0),tCol=-1,pvCol=-1,opCol=-1,k;
@@ -8743,6 +8746,11 @@ if(hdr)hdr.forEach(function(h,j){
   else if(pvCol<0&&/^(pv|y)\b|process ?value|测量|被控/.test(h))pvCol=j;
   else if(opCol<0&&/^(op|mv|u|out)\b|output|输出|阀位|valve/.test(h))opCol=j;
 });
+if(hdr&&tCol>=0){
+  if(/\b(ms|milliseconds?)\b/.test(hdr[tCol]))timeScale=0.001;
+  else if(/\b(min|minutes?)\b/.test(hdr[tCol]))timeScale=60;
+  else if(/\b(h|hours?)\b/.test(hdr[tCol]))timeScale=3600;
+}
 if(tCol<0&&pvCol<0&&opCol<0&&nc>=2&&body.length>1){
   var c0=body.map(function(r){return r[0];}),plain=c0.every(function(c){return isFinite(num(c));});
   // Headerless three-column evidence is time,PV,OP, even when its time axis is invalid.
@@ -8751,7 +8759,7 @@ if(tCol<0&&pvCol<0&&opCol<0&&nc>=2&&body.length>1){
 }
 var numCols=[];for(k=0;k<nc;k++)if(k!==tCol&&body.some(function(r){return isFinite(num(r[k]));}))numCols.push(k);
 if(pvCol<0)pvCol=numCols.filter(function(j){return j!==opCol;})[0];
-if(opCol<0)opCol=numCols.filter(function(j){return j!==pvCol;})[0];
+if(opCol<0&&!hdr)opCol=numCols.filter(function(j){return j!==pvCol;})[0];
 if(pvCol==null)return out;
 var tt=[];
 body.forEach(function(r){var a=num(r[pvCol]);if(!isFinite(a))return;out.pv.push(a);out.op.push(opCol!=null?num(r[opCol]):NaN);if(tCol>=0)tt.push(tim(r[tCol]));});
@@ -8792,7 +8800,7 @@ function valImportText(text,name){
   invalidateValidationMetrics();
   var withT=d.t;
   ta.value=(withT?'time,pv'+(d.op.length?',op':'')+'\n':'')+d.pv.map(function(v,i){return withT?(+d.t[i].toPrecision(10))+','+v+(d.op.length?','+d.op[i]:''):(d.op.length?v+','+d.op[i]:String(v));}).join('\n');
-  if(isFinite(d.dt)&&d.dt>0)document.getElementById('i_val_dt').value=+d.dt.toPrecision(6);
+
   VAL_IMPORT_INFO={which:VAL_IMPORT_TO,file:name||'',n:d.pv.length,op:d.op.length>0,dt:d.dt};renderValImportNote();
 }
 var VAL_IMPORT_INFO=null;
@@ -8814,7 +8822,7 @@ function valImportFile(f){
   var rd=new FileReader();rd.onload=function(e){valImportText(e.target.result,f.name);};rd.readAsText(f);
 }
 function validationInputsKey(){
-return JSON.stringify([engineeringGoalSettings(),dcsCurrentProfile().id,document.getElementById('i_val_block_version').value,evidenceSignature(),R&&[R.lKc,R.lTi,R.lTd,R.sKc,R.sTi,R.sTd],['i_val_before','i_val_after','i_val_dt','i_val_kc','i_val_ti','i_val_td','i_val_pre_kc','i_val_pre_ti','i_val_pre_td','s_val_comparable','i_val_context_note'].map(function(id){return document.getElementById(id).value;})]);
+return JSON.stringify([engineeringGoalSettings(),dcsCurrentProfile().id,document.getElementById('i_val_block_version').value,evidenceSignature(),R&&[R.lKc,R.lTi,R.lTd,R.sKc,R.sTi,R.sTd],['i_val_before','i_val_after','i_val_dt','i_val_dt_after','i_val_kc','i_val_ti','i_val_td','i_val_pre_kc','i_val_pre_ti','i_val_pre_td','s_val_comparable','i_val_context_note'].map(function(id){return document.getElementById(id).value;})]);
 }
 var VALIDATION_STATUS_KEY=null,VALIDATION_CONTEXT=null;
 function invalidateValidationStatus(){
@@ -8833,7 +8841,8 @@ return VALIDATION_METRICS;
 }
 function compareValidationEvidence(){
 var dt=pf('i_val_dt');if(!isFinite(dt)||dt<=0)dt=1;
-var before=evidenceStats(document.getElementById('i_val_before').value,dt),after=evidenceStats(document.getElementById('i_val_after').value,dt),box=document.getElementById('validationCompare');
+var afterDt=pf('i_val_dt_after');
+var before=evidenceStats(document.getElementById('i_val_before').value,dt),after=evidenceStats(document.getElementById('i_val_after').value,afterDt>0?afterDt:dt),box=document.getElementById('validationCompare');
 if(!before||!after){VALIDATION_METRICS=null;box.innerHTML='<div class="wb">'+t('val_time_error')+'</div>';return;}
 var samplingComparable=before.uniform&&after.uniform&&Math.abs(before.dt-after.dt)<=1e-6*Math.max(1,Math.abs(before.dt),Math.abs(after.dt));
 var comparable=samplingComparable&&document.getElementById('s_val_comparable').value==='yes'&&Math.max(before.durationSeconds,after.durationSeconds)<=1.3*Math.min(before.durationSeconds,after.durationSeconds);
@@ -10510,7 +10519,7 @@ CSV_MAPPING_KEY=csvMappingKey();CSV_WINDOW_READY=!!a.windowReady;
 var recipe=Object.assign({},a.recipe||{});if(a.validation&&isFinite(a.validation.from)&&isFinite(a.validation.to)&&a.validation.to>a.validation.from)recipe.onDone=function(){setTimeField('i_xv_from',a.validation.from);setTimeField('i_xv_to',a.validation.to);runCrossValidation();};
 drawCsvTrend();runCSVFit(recipe);return true;
 }
-function engineeringFieldIds(){return Array.from(document.querySelectorAll('input[id],select[id],textarea[id]')).map(function(e){return e.id;}).filter(function(id){return /^(?:[isc]_td_|[isc]_goal_)/.test(id)||['i_val_before','i_val_after','i_val_dt','s_val_comparable','i_val_context_note'].indexOf(id)>=0;});}
+function engineeringFieldIds(){return Array.from(document.querySelectorAll('input[id],select[id],textarea[id]')).map(function(e){return e.id;}).filter(function(id){return /^(?:[isc]_td_|[isc]_goal_)/.test(id)||['i_val_before','i_val_after','i_val_dt','i_val_dt_after','s_val_comparable','i_val_context_note'].indexOf(id)>=0;});}
 function engineeringFingerprint(){
 var q=R&&selectedTuning(),g=engineeringGoalSettings();return R?{loop:R.name,condition:R.opLabel,model:R.obj,K:R.Kp,T:R.T,T2:R.T2_raw,delay:R.tauProc,scan:R.scanTs,filter:R.pvTf,analyzer:R.anaTs,Kc:q.kc,Ti:q.ti,Td:q.td,structure:q.str,block:dcsCurrentProfile().id,goalsEnabled:g.enabled,maxLoadDeviation:g.enabled?g.peak:null,maxRecoverySec:g.enabled?g.recovery:null,maxCommandRate:g.enabled?g.rate:null,maxSatPercent:g.enabled?g.sat:null,goalInvalid:evaluateEngineeringGoals(null,g).invalid}:null;
 }
@@ -10524,7 +10533,7 @@ var ids=engineeringFieldIds();return Object.keys(z.fields).every(function(id){va
 }
 function restoreEngineeringArchive(z,previous){
 invalidateValidationMetrics();FIT_BINDING=null;restoreEngineeringGoals(null);document.getElementById('c_td_work').checked=false;
-['i_val_before','i_val_after','i_val_context_note'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('s_val_comparable').value='unknown';
+['i_val_before','i_val_after','i_val_dt_after','i_val_context_note'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('s_val_comparable').value='unknown';
 if(z&&validEngineeringArchive(z))Object.keys(z.fields).forEach(function(id){var e=document.getElementById(id),v=z.fields[id];if(e.type==='checkbox')e.checked=v===true;else if(TIME_FIELDS[id])setTimeField(id,v===null?NaN:v);else e.value=v;});
 if(z&&z.goals)restoreEngineeringGoals(z.goals);
 var current=engineeringFingerprint(),diff=[];if(previous&&current)Object.keys(current).forEach(function(k){if(JSON.stringify(previous[k])!==JSON.stringify(current[k]))diff.push(k+': '+String(previous[k]==null?'—':previous[k])+' → '+String(current[k]==null?'—':current[k]));});
