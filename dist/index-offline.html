@@ -4321,15 +4321,30 @@ function sampledPlantModel(r){
   if(r.obj==='fopdt')lags.push(r.T);
   else if(r.obj==='sopdt'){lags.push(r.T_raw||r.T);if(r.T2_raw>0)lags.push(r.T2_raw);}
   if(tf>0)lags.push(tf);
-  // distinct poles: a tiny relative spread keeps the partial fractions finite (error ~ 1e-3 relative)
   lags=lags.slice().sort(function(a,b){return b-a;});
-  for(var i=1;i<lags.length;i++)if(lags[i]>lags[i-1]*(1-1e-3))lags[i]=lags[i-1]*(1-1e-3);
   var K=r.Kp,integ=r.obj==='ipdt',a1=0,a0=0,ex=[],j,sumT=0;
-  lags.forEach(function(T){sumT+=T;});
-  if(integ){a1=K;a0=-K*sumT;}else a0=K;
-  for(i=0;i<lags.length;i++){
-    var den=1;for(j=0;j<lags.length;j++)if(j!==i)den*=(1-lags[j]/lags[i]);
-    ex.push({c:integ?K*lags[i]/den:-K/den,p:-1/lags[i]});
+  var repeated=!integ&&lags.length>=2&&(lags[0]===lags[1]||lags[1]===lags[2]);
+  if(repeated){
+    a0=K;
+    var repeatedT=lags[1],p=-1/repeatedT;
+    var other=lags.length===3?(lags[0]===repeatedT?lags[2]:lags[0]):null;
+    if(other===null||other===repeatedT){
+      ex.push({c:-K,p:p,c1:K*p,c2:other===null?0:-K*p*p/2});
+    }else{
+      var a=-p,b=1/other;
+      var otherResidue=-K*Math.pow(a/(a-b),2);
+      ex.push({c:-K-otherResidue,p:p,c1:-K*a*b/(b-a)});
+      ex.push({c:otherResidue,p:-b});
+    }
+  }else{
+    // Keep nearly coincident distinct poles numerically separated.
+    for(var i=1;i<lags.length;i++)if(lags[i]>lags[i-1]*(1-1e-3))lags[i]=lags[i-1]*(1-1e-3);
+    lags.forEach(function(T){sumT+=T;});
+    if(integ){a1=K;a0=-K*sumT;}else a0=K;
+    for(i=0;i<lags.length;i++){
+      var den=1;for(j=0;j<lags.length;j++)if(j!==i)den*=(1-lags[j]/lags[i]);
+      ex.push({c:integ?K*lags[i]/den:-K/den,p:-1/lags[i]});
+    }
   }
   var th=Math.max(0,theta),N=Math.ceil(th/h-1e-9)-1,eta=th/h-N;
   sampledPlantModel.cache={key:key,h:h,a1:a1,a0:a0,ex:ex,N:N,eta:eta};
@@ -4342,8 +4357,16 @@ function sampledPlantResp(r,w){
   var sr=m.a0*ir,si=m.a0*ii;
   if(m.a1){var qr=ir*ir-ii*ii,qi=2*ir*ii;sr+=m.a1*h*(qr-m.eta*ir);si+=m.a1*h*(qi-m.eta*ii);}
   m.ex.forEach(function(e){
-    var ep=Math.exp(e.p*h),cc=e.c*Math.exp(e.p*(1-m.eta)*h),dr=1-ep*xr,di=-ep*xi,dm=dr*dr+di*di;
-    sr+=cc*dr/dm;si+=-cc*di/dm;
+    var t0=(1-m.eta)*h,ep=Math.exp(e.p*h),decay=Math.exp(e.p*t0);
+    var dr=1-ep*xr,di=-ep*xi,dm=dr*dr+di*di,vr=dr/dm,vi=-di/dm;
+    var c1=e.c1||0,c2=e.c2||0,c0=e.c+c1*t0+c2*t0*t0;
+    sr+=decay*c0*vr;si+=decay*c0*vi;
+    if(c1||c2){
+      // Sum k*q^k and k²*q^k using powers of 1/(1-q), where q=exp(p*h)*x.
+      var vr2=vr*vr-vi*vi,vi2=2*vr*vi,k1=(c1+2*c2*t0)*h,k2=c2*h*h;
+      sr+=decay*(k1*(vr2-vr)+k2*(2*(vr2*vr-vi2*vi)-3*vr2+vr));
+      si+=decay*(k1*(vi2-vi)+k2*(2*(vr2*vi+vi2*vr)-3*vi2+vi));
+    }
   });
   var gr=omr*sr-omi*si,gi=omr*si+omi*sr;               // (1 − x)·S
   var ang=-w*h*(m.N+1),pr=Math.cos(ang),pi=Math.sin(ang);   // x^{N+1}

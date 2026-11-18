@@ -16,11 +16,23 @@ module.exports=async({openPage,assert,near,noErrors})=>{
   el('c_goal_enable').checked=true;el('i_goal_rate').value=0;engineeringGoalsChanged();
   const blocked=getRecommendation().manual&&getRedlineRows().length>0;
   el('i_ratio_wild_lrv').value=20;el('i_ratio_ctrl').value=50;calcRatio();
+  // Sample the analytic held step of a three-stage 10 s process and transform its increments.
+  const g={obj:'sopdt',Kp:1,T:15,T_raw:10,T2_raw:10,tauProc:2.5,scanTs:5,pvTf:10};
+  const frequencyErrors=[.05,.1,.2,.6].map(w=>{
+   const step=t=>{const x=Math.max(0,t-g.tauProc)/10;return 1-Math.exp(-x)*(1+x+x*x/2);};
+   let re=0,im=0;
+   for(let k=1;k<=240;k++){
+    const increment=step(k*5)-step((k-1)*5);
+    re+=increment*Math.cos(k*5*w);im-=increment*Math.sin(k*5*w);
+   }
+   const actual=sampledPlantResp(g,w);
+   return Math.hypot(actual[0]-re,actual[1]-im);
+  });
   return {lastPv:load.pv[load.N-1],recovery:computeTimeMetrics(load).settling,
     rate:sp.opMaxRate,dt:parsed.dt,op:parsed.op.length,
     invalidDate:Number.isNaN(parseTimeValue('2026-02-30',',')),
     rawIncluded:project.includes('4000,14,54'),blocked,
-    ratio:el('ratioResult').textContent};
+    frequencyErrors,ratio:el('ratioResult').textContent};
  });
  assert.ok(v.lastPv>2);
  assert.equal(v.recovery,-1);
@@ -30,6 +42,7 @@ module.exports=async({openPage,assert,near,noErrors})=>{
  assert.equal(v.invalidDate,true);
  assert.equal(v.rawIncluded,false);
  assert.equal(v.blocked,true);
+ assert.ok(v.frequencyErrors.every(error=>error<1e-10));
  assert.match(v.ratio,/80(?:\.00)?%/);
  noErrors(logs,'audit counterexamples');
  }finally{await browser.close();}
