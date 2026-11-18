@@ -2572,6 +2572,8 @@ Object.assign(TX.zh,{"evidence_scope": "模型证据与适用范围", "evidence_
 Object.assign(TX.en,{"evidence_scope": "Model evidence and applicability", "evidence_candidate": "Internal quality gate passed: eligible for candidate design, not field validation.", "evidence_review": "Internal quality gate failed: check signals, excitation and control authority before applying tuning.", "evidence_holdout": "Held-out replay passed within this dataset; this is not cross-regime or field validation.", "evidence_no_holdout": "No passed held-out check: fitting and in-sample replay do not count as independent validation.", "evidence_ci": "Nominal 95% intervals depend on local approximations, noise and model assumptions; actual coverage is not a field guarantee.", "evidence_recording": "Compressed, resampled or unknown records require additional timestamp, filter and excitation checks; fit scores alone are insufficient.", "evidence_inverse": "This is an equivalent inverse-response approximation, not the full nonminimum-phase dynamics."});
 Object.assign(TX.zh,{"quality_column": "质量码列（可选，默认不筛选）", "quality_codes": "接受的质量码（逗号分隔）", "quality_note": "质量码含义由数据源定义；软件不假设 0 或 192 等数值一定合格。启用质量列必须填写接受码，舍弃行会保留在源归档并计数。", "quality_config": "质量列或接受码配置无效，已停止辨识。", "quality_filtered": "按质量码排除 {n} 行。"});
 Object.assign(TX.en,{"quality_column": "Quality-code column (optional, no filtering by default)", "quality_codes": "Accepted quality codes (comma separated)", "quality_note": "Quality-code meanings depend on the data source. No numeric value such as 0 or 192 is assumed good. Selecting a quality column requires accepted codes; excluded rows remain in the source archive and are counted.", "quality_config": "Invalid quality-column/code settings; identification stopped.", "quality_filtered": "Excluded {n} rows by quality code."});
+TX.zh.val_dt='前测采样间隔 dt（秒）';
+TX.en.val_dt='Before sample interval dt (s)';
 TX.zh.val_dt_after='后测采样间隔 dt（秒，留空使用前测间隔）';
 TX.en.val_dt_after='After sample interval dt (s, blank uses before interval)';
 var FIELD_HELP_IDS=["i_dop", "i_opr", "i_dpv", "i_pvr", "i_T", "i_T2", "i_tau", "i_ki", "i_iptau", "i_avgki", "i_avgdpv", "i_avgdop", "i_lam", "i_stc", "i_scan", "i_pvfilt", "i_pvnoise", "i_dfilt", "i_stepamp", "i_opbias", "i_oplo", "i_ophi", "i_spbeta", "i_vs", "i_vj", "i_vrate", "i_mc_pct", "i_target_ms", "ci_Kp", "co_Kp", "ff_Kp", "ff_Kd", "i_relay_d", "i_relay_h", "i_diag_tau", "i_val_dt"];
@@ -4377,17 +4379,15 @@ function validateModel(rows,m,seg){
 }
 var XV_LAST=null;
 function xvRows(){
-  var d=mappedCSVData();if(!d.length||!FIT)return[];
-  var col=FIT.inCol===4?4:2;
-  return d.filter(function(r){return isFinite(r[col]);}).map(function(r){return[r[0],r[1],r[col]];});
+  return FIT&&FIT.replayRows?FIT.replayRows:[];
 }
 function xvAuto(){
   var box=document.getElementById('xvResult');
   if(!FIT||!FIT.win||FIT.testMode==='routine'){if(box)box.innerHTML='<div class="wb">'+t(FIT&&FIT.testMode==='routine'?'xv_err_routine':'xv_err_nofit')+'</div>';return;}
   var rows=xvRows();if(rows.length<10)return;
   var t0=rows[0][0],t1=rows[rows.length-1][0],w=FIT.win,from,to;
-  if(t1-w.respEnd>=Math.max(0.1*(t1-t0),1e-9)){from=w.respEnd;to=t1;}
-  else if(w.preStart-t0>=Math.max(0.1*(t1-t0),1e-9)){from=t0;to=w.preStart;}
+  if(t1-w.respEnd>=Math.max(0.1*(t1-t0),1e-9)){from=rows.find(function(row){return row[0]>w.respEnd;})[0];to=t1;}
+  else if(w.preStart-t0>=Math.max(0.1*(t1-t0),1e-9)){from=t0;to=rows.slice().reverse().find(function(row){return row[0]<w.preStart;})[0];}
   else{if(box)box.innerHTML='<div class="wb">'+t('xv_err_nowin')+'</div>';return;}
   setTimeField('i_xv_from',from,2);setTimeField('i_xv_to',to,2);
   runCrossValidation();
@@ -4395,13 +4395,16 @@ function xvAuto(){
 function runCrossValidation(){
   var box=document.getElementById('xvResult'),cv=document.getElementById('xvCv');if(!box)return;
   XV_LAST=null;if(cv)cv.hidden=true;
+  if(FIT&&FIT.experiment)delete FIT.experiment.validation;
+  var evidenceBox=document.getElementById('fitEvidenceStatus');
+  if(FIT&&evidenceBox)evidenceBox.textContent=identificationEvidenceText(FIT);
   if(!FIT||FIT.testMode==='routine'){box.innerHTML='<div class="wb">'+t(FIT?'xv_err_routine':'xv_err_nofit')+'</div>';return;}
   var c=FIT.candidates&&FIT.candidates.find(function(q){return q.model===FIT.modelKey;});
   var from=pf('i_xv_from'),to=pf('i_xv_to');
   if(!c||!isFinite(from)||!isFinite(to)||to<=from){box.innerHTML='<div class="wb">'+t('xv_err_range')+'</div>';return;}
   var v=validateModel(xvRows(),{model:FIT.modelKey,K:c.K,T1:c.T1,T2:c.T2,tau:c.tau,opRange:FIT.opRange||100,pvRange:FIT.pvRange||100},{from:from,to:to});
   if(v.err){box.innerHTML='<div class="wb">'+t(v.err)+'</div>';return;}
-  var w=FIT.win,overlap=w&&from<w.respEnd&&to>w.preStart;
+  var w=FIT.win,overlap=!w||v.t.some(function(time){return time>=w.preStart&&time<=w.respEnd;});
   v.independent=!overlap;v.overlap=!!overlap;
   var cls=overlap?'wb':{good:'sb',fair:'wb',poor:'eb',none:'wb'}[v.verdict];
   box.innerHTML='<table class="kv"><tbody><tr><td>'+t('xv_r2')+'</td><td><strong>'+(isFinite(v.r2)?v.r2.toFixed(3):'—')+'</strong> ('+t('xv_fitpct')+' '+(isFinite(v.fit)?v.fit.toFixed(1):'—')+' %)</td></tr>'+
@@ -7033,7 +7036,10 @@ if(!CSV_WINDOW_READY){
   if(tmode==='routine'){setTimeField('i_fit_pre_start',sourceData[0][0]);setTimeField('i_fit_resp_end',sourceData[sourceData.length-1][0]);CSV_WINDOW_READY=true;}
   else setFitWindowDefaults(sourceData,core.fit.stepT);
 }
-FIT=core.fit;FIT.columns=ro.columns;FIT.pvUnit=ro.pvUnit;FIT.opUnit=ro.opUnit;
+FIT=core.fit;
+var replayCol=FIT.inCol===4?4:2;
+FIT.replayRows=tmode==='routine'?null:sourceData.filter(function(row){return isFinite(row[replayCol]);}).map(function(row){return[row[0],row[1],row[replayCol]];});
+FIT.columns=ro.columns;FIT.pvUnit=ro.pvUnit;FIT.opUnit=ro.opUnit;
 fillAutoWindowFields(FIT.win);
 FIT.experiment=JSON.parse(JSON.stringify(identificationArchive(true)));
 if(opts.archiveDraft){
