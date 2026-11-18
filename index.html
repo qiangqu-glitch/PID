@@ -8881,9 +8881,11 @@ if(Math.max(before.durationSeconds,after.durationSeconds)>1.3*Math.min(before.du
 box.innerHTML=html;
 }
 function validationRecord(){
+var metrics=currentValidationMetrics();
+if(metrics){metrics=Object.assign({},metrics);delete metrics.inputsKey;}
 var status=document.getElementById('s_val_status').value;
 if((status==='pass'||status==='fail')&&(!R||VALIDATION_STATUS_KEY!==validationInputsKey())){invalidateValidationStatus();status='historical';}
-return{preKc:pf('i_val_pre_kc'),preTi:pf('i_val_pre_ti'),preTd:pf('i_val_pre_td'),kc:pf('i_val_kc'),ti:pf('i_val_ti'),td:pf('i_val_td'),parameterBasis:'ISA',timeUnit:'s',controllerContext:VALIDATION_CONTEXT,conditions:{declaration:document.getElementById('s_val_comparable').value,note:document.getElementById('i_val_context_note').value},status:status,statusText:t(status==='historical'?'valhistorical':status==='pass'?'valpass':status==='fail'?'valfail':'valpending'),rollback:document.getElementById('i_val_rollback').value||'-',note:document.getElementById('i_val_note').value||'-',metrics:currentValidationMetrics()};
+return{preKc:pf('i_val_pre_kc'),preTi:pf('i_val_pre_ti'),preTd:pf('i_val_pre_td'),kc:pf('i_val_kc'),ti:pf('i_val_ti'),td:pf('i_val_td'),parameterBasis:'ISA',timeUnit:'s',controllerContext:VALIDATION_CONTEXT,conditions:{declaration:document.getElementById('s_val_comparable').value,note:document.getElementById('i_val_context_note').value},status:status,statusText:t(status==='historical'?'valhistorical':status==='pass'?'valpass':status==='fail'?'valfail':'valpending'),rollback:document.getElementById('i_val_rollback').value||'-',note:document.getElementById('i_val_note').value||'-',metrics:metrics};
 }
 function buildSummaryText(){
 if(!R)return t('rec_no_calc');
