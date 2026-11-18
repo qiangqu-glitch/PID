@@ -4148,9 +4148,11 @@ for(var i=0;i<N;i++){
 }
 var reportDt=Math.max(dt,(R_.scanTs>0?R_.scanTs:1));
 var opm=outputTravelMetrics(resampleSeries(op,dt,reportDt),reportDt);
+var commandRate=Math.abs(op[0]-100*OP_BIAS)/(nSub*dt);
+for(var k=nSub;k<N;k+=nSub)commandRate=Math.max(commandRate,Math.abs(op[k]-op[k-nSub])/(nSub*dt));
 return{sp:sp,pv:pv,op:op,valve:vp,N:N,dt:dt,horizon:horizon,scanTs:scanTs,pvTf:pvTf,
        satPct:satCount/N*100,stepAmp:STEP_AMP*100,opHi:OP_HI*100,opLo:OP_LO*100,opBias:OP_BIAS*100,
-       opTravel:opm.travel,opReversals:opm.reversals,opMaxRate:opm.maxRate,testMode:testMode,dStepT:dStepT,dAmpPct:dAmp*100};
+       opTravel:opm.travel,opReversals:opm.reversals,opMaxRate:commandRate,testMode:testMode,dStepT:dStepT,dAmpPct:dAmp*100};
 }
 
 function runSim(){
