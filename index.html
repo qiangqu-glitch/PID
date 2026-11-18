@@ -8608,7 +8608,7 @@ var str=currentStructure(),selected=selectedTuning();
 vals=vals||convertController(R.lKc,R.lTi,R.lTd,str);
 var rows=[];
 function add(msg){rows.push(msg);}
-if(selected&&selected.rec.manual)add(selected.rec.reason);
+if(selected&&selected.rec&&selected.rec.manual)add(selected.rec.reason);
 // |Kc|>100 alone almost never triggers for realistic loops — the download card's own gate is
 // meant to catch what showWarnings()'s w_agg banner already flags (a P-term kick that would eat
 // more than half the configured OP span for the configured SP step), reusing that exact,
