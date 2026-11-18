@@ -2607,6 +2607,8 @@ TX.zh.load_amp='负载阶跃（带符号，OP 量程百分点）';
 TX.en.load_amp='Load step (signed OP span percentage points)';
 Object.assign(TX.zh,{handoff_compare:'参数对照 · ISA，时间单位为秒',handoff_prior:'记录的原参数',handoff_candidate:'候选参数',handoff_applied:'记录的实际应用参数',handoff_basis:'候选值来自当前计算。原值与实际应用值来自下方记录。',handoff_conditions:'回退条件'});
 Object.assign(TX.en,{handoff_compare:'Parameter comparison · ISA, times in seconds',handoff_prior:'Recorded prior values',handoff_candidate:'Candidate values',handoff_applied:'Recorded applied values',handoff_basis:'The current calculation supplies the candidate. The record below supplies the prior and applied values.',handoff_conditions:'Rollback criteria'});
+Object.assign(TX.zh,{rt_segments:'分两段重新辨识',rt_segments_busy:'正在分别辨识两个时段…',rt_segments_scope:'将原辨识窗口按时间分成两段，各自重新辨识。结果用于审查参数一致性。',rt_segments_range:'该段无法辨识',rt_segments_review:'至少一段无法给出可用于设计的模型，或两段模型形式或作用方向不同。',rt_segments_compare:'两段均得到同类、同向的候选模型。请比较参数差异。',rt_segments_evidence:'同一记录内的分段重拟合属于一致性检查，两个拟合均重新估计参数。'});
+Object.assign(TX.en,{rt_segments:'Refit two time segments',rt_segments_busy:'Fitting each time segment…',rt_segments_scope:'Split the fitted window by time and refit each segment separately to review parameter consistency.',rt_segments_range:'No model identified in this segment',rt_segments_review:'A segment lacks a design-eligible model, or the two fits differ in model class or gain direction.',rt_segments_compare:'Both segments produced eligible models of the same class and gain direction. Compare their parameters.',rt_segments_evidence:'The two segments were refitted within the same record to check consistency. Each model estimates its own parameters.'});
 TX.zh.mm_recompute='多工况输入已变更，请重新计算。';
 TX.en.mm_recompute='Multi-model inputs changed. Run the design again.';
 TX.zh.valpass='人工判定通过';
@@ -7089,6 +7091,52 @@ if(RT_WORKER){
   try{RT_WORKER.postMessage({id:id,data:data,cols:data.cols||o.cols,o:o});}catch(_e){RT_PENDING=null;syncRun();}
 }else syncRun();
 }
+function runRoutineSegments(){
+  var f=FIT;
+  if(!f||!f.routineReplay||f.routineSegmentsBusy)return;
+  var replay=f.routineReplay,w=f.win,mid=(w.preStart+w.respEnd)/2;
+  var data=replay.rows.filter(function(row){return row[0]>=w.preStart&&row[0]<=w.respEnd;});
+  var parts=[data.filter(function(row){return row[0]<mid;}),data.filter(function(row){return row[0]>=mid;})];
+  f.routineSegmentsBusy=true;
+  delete f.experiment.routineSegments;
+  renderRoutineSegments();
+  function check(index,results){
+    if(FIT!==f)return;
+    if(index===parts.length){
+      f.experiment.routineSegments=results;
+      f.routineSegmentsBusy=false;
+      renderRoutineSegments();
+      var box=document.getElementById('fitEvidenceStatus');
+      if(box)box.textContent=identificationEvidenceText(f);
+      return;
+    }
+    var rows=parts[index];
+    var result={from:rows.length?rows[0][0]:null,to:rows.length?rows[rows.length-1][0]:null,n:rows.length};
+    if(rows.length<50){check(index+1,results.concat(result));return;}
+    var opts={cols:replay.cols,opRange:f.opRange,pvRange:f.pvRange,nss:replay.nss,window:{exStart:w.exStart,exEnd:w.exEnd}};
+    rtRun(rows,opts,function(core){
+      var g=core.fit,c=g&&g.candidates.find(function(candidate){return candidate.model===g.modelKey;});
+      if(c)Object.assign(result,{model:c.model,K:c.K,T1:c.T1,T2:c.T2,tau:c.tau,eligible:!!g.useAllowed,score:g.score});
+      check(index+1,results.concat(result));
+    });
+  }
+  check(0,[]);
+}
+function routineSegmentVerdict(rows){
+  return rows.length===2&&rows.every(function(row){return row.eligible;})&&rows[0].model===rows[1].model&&Math.sign(rows[0].K)===Math.sign(rows[1].K)?'rt_segments_compare':'rt_segments_review';
+}
+function renderRoutineSegments(){
+  var box=document.getElementById('routineSegmentResult');
+  if(!box||!FIT)return;
+  if(FIT.routineSegmentsBusy){box.textContent=t('rt_segments_busy');return;}
+  var rows=FIT.experiment&&FIT.experiment.routineSegments;
+  if(!rows){box.textContent='';return;}
+  box.innerHTML='<ul>'+rows.map(function(row){
+    var window=row.n?fmtTimeIn(row.from)+' – '+fmtTimeIn(row.to)+' · n = '+row.n:'n = 0';
+    var model=row.model?row.model.toUpperCase()+' · '+modelParamText(row)+' · '+t('rep_fit_score')+' '+row.score:t('rt_segments_range');
+    return '<li>'+escHtml(window)+' · '+escHtml(model)+'</li>';
+  }).join('')+'</ul><p>'+escHtml(t(routineSegmentVerdict(rows)))+'</p>';
+}
 function fitFOPDT(sourceData,opts){
 opts=opts||{};
 var ro=fitWindowOptions();
@@ -7120,6 +7168,7 @@ if(!CSV_WINDOW_READY){
   else setFitWindowDefaults(sourceData,core.fit.stepT);
 }
 FIT=core.fit;
+if(tmode==='routine')FIT.routineReplay={rows:sourceData,cols:opts.cols||sourceData.cols,nss:ro.nss};
 var replayCol=FIT.inCol===4?4:2;
 FIT.replayRows=tmode==='routine'?null:sourceData.filter(function(row){return isFinite(row[replayCol]);}).map(function(row){return[row[0],row[1],row[replayCol]];});
 FIT.columns=ro.columns;FIT.pvUnit=ro.pvUnit;FIT.opUnit=ro.opUnit;
@@ -7371,6 +7420,7 @@ return{designEligible:!!(f&&f.useAllowed),heldOutPassed:!!(v&&v.independent&&v.v
 }
 function identificationEvidenceText(f){
 var z=assessIdentificationEvidence(f),parts=[t(z.designEligible?'evidence_candidate':'evidence_review'),t(z.heldOutPassed?'evidence_holdout':'evidence_no_holdout'),t('evidence_ci')];
+if(f&&f.experiment&&f.experiment.routineSegments)parts.push(t('rt_segments_evidence'),t(routineSegmentVerdict(f.experiment.routineSegments)));
 if(z.recordingReview)parts.push(t('evidence_recording'));if(z.inverseApproximation)parts.push(t('evidence_inverse'));return parts.join(' ');
 }
 function renderFitResult(){
@@ -7436,7 +7486,9 @@ if(F.notes.length){
 }
 if(F.lsNote)html+='<div class="nb" style="margin-top:4px;font-size:.85em">'+t('lsfit_comp')+F.lsNote.from.toFixed(4)+t('lsfit_vs')+F.lsNote.to.toFixed(4)+'</div>';
 html+='<div id="fitEvidenceStatus" class="nb">'+escHtml(identificationEvidenceText(F))+'</div>';
+if(isRt)html+='<div class="nb"><button type="button" class="btn bo btn-sm" onclick="runRoutineSegments()">'+t('rt_segments')+'</button> <span>'+t('rt_segments_scope')+'</span><div id="routineSegmentResult" aria-live="polite"></div></div>';
 document.getElementById('fitMsg').innerHTML=html;
+if(isRt)renderRoutineSegments();
 }
 function drawFit(){
 if(!FIT)return;
