@@ -8882,6 +8882,11 @@ function valImportText(text,name){
 
   if(isFinite(d.dt)&&d.dt>0){
     var dtField=document.getElementById(VAL_IMPORT_TO==='after'?'i_val_dt_after':'i_val_dt');
+    var afterField=document.getElementById('i_val_dt_after'),afterText=document.getElementById('i_val_after');
+    if(VAL_IMPORT_TO==='before'&&afterField&&afterField.value===''&&afterText&&afterText.value.trim()){
+      var oldDt=Number(dtField.value);
+      afterField.value=oldDt>0?oldDt:1;
+    }
     if(dtField)dtField.value=+d.dt.toPrecision(6);
   }
   VAL_IMPORT_INFO={which:VAL_IMPORT_TO,file:name||'',n:d.pv.length,op:d.op.length>0,dt:d.dt};renderValImportNote();
